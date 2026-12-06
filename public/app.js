@@ -296,11 +296,15 @@ function paintBalance() {
     const w = state.config.wallet;
     pill.href = '#/expenses';
     $('.balance-label', pill).textContent = t('pm.wallet');
-    $('#balanceValue').textContent = w?.cny != null ? yuan(w.cny) : '—';
-    pill.title = w?.cny != null ? `≈ ${sum(w.uzs)}` : w?.error || '';
+    const known = w?.cny != null;
+    $('#balanceValue').textContent = known ? yuan(w.cny) : '—';
+    $('#balanceSub').textContent = known ? `≈ ${sum(w.uzs)}` : '';
+    $('#balanceSub').hidden = !known;
+    pill.title = known ? `${yuan(w.cny)} ≈ ${sum(w.uzs)}${w.stale ? ' (888API не ответил, баланс может быть устаревшим)' : ''}` : w?.error || '';
     pill.classList.toggle('low', Boolean(w?.low));
   } else {
     $('#balanceValue').textContent = sum(state.user.balance);
+    $('#balanceSub').hidden = true;
   }
 }
 
@@ -1429,7 +1433,7 @@ async function adminSettings(body) {
         <div class="field"><label class="label">Предупреждать, когда на 888API меньше, ¥</label><input class="input" name="lowBalanceCny" type="number" step="1" min="0" value="${s.lowBalanceCny}" /></div>
         <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" min="1" value="${s.roundTo}" /></div>
       </div>
-      <div class="row" style="margin-top:16px"><button class="btn btn-primary" type="submit">Сохранить</button>
+      <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn btn-primary" type="submit">Сохранить</button>
         <button class="btn btn-ghost" type="button" id="rateRefresh">↻ Обновить курс ЦБ</button></div>
     </form>`
     : `
@@ -1444,7 +1448,7 @@ async function adminSettings(body) {
       </div>
       <div class="field" style="margin-top:14px"><label class="label">Инструкция по оплате (видят пользователи)</label>
         <textarea class="textarea" name="paymentInstructions" style="min-height:90px">${esc(s.paymentInstructions)}</textarea></div>
-      <div class="row" style="margin-top:16px"><button class="btn btn-primary" type="submit">Сохранить</button>
+      <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn btn-primary" type="submit">Сохранить</button>
         <button class="btn btn-ghost" type="button" id="rateRefresh">↻ Обновить курс ЦБ</button></div>
     </form>`;
   const save = async (extra = {}) => {

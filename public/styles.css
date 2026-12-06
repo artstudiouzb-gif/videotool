@@ -79,6 +79,8 @@ h3 { font-size: 16px; }
 .balance-pill:hover { border-color: var(--accent); }
 .balance-label { color: var(--muted); font-size: 13px; }
 .balance-pill strong { font-variant-numeric: tabular-nums; }
+.balance-val { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.balance-val small { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .balance-pill .plus { width: 26px; height: 26px; border-radius: 50%; background: var(--grad); display: grid; place-items: center; font-weight: 700; }
 
 /* ---------- buttons & inputs ---------- */
@@ -356,3 +358,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .spinner-sm { display: inline-block; width: 14px; height: 14px; border-width: 2px; margin: 0 6px 0 0; vertical-align: -2px; }
 .tfa-foot { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .tfa-foot .btn { white-space: normal; }
+@media (max-width: 400px) {
+  .balance-pill { padding: 5px 12px; }
+  .balance-pill .plus { display: none; }
+  .brand > span:last-child { font-size: 16px; }
+}
+@media (max-width: 360px) {
+  .brand > span:last-child { display: none; }
+}
