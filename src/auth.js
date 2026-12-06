@@ -57,7 +57,13 @@ export function destroySession(req, res) {
   res.clearCookie(COOKIE, { path: '/' });
 }
 
-function readCookie(req, name) {
+/** Sign out every other browser of this user (keeps the current session). */
+export function logoutOthers(req, userId) {
+  const token = readCookie(req, COOKIE) || '';
+  return Number(db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(userId, token).changes);
+}
+
+export function readCookie(req, name) {
   const header = req.headers.cookie || '';
   for (const part of header.split(';')) {
     const [k, ...v] = part.trim().split('=');
@@ -102,6 +108,10 @@ export function rateLimit(key, max, windowMs) {
   }
   entry.count += 1;
   return entry.count <= max;
+}
+/** Tests only: forget all counters. */
+export function resetRateLimits() {
+  hits.clear();
 }
 setInterval(() => {
   const t = Date.now();

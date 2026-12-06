@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const MOCK_KEY = 'sk-test';
+export const MOCK_BOT_TOKEN = '123456789:AAEtestTOKENtestTOKENtestTOKEN_test';
 
 const pricing = JSON.parse(fs.readFileSync(process.env.MOCK_PRICING || path.join(__dirname, 'fixtures', 'pricing.json'), 'utf8'));
 // Tiny valid-enough MP4 payload (the bytes are not inspected by the app).
@@ -17,6 +18,18 @@ export function createMock() {
   const calls = [];
   let seq = 0;
   const behaviour = { createStatus: 200, failNext: false, walletCny: 123.45 };
+  // Telegram Bot API stand-in: sent messages and incoming updates.
+  const telegram = { sent: [], updates: [], seq: 0, down: false };
+  telegram.userSays = (text, chatId = 555001, username = 'owner') => {
+    telegram.updates.push({
+      update_id: ++telegram.seq,
+      message: { message_id: telegram.seq, chat: { id: chatId, type: 'private' }, from: { id: chatId, first_name: 'Owner', username }, text },
+    });
+  };
+  telegram.lastCode = () => {
+    const m = [...telegram.sent].reverse().find((x) => /<b>(\d{6})<\/b>/.test(x.text));
+    return m && m.text.match(/<b>(\d{6})<\/b>/)[1];
+  };
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
@@ -30,6 +43,28 @@ export function createMock() {
     };
     const authed = req.headers.authorization === `Bearer ${MOCK_KEY}`;
 
+    const bot = url.pathname.match(/^\/bot([^/]+)\/(\w+)$/);
+    if (bot) {
+      if (telegram.down) return json(502, { ok: false, error_code: 502, description: 'Bad Gateway' });
+      if (bot[1] !== MOCK_BOT_TOKEN) return json(401, { ok: false, error_code: 401, description: 'Unauthorized' });
+      const p = body.length ? JSON.parse(body.toString()) : {};
+      if (bot[2] === 'getMe') return json(200, { ok: true, result: { id: 123456789, is_bot: true, first_name: 'My VideoTool', username: 'my_videotool_bot' } });
+      if (bot[2] === 'sendMessage') {
+        telegram.sent.push({ chatId: String(p.chat_id), text: p.text });
+        return json(200, { ok: true, result: { message_id: telegram.sent.length } });
+      }
+      if (bot[2] === 'getUpdates') {
+        telegram.updates = telegram.updates.filter((u) => u.update_id >= (p.offset || 0));
+        return json(200, { ok: true, result: telegram.updates });
+      }
+      return json(404, { ok: false, error_code: 404, description: 'Not Found' });
+    }
+    // Demo helpers: pretend the owner wrote to the bot, read what the bot sent.
+    if (url.pathname === '/mock/tg/say') {
+      telegram.userSays(url.searchParams.get('text') || '/start');
+      return json(200, { ok: true });
+    }
+    if (url.pathname === '/mock/tg/sent') return json(200, telegram.sent);
     if (req.method === 'GET' && url.pathname === '/api/pricing') return json(200, pricing);
     if (url.pathname === '/storage/video.mp4') {
       // External storage: must NOT receive our API key.
@@ -93,6 +128,7 @@ export function createMock() {
     tasks,
     calls,
     behaviour,
+    telegram,
     listen: (port = 0) => new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server.address().port))),
     close: () => new Promise((resolve) => server.close(resolve)),
   };

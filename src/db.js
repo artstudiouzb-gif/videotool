@@ -89,11 +89,50 @@ CREATE TABLE IF NOT EXISTS funding (
   note       TEXT NOT NULL DEFAULT ''
 );
 
+-- Two-factor login: pending code challenges, one-time backup codes, remembered devices.
+CREATE TABLE IF NOT EXISTS login_challenges (
+  id         TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_hash  TEXT NOT NULL,
+  attempts   INTEGER NOT NULL DEFAULT 0,
+  sends      INTEGER NOT NULL DEFAULT 1,
+  sent_at    INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  ip         TEXT NOT NULL DEFAULT '',
+  device     TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS backup_codes (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  used_at   INTEGER
+);
+CREATE TABLE IF NOT EXISTS trusted_devices (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  token_hash   TEXT NOT NULL UNIQUE,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  label        TEXT NOT NULL DEFAULT '',
+  ip           TEXT NOT NULL DEFAULT '',
+  created_at   INTEGER NOT NULL,
+  last_used_at INTEGER NOT NULL,
+  expires_at   INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
 `);
+
+// Columns added after the first release.
+const userCols = new Set(db.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
+for (const [col, def] of [
+  ['tg_chat_id', 'TEXT'],
+  ['tg_name', "TEXT NOT NULL DEFAULT ''"],
+  ['twofa', 'INTEGER NOT NULL DEFAULT 0'],
+]) {
+  if (!userCols.has(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+}
 
 export const now = () => Math.floor(Date.now() / 1000);
 

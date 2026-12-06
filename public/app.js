@@ -8,6 +8,12 @@ const I18N = {
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
     'auth.welcome': 'Добро пожаловать', 'auth.subtitle': 'Войдите, чтобы создавать видео и пополнять баланс.',
     'auth.loginHint': 'Например: +998 90 123 45 67',
+    'tfa.title': 'Подтвердите вход', 'tfa.sent': 'Мы отправили код в Telegram{to}. Он действует 5 минут.',
+    'tfa.notSent': 'Не удалось отправить код в Telegram ({err}). Введите один из резервных кодов.',
+    'tfa.code': 'Код из Telegram', 'tfa.backupHint': 'Нет доступа к Telegram? Введите резервный код.',
+    'tfa.remember': 'Запомнить это устройство на 30 дней', 'tfa.submit': 'Войти', 'tfa.resend': 'Отправить ещё раз',
+    'tfa.resendIn': 'Отправить ещё раз через {s} с', 'tfa.resent': 'Новый код отправлен', 'tfa.back': '← Назад',
+    'tfa.backupUsed': 'Вы вошли по резервному коду. Он больше не действует.',
     'sum': 'сум',
     'hero.title': 'Создавайте <span>AI-видео</span> за минуту',
     'hero.text': 'Опишите сцену или загрузите фото — нейросеть снимет ролик. Seedance, Wan, MiniMax, Sora. Оплата в сумах.',
@@ -85,6 +91,12 @@ const I18N = {
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
     'auth.welcome': 'Xush kelibsiz', 'auth.subtitle': "Video yaratish va balansni to'ldirish uchun kiring.",
     'auth.loginHint': 'Masalan: +998 90 123 45 67',
+    'tfa.title': 'Kirishni tasdiqlang', 'tfa.sent': "Kodni Telegram{to} ga yubordik. U 5 daqiqa amal qiladi.",
+    'tfa.notSent': "Kodni Telegramga yuborib bo'lmadi ({err}). Zaxira kodlardan birini kiriting.",
+    'tfa.code': 'Telegramdagi kod', 'tfa.backupHint': "Telegramga kira olmayapsizmi? Zaxira kodni kiriting.",
+    'tfa.remember': 'Bu qurilmani 30 kunga eslab qolish', 'tfa.submit': 'Kirish', 'tfa.resend': 'Qayta yuborish',
+    'tfa.resendIn': '{s} soniyadan keyin qayta yuborish', 'tfa.resent': 'Yangi kod yuborildi', 'tfa.back': '← Orqaga',
+    'tfa.backupUsed': 'Zaxira kod bilan kirdingiz. U endi ishlamaydi.',
     'sum': "so'm",
     'hero.title': '<span>AI-video</span>ni bir daqiqada yarating',
     'hero.text': "Sahnani tasvirlang yoki rasm yuklang — neyrotarmoq video tayyorlaydi. Seedance, Wan, MiniMax, Sora. To'lov so'mda.",
@@ -357,18 +369,103 @@ function openAuth(mode = 'login', after) {
     btn.disabled = true;
     try {
       const fd = Object.fromEntries(new FormData(e.target));
-      const { user } = await api('POST', mode === 'login' ? '/api/auth/login' : '/api/auth/register', fd);
-      closeModal();
-      await loadConfig();
-      setUser(user);
-      await Promise.all([loadJobs(), loadModels()]);
-      render();
-      after?.();
+      const r = await api('POST', mode === 'login' ? '/api/auth/login' : '/api/auth/register', fd);
+      if (r.twoFactor) return openTwoFactor(r.twoFactor, after);
+      await finishLogin(r.user, after);
     } catch (err) {
       $('#aErr', body).textContent = errText(err);
     } finally {
       btn.disabled = false;
     }
+  });
+}
+
+async function finishLogin(user, after) {
+  closeModal();
+  await loadConfig();
+  setUser(user);
+  await Promise.all([loadJobs(), loadModels()]);
+  render();
+  after?.();
+}
+
+/** Second login step: the code the owner's Telegram bot just sent (or a backup code). */
+function openTwoFactor(ch, after) {
+  const body = openModal(`
+    <h2>${t('tfa.title')}</h2>
+    <div class="notice ${ch.sent ? '' : 'warn'}" style="margin-top:12px">${ch.sent
+      ? esc(t('tfa.sent', { to: ch.to ? ` (${ch.to})` : '' }))
+      : esc(t('tfa.notSent', { err: ch.sendError || 'Telegram' }))}</div>
+    <form id="tfaForm" class="stack" style="margin-top:16px" autocomplete="off">
+      <div class="field">
+        <label class="label" for="tfaCode">${t('tfa.code')}</label>
+        <input class="input tfa-code" id="tfaCode" name="code" inputmode="${ch.sent ? 'numeric' : 'text'}" autocomplete="one-time-code"
+          maxlength="14" placeholder="${ch.sent ? '123456' : 'abcde-23456'}" required />
+        <div class="dim small" style="margin-top:6px">${t('tfa.backupHint')}</div>
+      </div>
+      <label class="row small" style="gap:10px;cursor:pointer"><span class="switch"><input type="checkbox" id="tfaRemember" /><span></span></span>${t('tfa.remember')}</label>
+      <div class="error-text" id="tfaErr"></div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit" id="tfaSubmit">${t('tfa.submit')}</button>
+      <div class="row tfa-foot">
+        <button class="btn btn-ghost btn-sm" type="button" id="tfaBack">${t('tfa.back')}</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="tfaResend"></button>
+      </div>
+    </form>`);
+  const input = $('#tfaCode', body);
+  const resendBtn = $('#tfaResend', body);
+  let wait = ch.resendIn || 30;
+  const tick = () => {
+    if (!document.body.contains(resendBtn)) return clearInterval(timer);
+    resendBtn.disabled = wait > 0;
+    resendBtn.textContent = wait > 0 ? t('tfa.resendIn', { s: wait }) : t('tfa.resend');
+    wait -= 1;
+  };
+  const timer = setInterval(tick, 1000);
+  tick();
+  input.focus();
+
+  let busy = false;
+  const submit = async () => {
+    if (busy) return;
+    busy = true;
+    $('#tfaSubmit', body).disabled = true;
+    $('#tfaErr', body).textContent = '';
+    try {
+      const r = await api('POST', '/api/auth/2fa', { challenge: ch.challenge, code: input.value, remember: $('#tfaRemember', body).checked });
+      clearInterval(timer);
+      await finishLogin(r.user, after);
+      if (r.usedBackup) toast(t('tfa.backupUsed'), 'info', 7000);
+    } catch (err) {
+      if (err.status === 410) {
+        clearInterval(timer);
+        openAuth('login', after);
+        $('#aErr').textContent = errText(err);
+        return;
+      }
+      $('#tfaErr', body).textContent = errText(err);
+      input.select();
+    } finally {
+      busy = false;
+      const btn = $('#tfaSubmit', body);
+      if (btn) btn.disabled = false;
+    }
+  };
+  $('#tfaForm', body).addEventListener('submit', (e) => { e.preventDefault(); submit(); });
+  // Six digits typed or pasted: no need to press the button.
+  input.addEventListener('input', () => { if (/^\d{6}$/.test(input.value.replace(/\s/g, ''))) submit(); });
+  $('#tfaBack', body).addEventListener('click', () => { clearInterval(timer); openAuth('login', after); });
+  resendBtn.addEventListener('click', async () => {
+    resendBtn.disabled = true;
+    try {
+      const r = await api('POST', '/api/auth/2fa/resend', { challenge: ch.challenge });
+      wait = r.resendIn || 30;
+      if (r.sent) toast(t('tfa.resent'), 'ok');
+      else $('#tfaErr', body).textContent = t('tfa.notSent', { err: r.sendError || 'Telegram' });
+    } catch (err) {
+      $('#tfaErr', body).textContent = errText(err);
+      if (err.status === 410) wait = 1e9;
+    }
+    tick();
   });
 }
 
@@ -1096,7 +1193,7 @@ async function renderAdmin() {
     }
   }
   const tabs = PM()
-    ? [['settings', 'Настройки'], ['models', 'Модели'], ['jobs', 'Задачи']]
+    ? [['settings', 'Настройки'], ['security', 'Безопасность'], ['models', 'Модели'], ['jobs', 'Задачи']]
     : [
       ['overview', 'Обзор'],
       ['topups', 'Заявки', ov.pendingTopups],
@@ -1104,6 +1201,7 @@ async function renderAdmin() {
       ['users', 'Пользователи'],
       ['models', 'Модели'],
       ['settings', 'Настройки'],
+      ['security', 'Безопасность'],
     ];
   if (!tabs.some(([k]) => k === adminTab)) adminTab = tabs[0][0];
   app.innerHTML = `
@@ -1112,7 +1210,7 @@ async function renderAdmin() {
     <div id="adminBody"></div>`;
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => { adminTab = b.dataset.tab; renderAdmin(); }));
   const body = $('#adminBody');
-  const views = { overview: adminOverview, topups: adminTopups, jobs: adminJobs, users: adminUsers, models: adminModels, settings: adminSettings };
+  const views = { overview: adminOverview, topups: adminTopups, jobs: adminJobs, users: adminUsers, models: adminModels, settings: adminSettings, security: adminSecurity };
   await views[adminTab](body, ov);
 }
 
@@ -1358,6 +1456,222 @@ async function adminSettings(body) {
   };
   $('#setForm').addEventListener('submit', (e) => { e.preventDefault(); save().catch((err) => toast(errText(err), 'error')); });
   $('#rateRefresh').addEventListener('click', () => save({ refreshRate: true }).catch((err) => toast(errText(err), 'error')));
+}
+
+// ------------------------------------------------------------------ security: login via Telegram
+function askPassword(title, text, okLabel, danger = false) {
+  return new Promise((resolve) => {
+    const body = openModal(`
+      <h2>${esc(title)}</h2>
+      <p class="muted small" style="margin:6px 0 0">${esc(text)}</p>
+      <form id="pwForm" class="stack" style="margin-top:16px">
+        <div class="field"><label class="label" for="pwIn">Пароль от VideoTool</label>
+          <input class="input" id="pwIn" type="password" autocomplete="current-password" required /></div>
+        <button class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-block" type="submit">${esc(okLabel)}</button>
+      </form>`);
+    $('#pwIn', body).focus();
+    $('#pwForm', body).addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = $('#pwIn', body).value;
+      closeModal();
+      resolve(v);
+    });
+  });
+}
+
+function showBackupCodes(codes) {
+  const text = `Резервные коды VideoTool (каждый работает один раз)\n\n${codes.join('\n')}\n`;
+  const body = openModal(`
+    <h2>Резервные коды</h2>
+    <p class="muted small" style="margin:6px 0 0">Если Telegram будет недоступен, войдите по одному из этих кодов. Каждый код работает один раз.
+      Сохраните их в надёжном месте: больше они не будут показаны.</p>
+    <div class="backup-codes">${codes.map((c) => `<code>${esc(c)}</code>`).join('')}</div>
+    <div class="row">
+      <button class="btn btn-ghost" type="button" id="bcCopy">Скопировать</button>
+      <button class="btn btn-ghost" type="button" id="bcSave">Скачать .txt</button>
+      <span class="grow"></span>
+      <button class="btn btn-primary" type="button" data-close>Я сохранил</button>
+    </div>`);
+  $('[data-close]', body).addEventListener('click', closeModal);
+  $('#bcCopy', body).addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Скопировано', 'ok');
+    } catch {
+      toast('Не удалось скопировать — скачайте файл', 'error');
+    }
+  });
+  $('#bcSave', body).addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = 'videotool-backup-codes.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+}
+
+/** Link flow: open the bot, press Start, type the code it sends. */
+async function linkTelegram(done) {
+  let link;
+  try {
+    link = await api('POST', '/api/account/2fa/link');
+  } catch (err) {
+    return toast(errText(err), 'error');
+  }
+  const body = openModal(`
+    <h2>Вход через Telegram</h2>
+    <ol class="steps-list">
+      <li>Откройте бота <strong>@${esc(link.botUsername)}</strong> и нажмите <strong>«Старт»</strong>.
+        <div style="margin-top:10px"><a class="btn btn-primary" href="${esc(link.link)}" target="_blank" rel="noopener">Открыть @${esc(link.botUsername)}</a></div>
+        <div class="dim small" style="margin-top:8px">Ссылка с другого устройства: <span class="mono">${esc(link.link)}</span></div></li>
+      <li id="lkWait"><span class="spinner spinner-sm"></span> Ждём ваше сообщение боту…</li>
+    </ol>
+    <form id="lkForm" class="stack" hidden>
+      <div class="notice" id="lkFound"></div>
+      <div class="field"><label class="label" for="lkCode">Код из Telegram</label>
+        <input class="input tfa-code" id="lkCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" required /></div>
+      <div class="error-text" id="lkErr"></div>
+      <button class="btn btn-primary btn-block" type="submit">Включить</button>
+    </form>`);
+  let stopped = false;
+  const form = $('#lkForm', body);
+  const alive = () => !stopped && document.body.contains(form);
+  const poll = async () => {
+    while (alive()) {
+      try {
+        const r = await api('POST', '/api/account/2fa/link/check', { nonce: link.nonce });
+        if (r.found) {
+          $('#lkWait', body).innerHTML = '✓ Бот получил ваше сообщение';
+          $('#lkFound', body).textContent = `Бот отправил код в Telegram${r.name ? ` (${r.name})` : ''}. Введите его ниже.`;
+          $('#lkForm', body).hidden = false;
+          $('#lkCode', body).focus();
+          return;
+        }
+      } catch (err) {
+        if (!alive()) return;
+        $('#lkWait', body).innerHTML = `<span class="error-text">${esc(errText(err))}</span>`;
+        if (err.status === 410) return;
+      }
+      await new Promise((r) => setTimeout(r, 2500));
+    }
+  };
+  poll();
+  $('#lkForm', body).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const r = await api('POST', '/api/account/2fa/enable', { nonce: link.nonce, code: $('#lkCode', body).value });
+      stopped = true;
+      showBackupCodes(r.backupCodes);
+      toast('Вход через Telegram включён', 'ok');
+      done();
+    } catch (err) {
+      $('#lkErr', body).textContent = errText(err);
+    }
+  });
+}
+
+async function adminSecurity(body) {
+  const sec = await api('GET', '/api/account/security');
+  const tgc = sec.telegram;
+  const reload = () => adminSecurity(body);
+  const botLine = tgc.bot
+    ? `Бот <strong>@${esc(tgc.bot.username)}</strong>${tgc.fromEnv ? ' <span class="dim">(токен из .env)</span>' : ''}`
+    : tgc.botError ? `<span class="error-text">${esc(tgc.botError)}</span>` : '';
+
+  let main;
+  if (!tgc.configured) {
+    main = `
+      <p class="muted" style="margin:0 0 14px">При входе, кроме пароля, нужен будет код из вашего Telegram. Для этого нужен свой бот — создать его можно за минуту.</p>
+      <ol class="steps-list">
+        <li>Откройте <a href="https://t.me/BotFather" target="_blank" rel="noopener"><strong>@BotFather</strong></a> в Telegram и отправьте <span class="mono">/newbot</span>.</li>
+        <li>Придумайте название и имя бота (должно заканчиваться на <span class="mono">bot</span>).</li>
+        <li>BotFather пришлёт токен вида <span class="mono">123456789:AA…</span> — вставьте его сюда.</li>
+      </ol>
+      <form id="tokForm" class="row" style="margin-top:12px;align-items:flex-start">
+        <input class="input grow mono" id="tokIn" placeholder="123456789:AAE…" autocomplete="off" spellcheck="false" required style="min-width:0" />
+        <button class="btn btn-primary" type="submit">Подключить бота</button>
+      </form>`;
+  } else if (!sec.enabled) {
+    main = `
+      <div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>${botLine}</div>
+        ${tgc.fromEnv ? '' : '<button class="btn btn-ghost btn-sm" type="button" id="tokRemove">Отключить бота</button>'}
+      </div>
+      <div class="spacer"></div>
+      <p class="muted" style="margin:0 0 14px">Вход через Telegram выключен: сейчас достаточно пароля.</p>
+      <button class="btn btn-primary" type="button" id="tfaOn" ${tgc.bot ? '' : 'disabled'}>Включить вход через Telegram</button>`;
+  } else {
+    main = `
+      <div class="tfa-status"><span class="status completed">Включён</span>
+        <span>Коды приходят в Telegram${sec.chatName ? ` <strong>${esc(sec.chatName)}</strong>` : ''}</span></div>
+      <div class="dim small" style="margin-top:8px">${botLine}</div>
+      <div class="spacer"></div>
+      <div class="${sec.backupLeft <= 2 ? 'notice warn' : 'muted small'}">Резервных кодов осталось: <strong>${sec.backupLeft}</strong> из 8${sec.backupLeft <= 2 ? '. Создайте новые, пока есть доступ.' : ''}</div>
+      <div class="row" style="margin-top:14px;flex-wrap:wrap">
+        <button class="btn btn-ghost" type="button" id="tfaTest">Проверить связь</button>
+        <button class="btn btn-ghost" type="button" id="tfaCodes">Новые резервные коды</button>
+        <button class="btn btn-danger" type="button" id="tfaOff">Отключить</button>
+      </div>`;
+  }
+
+  const devices = sec.devices.length
+    ? `<div class="table-wrap"><table><thead><tr><th>Устройство</th><th>IP</th><th>Последний вход</th><th>До</th><th></th></tr></thead><tbody>
+      ${sec.devices.map((d) => `<tr><td>${esc(d.label)}${d.current ? ' <span class="pill">это устройство</span>' : ''}</td>
+        <td class="mono small">${esc(d.ip)}</td><td class="nowrap">${date(d.last_used_at)}</td><td class="nowrap dim">${date(d.expires_at)}</td>
+        <td class="num"><button class="btn btn-ghost btn-sm" data-forget="${d.id}">Забыть</button></td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="row" style="margin-top:12px"><button class="btn btn-ghost btn-sm" type="button" id="forgetAll">Забыть все</button></div>`
+    : '<p class="muted small" style="margin:0">Нет. Отметьте «Запомнить это устройство» при входе, чтобы не вводить код 30 дней.</p>';
+
+  body.innerHTML = `
+    ${sec.switchedOff ? '<div class="notice warn" style="margin-bottom:16px">В .env стоит TWO_FACTOR_OFF=true — сейчас вход только по паролю. Уберите эту строку и перезапустите сервис.</div>' : ''}
+    <div class="card"><h3>Вход через Telegram</h3><div class="spacer"></div>${main}</div>
+    <div class="spacer"></div>
+    <div class="card"><h3>Запомненные устройства</h3><div class="dim small" style="margin:4px 0 12px">На них код из Telegram не спрашивается 30 дней</div>${devices}</div>
+    <div class="spacer"></div>
+    <div class="card"><h3>Открытые сеансы</h3>
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:8px">
+        <span class="muted">Вы вошли на устройствах: <strong>${sec.sessions}</strong></span>
+        <button class="btn btn-ghost btn-sm" type="button" id="logoutOthers" ${sec.sessions > 1 ? '' : 'disabled'}>Выйти на всех, кроме этого</button>
+      </div></div>`;
+
+  const act = async (fn, okMsg) => {
+    try {
+      await fn();
+      if (okMsg) toast(okMsg, 'ok');
+      reload();
+    } catch (err) {
+      toast(errText(err), 'error', 6000);
+    }
+  };
+  $('#tokForm', body)?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    act(() => api('PUT', '/api/admin/telegram', { token: $('#tokIn', body).value.trim() }), 'Бот подключён');
+  });
+  $('#tokRemove', body)?.addEventListener('click', () => act(() => api('PUT', '/api/admin/telegram', { token: '' }), 'Бот отключён'));
+  $('#tfaOn', body)?.addEventListener('click', () => linkTelegram(reload));
+  $('#tfaTest', body)?.addEventListener('click', () => act(() => api('POST', '/api/account/2fa/test'), 'Сообщение отправлено — проверьте Telegram'));
+  $('#tfaCodes', body)?.addEventListener('click', async () => {
+    const password = await askPassword('Новые резервные коды', 'Старые коды перестанут работать.', 'Создать коды');
+    if (!password) return;
+    try {
+      const r = await api('POST', '/api/account/2fa/backup-codes', { password });
+      showBackupCodes(r.backupCodes);
+      reload();
+    } catch (err) {
+      toast(errText(err), 'error');
+    }
+  });
+  $('#tfaOff', body)?.addEventListener('click', async () => {
+    const password = await askPassword('Отключить вход через Telegram?', 'Для входа снова будет достаточно пароля. Резервные коды и запомненные устройства будут удалены.', 'Отключить', true);
+    if (password) act(() => api('POST', '/api/account/2fa/disable', { password }), 'Вход через Telegram отключён');
+  });
+  $$('[data-forget]', body).forEach((b) => b.addEventListener('click', () => act(() => api('DELETE', `/api/account/devices/${b.dataset.forget}`))));
+  $('#forgetAll', body)?.addEventListener('click', () => act(() => api('DELETE', '/api/account/devices'), 'Устройства забыты'));
+  $('#logoutOthers', body)?.addEventListener('click', () => act(async () => {
+    const r = await api('POST', '/api/account/logout-others');
+    toast(`Закрыто сеансов: ${r.closed}`, 'ok');
+  }));
 }
 
 // ------------------------------------------------------------------ expenses (personal mode)

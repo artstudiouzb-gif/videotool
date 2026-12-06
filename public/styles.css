@@ -345,3 +345,14 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .fund-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 @media (max-width: 980px) { .exp-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .fund-form { grid-template-columns: 1fr; } .stat { min-width: 0; } .chart-plot, .chart-x { margin-left: 44px; } .hbar { grid-template-columns: minmax(0, 120px) minmax(0, 1fr); } }
+
+/* two-factor login */
+.tfa-code { font-size: 22px; letter-spacing: .25em; text-align: center; font-variant-numeric: tabular-nums; }
+.tfa-code::placeholder { letter-spacing: .25em; opacity: .35; }
+.backup-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
+.backup-codes code { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; text-align: center; font-size: 15px; letter-spacing: .05em; }
+.steps-list { margin: 0; padding-left: 20px; display: grid; gap: 12px; line-height: 1.5; }
+.tfa-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.spinner-sm { display: inline-block; width: 14px; height: 14px; border-width: 2px; margin: 0 6px 0 0; vertical-align: -2px; }
+.tfa-foot { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.tfa-foot .btn { white-space: normal; }

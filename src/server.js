@@ -10,6 +10,8 @@ import * as api from './api888.js';
 import * as pricing from './pricing.js';
 import * as jobs from './jobs.js';
 import * as expenses from './expenses.js';
+import * as twofa from './twofa.js';
+import * as tg from './telegram.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -91,7 +93,7 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   res.json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(userId)) });
 }));
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', wrap(async (req, res) => {
   const login = auth.normalizeLogin(req.body.login);
   if (!auth.rateLimit(`login:${req.ip}`, 30, 900000) || !auth.rateLimit(`login:${login}`, 10, 900000)) {
     return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком много попыток, попробуйте позже' });
@@ -101,9 +103,34 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(401).json({ error: 'BAD_CREDENTIALS', message: 'Неверный логин или пароль' });
   }
   if (user.blocked) return res.status(403).json({ error: 'BLOCKED', message: 'Аккаунт заблокирован' });
+  if (twofa.required(user)) {
+    const device = twofa.trustedDevice(req, user.id);
+    if (!device) return res.json({ twoFactor: await twofa.startChallenge(user, req) });
+    twofa.notifyLogin(user, { ip: String(req.ip).replace(/^::ffff:/, ''), device: device.label }, 'запомненное устройство');
+  }
   auth.createSession(res, user.id);
   res.json({ user: publicUser(user) });
+}));
+
+// Second step: the code from Telegram (or a backup code).
+app.post('/api/auth/2fa', (req, res) => {
+  if (!auth.rateLimit(`2fa:${req.ip}`, 20, 900000)) {
+    return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком много попыток, попробуйте позже' });
+  }
+  const { user, usedBackup, info } = twofa.verify(req.body.challenge, req.body.code);
+  if (user.blocked) return res.status(403).json({ error: 'BLOCKED', message: 'Аккаунт заблокирован' });
+  if (req.body.remember) twofa.rememberDevice(req, res, user.id);
+  auth.createSession(res, user.id);
+  twofa.notifyLogin(user, info, usedBackup ? 'резервный код' : 'код из Telegram');
+  res.json({ user: publicUser(user), usedBackup });
 });
+
+app.post('/api/auth/2fa/resend', wrap(async (req, res) => {
+  if (!auth.rateLimit(`2fa-send:${req.ip}`, 10, 900000)) {
+    return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком много попыток, попробуйте позже' });
+  }
+  res.json(await twofa.resend(req.body.challenge));
+}));
 
 app.post('/api/auth/logout', (req, res) => {
   auth.destroySession(req, res);
@@ -237,6 +264,51 @@ app.post('/api/topups', auth.requireUser, (req, res) => {
 });
 
 // ---------------------------------------------------------------- admin
+
+// ---------------------------------------------------------------- account security
+
+const account = express.Router();
+account.use(auth.requireUser);
+
+function checkPassword(req) {
+  if (!auth.verifyPassword(String(req.body.password || ''), req.user.password_hash)) {
+    throw new jobs.UserError('BAD_PASSWORD', 'Неверный пароль', 400);
+  }
+}
+
+account.get('/security', wrap(async (req, res) => res.json(await twofa.security(req, req.user))));
+
+account.post('/2fa/link', wrap(async (req, res) => res.json(await twofa.startLink(req.user.id))));
+account.post('/2fa/link/check', wrap(async (req, res) => res.json(await twofa.checkLink(req.body.nonce, req.user.id))));
+account.post('/2fa/enable', (req, res) => {
+  res.json({ backupCodes: twofa.enable(req.user.id, req.body.nonce, req.body.code) });
+});
+account.post('/2fa/disable', (req, res) => {
+  checkPassword(req);
+  twofa.disable(req.user.id);
+  res.json({ ok: true });
+});
+account.post('/2fa/backup-codes', (req, res) => {
+  checkPassword(req);
+  if (!req.user.twofa) return res.status(400).json({ message: 'Сначала включите вход через Telegram' });
+  res.json({ backupCodes: twofa.newBackupCodes(req.user.id) });
+});
+account.post('/2fa/test', wrap(async (req, res) => {
+  if (!req.user.tg_chat_id) return res.status(400).json({ message: 'Telegram не подключён' });
+  await tg.sendMessage(req.user.tg_chat_id, '👋 Проверка связи: VideoTool может писать вам в Telegram.');
+  res.json({ ok: true });
+}));
+account.delete('/devices/:id', (req, res) => {
+  twofa.forgetDevices(req.user.id, req.params.id);
+  res.json({ ok: true });
+});
+account.delete('/devices', (req, res) => {
+  twofa.forgetDevices(req.user.id);
+  res.json({ ok: true });
+});
+account.post('/logout-others', (req, res) => res.json({ closed: auth.logoutOthers(req, req.user.id) }));
+
+app.use('/api/account', account);
 
 const admin = express.Router();
 admin.use(auth.requireUser, auth.requireAdmin);
@@ -474,6 +546,27 @@ admin.delete('/funding/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+// Telegram bot for login codes. Changing it would cut off codes, so 2FA must be off first.
+admin.put('/telegram', wrap(async (req, res) => {
+  if (tg.tokenFromEnv()) return res.status(400).json({ message: 'Токен задан в .env (TELEGRAM_BOT_TOKEN) — меняйте его там' });
+  if (twofa.anyEnabled()) {
+    return res.status(409).json({ error: 'TWOFA_ON', message: 'Сначала отключите вход через Telegram, затем меняйте бота' });
+  }
+  const token = String(req.body.token || '').trim();
+  if (token && !tg.validToken(token)) return res.status(400).json({ message: 'Это не похоже на токен бота от @BotFather' });
+  let bot = null;
+  if (token) {
+    try {
+      bot = await tg.getMe(token, true);
+    } catch (err) {
+      return res.status(400).json({ message: err.message });
+    }
+  }
+  setSetting('tg_bot_token', token);
+  tg.resetCache();
+  res.json({ bot });
+}));
+
 app.use('/api/admin', admin);
 
 // ---------------------------------------------------------------- static + errors
@@ -485,6 +578,7 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'NOT_FOUND', messag
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
+  if (err instanceof tg.TelegramError) return res.status(502).json({ error: 'TELEGRAM', message: err.message });
   if (err instanceof jobs.UserError) return res.status(err.status).json({ error: err.code, message: err.message });
   if (err instanceof api.ApiError) {
     console.warn('[888api]', err.status, err.message);
@@ -500,6 +594,8 @@ app.use((err, _req, res, _next) => {
 export async function start() {
   auth.ensureAdmin();
   db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now());
+  twofa.prune();
+  if (config.twoFactorOff) console.warn('TWO_FACTOR_OFF=true: login with the password only.');
   // Jobs interrupted mid-submit by a restart: their accepted state is unknown.
   db.prepare(`UPDATE jobs SET status = 'review', error = 'Сервер перезапущен во время отправки' WHERE status = 'submitting'`).run();
 

@@ -49,6 +49,12 @@ export const config = {
   adminLogin: process.env.ADMIN_LOGIN || '',
   adminPassword: process.env.ADMIN_PASSWORD || '',
 
+  // Two-factor login via the owner's Telegram bot. The token can also be set in Settings.
+  telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
+  telegramApiBase: (process.env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/+$/, ''),
+  // Emergency switch if Telegram is unreachable: log in with the password only.
+  twoFactorOff: bool(process.env.TWO_FACTOR_OFF, false),
+
   storeVideos: bool(process.env.STORE_VIDEOS, true),
   pollIntervalMs: num(process.env.POLL_INTERVAL_MS, 8000),
   cookieSecure: bool(process.env.COOKIE_SECURE, false),
