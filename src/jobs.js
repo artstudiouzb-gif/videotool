@@ -7,7 +7,8 @@ import { pipeline } from 'node:stream/promises';
 import { config } from './config.js';
 import { db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
-import { findModel, priceUzs, costCny, currentRate } from './pricing.js';
+import { findModel, priceUzs, costCny, currentRate, getWallet, moneySettings } from './pricing.js';
+import { spentSince, periodStart } from './expenses.js';
 
 export class UserError extends Error {
   constructor(code, message, status = 400) {
@@ -97,11 +98,28 @@ export async function createJob(userId, input) {
   const id = crypto.randomUUID();
   const t = now();
 
+  if (config.personalMode) {
+    // Spending goes straight to the 888API account: check it can pay, and respect the monthly budget.
+    const wallet = await getWallet();
+    const available = Number(wallet?.available_balance ?? wallet?.wallet_balance ?? NaN);
+    if (Number.isFinite(available) && available < cny) {
+      throw new UserError('INSUFFICIENT_888', `На балансе 888API ¥${available.toFixed(2)}, нужно ¥${cny.toFixed(2)}. Пополните через Alipay.`, 402);
+    }
+    const { monthlyBudget } = moneySettings();
+    if (monthlyBudget > 0 && !input.confirmOverBudget) {
+      const spent = spentSince(periodStart('month')).uzs;
+      if (spent + price > monthlyBudget) {
+        throw new UserError('OVER_BUDGET', `Будет превышен бюджет месяца: потрачено ${spent} из ${monthlyBudget} сум`, 409);
+      }
+    }
+  }
+
   tx(() => {
     db.prepare(
       `INSERT INTO jobs(id, user_id, model, prompt, params, status, cost_uzs, cost_cny, rate, created_at, updated_at)
        VALUES(?, ?, ?, ?, ?, 'submitting', ?, ?, ?, ?, ?)`,
     ).run(id, userId, model.id, payload.prompt, JSON.stringify(params), price, cny, rate, t, t);
+    if (config.personalMode) return; // no internal wallet: 888API charges the account directly
     try {
       applyBalance(userId, -price, 'charge', { jobId: id, note: model.id, requireFunds: true });
     } catch (err) {
@@ -121,6 +139,7 @@ export async function createJob(userId, input) {
         `UPDATE jobs SET task_id = ?, status = ?, updated_at = ?, next_poll_at = ? WHERE id = ?`,
       ).run(String(taskId), normalizeStatus(res.status) || 'queued', now(), now() + 5, id);
     }
+    if (config.personalMode) getWallet(true).catch(() => {});
   } catch (err) {
     if (err instanceof api.ApiError && !err.network && err.status >= 400 && err.status < 500 && err.status !== 408) {
       // Definitive rejection: nothing was created, give the money back.
@@ -152,7 +171,8 @@ export function failAndRefund(id, message, adminId = null) {
       id,
     );
     if (!job.refunded) {
-      applyBalance(job.user_id, job.cost_uzs, 'refund', { jobId: id, note: job.model, adminId });
+      // Personal mode: 888API refunds failed tasks itself; just stop counting the cost.
+      if (!config.personalMode) applyBalance(job.user_id, job.cost_uzs, 'refund', { jobId: id, note: job.model, adminId });
       db.prepare('UPDATE jobs SET refunded = 1 WHERE id = ?').run(id);
     }
   });

@@ -16,7 +16,7 @@ export function createMock() {
   const tasks = new Map();
   const calls = [];
   let seq = 0;
-  const behaviour = { createStatus: 200, failNext: false };
+  const behaviour = { createStatus: 200, failNext: false, walletCny: 123.45 };
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
@@ -51,7 +51,7 @@ export function createMock() {
       });
     }
     if (req.method === 'GET' && url.pathname === '/v1/wallet/balance') {
-      return json(200, { success: true, data: { currency: 'CNY', wallet_balance: 123.45, available_balance: 123.45, key_unlimited: true } });
+      return json(200, { success: true, data: { currency: 'CNY', wallet_balance: behaviour.walletCny, available_balance: behaviour.walletCny, key_unlimited: true } });
     }
     if (req.method === 'POST' && url.pathname === '/creative/api/reference') {
       return json(200, { url: `https://cdn.example.com/ref/${++seq}.png` });

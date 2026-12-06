@@ -16,7 +16,15 @@ if (fs.existsSync(envFile)) {
 const num = (v, d) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? d : Number(v));
 const bool = (v, d) => (v === undefined || v === '' ? d : /^(1|true|yes|on)$/i.test(v));
 
+const personalMode = bool(process.env.PERSONAL_MODE, true);
+
 export const config = {
+  // Personal mode: one owner, no sign-up, no internal wallet. Spending is tracked
+  // against the real 888API balance, topped up via Alipay.
+  personalMode,
+  tzOffsetHours: num(process.env.TZ_OFFSET_HOURS, 5), // Asia/Tashkent
+  monthlyBudget: num(process.env.MONTHLY_BUDGET_UZS, 0),
+  lowBalanceCny: num(process.env.LOW_BALANCE_CNY, 20),
   port: num(process.env.PORT, 3000),
   host: process.env.HOST || '0.0.0.0',
   dataDir: path.resolve(process.env.DATA_DIR || './data'),
@@ -27,10 +35,10 @@ export const config = {
   apiGroup: process.env.API_GROUP || 'default',
 
   // Money: defaults, all can be changed later in the admin panel.
-  markupPercent: num(process.env.MARKUP_PERCENT, 30),
+  markupPercent: personalMode ? 0 : num(process.env.MARKUP_PERCENT, 30),
   cnyUzsRate: num(process.env.CNY_UZS_RATE, 1750),
-  rateSource: process.env.RATE_SOURCE || 'cbu', // cbu | manual
-  priceRoundTo: num(process.env.PRICE_ROUND_TO, 100),
+  rateSource: process.env.RATE_SOURCE || (personalMode ? 'funding' : 'cbu'), // funding | cbu | manual
+  priceRoundTo: num(process.env.PRICE_ROUND_TO, personalMode ? 10 : 100),
   minTopup: num(process.env.MIN_TOPUP_UZS, 10000),
   welcomeBonus: num(process.env.WELCOME_BONUS_UZS, 0),
   paymentInstructions:

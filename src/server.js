@@ -9,6 +9,7 @@ import * as auth from './auth.js';
 import * as api from './api888.js';
 import * as pricing from './pricing.js';
 import * as jobs from './jobs.js';
+import * as expenses from './expenses.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -44,22 +45,30 @@ function publicUser(u) {
 
 // ---------------------------------------------------------------- public
 
-app.get('/api/config', (req, res) => {
+app.get('/api/config', wrap(async (req, res) => {
   const s = pricing.moneySettings();
+  if (config.personalMode && req.user) await pricing.getWallet();
   res.json({
+    personalMode: config.personalMode,
+    wallet: config.personalMode && req.user ? pricing.walletSummary() : undefined,
+    monthlyBudget: config.personalMode && req.user ? s.monthlyBudget : undefined,
+    monthSpent: config.personalMode && req.user ? expenses.spentSince(expenses.periodStart('month')) : undefined,
+    rate: config.personalMode && req.user ? pricing.rateInfo() : undefined,
     user: publicUser(req.user),
     minTopup: s.minTopup,
     paymentInstructions: s.paymentInstructions,
     catalogReady: pricing.catalogLoaded(),
     apiConfigured: Boolean(config.apiKey),
   });
-});
+}));
 
-app.get('/api/models', (_req, res) => {
+// In personal mode the catalog shows real costs, so it is only for the signed-in owner.
+app.get('/api/models', (req, res, next) => (config.personalMode ? auth.requireUser(req, res, next) : next()), (_req, res) => {
   res.json({ models: pricing.publicCatalog() });
 });
 
 app.post('/api/auth/register', wrap(async (req, res) => {
+  if (config.personalMode) return res.status(403).json({ error: 'REGISTRATION_CLOSED', message: 'Регистрация отключена' });
   if (!auth.rateLimit(`reg:${req.ip}`, 10, 3600000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком много попыток' });
   const login = auth.normalizeLogin(req.body.login);
   const password = String(req.body.password || '');
@@ -103,7 +112,14 @@ app.post('/api/auth/logout', (req, res) => {
 
 // ---------------------------------------------------------------- user
 
-app.get('/api/me', auth.requireUser, (req, res) => res.json({ user: publicUser(req.user) }));
+app.get('/api/me', auth.requireUser, wrap(async (req, res) => {
+  if (config.personalMode) await pricing.getWallet();
+  res.json({
+    user: publicUser(req.user),
+    wallet: config.personalMode ? pricing.walletSummary() : undefined,
+    monthSpent: config.personalMode ? expenses.spentSince(expenses.periodStart('month')) : undefined,
+  });
+}));
 
 app.post('/api/quote', auth.requireUser, (req, res) => res.json(jobs.quote(req.body)));
 
@@ -263,7 +279,15 @@ admin.put('/settings', wrap(async (req, res) => {
     if (!numIn(b.markupPercent, -50, 1000)) return res.status(400).json({ message: 'Наценка: от -50 до 1000%' });
     setSetting('markup_percent', Number(b.markupPercent));
   }
-  if (b.rateSource !== undefined) setSetting('rate_source', b.rateSource === 'manual' ? 'manual' : 'cbu');
+  if (b.rateSource !== undefined) setSetting('rate_source', ['manual', 'cbu', 'funding'].includes(b.rateSource) ? b.rateSource : 'cbu');
+  if (b.monthlyBudget !== undefined) {
+    if (!numIn(b.monthlyBudget, 0, 1e12)) return res.status(400).json({ message: 'Неверный бюджет' });
+    setSetting('monthly_budget', Math.round(Number(b.monthlyBudget)));
+  }
+  if (b.lowBalanceCny !== undefined) {
+    if (!numIn(b.lowBalanceCny, 0, 1e7)) return res.status(400).json({ message: 'Неверный порог' });
+    setSetting('low_balance_cny', Number(b.lowBalanceCny));
+  }
   if (b.manualRate !== undefined) {
     if (!numIn(b.manualRate, 1, 1e6)) return res.status(400).json({ message: 'Неверный курс' });
     setSetting('manual_rate', Number(b.manualRate));
@@ -420,6 +444,33 @@ admin.post('/jobs/:id/resume', (req, res) => {
     now(),
     row.id,
   );
+  res.json({ ok: true });
+});
+
+// ---- personal mode: spending and Alipay top-ups of the 888API account
+admin.get('/expenses', wrap(async (req, res) => {
+  await pricing.getWallet(Boolean(req.query.refresh));
+  res.json(expenses.report({ period: String(req.query.period || 'month') }));
+}));
+
+admin.post('/funding', (req, res) => {
+  const cny = Number(req.body.cny);
+  const uzs = Math.round(Number(req.body.uzs));
+  if (!(cny > 0) || cny > 1e7) return res.status(400).json({ message: 'Укажите, сколько юаней пришло' });
+  if (!(uzs >= 0) || uzs > 1e12) return res.status(400).json({ message: 'Укажите, сколько сумов потрачено' });
+  let at = now();
+  if (req.body.date) {
+    const d = Date.parse(String(req.body.date));
+    if (Number.isFinite(d)) at = Math.floor(d / 1000);
+  }
+  const r = db
+    .prepare('INSERT INTO funding(created_at, cny, uzs, note) VALUES(?, ?, ?, ?)')
+    .run(at, cny, uzs, String(req.body.note || '').slice(0, 200));
+  res.json({ id: Number(r.lastInsertRowid), rate: pricing.rateInfo() });
+});
+
+admin.delete('/funding/:id', (req, res) => {
+  db.prepare('DELETE FROM funding WHERE id = ?').run(Number(req.params.id));
   res.json({ ok: true });
 });
 

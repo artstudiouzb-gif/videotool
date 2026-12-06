@@ -80,6 +80,15 @@ CREATE TABLE IF NOT EXISTS topups (
 );
 CREATE INDEX IF NOT EXISTS topups_status ON topups(status, id DESC);
 
+-- Personal mode: Alipay top-ups of the 888API account (what you paid in UZS for how many CNY).
+CREATE TABLE IF NOT EXISTS funding (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at INTEGER NOT NULL,
+  cny        REAL NOT NULL,
+  uzs        INTEGER NOT NULL,
+  note       TEXT NOT NULL DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL

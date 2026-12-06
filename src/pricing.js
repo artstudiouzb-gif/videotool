@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
-import { getSetting } from './db.js';
+import { db, getSetting } from './db.js';
 import * as api from './api888.js';
 
 const CACHE_FILE = path.join(config.dataDir, 'pricing-cache.json');
@@ -18,6 +18,9 @@ const state = {
   cbuRate: null,
   cbuRateDate: null,
   cbuRateAt: 0,
+  wallet: null, // last /v1/wallet/balance data
+  walletAt: 0,
+  walletError: null,
 };
 
 // Seed from disk so the catalog works right after a restart even if 888api is slow.
@@ -31,7 +34,7 @@ try {
 
 export function moneySettings() {
   return {
-    markupPercent: Number(getSetting('markup_percent', config.markupPercent)),
+    markupPercent: config.personalMode ? 0 : Number(getSetting('markup_percent', config.markupPercent)),
     rateSource: getSetting('rate_source', config.rateSource),
     manualRate: Number(getSetting('manual_rate', config.cnyUzsRate)),
     roundTo: Math.max(1, Number(getSetting('price_round_to', config.priceRoundTo))),
@@ -41,21 +44,41 @@ export function moneySettings() {
     hiddenModels: getSetting('hidden_models', []),
     featuredModels: getSetting('featured_models', []),
     modelDescriptions: getSetting('model_descriptions', {}),
+    monthlyBudget: Number(getSetting('monthly_budget', config.monthlyBudget)),
+    lowBalanceCny: Number(getSetting('low_balance_cny', config.lowBalanceCny)),
   };
 }
 
+/** Weighted average UZS per CNY over all recorded Alipay top-ups, or null. */
+export function fundingRate() {
+  const row = db.prepare('SELECT SUM(uzs) AS uzs, SUM(cny) AS cny FROM funding WHERE cny > 0 AND uzs > 0').get();
+  return row?.cny > 0 ? row.uzs / row.cny : null;
+}
+
 /** UZS per 1 CNY currently used for pricing. */
-export function currentRate() {
+function resolveRate() {
   const s = moneySettings();
-  if (s.rateSource === 'cbu' && state.cbuRate) return state.cbuRate;
-  return s.manualRate;
+  // Preferred source first, then fall back: own top-ups → CBU → manual.
+  if (s.rateSource === 'funding') {
+    const f = fundingRate();
+    if (f) return { rate: f, source: 'funding' };
+  }
+  if ((s.rateSource === 'cbu' || s.rateSource === 'funding') && state.cbuRate) return { rate: state.cbuRate, source: 'cbu' };
+  return { rate: s.manualRate, source: 'manual' };
+}
+
+export function currentRate() {
+  return resolveRate().rate;
 }
 
 export function rateInfo() {
   const s = moneySettings();
+  const r = resolveRate();
   return {
-    rate: currentRate(),
-    source: s.rateSource === 'cbu' && state.cbuRate ? 'cbu' : 'manual',
+    rate: r.rate,
+    source: r.source,
+    preferred: s.rateSource,
+    fundingRate: fundingRate(),
     cbuRate: state.cbuRate,
     cbuRateDate: state.cbuRateDate,
     markupPercent: s.markupPercent,
@@ -82,6 +105,29 @@ export async function refreshCbuRate(force = false) {
 }
 
 // ---------------------------------------------------------------- catalog
+
+/** 888API account balance (CNY), cached for 30 s. */
+export async function getWallet(force = false) {
+  if (!config.apiKey) return null;
+  if (!force && state.wallet && Date.now() - state.walletAt < 30000) return state.wallet;
+  try {
+    const res = await api.getWalletBalance();
+    state.wallet = res?.data || null;
+    state.walletError = null;
+  } catch (err) {
+    state.walletError = err.message;
+  }
+  state.walletAt = Date.now();
+  return state.wallet;
+}
+
+export function walletSummary() {
+  const w = state.wallet;
+  if (!w) return state.walletError ? { error: state.walletError } : null;
+  const cny = Number(w.available_balance ?? w.wallet_balance ?? 0);
+  const rate = currentRate();
+  return { cny, uzs: Math.round(cny * rate), low: cny < moneySettings().lowBalanceCny, checkedAt: w.checked_at || null, stale: Boolean(state.walletError) };
+}
 
 export async function refreshPricing(force = false) {
   if (!force && state.pricing && Date.now() - state.pricingAt < PRICING_TTL) return state.pricing;
@@ -202,7 +248,13 @@ export function publicCatalog() {
   const rate = currentRate();
   return videoModels().map((m) => {
     const prices = {};
-    for (const d of m.durations) prices[d] = priceUzs(m, d, rate);
+    const costs = {};
+    for (const d of m.durations) {
+      prices[d] = priceUzs(m, d, rate);
+      costs[d] = Math.round(costCny(m, d) * 100) / 100;
+    }
+    // The owner sees the real CNY cost; resold catalogs keep wholesale prices private.
+    if (config.personalMode) return { ...m, sourceDescription: undefined, prices, costs };
     return { ...m, priceCny: undefined, sourceDescription: undefined, prices };
   });
 }

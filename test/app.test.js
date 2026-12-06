@@ -17,6 +17,7 @@ before(async () => {
   Object.assign(process.env, {
     API_BASE: `http://127.0.0.1:${mockPort}`,
     API_KEY: MOCK_KEY,
+    PERSONAL_MODE: 'false',
     DATA_DIR: dir,
     PORT: '0',
     HOST: '127.0.0.1',
