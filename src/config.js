@@ -1,0 +1,51 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Minimal .env loader (no dependency): KEY=VALUE lines, # comments.
+const envFile = path.resolve(process.cwd(), '.env');
+if (fs.existsSync(envFile)) {
+  for (const line of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (!m || line.trim().startsWith('#')) continue;
+    let value = m[2];
+    if (/^(['"]).*\1$/.test(value)) value = value.slice(1, -1);
+    if (process.env[m[1]] === undefined) process.env[m[1]] = value;
+  }
+}
+
+const num = (v, d) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? d : Number(v));
+const bool = (v, d) => (v === undefined || v === '' ? d : /^(1|true|yes|on)$/i.test(v));
+
+export const config = {
+  port: num(process.env.PORT, 3000),
+  host: process.env.HOST || '0.0.0.0',
+  dataDir: path.resolve(process.env.DATA_DIR || './data'),
+
+  // 888api
+  apiBase: (process.env.API_BASE || 'https://888api.xin').replace(/\/+$/, ''),
+  apiKey: process.env.API_KEY || '',
+  apiGroup: process.env.API_GROUP || 'default',
+
+  // Money: defaults, all can be changed later in the admin panel.
+  markupPercent: num(process.env.MARKUP_PERCENT, 30),
+  cnyUzsRate: num(process.env.CNY_UZS_RATE, 1750),
+  rateSource: process.env.RATE_SOURCE || 'cbu', // cbu | manual
+  priceRoundTo: num(process.env.PRICE_ROUND_TO, 100),
+  minTopup: num(process.env.MIN_TOPUP_UZS, 10000),
+  welcomeBonus: num(process.env.WELCOME_BONUS_UZS, 0),
+  paymentInstructions:
+    process.env.PAYMENT_INSTRUCTIONS ||
+    'Переведите сумму на карту 8600 0000 0000 0000 (Имя Фамилия) и укажите номер заявки в комментарии.',
+
+  // Admin account created/updated on start.
+  adminLogin: process.env.ADMIN_LOGIN || '',
+  adminPassword: process.env.ADMIN_PASSWORD || '',
+
+  storeVideos: bool(process.env.STORE_VIDEOS, true),
+  pollIntervalMs: num(process.env.POLL_INTERVAL_MS, 8000),
+  cookieSecure: bool(process.env.COOKIE_SECURE, false),
+  trustProxy: bool(process.env.TRUST_PROXY, false),
+};
+
+fs.mkdirSync(config.dataDir, { recursive: true });
+fs.mkdirSync(path.join(config.dataDir, 'videos'), { recursive: true });

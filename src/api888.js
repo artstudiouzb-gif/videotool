@@ -1,0 +1,113 @@
+// Thin client for https://888api.xin (new-api based gateway).
+// Docs: https://888api.xin/docs  ·  public price list: GET /api/pricing
+import { config } from './config.js';
+
+export class ApiError extends Error {
+  constructor(message, { status = 0, body = null, network = false } = {}) {
+    super(message);
+    this.status = status;
+    this.body = body;
+    // network=true means we do not know whether the server accepted the request.
+    this.network = network;
+  }
+}
+
+function authHeaders(extra = {}) {
+  if (!config.apiKey) throw new ApiError('API_KEY is not configured', { status: 0 });
+  return { Authorization: `Bearer ${config.apiKey}`, ...extra };
+}
+
+function errorMessage(body, fallback) {
+  if (!body) return fallback;
+  if (typeof body === 'string') return body.slice(0, 500);
+  return (
+    body.error?.message ||
+    (typeof body.error === 'string' ? body.error : '') ||
+    body.message ||
+    body.msg ||
+    fallback
+  );
+}
+
+async function request(method, path, { body, headers = {}, timeoutMs = 30000, auth = true, raw = false } = {}) {
+  let res;
+  try {
+    res = await fetch(config.apiBase + path, {
+      method,
+      headers: auth ? authHeaders(headers) : headers,
+      body,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    throw new ApiError(`Network error: ${err.message}`, { network: true });
+  }
+  if (raw) return res;
+  const text = await res.text();
+  let data = text;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    /* keep text */
+  }
+  if (!res.ok || (data && typeof data === 'object' && data.success === false)) {
+    throw new ApiError(errorMessage(data, `HTTP ${res.status}`), { status: res.status, body: data });
+  }
+  return data;
+}
+
+/** Public: full model/price catalog. */
+export const getPricing = () => request('GET', '/api/pricing', { auth: false, timeoutMs: 60000 });
+
+/** Per-model on_sale / success_rate / avg_duration_ms (rate-limited to 6/min per user). */
+export const getModelStatus = () => request('GET', '/v1/model-status', { timeoutMs: 20000 });
+
+/** Real wallet balance of the account owning API_KEY, in CNY. */
+export const getWalletBalance = () => request('GET', '/v1/wallet/balance', { timeoutMs: 15000 });
+
+/**
+ * Create a video task. NOT idempotent: never retry automatically.
+ * Returns the response JSON; task id is `id` (or `task_id` on compat responses).
+ */
+export const createVideo = (payload) =>
+  request('POST', '/v1/videos', {
+    body: JSON.stringify(payload),
+    headers: { 'Content-Type': 'application/json' },
+    timeoutMs: 300000, // server may fetch reference assets before accepting
+  });
+
+export const getVideo = (taskId) => request('GET', `/v1/videos/${encodeURIComponent(taskId)}`, { timeoutMs: 15000 });
+
+/** Upload a reference asset (raw bytes). Images → /creative/api/reference, video/audio → reference-media. */
+export async function uploadReference(buffer, contentType) {
+  const path = contentType.startsWith('image/') ? '/creative/api/reference' : '/creative/api/reference-media';
+  const data = await request('POST', path, {
+    body: buffer,
+    headers: { 'Content-Type': contentType },
+    timeoutMs: 120000,
+  });
+  const url = data?.url || data?.data?.url;
+  if (!url) throw new ApiError('Upload succeeded but no url returned', { body: data });
+  return url;
+}
+
+/**
+ * Open a download stream for a finished video. Follows redirects manually so the
+ * API key is only ever sent to the 888api origin, never to external storage.
+ */
+export async function openVideoStream(url, { range } = {}) {
+  let current = new URL(url, config.apiBase);
+  const apiOrigin = new URL(config.apiBase).origin;
+  for (let hop = 0; hop < 5; hop++) {
+    const headers = {};
+    if (range) headers.Range = range;
+    if (current.origin === apiOrigin) Object.assign(headers, authHeaders());
+    const res = await fetch(current, { headers, redirect: 'manual', signal: AbortSignal.timeout(900000) });
+    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+      current = new URL(res.headers.get('location'), current);
+      continue;
+    }
+    if (!res.ok) throw new ApiError(`Download failed: HTTP ${res.status}`, { status: res.status });
+    return res;
+  }
+  throw new ApiError('Too many redirects');
+}

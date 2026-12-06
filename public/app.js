@@ -1,0 +1,1267 @@
+// VideoTool frontend — vanilla JS SPA (no build step).
+
+// ------------------------------------------------------------------ i18n
+const I18N = {
+  ru: {
+    'nav.studio': 'Студия', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
+    'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
+    'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
+    'auth.welcome': 'Добро пожаловать', 'auth.subtitle': 'Войдите, чтобы создавать видео и пополнять баланс.',
+    'auth.loginHint': 'Например: +998 90 123 45 67',
+    'sum': 'сум',
+    'hero.title': 'Создавайте <span>AI-видео</span> за минуту',
+    'hero.text': 'Опишите сцену или загрузите фото — нейросеть снимет ролик. Seedance, Wan, MiniMax, Sora. Оплата в сумах.',
+    'studio.prompt': 'Описание видео', 'studio.promptHint': 'Опишите сцену, действие, камеру и стиль',
+    'studio.promptPh': 'Например: Девушка в национальном платье идёт по Регистану на закате, камера плавно отъезжает, кинематографичный свет',
+    'studio.model': 'Модель', 'studio.choose': 'Выбрать модель', 'studio.duration': 'Длительность', 'studio.ratio': 'Формат кадра',
+    'studio.resolution': 'Качество', 'studio.refs': 'Референсы', 'studio.refsHint': 'необязательно',
+    'studio.refsRequired': 'нужно хотя бы одно фото',
+    'studio.drop': 'Перетащите или нажмите, чтобы добавить', 'studio.dropTypes': 'Фото: PNG, JPG, WebP',
+    'studio.total': 'Итого', 'studio.create': 'Создать видео', 'studio.loginToCreate': 'Войти и создать',
+    'studio.topup': 'Пополнить баланс', 'studio.notEnough': 'Не хватает {n}',
+    'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
+    'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
+    'studio.perSec': '{p} / сек', 'studio.perVideo': 'за ролик',
+    'studio.started': 'Задача создана. Видео появится справа, обычно это 2–10 минут.',
+    'studio.examples': 'Идеи:',
+    'models.title': 'Выбор модели', 'models.all': 'Все', 'models.withPhoto': 'С фото', 'models.sortPrice': 'Дешевле',
+    'models.sortQuality': 'Качество', 'models.featured': 'Рекомендуем', 'models.success': 'успех {n}%', 'models.avg': '~{n} мин',
+    'models.forDur': 'за {n} сек', 'models.photo': 'фото до {n}', 'models.video': 'видео-реф', 'models.audio': 'аудио-реф',
+    'models.faces': 'люди', 'models.sound': 'со звуком', 'models.empty': 'Нет моделей по фильтру', 'models.loading': 'Загружаем модели…',
+    'models.t2v': 'текст→видео', 'models.i2vOnly': 'только по фото',
+    'status.submitting': 'Отправка', 'status.queued': 'В очереди', 'status.in_progress': 'Генерация', 'status.completed': 'Готово',
+    'status.failed': 'Ошибка', 'status.review': 'Проверка',
+    'job.waiting': 'Ждём очередь…', 'job.generating': 'Генерируем видео…', 'job.failed': 'Не получилось',
+    'job.refunded': 'Деньги возвращены на баланс', 'job.review': 'Проверяем статус задачи. Деньги заморожены и вернутся, если видео не будет создано.',
+    'job.download': 'Скачать', 'job.repeat': 'Повторить', 'job.delete': 'Удалить', 'job.deleteConfirm': 'Удалить это видео?',
+    'videos.title': 'Мои видео', 'videos.subtitle': 'Все ваши генерации. Скачайте видео — ссылки хранятся ограниченное время.',
+    'videos.empty': 'Здесь пока пусто', 'videos.emptyText': 'Создайте первое видео в студии', 'videos.toStudio': 'Открыть студию',
+    'videos.more': 'Показать ещё',
+    'wallet.title': 'Кошелёк', 'wallet.balance': 'Баланс', 'wallet.spent': 'Потрачено на видео: {n}',
+    'wallet.topup': 'Пополнить баланс', 'wallet.amount': 'Сумма, сум', 'wallet.method': 'Способ оплаты',
+    'wallet.comment': 'Комментарий (например, последние 4 цифры карты)', 'wallet.submit': 'Отправить заявку',
+    'wallet.min': 'Минимум {n}', 'wallet.requests': 'Заявки на пополнение', 'wallet.history': 'История операций',
+    'wallet.noHistory': 'Операций пока нет', 'wallet.requestSent': 'Заявка №{n} отправлена. Баланс пополнится после проверки оплаты.',
+    'wallet.how': 'Как пополнить',
+    'method.card': 'Перевод на карту (Uzcard/Humo)', 'method.click': 'Click', 'method.payme': 'Payme', 'method.cash': 'Наличные', 'method.other': 'Другое',
+    'tx.topup': 'Пополнение', 'tx.charge': 'Генерация видео', 'tx.refund': 'Возврат', 'tx.adjust': 'Корректировка', 'tx.bonus': 'Бонус',
+    'topup.pending': 'Ожидает', 'topup.approved': 'Зачислено', 'topup.rejected': 'Отклонено',
+    'col.date': 'Дата', 'col.type': 'Операция', 'col.amount': 'Сумма', 'col.balance': 'Баланс', 'col.status': 'Статус', 'col.method': 'Способ',
+    'prices.title': 'Цены', 'prices.subtitle': 'Стоимость одного ролика в сумах. Если генерация не удалась — деньги возвращаются автоматически.',
+    'prices.model': 'Модель', 'prices.quality': 'Качество', 'prices.length': 'Длина', 'prices.refs': 'Референсы',
+    'prices.search': 'Поиск модели…',
+    'common.cancel': 'Отмена', 'common.save': 'Сохранить', 'common.error': 'Ошибка', 'common.loading': 'Загрузка…', 'common.sec': 'сек',
+    'common.notConfigured': 'Сервис ещё не настроен администратором (нет API-ключа).',
+    'err.INSUFFICIENT_FUNDS': 'Недостаточно средств на балансе', 'err.AUTH_REQUIRED': 'Войдите в аккаунт',
+    'err.network': 'Нет связи с сервером',
+  },
+  uz: {
+    'nav.studio': 'Studiya', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
+    'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
+    'auth.welcome': 'Xush kelibsiz', 'auth.subtitle': "Video yaratish va balansni to'ldirish uchun kiring.",
+    'auth.loginHint': 'Masalan: +998 90 123 45 67',
+    'sum': "so'm",
+    'hero.title': '<span>AI-video</span>ni bir daqiqada yarating',
+    'hero.text': "Sahnani tasvirlang yoki rasm yuklang — neyrotarmoq video tayyorlaydi. Seedance, Wan, MiniMax, Sora. To'lov so'mda.",
+    'studio.prompt': 'Video tavsifi', 'studio.promptHint': 'Sahna, harakat, kamera va uslubni yozing',
+    'studio.promptPh': "Masalan: Milliy libosdagi qiz quyosh botayotganda Registon bo'ylab yuradi, kamera sekin uzoqlashadi, kinematografik yorug'lik",
+    'studio.model': 'Model', 'studio.choose': 'Modelni tanlang', 'studio.duration': 'Davomiyligi', 'studio.ratio': 'Kadr formati',
+    'studio.resolution': 'Sifat', 'studio.refs': 'Referenslar', 'studio.refsHint': 'ixtiyoriy',
+    'studio.refsRequired': 'kamida bitta rasm kerak',
+    'studio.drop': "Qo'shish uchun bosing yoki sudrab tashlang", 'studio.dropTypes': 'Rasm: PNG, JPG, WebP',
+    'studio.total': 'Jami', 'studio.create': 'Video yaratish', 'studio.loginToCreate': 'Kirish va yaratish',
+    'studio.topup': "Balansni to'ldirish", 'studio.notEnough': '{n} yetishmayapti',
+    'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
+    'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
+    'studio.perSec': '{p} / soniya', 'studio.perVideo': 'bitta video',
+    'studio.started': "Vazifa yaratildi. Video o'ng tomonda paydo bo'ladi, odatda 2–10 daqiqa.",
+    'studio.examples': "G'oyalar:",
+    'models.title': 'Model tanlash', 'models.all': 'Hammasi', 'models.withPhoto': 'Rasm bilan', 'models.sortPrice': 'Arzonroq',
+    'models.sortQuality': 'Sifat', 'models.featured': 'Tavsiya', 'models.success': 'muvaffaqiyat {n}%', 'models.avg': '~{n} daq',
+    'models.forDur': '{n} soniya', 'models.photo': '{n} tagacha rasm', 'models.video': 'video-ref', 'models.audio': 'audio-ref',
+    'models.faces': 'odamlar', 'models.sound': 'ovozli', 'models.empty': "Filtr bo'yicha model yo'q", 'models.loading': 'Modellar yuklanmoqda…',
+    'models.t2v': 'matn→video', 'models.i2vOnly': "faqat rasm bo'yicha",
+    'status.submitting': 'Yuborilmoqda', 'status.queued': 'Navbatda', 'status.in_progress': 'Generatsiya', 'status.completed': 'Tayyor',
+    'status.failed': 'Xato', 'status.review': 'Tekshiruv',
+    'job.waiting': 'Navbat kutilmoqda…', 'job.generating': 'Video yaratilmoqda…', 'job.failed': 'Muvaffaqiyatsiz',
+    'job.refunded': 'Pul balansga qaytarildi', 'job.review': "Vazifa holati tekshirilmoqda. Pul muzlatilgan, video yaratilmasa qaytariladi.",
+    'job.download': 'Yuklab olish', 'job.repeat': 'Takrorlash', 'job.delete': "O'chirish", 'job.deleteConfirm': "Bu videoni o'chirasizmi?",
+    'videos.title': 'Videolarim', 'videos.subtitle': 'Barcha generatsiyalaringiz. Videolarni yuklab oling — havolalar cheklangan muddat saqlanadi.',
+    'videos.empty': "Hozircha bo'sh", 'videos.emptyText': 'Studiyada birinchi videoni yarating', 'videos.toStudio': 'Studiyani ochish',
+    'videos.more': "Yana ko'rsatish",
+    'wallet.title': 'Hamyon', 'wallet.balance': 'Balans', 'wallet.spent': 'Videolarga sarflangan: {n}',
+    'wallet.topup': "Balansni to'ldirish", 'wallet.amount': "Summa, so'm", 'wallet.method': "To'lov usuli",
+    'wallet.comment': "Izoh (masalan, kartaning oxirgi 4 raqami)", 'wallet.submit': 'Ariza yuborish',
+    'wallet.min': 'Kamida {n}', 'wallet.requests': "To'ldirish arizalari", 'wallet.history': 'Operatsiyalar tarixi',
+    'wallet.noHistory': "Hozircha operatsiyalar yo'q", 'wallet.requestSent': "№{n} ariza yuborildi. To'lov tekshirilgach balans to'ldiriladi.",
+    'wallet.how': "Qanday to'ldirish",
+    'method.card': "Kartaga o'tkazma (Uzcard/Humo)", 'method.click': 'Click', 'method.payme': 'Payme', 'method.cash': 'Naqd', 'method.other': 'Boshqa',
+    'tx.topup': "To'ldirish", 'tx.charge': 'Video generatsiya', 'tx.refund': 'Qaytarish', 'tx.adjust': 'Tuzatish', 'tx.bonus': 'Bonus',
+    'topup.pending': 'Kutilmoqda', 'topup.approved': 'Tushdi', 'topup.rejected': 'Rad etildi',
+    'col.date': 'Sana', 'col.type': 'Operatsiya', 'col.amount': 'Summa', 'col.balance': 'Balans', 'col.status': 'Holat', 'col.method': 'Usul',
+    'prices.title': 'Narxlar', 'prices.subtitle': "Bitta video narxi so'mda. Generatsiya amalga oshmasa — pul avtomatik qaytariladi.",
+    'prices.model': 'Model', 'prices.quality': 'Sifat', 'prices.length': 'Uzunlik', 'prices.refs': 'Referenslar',
+    'prices.search': 'Model qidirish…',
+    'common.cancel': 'Bekor qilish', 'common.save': 'Saqlash', 'common.error': 'Xato', 'common.loading': 'Yuklanmoqda…', 'common.sec': 'son',
+    'common.notConfigured': "Xizmat hali administrator tomonidan sozlanmagan (API kalit yo'q).",
+    'err.INSUFFICIENT_FUNDS': "Balansda mablag' yetarli emas", 'err.AUTH_REQUIRED': 'Akkauntga kiring',
+    'err.network': "Server bilan aloqa yo'q",
+  },
+};
+
+let lang = localStorage.getItem('vt_lang') || ((navigator.language || '').startsWith('uz') ? 'uz' : 'ru');
+if (!I18N[lang]) lang = 'ru';
+
+function t(key, vars = {}) {
+  const s = I18N[lang][key] ?? I18N.ru[key] ?? key;
+  return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+}
+
+// ------------------------------------------------------------------ helpers
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const sum = (n) => `${fmt(n)} ${t('sum')}`;
+const signed = (n) => (n > 0 ? `+${fmt(n)}` : `−${fmt(-n)}`);
+const date = (ts) => new Date(ts * 1000).toLocaleString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+class HttpError extends Error {
+  constructor(status, data) {
+    super(data?.message || `HTTP ${status}`);
+    this.status = status;
+    this.code = data?.error;
+  }
+}
+
+async function api(method, path, body, { raw = false, headers = {} } = {}) {
+  let res;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: raw ? headers : body ? { 'Content-Type': 'application/json' } : {},
+      body: raw ? body : body ? JSON.stringify(body) : undefined,
+      credentials: 'same-origin',
+    });
+  } catch {
+    throw new HttpError(0, { message: t('err.network') });
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && state.user) setUser(null);
+    throw new HttpError(res.status, data);
+  }
+  return data;
+}
+
+function errText(err) {
+  return (err.code && I18N[lang][`err.${err.code}`]) || err.message || t('common.error');
+}
+
+function toast(message, type = 'info', ms = 4200) {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = message;
+  $('#toasts').append(el);
+  setTimeout(() => el.remove(), ms);
+}
+
+function openModal(html, { wide = false } = {}) {
+  $('#modalBody').innerHTML = html;
+  $('.modal-card').classList.toggle('wide', wide);
+  $('#modal').hidden = false;
+  document.body.style.overflow = 'hidden';
+  return $('#modalBody');
+}
+function closeModal() {
+  $('#modal').hidden = true;
+  $('#modalBody').innerHTML = '';
+  document.body.style.overflow = '';
+}
+$$('#modal [data-close]').forEach((el) => el.addEventListener('click', closeModal));
+document.addEventListener('keydown', (e) => e.key === 'Escape' && !$('#modal').hidden && closeModal());
+
+const FAMILY_COLORS = {
+  'Seedance 2.5': ['#7c5cff', 'S2.5'], 'Seedance 2.0': ['#5b7cff', 'S2'], Wan: ['#ff7a45', 'W'], MiniMax: ['#e0457b', 'MM'],
+  'Sora 2': ['#10a37f', 'So'], Magi: ['#c39b1d', 'Mg'],
+};
+function familyBadge(family) {
+  const [color, label] = FAMILY_COLORS[family] || ['#4a4a66', (family || '?').slice(0, 2)];
+  return `<span class="model-icon" style="background:${color}">${esc(label)}</span>`;
+}
+
+// ------------------------------------------------------------------ state
+const state = {
+  config: null,
+  user: null,
+  models: [],
+  jobs: [],
+  route: 'studio',
+  form: JSON.parse(localStorage.getItem('vt_form') || 'null') || { model: null, seconds: 5, ratio: '16:9', resolution: null, prompt: '' },
+  refs: { images: [], videos: [], audios: [] },
+  pollTimer: null,
+};
+const saveForm = () => localStorage.setItem('vt_form', JSON.stringify(state.form));
+
+function setUser(user) {
+  state.user = user;
+  $('#loginBtn').hidden = Boolean(user);
+  $('#logoutBtn').hidden = !user;
+  $('#balancePill').hidden = !user;
+  $$('.admin-only').forEach((el) => (el.hidden = !user?.isAdmin));
+  if (user) $('#balanceValue').textContent = sum(user.balance);
+}
+function setBalance(balance) {
+  if (!state.user) return;
+  state.user.balance = balance;
+  $('#balanceValue').textContent = sum(balance);
+}
+
+function applyStaticI18n() {
+  document.documentElement.lang = lang;
+  $$('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  $('#langBtn').textContent = lang === 'ru' ? 'UZ' : 'RU';
+  if (state.user) $('#balanceValue').textContent = sum(state.user.balance);
+}
+
+$('#langBtn').addEventListener('click', () => {
+  lang = lang === 'ru' ? 'uz' : 'ru';
+  localStorage.setItem('vt_lang', lang);
+  applyStaticI18n();
+  render();
+});
+
+// ------------------------------------------------------------------ auth
+$('#loginBtn').addEventListener('click', () => openAuth('login'));
+$('#logoutBtn').addEventListener('click', async () => {
+  await api('POST', '/api/auth/logout').catch(() => {});
+  setUser(null);
+  state.jobs = [];
+  location.hash = '#/studio';
+  render();
+});
+
+function openAuth(mode = 'login', after) {
+  const body = openModal(`
+    <h2>${t('auth.welcome')}</h2>
+    <p class="muted small" style="margin:6px 0 0">${t('auth.subtitle')}</p>
+    <div class="auth-switch">
+      <button type="button" data-mode="login">${t('auth.login')}</button>
+      <button type="button" data-mode="register">${t('auth.register')}</button>
+    </div>
+    <form id="authForm" class="stack" autocomplete="on">
+      <div class="field">
+        <label class="label" for="aLogin">${t('auth.loginField')}</label>
+        <input class="input" id="aLogin" name="login" autocomplete="username" placeholder="+998 90 123 45 67" required />
+      </div>
+      <div class="field" data-reg>
+        <label class="label" for="aName">${t('auth.name')}</label>
+        <input class="input" id="aName" name="name" autocomplete="name" maxlength="60" />
+      </div>
+      <div class="field">
+        <label class="label" for="aPass">${t('auth.password')}</label>
+        <input class="input" id="aPass" name="password" type="password" minlength="6" required />
+      </div>
+      <div class="error-text" id="aErr"></div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit" id="aSubmit"></button>
+    </form>`);
+  const setMode = (m) => {
+    mode = m;
+    $$('.auth-switch button', body).forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
+    $('[data-reg]', body).hidden = m !== 'register';
+    $('#aSubmit', body).textContent = m === 'login' ? t('auth.submitLogin') : t('auth.submitRegister');
+    $('#aPass', body).autocomplete = m === 'login' ? 'current-password' : 'new-password';
+    $('#aErr', body).textContent = '';
+  };
+  $$('.auth-switch button', body).forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  setMode(mode);
+  $('#aLogin', body).focus();
+  $('#authForm', body).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#aSubmit', body);
+    btn.disabled = true;
+    try {
+      const fd = Object.fromEntries(new FormData(e.target));
+      const { user } = await api('POST', mode === 'login' ? '/api/auth/login' : '/api/auth/register', fd);
+      setUser(user);
+      closeModal();
+      await loadJobs();
+      render();
+      after?.();
+    } catch (err) {
+      $('#aErr', body).textContent = errText(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+// ------------------------------------------------------------------ data
+async function loadModels() {
+  const { models } = await api('GET', '/api/models');
+  state.models = models;
+  const f = state.form;
+  if (!models.find((m) => m.id === f.model)) f.model = defaultModel()?.id || null;
+  normalizeForm();
+}
+
+const PREFERRED_DEFAULTS = ['seedance2.5-720p-mix', 'seedance2.5-flash-720p', 'sd_2.0_mini_special', 'wan30-720p'];
+function defaultModel() {
+  const ms = state.models;
+  return (
+    ms.find((m) => m.featured) ||
+    PREFERRED_DEFAULTS.map((id) => ms.find((m) => m.id === id)).find(Boolean) ||
+    ms
+      .filter((m) => m.textToVideo && m.resRank >= 2 && m.maxImages > 0 && m.durations.includes(5) && m.ratios.length >= 3)
+      .sort((a, b) => priceFor(a, 5) - priceFor(b, 5))[0] ||
+    ms[0]
+  );
+}
+
+function currentModel() {
+  return state.models.find((m) => m.id === state.form.model) || null;
+}
+
+function priceFor(m, seconds) {
+  if (m.prices[seconds] !== undefined) return m.prices[seconds];
+  const d = m.durations.reduce((best, x) => (Math.abs(x - seconds) < Math.abs(best - seconds) ? x : best), m.durations[0]);
+  return m.prices[d];
+}
+
+/** Clamp the form to what the selected model supports. */
+function normalizeForm() {
+  const m = currentModel();
+  if (!m) return;
+  const f = state.form;
+  if (!m.durations.includes(Number(f.seconds))) {
+    const target = Number(f.seconds) || 5;
+    f.seconds = m.durations.reduce((best, x) => (Math.abs(x - target) < Math.abs(best - target) ? x : best), m.durations[0]);
+  }
+  if (!m.ratios.includes(f.ratio)) f.ratio = m.ratios.includes('16:9') ? '16:9' : m.ratios[0];
+  if (!m.resolutions.includes(f.resolution)) f.resolution = m.resolutions[m.resolutions.length - 1] || null;
+  for (const [kind, max] of [['images', m.maxImages], ['videos', m.maxVideos], ['audios', m.maxAudios]]) {
+    if (state.refs[kind].length > max) state.refs[kind] = state.refs[kind].slice(0, max);
+  }
+  saveForm();
+}
+
+async function loadJobs() {
+  if (!state.user) {
+    state.jobs = [];
+    return;
+  }
+  const { jobs } = await api('GET', '/api/jobs?limit=60');
+  state.jobs = jobs;
+}
+
+const ACTIVE = new Set(['submitting', 'queued', 'in_progress']);
+
+function schedulePoll() {
+  clearTimeout(state.pollTimer);
+  if (!state.user || !state.jobs.some((j) => ACTIVE.has(j.status))) return;
+  state.pollTimer = setTimeout(async () => {
+    const before = new Map(state.jobs.map((j) => [j.id, j.status]));
+    try {
+      await loadJobs();
+      const me = await api('GET', '/api/me');
+      setBalance(me.user.balance);
+    } catch {
+      /* try again later */
+    }
+    for (const j of state.jobs) {
+      const prev = before.get(j.id);
+      if (prev && prev !== j.status && j.status === 'completed') toast(`✅ ${t('status.completed')}: ${j.prompt.slice(0, 60)}`, 'ok');
+      if (prev && prev !== j.status && j.status === 'failed') toast(`${t('job.failed')}. ${j.refunded ? t('job.refunded') : ''}`, 'error');
+    }
+    updateJobCards();
+    schedulePoll();
+  }, 4000);
+}
+
+// ------------------------------------------------------------------ job cards
+function jobMedia(j) {
+  if (j.status === 'completed' && j.hasVideo) {
+    return `<video src="/api/jobs/${j.id}/video" controls preload="metadata" playsinline></video>`;
+  }
+  if (j.status === 'failed') {
+    return `<div class="state"><div style="font-size:28px">⚠️</div><div>${t('job.failed')}</div>
+      ${j.error ? `<div class="dim small" style="margin-top:6px">${esc(j.error.slice(0, 160))}</div>` : ''}
+      ${j.refunded ? `<div class="small" style="color:var(--ok);margin-top:6px">${t('job.refunded')}</div>` : ''}</div>`;
+  }
+  if (j.status === 'review') return `<div class="state"><div style="font-size:28px">⏳</div><div class="small">${t('job.review')}</div></div>`;
+  const generating = j.status === 'in_progress';
+  return `<div class="state"><div class="spinner"></div><div>${generating ? t('job.generating') : t('job.waiting')}</div>
+    <div class="progress ${j.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, j.progress)}%"></i></div>
+    ${j.progress > 0 ? `<div class="dim small" style="margin-top:6px">${j.progress}%</div>` : ''}</div>`;
+}
+
+function aspectStyle(j) {
+  const r = String(j.params?.ratio || '16:9').split(':').map(Number);
+  return r[0] && r[1] ? `aspect-ratio:${r[0]} / ${r[1]};${r[1] > r[0] ? 'max-height:420px' : ''}` : '';
+}
+
+function jobCard(j) {
+  const p = j.params || {};
+  return `<article class="job" data-job="${j.id}" data-status="${j.status}">
+    <div class="job-media" style="${aspectStyle(j)}">${jobMedia(j)}</div>
+    <div class="job-body">
+      <div class="row" style="justify-content:space-between">
+        <span class="status ${j.status}">${t(`status.${j.status}`)}</span>
+        <span class="dim small">${date(j.createdAt)}</span>
+      </div>
+      <div class="job-prompt" title="${esc(j.prompt)}">${esc(j.prompt)}</div>
+      <div class="job-meta">
+        <span class="tag-s">${esc(j.model)}</span>
+        <span class="tag-s">${esc(p.seconds)} ${t('common.sec')}</span>
+        <span class="tag-s">${esc(p.ratio)}</span>
+        <span class="tag-s">${sum(j.costUzs)}</span>
+      </div>
+      <div class="job-actions">
+        ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1">${t('job.download')}</a>` : ''}
+        <button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>
+        ${['completed', 'failed'].includes(j.status) ? `<button class="btn btn-sm btn-ghost" data-delete="${j.id}" title="${t('job.delete')}" style="margin-left:auto">✕</button>` : ''}
+      </div>
+    </div>
+  </article>`;
+}
+
+/** Re-render only the cards whose status/progress changed, so playing videos are not interrupted. */
+function updateJobCards() {
+  const grid = $('[data-jobs-grid]');
+  if (!grid) return;
+  const limit = Number(grid.dataset.limit) || Infinity;
+  const jobs = state.jobs.slice(0, limit);
+  const existing = new Map($$('[data-job]', grid).map((el) => [el.dataset.job, el]));
+  if (jobs.some((j) => !existing.has(j.id)) || existing.size !== jobs.length) {
+    grid.innerHTML = jobs.map(jobCard).join('');
+    return;
+  }
+  for (const j of jobs) {
+    const el = existing.get(j.id);
+    const progressEl = $('.progress > i', el);
+    if (el.dataset.status !== j.status) {
+      el.outerHTML = jobCard(j);
+    } else if (progressEl && j.progress > 0) {
+      progressEl.style.width = `${j.progress}%`;
+      progressEl.parentElement.classList.remove('indeterminate');
+    }
+  }
+}
+
+document.addEventListener('click', async (e) => {
+  const rep = e.target.closest('[data-repeat]');
+  if (rep) {
+    const j = state.jobs.find((x) => x.id === rep.dataset.repeat);
+    if (!j) return;
+    Object.assign(state.form, { model: j.model, prompt: j.prompt, seconds: j.params.seconds, ratio: j.params.ratio, resolution: j.params.resolution });
+    state.refs = {
+      images: (j.params.images || []).map((url) => ({ url })),
+      videos: (j.params.videos || []).map((url) => ({ url })),
+      audios: (j.params.audios || []).map((url) => ({ url })),
+    };
+    normalizeForm();
+    if (location.hash !== '#/studio') location.hash = '#/studio';
+    else render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const del = e.target.closest('[data-delete]');
+  if (del) {
+    if (!confirm(t('job.deleteConfirm'))) return;
+    try {
+      await api('DELETE', `/api/jobs/${del.dataset.delete}`);
+      state.jobs = state.jobs.filter((j) => j.id !== del.dataset.delete);
+      updateJobCards();
+    } catch (err) {
+      toast(errText(err), 'error');
+    }
+  }
+});
+
+// ------------------------------------------------------------------ studio
+const EXAMPLES = {
+  ru: [
+    ['🏙 Ташкент ночью', 'Аэросъёмка ночного Ташкента, огни Tashkent City, плавный пролёт камеры, кинематографичный стиль'],
+    ['🍲 Плов', 'Повар готовит узбекский плов в большом казане на открытом огне, пар поднимается, крупный план, тёплый свет'],
+    ['🛍 Реклама товара', 'Флакон духов вращается на мраморном подиуме, мягкий студийный свет, отражения, премиальная реклама'],
+    ['🐎 Горы', 'Всадник скачет по горному плато на рассвете, туман в долине, камера следует сбоку, эпично'],
+  ],
+  uz: [
+    ['🏙 Toshkent kechasi', "Kechki Toshkentning havodan suratga olinishi, Tashkent City chiroqlari, kamera ravon uchadi, kinematografik uslub"],
+    ['🍲 Osh', "Oshpaz katta qozonda olov ustida o'zbek oshini pishirmoqda, bug' ko'tariladi, yaqin plan, iliq yorug'lik"],
+    ['🛍 Mahsulot reklamasi', "Atir shishasi marmar podiumda aylanadi, yumshoq studiya yorug'i, aks ettirishlar, premium reklama"],
+    ['🐎 Tog\'lar', "Chavandoz tong saharda tog' platosida chopmoqda, vodiyda tuman, kamera yon tomondan kuzatadi, epik"],
+  ],
+};
+
+function ratioShape(r) {
+  const [w, h] = r.split(':').map(Number);
+  if (!w || !h) return '';
+  const scale = 16 / Math.max(w, h);
+  return `<span class="ratio-shape" style="width:${Math.round(w * scale)}px;height:${Math.round(h * scale)}px"></span>`;
+}
+
+function modelTags(m) {
+  const tags = [];
+  if (m.featured) tags.push(`<span class="tag-s star">★ ${t('models.featured')}</span>`);
+  tags.push(`<span class="tag-s">${esc(m.resolutions.join('/'))}</span>`);
+  tags.push(`<span class="tag-s">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</span>`);
+  if (!m.textToVideo) tags.push(`<span class="tag-s mid">${t('models.i2vOnly')}</span>`);
+  if (m.maxImages) tags.push(`<span class="tag-s">🖼 ${t('models.photo', { n: m.maxImages })}</span>`);
+  if (m.maxVideos) tags.push(`<span class="tag-s">🎬 ${t('models.video')}</span>`);
+  if (m.maxAudios) tags.push(`<span class="tag-s">🎵 ${t('models.audio')}</span>`);
+  if (m.sound) tags.push(`<span class="tag-s">🔊 ${t('models.sound')}</span>`);
+  if (m.faces) tags.push(`<span class="tag-s">👤 ${t('models.faces')}</span>`);
+  if (m.stats?.successRate != null) {
+    const r = Math.round(m.stats.successRate);
+    tags.push(`<span class="tag-s ${r >= 80 ? 'good' : r >= 50 ? 'mid' : 'badtag'}">${t('models.success', { n: r })}</span>`);
+  }
+  if (m.stats?.avgDurationMs) tags.push(`<span class="tag-s">⏱ ${t('models.avg', { n: Math.max(1, Math.round(m.stats.avgDurationMs / 60000)) })}</span>`);
+  return tags.join('');
+}
+
+function renderStudio() {
+  const app = $('#app');
+  const m = currentModel();
+  const f = state.form;
+  const loggedIn = Boolean(state.user);
+  const price = m ? priceFor(m, f.seconds) : 0;
+  const lack = loggedIn && m ? Math.max(0, price - state.user.balance) : 0;
+  const refsAllowed = m && (m.maxImages || m.maxVideos || m.maxAudios);
+  const recent = state.jobs.slice(0, 6);
+
+  app.innerHTML = `
+    <section class="hero">
+      <h1>${t('hero.title')}</h1>
+      <p>${t('hero.text')}</p>
+    </section>
+    ${state.config && !state.config.apiConfigured ? `<div class="notice warn" style="margin-bottom:16px">${t('common.notConfigured')}</div>` : ''}
+    <div class="studio">
+      <form class="card studio-form" id="studioForm">
+        <div class="step">
+          <div class="step-title"><label for="prompt">${t('studio.prompt')}</label><span class="hint" id="promptCount">${f.prompt.length}/5000</span></div>
+          <textarea class="textarea" id="prompt" maxlength="5000" placeholder="${esc(t('studio.promptPh'))}">${esc(f.prompt)}</textarea>
+          <div class="examples"><span class="dim small" style="align-self:center">${t('studio.examples')}</span>
+            ${EXAMPLES[lang].map(([label, text], i) => `<button type="button" class="example" data-example="${i}">${esc(label)}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-title">${t('studio.model')}</div>
+          <button type="button" class="model-btn" id="pickModel">
+            ${m ? familyBadge(m.family) : ''}
+            <span style="min-width:0">
+              <div class="name">${m ? esc(m.id) : state.models.length ? t('studio.choose') : t('models.loading')}</div>
+              ${m ? `<div class="meta">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}</div>` : ''}
+            </span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        </div>
+
+        ${m ? `
+        <div class="step">
+          <div class="step-title">${t('studio.duration')}${m.durations.length > 1 ? `<span class="hint">${m.durations[0]}–${m.durations[m.durations.length - 1]} ${t('common.sec')}</span>` : ''}</div>
+          ${m.durations.length > 1 ? `
+          <div class="range-wrap">
+            <input type="range" id="dur" min="0" max="${m.durations.length - 1}" step="1" value="${Math.max(0, m.durations.indexOf(Number(f.seconds)))}" />
+            <span class="range-value" id="durVal">${f.seconds} ${t('common.sec')}</span>
+          </div>` : `<div class="chips"><span class="chip active">${m.durations[0]} ${t('common.sec')}</span></div>`}
+        </div>
+
+        <div class="step">
+          <div class="step-title">${t('studio.ratio')}</div>
+          <div class="chips">
+            ${m.ratios.map((r) => `<button type="button" class="chip ratio-chip ${r === f.ratio ? 'active' : ''}" data-ratio="${esc(r)}">${ratioShape(r)}${esc(r === 'adaptive' ? 'auto' : r)}</button>`).join('')}
+          </div>
+        </div>
+
+        ${m.resolutions.length > 1 ? `
+        <div class="step">
+          <div class="step-title">${t('studio.resolution')}</div>
+          <div class="chips">${m.resolutions.map((r) => `<button type="button" class="chip ${r === f.resolution ? 'active' : ''}" data-res="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+        </div>` : ''}
+
+        ${refsAllowed ? `
+        <div class="step">
+          <div class="step-title">${t('studio.refs')}<span class="hint">${m.textToVideo ? t('studio.refsHint') : t('studio.refsRequired')}</span></div>
+          <label class="drop" id="drop">
+            <input type="file" id="fileInput" multiple hidden accept="${[m.maxImages ? 'image/png,image/jpeg,image/webp' : '', m.maxVideos ? 'video/mp4,video/quicktime' : '', m.maxAudios ? 'audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a' : ''].filter(Boolean).join(',')}" />
+            <div>📎 ${t('studio.drop')}</div>
+            <div class="dim small" style="margin-top:2px">${[
+              m.maxImages ? `🖼 ≤ ${m.maxImages}` : '',
+              m.maxVideos ? `🎬 ≤ ${m.maxVideos}` : '',
+              m.maxAudios ? `🎵 ≤ ${m.maxAudios}` : '',
+            ].filter(Boolean).join(' · ')} · ≤ 30 MB</div>
+          </label>
+          <div class="refs" id="refs">${renderRefs()}</div>
+          ${state.refs.images.length + state.refs.videos.length + state.refs.audios.length > 1 ? `<div class="dim small" style="margin-top:8px">${t('studio.refTagHint')}</div>` : ''}
+        </div>` : ''}
+
+        <div class="summary">
+          <div class="summary-row">
+            <span class="muted">${t('studio.total')}</span>
+            <span class="price-big">${fmt(price)} <small>${t('sum')}</small></span>
+          </div>
+          ${lack > 0 ? `<div class="small" style="color:var(--warn);text-align:right">${t('studio.notEnough', { n: sum(lack) })}</div>` : ''}
+          <div class="spacer" style="height:12px"></div>
+          ${!loggedIn
+            ? `<button type="button" class="btn btn-primary btn-lg btn-block" id="loginCreate">${t('studio.loginToCreate')}</button>`
+            : lack > 0
+              ? `<a class="btn btn-primary btn-lg btn-block" href="#/wallet">${t('studio.topup')}</a>`
+              : `<button type="submit" class="btn btn-primary btn-lg btn-block" id="createBtn">✨ ${t('studio.create')} · ${sum(price)}</button>`}
+        </div>` : ''}
+      </form>
+
+      <section>
+        <div class="section-title">
+          <h2>${t('studio.recent')}</h2>
+          ${state.jobs.length > 6 ? `<a class="btn btn-sm btn-ghost" href="#/videos">${t('studio.all')} →</a>` : ''}
+        </div>
+        ${recent.length
+          ? `<div class="jobs-grid" data-jobs-grid data-limit="6">${recent.map(jobCard).join('')}</div>`
+          : `<div class="empty"><div class="big">🎬</div><div>${t('videos.empty')}</div><div class="dim small">${t('videos.emptyText')}</div></div>`}
+      </section>
+    </div>`;
+
+  bindStudio();
+}
+
+function renderRefs() {
+  const out = [];
+  const label = { images: '@image', videos: '@video', audios: '@audio' };
+  for (const kind of ['images', 'videos', 'audios']) {
+    state.refs[kind].forEach((r, i) => {
+      const src = r.preview || r.url;
+      const media =
+        kind === 'images' ? `<img src="${esc(src)}" alt="" />`
+          : kind === 'videos' ? `<video src="${esc(src)}" muted></video>`
+            : `<div class="ref-audio">🎵</div>`;
+      out.push(`<div class="ref ${r.loading ? 'loading' : ''}">${media}
+        <span class="tag" data-insert="${label[kind]}${i + 1}">${label[kind]}${i + 1}</span>
+        <button type="button" class="x" data-remove="${kind}:${i}">×</button></div>`);
+    });
+  }
+  return out.join('');
+}
+
+function bindStudio() {
+  const form = $('#studioForm');
+  if (!form) return;
+  const prompt = $('#prompt');
+  prompt.addEventListener('input', () => {
+    state.form.prompt = prompt.value;
+    $('#promptCount').textContent = `${prompt.value.length}/5000`;
+    saveForm();
+  });
+  $$('[data-example]').forEach((b) =>
+    b.addEventListener('click', () => {
+      prompt.value = EXAMPLES[lang][Number(b.dataset.example)][1];
+      prompt.dispatchEvent(new Event('input'));
+    }),
+  );
+  $('#pickModel').addEventListener('click', openModelPicker);
+  const dur = $('#dur');
+  if (dur) {
+    const m = currentModel();
+    dur.addEventListener('input', () => {
+      state.form.seconds = m.durations[Number(dur.value)];
+      $('#durVal').textContent = `${state.form.seconds} ${t('common.sec')}`;
+    });
+    dur.addEventListener('change', () => {
+      saveForm();
+      renderStudio();
+    });
+  }
+  $$('[data-ratio]').forEach((b) => b.addEventListener('click', () => { state.form.ratio = b.dataset.ratio; saveForm(); renderStudio(); }));
+  $$('[data-res]').forEach((b) => b.addEventListener('click', () => { state.form.resolution = b.dataset.res; saveForm(); renderStudio(); }));
+  $('#loginCreate')?.addEventListener('click', () => openAuth('register'));
+
+  const fileInput = $('#fileInput');
+  const drop = $('#drop');
+  if (fileInput) {
+    fileInput.addEventListener('change', () => { addFiles([...fileInput.files]); fileInput.value = ''; });
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+  }
+  $('#refs')?.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-remove]');
+    if (rm) {
+      const [kind, i] = rm.dataset.remove.split(':');
+      state.refs[kind].splice(Number(i), 1);
+      renderStudio();
+      return;
+    }
+    const ins = e.target.closest('[data-insert]');
+    if (ins) {
+      const pos = prompt.selectionStart ?? prompt.value.length;
+      prompt.value = `${prompt.value.slice(0, pos)}${ins.dataset.insert} ${prompt.value.slice(pos)}`;
+      prompt.dispatchEvent(new Event('input'));
+      prompt.focus();
+    }
+  });
+
+  form.addEventListener('submit', submitJob);
+}
+
+async function addFiles(files) {
+  if (!state.user) return openAuth('login');
+  const m = currentModel();
+  for (const file of files) {
+    const kind = file.type.startsWith('image/') ? 'images' : file.type.startsWith('video/') ? 'videos' : file.type.startsWith('audio/') ? 'audios' : null;
+    const max = { images: m.maxImages, videos: m.maxVideos, audios: m.maxAudios }[kind] || 0;
+    if (!kind || state.refs[kind].length >= max) {
+      toast(`${file.name}: ${kind ? `max ${max}` : 'format'}`, 'error');
+      continue;
+    }
+    if (file.size > 30 * 1024 * 1024) {
+      toast(`${file.name}: > 30 MB`, 'error');
+      continue;
+    }
+    const ref = { preview: URL.createObjectURL(file), loading: true };
+    state.refs[kind].push(ref);
+    renderStudio();
+    api('POST', '/api/uploads', file, { raw: true, headers: { 'Content-Type': file.type } })
+      .then(({ url }) => { ref.url = url; ref.loading = false; })
+      .catch((err) => {
+        toast(`${file.name}: ${errText(err)}`, 'error');
+        state.refs[kind] = state.refs[kind].filter((r) => r !== ref);
+      })
+      .finally(() => state.route === 'studio' && renderStudio());
+  }
+}
+
+async function submitJob(e) {
+  e.preventDefault();
+  const m = currentModel();
+  const f = state.form;
+  if (!f.prompt.trim()) {
+    $('#prompt').focus();
+    return toast(t('studio.promptHint'), 'error');
+  }
+  const all = [...state.refs.images, ...state.refs.videos, ...state.refs.audios];
+  if (all.some((r) => r.loading)) return toast(t('common.loading'), 'info');
+  const btn = $('#createBtn');
+  btn.disabled = true;
+  try {
+    const { job, balance } = await api('POST', '/api/jobs', {
+      model: m.id,
+      prompt: f.prompt,
+      seconds: f.seconds,
+      ratio: f.ratio,
+      resolution: f.resolution,
+      images: state.refs.images.map((r) => r.url),
+      videos: state.refs.videos.map((r) => r.url),
+      audios: state.refs.audios.map((r) => r.url),
+    });
+    state.jobs.unshift(job);
+    setBalance(balance);
+    if (job.status === 'failed') toast(`${t('job.failed')}: ${job.error || ''}. ${t('job.refunded')}`, 'error', 7000);
+    else toast(t('studio.started'), 'ok');
+    renderStudio();
+    schedulePoll();
+  } catch (err) {
+    toast(errText(err), 'error');
+    if (err.code === 'MODEL_UNAVAILABLE') await loadModels().then(renderStudio).catch(() => {});
+  } finally {
+    if ($('#createBtn')) $('#createBtn').disabled = false;
+  }
+}
+
+// ------------------------------------------------------------------ model picker
+function openModelPicker() {
+  const filters = { family: 'all', photo: false, sort: 'price', q: '' };
+  const families = [...new Set(state.models.map((m) => m.family))];
+  const body = openModal(
+    `<h2>${t('models.title')}</h2>
+    <div class="row wrap" style="margin-top:14px">
+      <input class="input" id="mq" placeholder="${t('prices.search')}" style="flex:1;min-width:160px" />
+      <div class="chips"><button type="button" class="chip" data-sort="price">${t('models.sortPrice')}</button><button type="button" class="chip" data-sort="quality">${t('models.sortQuality')}</button></div>
+    </div>
+    <div class="chips" style="margin-top:10px">
+      <button type="button" class="chip" data-fam="all">${t('models.all')}</button>
+      ${families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('')}
+      <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
+    </div>
+    <div class="model-list" id="mlist"></div>`,
+    { wide: true },
+  );
+  const seconds = Number(state.form.seconds) || 5;
+  const draw = () => {
+    $$('[data-fam]', body).forEach((b) => b.classList.toggle('active', b.dataset.fam === filters.family));
+    $$('[data-sort]', body).forEach((b) => b.classList.toggle('active', b.dataset.sort === filters.sort));
+    $('[data-photo]', body).classList.toggle('active', filters.photo);
+    const q = filters.q.toLowerCase();
+    const list = state.models
+      .filter((m) => filters.family === 'all' || m.family === filters.family)
+      .filter((m) => !filters.photo || m.maxImages > 0)
+      .filter((m) => !q || m.id.toLowerCase().includes(q) || m.description.toLowerCase().includes(q))
+      .sort((a, b) =>
+        (b.featured - a.featured) ||
+        (filters.sort === 'price' ? priceFor(a, seconds) - priceFor(b, seconds) : b.resRank - a.resRank || priceFor(a, seconds) - priceFor(b, seconds)),
+      );
+    $('#mlist', body).innerHTML = list.length
+      ? list
+        .map((m) => {
+          const d = m.durations.includes(seconds) ? seconds : m.durations.reduce((best, x) => (Math.abs(x - seconds) < Math.abs(best - seconds) ? x : best), m.durations[0]);
+          return `<button type="button" class="model-row ${m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
+            ${familyBadge(m.family)}
+            <div class="info"><div class="title">${esc(m.id)}</div>${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}<div class="tags">${modelTags(m)}</div></div>
+            <div class="price">${sum(priceFor(m, d))}<small>${t('models.forDur', { n: d })}</small></div>
+          </button>`;
+        })
+        .join('')
+      : `<div class="empty">${t('models.empty')}</div>`;
+  };
+  body.addEventListener('click', (e) => {
+    const fam = e.target.closest('[data-fam]');
+    if (fam) { filters.family = fam.dataset.fam; draw(); return; }
+    const sort = e.target.closest('[data-sort]');
+    if (sort) { filters.sort = sort.dataset.sort; draw(); return; }
+    if (e.target.closest('[data-photo]')) { filters.photo = !filters.photo; draw(); return; }
+    const pick = e.target.closest('[data-pick]');
+    if (pick) {
+      state.form.model = pick.dataset.pick;
+      normalizeForm();
+      closeModal();
+      renderStudio();
+    }
+  });
+  $('#mq', body).addEventListener('input', (e) => { filters.q = e.target.value; draw(); });
+  draw();
+}
+
+// ------------------------------------------------------------------ videos
+let videosLimit = 24;
+function renderVideos() {
+  const app = $('#app');
+  if (!state.user) return renderNeedLogin();
+  const jobs = state.jobs.slice(0, videosLimit);
+  app.innerHTML = `
+    <div class="page-head"><div><h1>${t('videos.title')}</h1><p class="muted">${t('videos.subtitle')}</p></div></div>
+    ${jobs.length
+      ? `<div class="jobs-grid" data-jobs-grid data-limit="${videosLimit}">${jobs.map(jobCard).join('')}</div>
+         ${state.jobs.length > videosLimit ? `<div style="text-align:center;margin-top:20px"><button class="btn btn-ghost" id="more">${t('videos.more')}</button></div>` : ''}`
+      : `<div class="empty"><div class="big">🎬</div><h3>${t('videos.empty')}</h3><p class="muted">${t('videos.emptyText')}</p><a class="btn btn-primary" href="#/studio">${t('videos.toStudio')}</a></div>`}`;
+  $('#more')?.addEventListener('click', () => { videosLimit += 24; renderVideos(); });
+}
+
+function renderNeedLogin() {
+  $('#app').innerHTML = `<div class="empty" style="max-width:480px;margin:40px auto"><div class="big">🔐</div>
+    <h3>${t('err.AUTH_REQUIRED')}</h3><p class="muted">${t('auth.subtitle')}</p>
+    <button class="btn btn-primary" id="needLogin">${t('auth.login')}</button></div>`;
+  $('#needLogin').addEventListener('click', () => openAuth('login'));
+}
+
+// ------------------------------------------------------------------ wallet
+async function renderWallet() {
+  const app = $('#app');
+  if (!state.user) return renderNeedLogin();
+  app.innerHTML = `<div class="muted">${t('common.loading')}</div>`;
+  let w;
+  try {
+    w = await api('GET', '/api/wallet');
+  } catch (err) {
+    app.innerHTML = `<div class="empty">${esc(errText(err))}</div>`;
+    return;
+  }
+  setBalance(w.balance);
+  const min = state.config?.minTopup || 0;
+  const presets = [20000, 50000, 100000, 200000].filter((p) => p >= min);
+  app.innerHTML = `
+    <div class="page-head"><h1>${t('wallet.title')}</h1></div>
+    <div class="wallet-grid">
+      <div class="stack">
+        <div class="card balance-card">
+          <div class="muted">${t('wallet.balance')}</div>
+          <div class="amount">${fmt(w.balance)} <span style="font-size:20px">${t('sum')}</span></div>
+          <div class="muted small">${t('wallet.spent', { n: sum(w.spent) })}</div>
+        </div>
+        <form class="card" id="topupForm">
+          <h2>${t('wallet.topup')}</h2>
+          <div class="spacer"></div>
+          <div class="field">
+            <label class="label" for="tAmount">${t('wallet.amount')}</label>
+            <input class="input" id="tAmount" name="amount" type="number" inputmode="numeric" min="${min}" step="1000" value="${presets[1] || presets[0] || min}" required />
+            <div class="dim small" style="margin-top:4px">${t('wallet.min', { n: sum(min) })}</div>
+          </div>
+          <div class="presets" style="margin-top:10px">${presets.map((p) => `<button type="button" class="chip" data-preset="${p}">${fmt(p)}</button>`).join('')}</div>
+          <div class="field">
+            <label class="label" for="tMethod">${t('wallet.method')}</label>
+            <select class="select" id="tMethod" name="method">
+              ${['card', 'click', 'payme', 'cash', 'other'].map((m) => `<option value="${m}">${t(`method.${m}`)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="tNote">${t('wallet.comment')}</label>
+            <input class="input" id="tNote" name="note" maxlength="300" />
+          </div>
+          <div class="spacer"></div>
+          <div class="notice"><strong>${t('wallet.how')}</strong>\n${esc(state.config?.paymentInstructions || '')}</div>
+          <div class="spacer"></div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">${t('wallet.submit')}</button>
+        </form>
+      </div>
+      <div class="stack">
+        ${w.topups.length ? `
+        <div class="card">
+          <h3>${t('wallet.requests')}</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>№</th><th>${t('col.date')}</th><th>${t('col.method')}</th><th class="num">${t('col.amount')}</th><th>${t('col.status')}</th></tr></thead>
+            <tbody>${w.topups.map((r) => `<tr><td>${r.id}</td><td class="nowrap">${date(r.created_at)}</td><td>${t(`method.${r.method}`)}</td>
+              <td class="num">${sum(r.amount)}</td><td><span class="pill ${r.status}">${t(`topup.${r.status}`)}</span>${r.admin_note ? `<div class="dim small">${esc(r.admin_note)}</div>` : ''}</td></tr>`).join('')}
+            </tbody></table></div>
+        </div>` : ''}
+        <div class="card">
+          <h3>${t('wallet.history')}</h3>
+          ${w.transactions.length ? `<div class="table-wrap"><table>
+            <thead><tr><th>${t('col.date')}</th><th>${t('col.type')}</th><th class="num">${t('col.amount')}</th><th class="num">${t('col.balance')}</th></tr></thead>
+            <tbody>${w.transactions.map((x) => `<tr><td class="nowrap">${date(x.created_at)}</td>
+              <td>${t(`tx.${x.type}`)}${x.note ? `<div class="dim small">${esc(x.note)}</div>` : ''}</td>
+              <td class="num ${x.amount > 0 ? 'plus-amt' : 'minus-amt'}">${signed(x.amount)}</td>
+              <td class="num dim">${fmt(x.balance_after)}</td></tr>`).join('')}</tbody></table></div>`
+            : `<p class="muted">${t('wallet.noHistory')}</p>`}
+        </div>
+      </div>
+    </div>`;
+  $$('[data-preset]').forEach((b) => b.addEventListener('click', () => { $('#tAmount').value = b.dataset.preset; }));
+  $('#topupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+      const { id } = await api('POST', '/api/topups', Object.fromEntries(new FormData(e.target)));
+      toast(t('wallet.requestSent', { n: id }), 'ok', 7000);
+      renderWallet();
+    } catch (err) {
+      toast(errText(err), 'error');
+      btn.disabled = false;
+    }
+  });
+}
+
+// ------------------------------------------------------------------ prices
+function renderPrices() {
+  const app = $('#app');
+  const cols = [5, 10, 15];
+  const draw = (q = '') => {
+    const ql = q.toLowerCase();
+    const list = state.models
+      .filter((m) => !ql || m.id.toLowerCase().includes(ql) || m.family.toLowerCase().includes(ql))
+      .sort((a, b) => a.family.localeCompare(b.family) || priceFor(a, 5) - priceFor(b, 5));
+    $('#ptable').innerHTML = list
+      .map((m) => `<tr>
+        <td><div class="row">${familyBadge(m.family)}<div><div style="font-weight:600">${esc(m.id)}</div><div class="dim small">${esc(m.family)}${m.perSecond ? ` · ${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div></div></div></td>
+        <td>${esc(m.resolutions.join('/'))}</td>
+        <td class="nowrap">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</td>
+        <td class="nowrap small">${[m.maxImages ? `🖼${m.maxImages}` : '', m.maxVideos ? `🎬${m.maxVideos}` : '', m.maxAudios ? `🎵${m.maxAudios}` : ''].filter(Boolean).join(' ') || '—'}</td>
+        ${cols.map((c) => `<td class="num">${m.durations.includes(c) ? fmt(m.prices[c]) : '<span class="dim">—</span>'}</td>`).join('')}
+        <td><a class="btn btn-sm btn-ghost" href="#/studio" data-use="${esc(m.id)}">→</a></td>
+      </tr>`)
+      .join('');
+  };
+  app.innerHTML = `
+    <div class="page-head">
+      <div><h1>${t('prices.title')}</h1><p class="muted">${t('prices.subtitle')}</p></div>
+      <input class="input" id="psearch" placeholder="${t('prices.search')}" style="max-width:260px" />
+    </div>
+    <div class="card" style="padding:6px 8px"><div class="table-wrap"><table>
+      <thead><tr><th>${t('prices.model')}</th><th>${t('prices.quality')}</th><th>${t('prices.length')}</th><th>${t('prices.refs')}</th>
+        ${cols.map((c) => `<th class="num">${c} ${t('common.sec')}, ${t('sum')}</th>`).join('')}<th></th></tr></thead>
+      <tbody id="ptable"></tbody></table></div></div>`;
+  draw();
+  $('#psearch').addEventListener('input', (e) => draw(e.target.value));
+  $('#ptable').addEventListener('click', (e) => {
+    const use = e.target.closest('[data-use]');
+    if (use) {
+      state.form.model = use.dataset.use;
+      normalizeForm();
+    }
+  });
+}
+
+// ------------------------------------------------------------------ admin
+let adminTab = 'overview';
+async function renderAdmin() {
+  const app = $('#app');
+  if (!state.user?.isAdmin) return renderNeedLogin();
+  let ov;
+  try {
+    ov = await api('GET', '/api/admin/overview');
+  } catch (err) {
+    app.innerHTML = `<div class="empty">${esc(errText(err))}</div>`;
+    return;
+  }
+  const tabs = [
+    ['overview', 'Обзор'],
+    ['topups', 'Заявки', ov.pendingTopups],
+    ['jobs', 'Задачи', ov.reviewJobs],
+    ['users', 'Пользователи'],
+    ['models', 'Модели'],
+    ['settings', 'Настройки'],
+  ];
+  app.innerHTML = `
+    <div class="page-head"><h1>Админ-панель</h1></div>
+    <div class="tabs">${tabs.map(([k, label, badge]) => `<button data-tab="${k}" class="${adminTab === k ? 'active' : ''}">${label}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')}</div>
+    <div id="adminBody"></div>`;
+  $$('[data-tab]').forEach((b) => b.addEventListener('click', () => { adminTab = b.dataset.tab; renderAdmin(); }));
+  const body = $('#adminBody');
+  const views = { overview: adminOverview, topups: adminTopups, jobs: adminJobs, users: adminUsers, models: adminModels, settings: adminSettings };
+  await views[adminTab](body, ov);
+}
+
+function adminOverview(body, ov) {
+  const w = ov.wallet;
+  const margin = ov.revenueTotal - ov.costTotalCny * ov.rate.rate;
+  body.innerHTML = `
+    ${!ov.apiConfigured ? `<div class="notice warn" style="margin-bottom:16px">API_KEY не задан — генерация отключена. Добавьте ключ 888API в .env и перезапустите сервер.</div>` : ''}
+    <div class="stats">
+      <div class="stat"><div class="k">Баланс 888API</div><div class="v">${w?.error ? '<span class="small" style="color:var(--bad)">ошибка</span>' : w ? `¥ ${Number(w.available_balance ?? w.wallet_balance).toFixed(2)}` : '—'}</div>
+        <div class="dim small">${w?.error ? esc(w.error) : w ? `≈ ${sum((w.available_balance ?? w.wallet_balance) * ov.rate.rate)}` : ''}</div></div>
+      <div class="stat"><div class="k">Курс ¥ → сум</div><div class="v">${fmt(ov.rate.rate)}</div><div class="dim small">${ov.rate.source === 'cbu' ? `ЦБ РУз ${esc(ov.rate.cbuRateDate || '')}` : 'ручной'} · наценка ${ov.rate.markupPercent}%</div></div>
+      <div class="stat"><div class="k">Пользователи</div><div class="v">${fmt(ov.users)}</div><div class="dim small">на балансах ${sum(ov.balancesTotal)}</div></div>
+      <div class="stat"><div class="k">Задачи за 24ч</div><div class="v">${fmt(ov.jobs24h)}</div><div class="dim small">активных: ${ov.activeJobs} · на проверке: ${ov.reviewJobs}</div></div>
+      <div class="stat"><div class="k">Выручка за 24ч</div><div class="v">${sum(ov.revenue24h)}</div><div class="dim small">себестоимость ¥ ${ov.cost24hCny.toFixed(2)}</div></div>
+      <div class="stat"><div class="k">Выручка всего</div><div class="v">${sum(ov.revenueTotal)}</div><div class="dim small">маржа ≈ ${sum(margin)} (по текущему курсу)</div></div>
+      <div class="stat"><div class="k">Пополнения всего</div><div class="v">${sum(ov.topupsTotal)}</div><div class="dim small">заявок ждут: ${ov.pendingTopups}</div></div>
+    </div>`;
+}
+
+async function adminTopups(body) {
+  const { topups } = await api('GET', '/api/admin/topups');
+  body.innerHTML = topups.length
+    ? `<div class="card" style="padding:6px 8px"><div class="table-wrap"><table>
+      <thead><tr><th>№</th><th>Дата</th><th>Пользователь</th><th>Способ</th><th>Комментарий</th><th class="num">Сумма</th><th>Статус</th><th></th></tr></thead>
+      <tbody>${topups.map((r) => `<tr>
+        <td>${r.id}</td><td class="nowrap">${date(r.created_at)}</td><td>${esc(r.login)}<div class="dim small">${esc(r.name)}</div></td>
+        <td>${t(`method.${r.method}`)}</td><td class="small">${esc(r.note)}${r.admin_note ? `<div class="dim">→ ${esc(r.admin_note)}</div>` : ''}</td>
+        <td class="num">${sum(r.amount)}</td><td><span class="pill ${r.status}">${t(`topup.${r.status}`)}</span></td>
+        <td class="nowrap">${r.status === 'pending' ? `<button class="btn btn-sm btn-ok" data-approve="${r.id}" data-amount="${r.amount}">Зачислить</button> <button class="btn btn-sm btn-danger" data-reject="${r.id}">Отклонить</button>` : ''}</td>
+      </tr>`).join('')}</tbody></table></div></div>`
+    : `<div class="empty">Заявок нет</div>`;
+  body.onclick = async (e) => {
+    const ap = e.target.closest('[data-approve]');
+    const rj = e.target.closest('[data-reject]');
+    try {
+      if (ap) {
+        const amount = prompt('Сумма к зачислению (сум):', ap.dataset.amount);
+        if (amount === null) return;
+        await api('POST', `/api/admin/topups/${ap.dataset.approve}/approve`, { amount: Number(amount) });
+        toast('Зачислено', 'ok');
+      } else if (rj) {
+        const note = prompt('Причина отказа (увидит пользователь):', 'Оплата не найдена');
+        if (note === null) return;
+        await api('POST', `/api/admin/topups/${rj.dataset.reject}/reject`, { note });
+        toast('Отклонено', 'ok');
+      } else return;
+      const me = await api('GET', '/api/me');
+      setBalance(me.user.balance);
+      renderAdmin();
+    } catch (err) {
+      toast(errText(err), 'error');
+    }
+  };
+}
+
+async function adminJobs(body) {
+  const filter = body.dataset.filter || '';
+  const { jobs } = await api('GET', `/api/admin/jobs${filter ? `?status=${filter}` : ''}`);
+  body.innerHTML = `
+    <div class="chips" style="margin-bottom:14px">${[['', 'Все'], ['review', 'На проверке'], ['queued', 'В очереди'], ['in_progress', 'Генерация'], ['completed', 'Готово'], ['failed', 'Ошибки']]
+      .map(([k, l]) => `<button class="chip ${filter === k ? 'active' : ''}" data-jf="${k}">${l}</button>`).join('')}</div>
+    ${jobs.length ? `<div class="card" style="padding:6px 8px"><div class="table-wrap"><table>
+      <thead><tr><th>Дата</th><th>Пользователь</th><th>Модель</th><th>Описание</th><th>Статус</th><th class="num">Цена</th><th class="num">¥</th><th></th></tr></thead>
+      <tbody>${jobs.map((j) => `<tr>
+        <td class="nowrap">${date(j.createdAt)}</td><td>${esc(j.login)}</td>
+        <td class="small">${esc(j.model)}<div class="dim mono">${esc(j.taskId || '—')}</div></td>
+        <td class="small" style="max-width:280px">${esc(j.prompt.slice(0, 120))}${j.error ? `<div style="color:var(--bad)">${esc(j.error.slice(0, 200))}</div>` : ''}</td>
+        <td><span class="status ${j.status}">${t(`status.${j.status}`)}</span>${j.refunded ? '<div class="dim small">возврат</div>' : ''}</td>
+        <td class="num">${fmt(j.costUzs)}</td><td class="num dim">${j.costCny.toFixed(2)}</td>
+        <td class="nowrap">
+          ${j.hasVideo ? `<a class="btn btn-sm btn-ghost" href="/api/jobs/${j.id}/video" target="_blank">▶</a>` : ''}
+          ${j.status === 'review' ? `<button class="btn btn-sm btn-ghost" data-resume="${j.id}" data-task="${esc(j.taskId || '')}">Продолжить</button>` : ''}
+          ${!j.refunded && j.status !== 'completed' ? `<button class="btn btn-sm btn-danger" data-refund="${j.id}">Вернуть</button>` : ''}
+        </td></tr>`).join('')}</tbody></table></div></div>` : '<div class="empty">Нет задач</div>'}`;
+  body.onclick = async (e) => {
+    const jf = e.target.closest('[data-jf]');
+    if (jf) { body.dataset.filter = jf.dataset.jf; return adminJobs(body); }
+    try {
+      const rf = e.target.closest('[data-refund]');
+      const rs = e.target.closest('[data-resume]');
+      if (rf) {
+        if (!confirm('Вернуть деньги пользователю и пометить задачу как ошибку?')) return;
+        await api('POST', `/api/admin/jobs/${rf.dataset.refund}/refund`, {});
+        toast('Возвращено', 'ok');
+      } else if (rs) {
+        const taskId = prompt('Номер задачи в 888API (из консоли 888api.xin → задачи):', rs.dataset.task);
+        if (!taskId) return;
+        await api('POST', `/api/admin/jobs/${rs.dataset.resume}/resume`, { taskId });
+        toast('Опрос задачи возобновлён', 'ok');
+      } else return;
+      adminJobs(body);
+    } catch (err) {
+      toast(errText(err), 'error');
+    }
+  };
+}
+
+async function adminUsers(body) {
+  const q = body.dataset.q || '';
+  const { users } = await api('GET', `/api/admin/users?q=${encodeURIComponent(q)}`);
+  body.innerHTML = `
+    <input class="input" id="uq" placeholder="Поиск по телефону, e-mail или имени" value="${esc(q)}" style="max-width:360px;margin-bottom:14px" />
+    <div class="card" style="padding:6px 8px"><div class="table-wrap"><table>
+      <thead><tr><th>ID</th><th>Логин</th><th>Имя</th><th>Создан</th><th class="num">Видео</th><th class="num">Баланс</th><th></th></tr></thead>
+      <tbody>${users.map((u) => `<tr style="${u.blocked ? 'opacity:.5' : ''}">
+        <td>${u.id}</td><td>${esc(u.login)}${u.is_admin ? ' <span class="pill">admin</span>' : ''}${u.blocked ? ' <span class="pill rejected">заблокирован</span>' : ''}</td>
+        <td>${esc(u.name)}</td><td class="nowrap">${date(u.created_at)}</td><td class="num">${u.jobs}</td><td class="num">${sum(u.balance)}</td>
+        <td class="nowrap"><button class="btn btn-sm btn-ok" data-credit="${u.id}">± Баланс</button>
+          ${u.is_admin ? '' : `<button class="btn btn-sm btn-ghost" data-block="${u.id}" data-blocked="${u.blocked}">${u.blocked ? 'Разблок.' : 'Блок'}</button>`}</td>
+      </tr>`).join('')}</tbody></table></div></div>`;
+  let timer;
+  $('#uq').addEventListener('input', (e) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { body.dataset.q = e.target.value; adminUsers(body).then(() => { const el = $('#uq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }); }, 300);
+  });
+  body.onclick = async (e) => {
+    const cr = e.target.closest('[data-credit]');
+    const bl = e.target.closest('[data-block]');
+    try {
+      if (cr) {
+        const amount = prompt('Сумма в сумах (отрицательная — списание):', '50000');
+        if (!amount) return;
+        const note = prompt('Комментарий (увидит пользователь):', Number(amount) > 0 ? 'Пополнение' : 'Корректировка') ?? '';
+        await api('POST', `/api/admin/users/${cr.dataset.credit}/balance`, { amount: Number(amount), note });
+        toast('Готово', 'ok');
+      } else if (bl) {
+        await api('POST', `/api/admin/users/${bl.dataset.block}/block`, { blocked: bl.dataset.blocked !== '1' });
+      } else return;
+      const me = await api('GET', '/api/me');
+      setBalance(me.user.balance);
+      adminUsers(body);
+    } catch (err) {
+      toast(errText(err), 'error');
+    }
+  };
+}
+
+async function adminModels(body, ov, refresh = false) {
+  const [{ models, rate }, { settings }] = await Promise.all([
+    api('GET', `/api/admin/models${refresh ? '?refresh=1' : ''}`),
+    api('GET', '/api/admin/settings'),
+  ]);
+  body.innerHTML = `
+    <div class="row wrap" style="justify-content:space-between;margin-bottom:14px">
+      <p class="muted small" style="margin:0">Курс ${fmt(rate.rate)} сум/¥, наценка ${rate.markupPercent}%. Скрытые модели не видны пользователям; рекомендуемые показываются первыми.</p>
+      <button class="btn btn-sm btn-ghost" id="mref">↻ Обновить из 888API</button>
+    </div>
+    <div class="card" style="padding:6px 8px"><div class="table-wrap"><table>
+      <thead><tr><th>Показ</th><th>★</th><th>Модель</th><th>Тариф</th><th class="num">Пример</th><th class="num">Себест.</th><th class="num">Цена</th><th class="num">Маржа</th><th>Статистика</th></tr></thead>
+      <tbody>${models.sort((a, b) => a.family.localeCompare(b.family) || a.samplePriceUzs - b.samplePriceUzs).map((m) => {
+        const cost = m.sampleCostCny * rate.rate;
+        return `<tr>
+        <td><label class="switch"><input type="checkbox" data-show="${esc(m.id)}" ${m.hidden ? '' : 'checked'} /><span></span></label></td>
+        <td><label class="switch"><input type="checkbox" data-feat="${esc(m.id)}" ${settings.featuredModels.includes(m.id) ? 'checked' : ''} /><span></span></label></td>
+        <td style="max-width:360px"><div style="font-weight:600">${esc(m.id)} <button class="icon-btn" style="display:inline-grid;padding:2px" title="Описание для пользователей" data-desc="${esc(m.id)}" data-text="${esc(m.description)}">✎</button></div>
+          <div class="dim small">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.durations[0]}–${m.durations[m.durations.length - 1]}с</div>
+          ${m.description ? `<div class="small">${esc(m.description)}</div>` : ''}
+          <details class="dim small"><summary>Описание 888API</summary>${esc(m.sourceDescription)}</details></td>
+        <td class="small nowrap">¥${m.priceCny} ${m.perSecond ? '/ сек' : '/ ролик'}</td>
+        <td class="num">${m.sampleSeconds}с</td>
+        <td class="num dim">${fmt(cost)}</td>
+        <td class="num">${fmt(m.samplePriceUzs)}</td>
+        <td class="num" style="color:var(--ok)">${fmt(m.samplePriceUzs - cost)}</td>
+        <td class="small">${m.stats ? `${esc(m.stats.status)} · ${m.stats.successRate ?? '—'}%` : '—'}</td>
+      </tr>`;
+      }).join('')}</tbody></table></div></div>`;
+  $('#mref').addEventListener('click', () => adminModels(body, ov, true));
+  body.onclick = async (e) => {
+    const d = e.target.closest('[data-desc]');
+    if (!d) return;
+    const text = prompt(`Описание модели ${d.dataset.desc} для пользователей (пусто — убрать):`, d.dataset.text);
+    if (text === null) return;
+    try {
+      await api('PUT', '/api/admin/settings', { modelDescription: { id: d.dataset.desc, text } });
+      await loadModels();
+      adminModels(body, ov);
+    } catch (err) {
+      toast(errText(err), 'error');
+    }
+  };
+  body.onchange = async (e) => {
+    const show = e.target.closest('[data-show]');
+    const feat = e.target.closest('[data-feat]');
+    if (!show && !feat) return;
+    const hidden = $$('[data-show]', body).filter((x) => !x.checked).map((x) => x.dataset.show);
+    const featured = $$('[data-feat]', body).filter((x) => x.checked).map((x) => x.dataset.feat);
+    try {
+      await api('PUT', '/api/admin/settings', { hiddenModels: hidden, featuredModels: featured });
+      await loadModels();
+      toast('Сохранено', 'ok', 1500);
+    } catch (err) {
+      toast(errText(err), 'error');
+    }
+  };
+}
+
+async function adminSettings(body) {
+  const { settings: s, rate } = await api('GET', '/api/admin/settings');
+  body.innerHTML = `
+    <form class="card" id="setForm">
+      <div class="form-grid">
+        <div class="field"><label class="label">Наценка, %</label><input class="input" name="markupPercent" type="number" step="1" value="${s.markupPercent}" /></div>
+        <div class="field"><label class="label">Источник курса ¥ → сум</label>
+          <select class="select" name="rateSource"><option value="cbu" ${s.rateSource === 'cbu' ? 'selected' : ''}>ЦБ Узбекистана (авто)</option><option value="manual" ${s.rateSource === 'manual' ? 'selected' : ''}>Вручную</option></select>
+          <div class="dim small" style="margin-top:4px">ЦБ: ${rate.cbuRate ? `${rate.cbuRate} (${esc(rate.cbuRateDate || '')})` : 'недоступен'} · сейчас используется ${fmt(rate.rate)}</div></div>
+        <div class="field"><label class="label">Ручной курс (и запасной), сум за ¥</label><input class="input" name="manualRate" type="number" step="0.01" value="${s.manualRate}" /></div>
+        <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" value="${s.roundTo}" /></div>
+        <div class="field"><label class="label">Мин. пополнение, сум</label><input class="input" name="minTopup" type="number" step="1000" value="${s.minTopup}" /></div>
+        <div class="field"><label class="label">Бонус за регистрацию, сум</label><input class="input" name="welcomeBonus" type="number" step="1000" value="${s.welcomeBonus}" /></div>
+      </div>
+      <div class="field" style="margin-top:14px"><label class="label">Инструкция по оплате (видят пользователи)</label>
+        <textarea class="textarea" name="paymentInstructions" style="min-height:90px">${esc(s.paymentInstructions)}</textarea></div>
+      <div class="row" style="margin-top:16px"><button class="btn btn-primary" type="submit">Сохранить</button>
+        <button class="btn btn-ghost" type="button" id="rateRefresh">↻ Обновить курс ЦБ</button></div>
+    </form>`;
+  const save = async (extra = {}) => {
+    const fd = Object.fromEntries(new FormData($('#setForm')));
+    await api('PUT', '/api/admin/settings', { ...fd, ...extra });
+    await Promise.all([loadModels(), loadConfig()]);
+    toast('Сохранено', 'ok');
+    adminSettings(body);
+  };
+  $('#setForm').addEventListener('submit', (e) => { e.preventDefault(); save().catch((err) => toast(errText(err), 'error')); });
+  $('#rateRefresh').addEventListener('click', () => save({ refreshRate: true }).catch((err) => toast(errText(err), 'error')));
+}
+
+// ------------------------------------------------------------------ router
+async function loadConfig() {
+  state.config = await api('GET', '/api/config');
+  return state.config;
+}
+
+function render() {
+  const route = (location.hash.replace(/^#\/?/, '') || 'studio').split('?')[0];
+  state.route = ['studio', 'videos', 'wallet', 'prices', 'admin'].includes(route) ? route : 'studio';
+  $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === state.route));
+  ({ studio: renderStudio, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin })[state.route]();
+  schedulePoll();
+}
+
+window.addEventListener('hashchange', () => {
+  render();
+  window.scrollTo(0, 0);
+});
+
+(async function init() {
+  applyStaticI18n();
+  try {
+    const cfg = await loadConfig();
+    setUser(cfg.user);
+    await Promise.all([loadModels(), loadJobs()]);
+  } catch (err) {
+    toast(errText(err), 'error');
+  }
+  render();
+})();

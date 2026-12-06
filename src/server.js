@@ -1,0 +1,474 @@
+import path from 'node:path';
+import fs from 'node:fs';
+import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import { config } from './config.js';
+import { db, now, tx, applyBalance, setSetting } from './db.js';
+import * as auth from './auth.js';
+import * as api from './api888.js';
+import * as pricing from './pricing.js';
+import * as jobs from './jobs.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const app = express();
+app.disable('x-powered-by');
+if (config.trustProxy) app.set('trust proxy', 1);
+
+app.use(express.json({ limit: '200kb' }));
+app.use(auth.sessionMiddleware);
+
+// Basic CSRF guard: state-changing API calls must come from our own origin.
+app.use('/api', (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const origin = req.headers.origin;
+  let sameHost = true;
+  if (origin) {
+    try {
+      sameHost = new URL(origin).host === req.headers.host;
+    } catch {
+      sameHost = false;
+    }
+  }
+  if (!sameHost) {
+    return res.status(403).json({ error: 'BAD_ORIGIN', message: 'Forbidden' });
+  }
+  next();
+});
+
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+function publicUser(u) {
+  return u && { id: u.id, login: u.login, name: u.name, balance: u.balance, isAdmin: Boolean(u.is_admin) };
+}
+
+// ---------------------------------------------------------------- public
+
+app.get('/api/config', (req, res) => {
+  const s = pricing.moneySettings();
+  res.json({
+    user: publicUser(req.user),
+    minTopup: s.minTopup,
+    paymentInstructions: s.paymentInstructions,
+    catalogReady: pricing.catalogLoaded(),
+    apiConfigured: Boolean(config.apiKey),
+  });
+});
+
+app.get('/api/models', (_req, res) => {
+  res.json({ models: pricing.publicCatalog() });
+});
+
+app.post('/api/auth/register', wrap(async (req, res) => {
+  if (!auth.rateLimit(`reg:${req.ip}`, 10, 3600000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком много попыток' });
+  const login = auth.normalizeLogin(req.body.login);
+  const password = String(req.body.password || '');
+  const name = String(req.body.name || '').trim().slice(0, 60);
+  if (!auth.validLogin(login)) return res.status(400).json({ error: 'BAD_LOGIN', message: 'Укажите телефон (+998…) или e-mail' });
+  if (password.length < 6) return res.status(400).json({ error: 'WEAK_PASSWORD', message: 'Пароль — минимум 6 символов' });
+  if (db.prepare('SELECT 1 FROM users WHERE login = ?').get(login)) {
+    return res.status(409).json({ error: 'LOGIN_TAKEN', message: 'Такой пользователь уже есть' });
+  }
+  const { welcomeBonus } = pricing.moneySettings();
+  const userId = tx(() => {
+    const r = db
+      .prepare('INSERT INTO users(login, name, password_hash, created_at) VALUES(?, ?, ?, ?)')
+      .run(login, name, auth.hashPassword(password), now());
+    const id = Number(r.lastInsertRowid);
+    if (welcomeBonus > 0) applyBalance(id, welcomeBonus, 'bonus', { note: 'Бонус за регистрацию' });
+    return id;
+  });
+  auth.createSession(res, userId);
+  res.json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(userId)) });
+}));
+
+app.post('/api/auth/login', (req, res) => {
+  const login = auth.normalizeLogin(req.body.login);
+  if (!auth.rateLimit(`login:${req.ip}`, 30, 900000) || !auth.rateLimit(`login:${login}`, 10, 900000)) {
+    return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком много попыток, попробуйте позже' });
+  }
+  const user = db.prepare('SELECT * FROM users WHERE login = ?').get(login);
+  if (!user || !auth.verifyPassword(String(req.body.password || ''), user.password_hash)) {
+    return res.status(401).json({ error: 'BAD_CREDENTIALS', message: 'Неверный логин или пароль' });
+  }
+  if (user.blocked) return res.status(403).json({ error: 'BLOCKED', message: 'Аккаунт заблокирован' });
+  auth.createSession(res, user.id);
+  res.json({ user: publicUser(user) });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  auth.destroySession(req, res);
+  res.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- user
+
+app.get('/api/me', auth.requireUser, (req, res) => res.json({ user: publicUser(req.user) }));
+
+app.post('/api/quote', auth.requireUser, (req, res) => res.json(jobs.quote(req.body)));
+
+app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
+  if (!config.apiKey) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
+  if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
+  const job = await jobs.createJob(req.user.id, req.body);
+  const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
+  res.json({ job, balance });
+}));
+
+app.get('/api/jobs', auth.requireUser, (req, res) => {
+  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
+  const before = Number(req.query.before) || 2 ** 31;
+  const rows = db
+    .prepare('SELECT * FROM jobs WHERE user_id = ? AND created_at < ? ORDER BY created_at DESC LIMIT ?')
+    .all(req.user.id, before, limit);
+  res.json({ jobs: rows.map(jobs.publicJob) });
+});
+
+function ownJob(req, res) {
+  const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(String(req.params.id));
+  if (!row || (row.user_id !== req.user.id && !req.user.is_admin)) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Не найдено' });
+    return null;
+  }
+  return row;
+}
+
+app.get('/api/jobs/:id', auth.requireUser, (req, res) => {
+  const row = ownJob(req, res);
+  if (row) res.json({ job: jobs.publicJob(row) });
+});
+
+app.delete('/api/jobs/:id', auth.requireUser, (req, res) => {
+  const row = ownJob(req, res);
+  if (!row) return;
+  if (!['completed', 'failed'].includes(row.status)) {
+    return res.status(409).json({ error: 'IN_PROGRESS', message: 'Нельзя удалить незавершённую задачу' });
+  }
+  const file = jobs.localVideoPath(row);
+  if (file) fs.rmSync(file, { force: true });
+  db.prepare('DELETE FROM jobs WHERE id = ?').run(row.id);
+  res.json({ ok: true });
+});
+
+app.get('/api/jobs/:id/video', auth.requireUser, wrap(async (req, res) => {
+  const row = ownJob(req, res);
+  if (!row) return;
+  if (row.status !== 'completed') return res.status(409).json({ error: 'NOT_READY', message: 'Видео ещё не готово' });
+  const filename = `video-${row.id.slice(0, 8)}.mp4`;
+  if (req.query.download) res.attachment(filename);
+  const local = jobs.localVideoPath(row);
+  if (local) return res.sendFile(local, { headers: { 'Content-Type': 'video/mp4' } });
+  if (!row.remote_url) return res.status(404).json({ error: 'NO_FILE', message: 'Файл недоступен' });
+  const upstream = await api.openVideoStream(row.remote_url, { range: req.headers.range });
+  res.status(upstream.status);
+  for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges']) {
+    const v = upstream.headers.get(h);
+    if (v) res.setHeader(h, v);
+  }
+  if (!res.getHeader('content-type')) res.setHeader('content-type', 'video/mp4');
+  Readable.fromWeb(upstream.body).pipe(res);
+}));
+
+const UPLOAD_TYPES = {
+  'image/png': 'image', 'image/jpeg': 'image', 'image/webp': 'image',
+  'video/mp4': 'video', 'video/quicktime': 'video',
+  'audio/mpeg': 'audio', 'audio/mp3': 'audio', 'audio/wav': 'audio', 'audio/x-wav': 'audio',
+  'audio/wave': 'audio', 'audio/mp4': 'audio', 'audio/x-m4a': 'audio', 'audio/m4a': 'audio',
+};
+
+app.post(
+  '/api/uploads',
+  auth.requireUser,
+  express.raw({ type: () => true, limit: '30mb' }),
+  wrap(async (req, res) => {
+    const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    const kind = UPLOAD_TYPES[type];
+    if (!kind) return res.status(415).json({ error: 'BAD_TYPE', message: 'Поддерживаются PNG, JPEG, WebP, MP4, MOV, MP3, WAV, M4A' });
+    if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'EMPTY', message: 'Пустой файл' });
+    if (!auth.rateLimit(`upload:${req.user.id}`, 60, 3600000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком много загрузок' });
+    const url = await api.uploadReference(req.body, type);
+    res.json({ url, kind });
+  }),
+);
+
+app.get('/api/wallet', auth.requireUser, (req, res) => {
+  const transactions = db
+    .prepare('SELECT id, amount, balance_after, type, job_id, note, created_at FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 100')
+    .all(req.user.id);
+  const topups = db
+    .prepare('SELECT id, amount, method, note, status, admin_note, created_at, processed_at FROM topups WHERE user_id = ? ORDER BY id DESC LIMIT 30')
+    .all(req.user.id);
+  const spent = db
+    .prepare(`SELECT COALESCE(-SUM(amount),0) AS s FROM transactions WHERE user_id = ? AND type IN ('charge','refund')`)
+    .get(req.user.id).s;
+  res.json({ balance: req.user.balance, spent, transactions, topups });
+});
+
+app.post('/api/topups', auth.requireUser, (req, res) => {
+  const { minTopup } = pricing.moneySettings();
+  const amount = Math.round(Number(req.body.amount));
+  if (!(amount >= minTopup) || amount > 100_000_000) {
+    return res.status(400).json({ error: 'BAD_AMOUNT', message: `Минимальная сумма — ${minTopup} сум` });
+  }
+  const pending = db.prepare(`SELECT COUNT(*) AS c FROM topups WHERE user_id = ? AND status = 'pending'`).get(req.user.id).c;
+  if (pending >= 3) return res.status(429).json({ error: 'TOO_MANY', message: 'Дождитесь обработки предыдущих заявок' });
+  const method = ['card', 'click', 'payme', 'cash', 'other'].includes(req.body.method) ? req.body.method : 'card';
+  const note = String(req.body.note || '').slice(0, 300);
+  const r = db
+    .prepare('INSERT INTO topups(user_id, amount, method, note, created_at) VALUES(?, ?, ?, ?, ?)')
+    .run(req.user.id, amount, method, note, now());
+  res.json({ id: Number(r.lastInsertRowid) });
+});
+
+// ---------------------------------------------------------------- admin
+
+const admin = express.Router();
+admin.use(auth.requireUser, auth.requireAdmin);
+
+admin.get('/overview', wrap(async (_req, res) => {
+  const day = now() - 86400;
+  const stat = (sql, ...a) => db.prepare(sql).get(...a);
+  let wallet = null;
+  if (config.apiKey) {
+    try {
+      wallet = (await api.getWalletBalance()).data;
+    } catch (err) {
+      wallet = { error: err.message };
+    }
+  }
+  res.json({
+    users: stat('SELECT COUNT(*) AS c FROM users').c,
+    balancesTotal: stat('SELECT COALESCE(SUM(balance),0) AS s FROM users').s,
+    pendingTopups: stat(`SELECT COUNT(*) AS c FROM topups WHERE status = 'pending'`).c,
+    reviewJobs: stat(`SELECT COUNT(*) AS c FROM jobs WHERE status = 'review'`).c,
+    activeJobs: stat(`SELECT COUNT(*) AS c FROM jobs WHERE status IN ('queued','in_progress','submitting')`).c,
+    jobs24h: stat('SELECT COUNT(*) AS c FROM jobs WHERE created_at > ?', day).c,
+    revenue24h: stat(`SELECT COALESCE(SUM(cost_uzs),0) AS s FROM jobs WHERE status = 'completed' AND created_at > ?`, day).s,
+    cost24hCny: stat(`SELECT COALESCE(SUM(cost_cny),0) AS s FROM jobs WHERE status = 'completed' AND created_at > ?`, day).s,
+    revenueTotal: stat(`SELECT COALESCE(SUM(cost_uzs),0) AS s FROM jobs WHERE status = 'completed'`).s,
+    costTotalCny: stat(`SELECT COALESCE(SUM(cost_cny),0) AS s FROM jobs WHERE status = 'completed'`).s,
+    topupsTotal: stat(`SELECT COALESCE(SUM(amount),0) AS s FROM topups WHERE status = 'approved'`).s,
+    wallet,
+    rate: pricing.rateInfo(),
+    apiConfigured: Boolean(config.apiKey),
+  });
+}));
+
+admin.get('/settings', (_req, res) => res.json({ settings: pricing.moneySettings(), rate: pricing.rateInfo() }));
+
+admin.put('/settings', wrap(async (req, res) => {
+  const b = req.body || {};
+  const numIn = (v, min, max) => Number.isFinite(Number(v)) && Number(v) >= min && Number(v) <= max;
+  if (b.markupPercent !== undefined) {
+    if (!numIn(b.markupPercent, -50, 1000)) return res.status(400).json({ message: 'Наценка: от -50 до 1000%' });
+    setSetting('markup_percent', Number(b.markupPercent));
+  }
+  if (b.rateSource !== undefined) setSetting('rate_source', b.rateSource === 'manual' ? 'manual' : 'cbu');
+  if (b.manualRate !== undefined) {
+    if (!numIn(b.manualRate, 1, 1e6)) return res.status(400).json({ message: 'Неверный курс' });
+    setSetting('manual_rate', Number(b.manualRate));
+  }
+  if (b.roundTo !== undefined) {
+    if (!numIn(b.roundTo, 1, 100000)) return res.status(400).json({ message: 'Неверное округление' });
+    setSetting('price_round_to', Math.round(Number(b.roundTo)));
+  }
+  if (b.minTopup !== undefined) {
+    if (!numIn(b.minTopup, 0, 1e9)) return res.status(400).json({ message: 'Неверная сумма' });
+    setSetting('min_topup', Math.round(Number(b.minTopup)));
+  }
+  if (b.welcomeBonus !== undefined) {
+    if (!numIn(b.welcomeBonus, 0, 1e9)) return res.status(400).json({ message: 'Неверный бонус' });
+    setSetting('welcome_bonus', Math.round(Number(b.welcomeBonus)));
+  }
+  if (b.paymentInstructions !== undefined) setSetting('payment_instructions', String(b.paymentInstructions).slice(0, 2000));
+  if (Array.isArray(b.hiddenModels)) setSetting('hidden_models', b.hiddenModels.map(String));
+  if (Array.isArray(b.featuredModels)) setSetting('featured_models', b.featuredModels.map(String));
+  if (b.modelDescription && typeof b.modelDescription.id === 'string') {
+    const all = { ...pricing.moneySettings().modelDescriptions };
+    const text = String(b.modelDescription.text || '').trim().slice(0, 300);
+    if (text) all[b.modelDescription.id] = text;
+    else delete all[b.modelDescription.id];
+    setSetting('model_descriptions', all);
+  }
+  if (b.refreshRate) await pricing.refreshCbuRate(true);
+  res.json({ settings: pricing.moneySettings(), rate: pricing.rateInfo() });
+}));
+
+admin.get('/models', wrap(async (req, res) => {
+  if (req.query.refresh) {
+    await pricing.refreshPricing(true);
+    await pricing.refreshStatus(true);
+  }
+  const rate = pricing.currentRate();
+  const models = pricing.videoModels({ includeHidden: true }).map((m) => {
+    const d = m.durations.includes(5) ? 5 : m.durations[0];
+    return {
+      ...m,
+      sampleSeconds: d,
+      sampleCostCny: pricing.costCny(m, d),
+      samplePriceUzs: pricing.priceUzs(m, d, rate),
+    };
+  });
+  res.json({ models, rate: pricing.rateInfo() });
+}));
+
+admin.get('/users', (req, res) => {
+  const q = `%${String(req.query.q || '').trim()}%`;
+  const users = db
+    .prepare(
+      `SELECT u.id, u.login, u.name, u.balance, u.is_admin, u.blocked, u.created_at,
+              (SELECT COUNT(*) FROM jobs j WHERE j.user_id = u.id) AS jobs
+       FROM users u WHERE u.login LIKE ? OR u.name LIKE ? ORDER BY u.id DESC LIMIT 200`,
+    )
+    .all(q, q);
+  res.json({ users });
+});
+
+admin.post('/users/:id/balance', (req, res) => {
+  const amount = Math.round(Number(req.body.amount));
+  if (!Number.isFinite(amount) || amount === 0) return res.status(400).json({ message: 'Укажите сумму' });
+  const userId = Number(req.params.id);
+  try {
+    const balance = tx(() =>
+      applyBalance(userId, amount, amount > 0 ? 'topup' : 'adjust', {
+        note: String(req.body.note || (amount > 0 ? 'Пополнение администратором' : 'Списание администратором')).slice(0, 300),
+        adminId: req.user.id,
+        requireFunds: amount < 0,
+      }),
+    );
+    res.json({ balance });
+  } catch (err) {
+    res.status(400).json({ message: err.code === 'INSUFFICIENT_FUNDS' ? 'Недостаточно средств или пользователь не найден' : err.message });
+  }
+});
+
+admin.post('/users/:id/block', (req, res) => {
+  const userId = Number(req.params.id);
+  if (userId === req.user.id) return res.status(400).json({ message: 'Нельзя заблокировать себя' });
+  db.prepare('UPDATE users SET blocked = ? WHERE id = ?').run(req.body.blocked ? 1 : 0, userId);
+  if (req.body.blocked) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+  res.json({ ok: true });
+});
+
+admin.get('/topups', (req, res) => {
+  const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : null;
+  const topups = db
+    .prepare(
+      `SELECT t.*, u.login, u.name FROM topups t JOIN users u ON u.id = t.user_id
+       ${status ? 'WHERE t.status = ?' : ''} ORDER BY t.id DESC LIMIT 200`,
+    )
+    .all(...(status ? [status] : []));
+  res.json({ topups });
+});
+
+admin.post('/topups/:id/:action(approve|reject)', (req, res) => {
+  const id = Number(req.params.id);
+  const approve = req.params.action === 'approve';
+  try {
+    tx(() => {
+      const t = db.prepare('SELECT * FROM topups WHERE id = ?').get(id);
+      if (!t) throw new Error('Заявка не найдена');
+      if (t.status !== 'pending') throw new Error('Заявка уже обработана');
+      const amount = approve ? Math.round(Number(req.body.amount) || t.amount) : t.amount;
+      if (!(amount > 0)) throw new Error('Сумма должна быть больше нуля');
+      db.prepare('UPDATE topups SET status = ?, amount = ?, admin_note = ?, admin_id = ?, processed_at = ? WHERE id = ?').run(
+        approve ? 'approved' : 'rejected',
+        amount,
+        String(req.body.note || '').slice(0, 300),
+        req.user.id,
+        now(),
+        id,
+      );
+      if (approve) applyBalance(t.user_id, amount, 'topup', { topupId: id, note: `Заявка №${id}`, adminId: req.user.id });
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+admin.get('/jobs', (req, res) => {
+  const status = String(req.query.status || '');
+  const rows = db
+    .prepare(
+      `SELECT j.*, u.login FROM jobs j JOIN users u ON u.id = j.user_id
+       ${status ? 'WHERE j.status = ?' : ''} ORDER BY j.created_at DESC LIMIT 200`,
+    )
+    .all(...(status ? [status] : []));
+  res.json({
+    jobs: rows.map((r) => ({ ...jobs.publicJob(r), login: r.login, taskId: r.task_id, costCny: r.cost_cny, error: r.error })),
+  });
+});
+
+admin.post('/jobs/:id/refund', (req, res) => {
+  const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(String(req.params.id));
+  if (!row) return res.status(404).json({ message: 'Не найдено' });
+  if (row.refunded) return res.status(400).json({ message: 'Уже возвращено' });
+  jobs.failAndRefund(row.id, String(req.body.note || 'Возврат администратором'), req.user.id);
+  res.json({ ok: true });
+});
+
+/** For jobs in "review": attach the task id found in the 888api console and resume polling. */
+admin.post('/jobs/:id/resume', (req, res) => {
+  const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(String(req.params.id));
+  if (!row) return res.status(404).json({ message: 'Не найдено' });
+  if (row.status !== 'review') return res.status(400).json({ message: 'Задача не на проверке' });
+  const taskId = String(req.body.taskId || row.task_id || '').trim();
+  if (!taskId) return res.status(400).json({ message: 'Укажите номер задачи 888API' });
+  db.prepare(`UPDATE jobs SET task_id = ?, status = 'queued', error = NULL, next_poll_at = 0, updated_at = ? WHERE id = ?`).run(
+    taskId,
+    now(),
+    row.id,
+  );
+  res.json({ ok: true });
+});
+
+app.use('/api/admin', admin);
+
+// ---------------------------------------------------------------- static + errors
+
+app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'], maxAge: '1h' }));
+app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'index.html')));
+
+app.use('/api', (_req, res) => res.status(404).json({ error: 'NOT_FOUND', message: 'Not found' }));
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, _req, res, _next) => {
+  if (err instanceof jobs.UserError) return res.status(err.status).json({ error: err.code, message: err.message });
+  if (err instanceof api.ApiError) {
+    console.warn('[888api]', err.status, err.message);
+    return res.status(502).json({ error: 'UPSTREAM', message: `Ошибка сервиса генерации: ${err.message}` });
+  }
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'TOO_LARGE', message: 'Файл слишком большой (макс. 30 МБ)' });
+  console.error(err);
+  res.status(500).json({ error: 'INTERNAL', message: 'Внутренняя ошибка' });
+});
+
+// ---------------------------------------------------------------- start
+
+export async function start() {
+  auth.ensureAdmin();
+  db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now());
+  // Jobs interrupted mid-submit by a restart: their accepted state is unknown.
+  db.prepare(`UPDATE jobs SET status = 'review', error = 'Сервер перезапущен во время отправки' WHERE status = 'submitting'`).run();
+
+  await Promise.allSettled([pricing.refreshPricing(true), pricing.refreshCbuRate(true), pricing.refreshStatus(true)]);
+  setInterval(() => pricing.refreshPricing().catch(() => {}), 60000).unref();
+  setInterval(() => pricing.refreshStatus().catch(() => {}), 60000).unref();
+  setInterval(() => pricing.refreshCbuRate().catch(() => {}), 600000).unref();
+  jobs.startPoller();
+
+  return new Promise((resolve) => {
+    const server = app.listen(config.port, config.host, () => {
+      console.log(`videotool listening on http://${config.host}:${server.address().port}`);
+      if (!config.apiKey) console.warn('API_KEY is not set: generation is disabled.');
+      resolve(server);
+    });
+  });
+}
+
+export { app };
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  start();
+}

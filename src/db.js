@@ -1,0 +1,140 @@
+import { DatabaseSync } from 'node:sqlite';
+import path from 'node:path';
+import { config } from './config.js';
+
+export const db = new DatabaseSync(process.env.DB_FILE || path.join(config.dataDir, 'videotool.db'));
+
+db.exec(`
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+PRAGMA busy_timeout = 5000;
+
+CREATE TABLE IF NOT EXISTS users (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  login         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  name          TEXT NOT NULL DEFAULT '',
+  password_hash TEXT NOT NULL,
+  is_admin      INTEGER NOT NULL DEFAULT 0,
+  blocked       INTEGER NOT NULL DEFAULT 0,
+  balance       INTEGER NOT NULL DEFAULT 0,      -- UZS, whole sums
+  created_at    INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token      TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  amount     INTEGER NOT NULL,                   -- signed UZS
+  balance_after INTEGER NOT NULL,
+  type       TEXT NOT NULL,                      -- topup | charge | refund | adjust | bonus
+  job_id     TEXT,
+  topup_id   INTEGER,
+  note       TEXT NOT NULL DEFAULT '',
+  admin_id   INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tx_user ON transactions(user_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id           TEXT PRIMARY KEY,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  model        TEXT NOT NULL,
+  prompt       TEXT NOT NULL,
+  params       TEXT NOT NULL DEFAULT '{}',       -- JSON: seconds, ratio, resolution, refs
+  status       TEXT NOT NULL,                    -- submitting | queued | in_progress | completed | failed | review
+  task_id      TEXT,
+  progress     INTEGER NOT NULL DEFAULT 0,
+  cost_uzs     INTEGER NOT NULL,
+  cost_cny     REAL NOT NULL,
+  rate         REAL NOT NULL,
+  error        TEXT,
+  remote_url   TEXT,
+  local_file   TEXT,
+  refunded     INTEGER NOT NULL DEFAULT 0,
+  poll_errors  INTEGER NOT NULL DEFAULT 0,
+  next_poll_at INTEGER NOT NULL DEFAULT 0,
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL,
+  completed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS jobs_user ON jobs(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status, next_poll_at);
+
+CREATE TABLE IF NOT EXISTS topups (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  amount       INTEGER NOT NULL,
+  method       TEXT NOT NULL DEFAULT 'card',
+  note         TEXT NOT NULL DEFAULT '',
+  status       TEXT NOT NULL DEFAULT 'pending',  -- pending | approved | rejected
+  admin_note   TEXT NOT NULL DEFAULT '',
+  admin_id     INTEGER,
+  created_at   INTEGER NOT NULL,
+  processed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS topups_status ON topups(status, id DESC);
+
+CREATE TABLE IF NOT EXISTS settings (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+`);
+
+export const now = () => Math.floor(Date.now() / 1000);
+
+/** Run fn inside a transaction; node:sqlite is synchronous so this is atomic in-process. */
+export function tx(fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+export function getSetting(key, fallback) {
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+  if (!row) return fallback;
+  try {
+    return JSON.parse(row.value);
+  } catch {
+    return fallback;
+  }
+}
+
+export function setSetting(key, value) {
+  db.prepare('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(
+    key,
+    JSON.stringify(value),
+  );
+}
+
+/**
+ * Change a user's balance and write a ledger row. Must be called inside tx().
+ * With requireFunds, throws {code:'INSUFFICIENT_FUNDS'} instead of going negative.
+ */
+export function applyBalance(userId, amount, type, { jobId = null, topupId = null, note = '', adminId = null, requireFunds = false } = {}) {
+  const res = requireFunds
+    ? db.prepare('UPDATE users SET balance = balance + ? WHERE id = ? AND balance + ? >= 0').run(amount, userId, amount)
+    : db.prepare('UPDATE users SET balance = balance + ? WHERE id = ?').run(amount, userId);
+  if (res.changes !== 1) {
+    const err = new Error('Insufficient funds');
+    err.code = 'INSUFFICIENT_FUNDS';
+    throw err;
+  }
+  const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(userId);
+  db.prepare(
+    `INSERT INTO transactions(user_id, amount, balance_after, type, job_id, topup_id, note, admin_id, created_at)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(userId, amount, balance, type, jobId, topupId, note, adminId, now());
+  return balance;
+}

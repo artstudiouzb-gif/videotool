@@ -1,0 +1,212 @@
+// Model catalog + conversion of 888api prices (CNY) into UZS for end users.
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from './config.js';
+import { getSetting } from './db.js';
+import * as api from './api888.js';
+
+const CACHE_FILE = path.join(config.dataDir, 'pricing-cache.json');
+const PRICING_TTL = 10 * 60 * 1000;
+const STATUS_TTL = 5 * 60 * 1000;
+const RATE_TTL = 6 * 60 * 60 * 1000;
+
+const state = {
+  pricing: null, // raw /api/pricing response
+  pricingAt: 0,
+  status: new Map(), // model_name -> {on_sale, status, success_rate, avg_duration_ms}
+  statusAt: 0,
+  cbuRate: null,
+  cbuRateDate: null,
+  cbuRateAt: 0,
+};
+
+// Seed from disk so the catalog works right after a restart even if 888api is slow.
+try {
+  state.pricing = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
+} catch {
+  /* no cache yet */
+}
+
+// ---------------------------------------------------------------- settings
+
+export function moneySettings() {
+  return {
+    markupPercent: Number(getSetting('markup_percent', config.markupPercent)),
+    rateSource: getSetting('rate_source', config.rateSource),
+    manualRate: Number(getSetting('manual_rate', config.cnyUzsRate)),
+    roundTo: Math.max(1, Number(getSetting('price_round_to', config.priceRoundTo))),
+    minTopup: Number(getSetting('min_topup', config.minTopup)),
+    welcomeBonus: Number(getSetting('welcome_bonus', config.welcomeBonus)),
+    paymentInstructions: getSetting('payment_instructions', config.paymentInstructions),
+    hiddenModels: getSetting('hidden_models', []),
+    featuredModels: getSetting('featured_models', []),
+    modelDescriptions: getSetting('model_descriptions', {}),
+  };
+}
+
+/** UZS per 1 CNY currently used for pricing. */
+export function currentRate() {
+  const s = moneySettings();
+  if (s.rateSource === 'cbu' && state.cbuRate) return state.cbuRate;
+  return s.manualRate;
+}
+
+export function rateInfo() {
+  const s = moneySettings();
+  return {
+    rate: currentRate(),
+    source: s.rateSource === 'cbu' && state.cbuRate ? 'cbu' : 'manual',
+    cbuRate: state.cbuRate,
+    cbuRateDate: state.cbuRateDate,
+    markupPercent: s.markupPercent,
+  };
+}
+
+/** Central Bank of Uzbekistan official CNY rate. */
+export async function refreshCbuRate(force = false) {
+  if (!force && Date.now() - state.cbuRateAt < RATE_TTL) return state.cbuRate;
+  state.cbuRateAt = Date.now();
+  try {
+    const res = await fetch('https://cbu.uz/ru/arkhiv-kursov-valyut/json/CNY/', { signal: AbortSignal.timeout(15000) });
+    const data = await res.json();
+    const row = Array.isArray(data) ? data.find((r) => r.Ccy === 'CNY') : null;
+    const rate = row ? Number(String(row.Rate).replace(',', '.')) / Number(row.Nominal || 1) : NaN;
+    if (rate > 0) {
+      state.cbuRate = rate;
+      state.cbuRateDate = row.Date || null;
+    }
+  } catch (err) {
+    console.warn('[rate] CBU rate fetch failed:', err.message);
+  }
+  return state.cbuRate;
+}
+
+// ---------------------------------------------------------------- catalog
+
+export async function refreshPricing(force = false) {
+  if (!force && state.pricing && Date.now() - state.pricingAt < PRICING_TTL) return state.pricing;
+  try {
+    const data = await api.getPricing();
+    if (Array.isArray(data?.data)) {
+      state.pricing = data;
+      state.pricingAt = Date.now();
+      fs.writeFileSync(CACHE_FILE, JSON.stringify(data));
+    }
+  } catch (err) {
+    console.warn('[pricing] refresh failed:', err.message);
+    state.pricingAt = Date.now() - PRICING_TTL + 60000; // retry in a minute
+  }
+  return state.pricing;
+}
+
+export async function refreshStatus(force = false) {
+  if (!config.apiKey) return state.status;
+  if (!force && Date.now() - state.statusAt < STATUS_TTL) return state.status;
+  state.statusAt = Date.now();
+  try {
+    const data = await api.getModelStatus();
+    const map = new Map();
+    for (const m of data?.data?.models || []) map.set(m.model_name, m);
+    if (map.size) state.status = map;
+  } catch (err) {
+    console.warn('[status] model-status failed:', err.message);
+  }
+  return state.status;
+}
+
+/** True when the model is billed per generated second rather than per video. */
+export function isPerSecond(raw) {
+  // 888api docs: quota_type alone is not reliable; the billing expression and the
+  // description ("元/秒") tell whether the price is per second.
+  if (raw.quota_type === 2) return true;
+  if (/u\("seconds"\)/.test(raw.billing_expr || '')) return true;
+  return /元\s*\/\s*秒/.test(raw.description || '');
+}
+
+function vendorName(pricing, id) {
+  return pricing?.vendors?.find((v) => v.id === id)?.name || 'Other';
+}
+
+const RES_ORDER = { '480P': 1, '720P': 2, '768P': 3, '1080P': 4, '2K': 5, '4K': 6 };
+
+/** Normalised list of video models available to our API group. */
+export function videoModels({ includeHidden = false } = {}) {
+  const pricing = state.pricing;
+  if (!pricing?.data) return [];
+  const s = moneySettings();
+  const out = [];
+  for (const raw of pricing.data) {
+    const specs = raw.specs || {};
+    if (specs.type !== 'video') continue;
+    if (Array.isArray(raw.enable_groups) && !raw.enable_groups.includes(config.apiGroup)) continue;
+    if (!(raw.model_price > 0)) continue;
+    const st = state.status.get(raw.model_name);
+    if (st && st.on_sale === false) continue;
+    if (/维护|暂停提供|下架/.test(raw.description || '')) continue;
+    const hidden = s.hiddenModels.includes(raw.model_name);
+    if (hidden && !includeHidden) continue;
+
+    const durations = (specs.durations || []).map(Number).filter((n) => n > 0).sort((a, b) => a - b);
+    if (!durations.length) continue;
+    const resolutions = (specs.resolutions || []).map((r) => String(r).toUpperCase());
+    const desc = raw.description || '';
+    out.push({
+      id: raw.model_name,
+      family: vendorName(pricing, raw.vendor_id),
+      // 888api descriptions are Chinese; users see the admin's own text (if any) plus feature tags.
+      description: s.modelDescriptions[raw.model_name] || '',
+      sourceDescription: desc,
+      // Realistic people / faces allowed, and native sound in the output video.
+      faces: (specs.face_note === '支持' || /原生人脸|真人写实|不卡脸|支持真人|内置过人脸/.test(desc)) && !/不支持人脸/.test(desc),
+      sound: /原生音频/.test(desc),
+      perSecond: isPerSecond(raw),
+      priceCny: raw.model_price,
+      durations,
+      ratios: specs.ratios?.length ? specs.ratios : ['16:9', '9:16', '1:1'],
+      resolutions,
+      resRank: Math.max(0, ...resolutions.map((r) => RES_ORDER[r] || 0)),
+      modes: specs.generation_modes || ['text_to_video'],
+      maxImages: Number(specs.max_images || 0),
+      maxVideos: Number(specs.video_reference?.max_count || 0),
+      maxAudios: Number(specs.audio_reference?.max_count || 0),
+      audioNeedsImage: Boolean(specs.audio_reference?.requires_image),
+      textToVideo: (specs.generation_modes || ['text_to_video']).includes('text_to_video'),
+      featured: s.featuredModels.includes(raw.model_name),
+      hidden,
+      stats: st
+        ? { status: st.status, successRate: st.success_rate, avgDurationMs: st.avg_duration_ms }
+        : null,
+    });
+  }
+  return out;
+}
+
+export function findModel(id) {
+  return videoModels().find((m) => m.id === id) || null;
+}
+
+/** Cost in CNY that 888api will charge us. */
+export function costCny(model, seconds) {
+  return model.perSecond ? model.priceCny * seconds : model.priceCny;
+}
+
+/** Price shown to and charged from the user, in whole UZS. */
+export function priceUzs(model, seconds, rate = currentRate()) {
+  const s = moneySettings();
+  const raw = costCny(model, seconds) * rate * (1 + s.markupPercent / 100);
+  return Math.ceil(raw / s.roundTo) * s.roundTo;
+}
+
+/** Catalog for the frontend: every model with its UZS price for each allowed duration. */
+export function publicCatalog() {
+  const rate = currentRate();
+  return videoModels().map((m) => {
+    const prices = {};
+    for (const d of m.durations) prices[d] = priceUzs(m, d, rate);
+    return { ...m, priceCny: undefined, sourceDescription: undefined, prices };
+  });
+}
+
+export function catalogLoaded() {
+  return Boolean(state.pricing?.data);
+}
