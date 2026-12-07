@@ -108,6 +108,32 @@ test('generation does not need an internal balance; expenses add up', async () =
   assert.equal(e.forecast.videosLeft, Math.floor(123.45 / 2.4));
 });
 
+test('each video shows what 888API really charged and returned', async () => {
+  mock.behaviour.logCharges = true;
+  let r = await call('POST', '/api/jobs', { model: 'seedance2.0-903-fast', prompt: 'Khiva', seconds: 5 });
+  const ok = r.data.job.id;
+  assert.equal(r.data.job.money, null, 'nothing known yet');
+  assert.equal(await finish(ok), 'completed');
+  mock.behaviour.failNext = true;
+  r = await call('POST', '/api/jobs', { model: 'seedance2.0-903-fast', prompt: 'Termez', seconds: 5 });
+  const bad = r.data.job.id;
+  assert.equal(await finish(bad), 'failed');
+  mock.behaviour.logCharges = false;
+
+  await jobs.syncMoney({ force: true });
+  const { jobs: list } = (await call('GET', `/api/jobs?ids=${ok},${bad}`)).data;
+  const money = Object.fromEntries(list.map((j) => [j.id, j.money]));
+  assert.equal(money[ok].charged, 1.2);
+  assert.equal(money[ok].refunded, 0);
+  assert.equal(money[bad].charged, 1.2);
+  assert.equal(money[bad].refunded, 1.2, 'the refund is found by task number');
+
+  // The log only keeps recent records: what was seen is kept.
+  mock.logs.length = 0;
+  await jobs.syncMoney({ force: true, jobId: ok });
+  assert.equal((await call('GET', `/api/jobs/${ok}`)).data.job.money.charged, 1.2);
+});
+
 test('monthly budget asks for confirmation', async () => {
   await call('PUT', '/api/admin/settings', { monthlyBudget: 5000 });
   let r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'Khiva', seconds: 5 });

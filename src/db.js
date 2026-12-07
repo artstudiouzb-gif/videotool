@@ -176,6 +176,11 @@ for (const [col, def] of [
   ['request_id', 'TEXT'], // 888API request number of the create call
   ['review_note', 'TEXT'], // what the 888API usage log says about a task in review
   ['checked_at', 'INTEGER'],
+  // What the 888API usage log says about the money (personal mode), in CNY.
+  ['money_charged', 'REAL'],
+  ['money_refunded', 'REAL'],
+  ['money_error', 'INTEGER'], // the call is logged as an error with no charge
+  ['money_at', 'INTEGER'], // when the log last told us something
 ]) {
   if (!jobCols.has(col)) db.exec(`ALTER TABLE jobs ADD COLUMN ${col} ${def}`);
 }

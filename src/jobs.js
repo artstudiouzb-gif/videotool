@@ -232,6 +232,8 @@ export function publicJob(row) {
     refunded: Boolean(row.refunded),
     error: row.status === 'failed' || row.status === 'review' ? row.error : null,
     reviewNote: row.status === 'review' ? row.review_note || null : null,
+    // Personal mode: what 888API really charged and returned, from its usage log.
+    money: config.personalMode ? publicMoney(row) : undefined,
     checkedAt: row.status === 'review' ? row.checked_at || null : null,
     taskId: row.task_id || null,
     hasVideo: (row.kind || 'video') === 'video' && row.status === 'completed' && Boolean(row.local_file || row.remote_url),
@@ -410,6 +412,82 @@ export async function checkReview({ jobId = null } = {}) {
   for (const job of due) await checkOne(job, logs, reviewJobs);
 }
 
+// ---------------------------------------------------------------- real charges from the usage log
+//
+// Personal mode: the app never holds money, 888API charges its own wallet. To show
+// what really happened, match usage-log records to videos by request number or task
+// number and keep the sums: type 2 charge, type 6 refund, type 5 error (no charge).
+// The log only holds recent records, so values are kept once seen, never lowered.
+
+let quotaUnit = { value: 500000, at: 0 }; // docs: currently 500000 points = 1 CNY
+async function quotaPerUnit() {
+  if (Date.now() - quotaUnit.at > 86400000) {
+    quotaUnit.at = Date.now();
+    try {
+      const v = Number((await api.getStatus())?.data?.quota_per_unit);
+      if (v > 0) quotaUnit.value = v;
+    } catch {
+      /* keep the last value */
+    }
+  }
+  return quotaUnit.value;
+}
+
+function publicMoney(row) {
+  if (!row.money_at) return null;
+  return {
+    charged: Math.round((row.money_charged || 0) * 100) / 100,
+    refunded: Math.round((row.money_refunded || 0) * 100) / 100,
+    error: Boolean(row.money_error),
+    at: row.money_at,
+  };
+}
+
+/** Is there nothing more to learn about this video's money? */
+function moneySettled(row) {
+  if (row.status === 'completed') return row.money_charged > 0;
+  if (row.status === 'failed') return row.money_refunded > 0 || (row.money_error && !row.money_charged);
+  return false;
+}
+
+export async function syncMoney({ force = false, jobId = null } = {}) {
+  if (!config.personalMode || !config.apiKey) return;
+  // Finished videos only (the log is read again right after one ends); give up
+  // looking 6 hours after the end, records may never come for some.
+  const rows = jobId
+    ? db.prepare(`SELECT * FROM jobs WHERE id = ? AND kind = 'video'`).all(jobId)
+    : db
+        .prepare(
+          `SELECT * FROM jobs WHERE kind = 'video' AND status IN ('completed','failed') AND completed_at > ?
+             AND (task_id IS NOT NULL OR request_id IS NOT NULL)`,
+        )
+        .all(now() - 6 * 3600)
+        .filter((r) => !moneySettled(r));
+  if (!rows.length) return;
+  const logs = await tokenLog(force ? 0 : 120, Math.max(0, ...rows.map((r) => r.completed_at || 0)));
+  const unit = await quotaPerUnit();
+  for (const job of rows) {
+    const recs = logs.filter(
+      (r) =>
+        (job.request_id && r?.request_id && String(r.request_id) === job.request_id) ||
+        (job.task_id && taskIdsIn([r]).includes(job.task_id)),
+    );
+    if (!recs.length) continue;
+    const sum = (type) => recs.filter((r) => Number(r.type) === type).reduce((a, r) => a + Math.abs(Number(r.quota) || 0), 0) / unit;
+    const charged = Math.max(job.money_charged || 0, sum(LOG_CHARGE));
+    const refunded = Math.max(job.money_refunded || 0, sum(LOG_REFUND));
+    const error = job.money_error || recs.some((r) => Number(r.type) === LOG_ERROR) ? 1 : 0;
+    if (charged === (job.money_charged || 0) && refunded === (job.money_refunded || 0) && error === (job.money_error || 0) && job.money_at) continue;
+    db.prepare('UPDATE jobs SET money_charged = ?, money_refunded = ?, money_error = ?, money_at = ? WHERE id = ?').run(
+      charged,
+      refunded,
+      error,
+      now(),
+      job.id,
+    );
+  }
+}
+
 // ---------------------------------------------------------------- polling
 
 async function pollOne(job) {
@@ -460,6 +538,7 @@ export async function pollTick() {
       .all(now());
     await Promise.all(due.map(pollOne));
     await checkReview().catch((e) => console.warn('[review]', e.message));
+    await syncMoney().catch((e) => console.warn('[money]', e.message));
     // Retry downloads that did not finish (e.g. after a restart).
     if (config.storeVideos) {
       const missing = db

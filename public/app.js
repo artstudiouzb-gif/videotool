@@ -34,6 +34,8 @@ const I18N = {
     'models.down': 'сейчас недоступна', 'models.failing': 'сбои за 24 ч',
     'studio.modelDown': '888API в {t} ответил, что у этой модели сейчас нет рабочего канала, и задачу не принял. Деньги не списаны. Выберите другую модель или попробуйте позже.',
     'job.refundedPM': 'За неудавшуюся задачу 888API деньги не берёт',
+    'money.charged': 'списано ¥{n}', 'money.refunded': 'возвращено ¥{n}', 'money.back': '↩ ¥{n} вернули', 'money.none': 'не списано',
+    'money.hint': 'По журналу 888API (Usage Logs), обновлено в {t}',
     'models.sortQuality': 'Качество', 'models.featured': 'Рекомендуем', 'models.success': 'успех {n}%', 'models.avg': '~{n} мин',
     'models.forDur': 'за {n} сек', 'models.photo': 'фото до {n}', 'models.video': 'видео-реф', 'models.audio': 'аудио-реф',
     'models.faces': 'люди', 'models.sound': 'со звуком', 'models.empty': 'Нет моделей по фильтру', 'models.loading': 'Загружаем модели…',
@@ -125,6 +127,8 @@ const I18N = {
     'models.down': 'hozir ishlamayapti', 'models.failing': '24 soatda nosozlik',
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
+    'money.charged': '¥{n} yechildi', 'money.refunded': '¥{n} qaytarildi', 'money.back': '↩ ¥{n} qaytdi', 'money.none': 'yechilmadi',
+    'money.hint': "888API jurnali (Usage Logs) bo'yicha, yangilangan: {t}",
     'models.sortQuality': 'Sifat', 'models.featured': 'Tavsiya', 'models.success': 'muvaffaqiyat {n}%', 'models.avg': '~{n} daq',
     'models.forDur': '{n} soniya', 'models.photo': '{n} tagacha rasm', 'models.video': 'video-ref', 'models.audio': 'audio-ref',
     'models.faces': 'odamlar', 'models.sound': 'ovozli', 'models.empty': "Filtr bo'yicha model yo'q", 'models.loading': 'Modellar yuklanmoqda…',
@@ -553,8 +557,10 @@ function schedulePoll() {
   clearTimeout(state.pollTimer);
   if (!state.user) return;
   const active = state.jobs.some((j) => ACTIVE.has(j.status));
-  // Jobs in review are looked up in the 888API log by the server: refresh them slowly.
-  if (!active && !state.jobs.some((j) => j.status === 'review')) return;
+  // Jobs in review, and the real charge of videos that just ended, come from the
+  // 888API log on the server: refresh them slowly.
+  const fresh = (j) => PM() && !j.money && ['completed', 'failed'].includes(j.status) && Date.now() / 1000 - (j.completedAt || j.createdAt) < 900;
+  if (!active && !state.jobs.some((j) => j.status === 'review' || fresh(j))) return;
   state.pollTimer = setTimeout(async () => {
     const before = new Map(state.jobs.map((j) => [j.id, j.status]));
     try {
@@ -602,6 +608,28 @@ function jobMedia(j) {
 
 const refundedText = () => t(PM() ? 'job.refundedPM' : 'job.refunded');
 
+/** Personal mode: what 888API really charged for this video, from its usage log. */
+function moneyTag(j) {
+  const m = j.money;
+  if (!m) return '';
+  const n = (v) => v.toFixed(2);
+  const hint = esc(t('money.hint', { t: new Date(m.at * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) }));
+  let text;
+  let cls = '';
+  if (m.charged > 0 && m.refunded >= m.charged - 0.005) {
+    text = t('money.back', { n: n(m.refunded) });
+    cls = 'good';
+  } else if (m.charged > 0 && m.refunded > 0) {
+    text = `💸 ${t('money.charged', { n: n(m.charged) })} · ${t('money.refunded', { n: n(m.refunded) })}`;
+  } else if (m.charged > 0) {
+    text = `💸 ${t('money.charged', { n: n(m.charged) })}`;
+  } else if (m.error) {
+    text = `✓ ${t('money.none')}`;
+    cls = 'good';
+  } else return '';
+  return `<span class="tag-s ${cls}" title="${hint}">${text}</span>`;
+}
+
 /** "идёт 3 мин" since the job was created. */
 function elapsed(j) {
   const s = Math.max(0, Math.floor(Date.now() / 1000) - j.createdAt);
@@ -616,7 +644,7 @@ function aspectStyle(j) {
 
 function jobCard(j) {
   const p = j.params || {};
-  return `<article class="job" data-job="${j.id}" data-status="${j.status}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}">
+  return `<article class="job" data-job="${j.id}" data-status="${j.status}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
     <div class="job-media" style="${aspectStyle(j)}">${jobMedia(j)}</div>
     <div class="job-body">
       <div class="row" style="justify-content:space-between">
@@ -628,7 +656,8 @@ function jobCard(j) {
         <span class="tag-s">${esc(j.model)}</span>
         <span class="tag-s">${esc(p.seconds)} ${t('common.sec')}</span>
         <span class="tag-s">${esc(p.ratio)}</span>
-        <span class="tag-s">${sum(j.costUzs)}</span>
+        <span class="tag-s">${PM() ? '≈ ' : ''}${sum(j.costUzs)}</span>
+        ${moneyTag(j)}
       </div>
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1">${t('job.download')}</a>` : ''}
@@ -656,7 +685,7 @@ function updateJobCards() {
   for (const j of jobs) {
     const el = existing.get(j.id);
     const progressEl = $('.progress > i', el);
-    if (el.dataset.status !== j.status || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
+    if (el.dataset.status !== j.status || el.dataset.money !== String(j.money?.at || '') || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
       el.outerHTML = jobCard(j);
       continue;
     }

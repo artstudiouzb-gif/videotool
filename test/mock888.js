@@ -65,7 +65,8 @@ export function createMock() {
   // imageMode: url | b64 | reject (400) | down (502) ; images: what picture requests carried.
   // createLost: 'charged' → the task is created and charged but the reply is a 502;
   //             'error' → the call is logged as an error and the reply is a 502.
-  const behaviour = { createStatus: 200, createLost: null, failNext: false, walletCny: 123.45, imageMode: 'url', imageDelayMs: 0 };
+  // logCharges: write a charge to the usage log for every accepted video, a refund when it fails.
+  const behaviour = { createStatus: 200, createLost: null, logCharges: false, failNext: false, walletCny: 123.45, imageMode: 'url', imageDelayMs: 0 };
   // Usage log of the key (GET /api/log/token), newest first.
   const logs = [];
   let logSeq = 0;
@@ -115,6 +116,10 @@ export function createMock() {
     }
     // Demo helpers: pretend the owner wrote to the bot, read what the bot sent.
     // Demo helper: make the next create call lose its reply (charged | error | none).
+    if (url.pathname === '/mock/set') {
+      for (const [k, v] of url.searchParams) behaviour[k] = v === 'true' ? true : v === 'false' ? false : v;
+      return json(200, behaviour);
+    }
     if (url.pathname === '/mock/lost') {
       const mode = url.searchParams.get('mode');
       if (mode === 'none') behaviour.createStatus = 502;
@@ -197,6 +202,9 @@ export function createMock() {
     if (req.method === 'POST' && url.pathname === '/creative/api/reference-media') {
       return json(200, { url: `https://cdn.example.com/ref/${++seq}.mp4` });
     }
+    if (req.method === 'GET' && url.pathname === '/api/status') {
+      return json(200, { success: true, data: { quota_per_unit: 500000 } });
+    }
     if (req.method === 'GET' && url.pathname === '/api/log/token') {
       if (!authed) return json(401, { success: false, message: 'unauthorized' });
       return json(200, { success: true, message: '', data: logs });
@@ -220,12 +228,14 @@ export function createMock() {
         behaviour.createStatus = 200;
         const errBody = behaviour.createBody || { error: { message: `mock error ${status}` } };
         behaviour.createBody = null;
+        if (behaviour.logCharges) addLog({ type: 5, model_name: JSON.parse(body.toString()).model, request_id: requestId, content: errBody.error.message });
         return json(status, errBody);
       }
       const payload = JSON.parse(body.toString());
-      const id = `task_${++seq}`;
+      const id = `task_${String(++seq).padStart(6, '0')}mk`;
       tasks.set(id, { id, payload, polls: 0, fail: behaviour.failNext });
       behaviour.failNext = false;
+      if (behaviour.logCharges) addLog({ type: 2, model_name: payload.model, request_id: requestId, content: `异步任务 ${id} 预扣费`, quota: 600000 });
       return json(200, { id, object: 'video', status: 'queued' });
     }
     const m = url.pathname.match(/^\/v1\/videos\/([^/]+)(\/content)?$/);
@@ -239,7 +249,13 @@ export function createMock() {
       }
       task.polls += 1;
       if (task.polls === 1) return json(200, { id: task.id, status: 'in_progress', progress: 40 });
-      if (task.fail) return json(200, { id: task.id, status: 'failed', error: { message: 'content policy' } });
+      if (task.fail) {
+        if (behaviour.logCharges && !task.refundLogged) {
+          task.refundLogged = true;
+          addLog({ type: 6, model_name: task.payload.model, content: `异步任务 ${task.id} 失败，补偿`, quota: 600000 });
+        }
+        return json(200, { id: task.id, status: 'failed', error: { message: 'content policy' } });
+      }
       return json(200, { id: task.id, status: 'completed', progress: 100, url: `/v1/videos/${task.id}/content` });
     }
     json(404, { error: { message: 'Invalid URL' } });

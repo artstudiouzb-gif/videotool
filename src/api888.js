@@ -82,6 +82,9 @@ export function isRejected(err) {
   return isModelUnavailable(err) || errorCode(err) === 'video_reference_missing';
 }
 
+/** Public site status; data.quota_per_unit is how many log quota points make 1 CNY. */
+export const getStatus = () => request('GET', '/api/status', { auth: false, timeoutMs: 15000 });
+
 /** Public: full model/price catalog. */
 export const getPricing = () => request('GET', '/api/pricing', { auth: false, timeoutMs: 60000 });
 

@@ -209,10 +209,11 @@ app.get('/api/jobs/:id', auth.requireUser, (req, res) => {
 app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
   const row = ownJob(req, res);
   if (!row) return;
-  if (row.status !== 'review' || row.kind !== 'video') return res.json({ job: jobs.publicJob(row) });
+  if (row.kind !== 'video') return res.json({ job: jobs.publicJob(row) });
   if (!auth.rateLimit(`check:${req.user.id}`, 6, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
   try {
     await jobs.checkReview({ jobId: row.id });
+    await jobs.syncMoney({ force: true, jobId: row.id });
   } catch (err) {
     return res.status(502).json({ error: 'LOG_UNAVAILABLE', message: `Журнал 888API недоступен: ${err.message}` });
   }
