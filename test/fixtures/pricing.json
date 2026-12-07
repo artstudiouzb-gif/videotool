@@ -442,6 +442,44 @@
    ],
    "billing_mode": "tiered_expr",
    "billing_expr": "tier(\"base\",(u(\"seconds\") * 0.24))"
+  },
+  {
+   "model_name": "gemini-4-hydrogen",
+   "description": "Gemini 4 文本模型。",
+   "specs": {
+    "type": "language"
+   },
+   "tags": "chat,text,gemini",
+   "vendor_id": 30,
+   "quota_type": 0,
+   "model_ratio": 0.6,
+   "model_price": 0,
+   "completion_ratio": 5,
+   "enable_groups": [
+    "default"
+   ],
+   "supported_endpoint_types": [
+    "openai"
+   ]
+  },
+  {
+   "model_name": "gpt-6.1-sol",
+   "description": "标准档文本对话",
+   "specs": {
+    "type": "language"
+   },
+   "tags": "chat,text",
+   "vendor_id": 28,
+   "quota_type": 0,
+   "model_ratio": 1,
+   "model_price": 0,
+   "completion_ratio": 5,
+   "enable_groups": [
+    "gpt-standard"
+   ],
+   "supported_endpoint_types": [
+    "openai-response"
+   ]
   }
  ],
  "vendors": [
@@ -521,5 +559,9 @@
    "path": "/v1/videos/generations",
    "method": "POST"
   }
+ },
+ "group_ratio": {
+  "default": 1,
+  "gpt-standard": 0.4
  }
 }

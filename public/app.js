@@ -3,7 +3,7 @@
 // ------------------------------------------------------------------ i18n
 const I18N = {
   ru: {
-    'nav.studio': 'Студия', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
+    'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
     'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
     'auth.welcome': 'Добро пожаловать', 'auth.subtitle': 'Войдите, чтобы создавать видео и пополнять баланс.',
@@ -70,7 +70,7 @@ const I18N = {
     'exp.title': 'Расходы', 'exp.subtitle': 'Сколько стоят ваши видео — в юанях 888API и в сумах по вашему курсу.',
     'exp.today': 'Сегодня', 'exp.week': '7 дней', 'exp.month': 'Этот месяц', 'exp.all': 'Всё время',
     'exp.balance': 'Баланс 888API', 'exp.enough': 'хватит на ~{v} видео · ~{d} дн.', 'exp.enoughV': 'хватит на ~{v} видео',
-    'exp.low': 'мало', 'exp.videos': '{n} видео', 'exp.avg': 'Средняя цена видео', 'exp.rate': 'Курс ¥ → сум',
+    'exp.low': 'мало', 'exp.videos': 'генераций: {n}', 'exp.avg': 'Средняя цена видео', 'exp.rate': 'Курс ¥ → сум',
     'exp.rate.funding': 'по вашим пополнениям Alipay', 'exp.rate.cbu': 'ЦБ Узбекистана', 'exp.rate.manual': 'задан вручную',
     'exp.rateHint': 'Внесите пополнения Alipay — курс будет считаться по ним',
     'exp.budget': 'Бюджет месяца', 'exp.budgetLeft': 'осталось {n}', 'exp.budgetOver': 'превышен на {n}', 'exp.noBudget': 'Бюджет не задан',
@@ -86,7 +86,7 @@ const I18N = {
     'exp.day': 'День', 'exp.rateShort': 'Курс', 'exp.count': 'Видео',
   },
   uz: {
-    'nav.studio': 'Studiya', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
     'auth.welcome': 'Xush kelibsiz', 'auth.subtitle': "Video yaratish va balansni to'ldirish uchun kiring.",
@@ -153,7 +153,7 @@ const I18N = {
     'exp.title': 'Xarajatlar', 'exp.subtitle': "Videolaringiz narxi — 888API yuanida va kursingiz bo'yicha so'mda.",
     'exp.today': 'Bugun', 'exp.week': '7 kun', 'exp.month': 'Shu oy', 'exp.all': 'Butun vaqt',
     'exp.balance': '888API balansi', 'exp.enough': '~{v} videoga · ~{d} kunga yetadi', 'exp.enoughV': '~{v} videoga yetadi',
-    'exp.low': 'kam', 'exp.videos': '{n} video', 'exp.avg': "Videoning o'rtacha narxi", 'exp.rate': "Kurs ¥ → so'm",
+    'exp.low': 'kam', 'exp.videos': '{n} ta generatsiya', 'exp.avg': "Videoning o'rtacha narxi", 'exp.rate': "Kurs ¥ → so'm",
     'exp.rate.funding': "Alipay to'ldirishlaringiz bo'yicha", 'exp.rate.cbu': "O'zbekiston MB", 'exp.rate.manual': "qo'lda kiritilgan",
     'exp.rateHint': "Alipay to'ldirishlarini kiriting — kurs ular bo'yicha hisoblanadi",
     'exp.budget': 'Oylik byudjet', 'exp.budgetLeft': '{n} qoldi', 'exp.budgetOver': '{n} ga oshdi', 'exp.noBudget': "Byudjet belgilanmagan",
@@ -1281,13 +1281,14 @@ async function adminJobs(body) {
       <thead><tr><th>Дата</th><th>Пользователь</th><th>Модель</th><th>Описание</th><th>Статус</th><th class="num">Цена</th><th class="num">¥</th><th></th></tr></thead>
       <tbody>${jobs.map((j) => `<tr>
         <td class="nowrap">${date(j.createdAt)}</td><td>${esc(j.login)}</td>
-        <td class="small">${esc(j.model)}<div class="dim mono">${esc(j.taskId || '—')}</div></td>
+        <td class="small">${{ image: '🖼 ', text: '📝 ' }[j.kind] || ''}${esc(j.model)}<div class="dim mono">${esc(j.taskId || '—')}</div></td>
         <td class="small" style="max-width:280px">${esc(j.prompt.slice(0, 120))}${j.error ? `<div style="color:var(--bad)">${esc(j.error.slice(0, 200))}</div>` : ''}</td>
         <td><span class="status ${j.status}">${t(`status.${j.status}`)}</span>${j.refunded ? '<div class="dim small">возврат</div>' : ''}</td>
         <td class="num">${fmt(j.costUzs)}</td><td class="num dim">${j.costCny.toFixed(2)}</td>
         <td class="nowrap">
           ${j.hasVideo ? `<a class="btn btn-sm btn-ghost" href="/api/jobs/${j.id}/video" target="_blank">▶</a>` : ''}
-          ${j.status === 'review' ? `<button class="btn btn-sm btn-ghost" data-resume="${j.id}" data-task="${esc(j.taskId || '')}">Продолжить</button>` : ''}
+          ${j.assetId ? `<a class="btn btn-sm btn-ghost" href="/api/assets/${j.assetId}/file" target="_blank">🖼</a>` : ''}
+          ${j.status === 'review' && j.kind === 'video' ? `<button class="btn btn-sm btn-ghost" data-resume="${j.id}" data-task="${esc(j.taskId || '')}">Продолжить</button>` : ''}
           ${!j.refunded && j.status !== 'completed' ? `<button class="btn btn-sm btn-danger" data-refund="${j.id}">Вернуть</button>` : ''}
         </td></tr>`).join('')}</tbody></table></div></div>` : '<div class="empty">Нет задач</div>'}`;
   body.onclick = async (e) => {
@@ -1853,6 +1854,31 @@ async function renderExpenses() {
   }));
 }
 
+// ------------------------------------------------------------------ canvas
+let routeCleanup = null;
+
+async function renderCanvas() {
+  if (!state.user) return renderNeedLogin();
+  const app = $('#app');
+  app.innerHTML = `<div class="empty" style="margin:40px auto;max-width:420px"><div class="spinner"></div>${t('common.loading')}</div>`;
+  const { mountCanvas } = await import('./canvas.js');
+  if (state.route !== 'canvas') return;
+  routeCleanup = mountCanvas(app, {
+    api, t, esc, sum, fmt, toast, errText, openModal, closeModal, I18N, state, PM,
+    lang: () => lang,
+    setBalance,
+    defaultVideoModel: defaultModel,
+    reloadModels: loadModels,
+    refreshMe: () =>
+      api('GET', '/api/me')
+        .then((me) => {
+          setBalance(me.user.balance);
+          if (PM()) setWallet(me.wallet, me.monthSpent);
+        })
+        .catch(() => {}),
+  });
+}
+
 // ------------------------------------------------------------------ router
 async function loadConfig() {
   state.config = await api('GET', '/api/config');
@@ -1861,11 +1887,13 @@ async function loadConfig() {
 
 function render() {
   const route = (location.hash.replace(/^#\/?/, '') || 'studio').split('?')[0];
-  state.route = ['studio', 'videos', 'wallet', 'prices', 'admin', 'expenses'].includes(route) ? route : 'studio';
+  routeCleanup?.();
+  routeCleanup = null;
+  state.route = ['studio', 'canvas', 'videos', 'wallet', 'prices', 'admin', 'expenses'].includes(route) ? route : 'studio';
   if (PM() && state.route === 'wallet') state.route = 'expenses';
   if (!PM() && state.route === 'expenses') state.route = 'wallet';
   $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === state.route));
-  ({ studio: renderStudio, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses })[state.route]();
+  ({ studio: renderStudio, canvas: renderCanvas, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses })[state.route]();
   schedulePoll();
 }
 

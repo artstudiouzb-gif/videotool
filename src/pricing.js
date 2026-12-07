@@ -259,6 +259,97 @@ export function publicCatalog() {
   });
 }
 
+// ---------------------------------------------------------------- images & text
+
+const IMG_RES_ORDER = { '1K': 1, '2K': 2, '4K': 3 };
+
+function sellable(raw, s) {
+  if (Array.isArray(raw.enable_groups) && !raw.enable_groups.includes(config.apiGroup)) return false;
+  const st = state.status.get(raw.model_name);
+  if (st && st.on_sale === false) return false;
+  if (/维护|暂停提供|下架/.test(raw.description || '')) return false;
+  return !s.hiddenModels.includes(raw.model_name);
+}
+
+/** Image models of our group: ratio × resolution → exact size, reference limit, price per picture. */
+export function imageModels() {
+  const pricing = state.pricing;
+  if (!pricing?.data) return [];
+  const s = moneySettings();
+  const out = [];
+  for (const raw of pricing.data) {
+    const specs = raw.specs || {};
+    if (specs.type !== 'image' || !(raw.model_price > 0) || !sellable(raw, s)) continue;
+    const sizes = specs.sizes && typeof specs.sizes === 'object' ? specs.sizes : null;
+    if (!sizes) continue;
+    const ratios = (specs.ratios || Object.keys(sizes)).filter((r) => sizes[r] && Object.keys(sizes[r]).length);
+    if (!ratios.length) continue;
+    const resolutions = [...new Set(ratios.flatMap((r) => Object.keys(sizes[r])))].sort((a, b) => (IMG_RES_ORDER[a] || 9) - (IMG_RES_ORDER[b] || 9));
+    out.push({
+      id: raw.model_name,
+      family: vendorName(pricing, raw.vendor_id),
+      description: s.modelDescriptions[raw.model_name] || '',
+      priceCny: raw.model_price,
+      ratios,
+      resolutions,
+      sizes: Object.fromEntries(ratios.map((r) => [r, sizes[r]])),
+      maxImages: Number(specs.max_images || 0),
+      featured: s.featuredModels.includes(raw.model_name),
+      // Gemini image models also take aspect_ratio / image_size fields (docs).
+      geminiFields: /^gemini/i.test(raw.model_name),
+    });
+  }
+  return out;
+}
+
+export function findImageModel(id) {
+  return imageModels().find((m) => m.id === id) || null;
+}
+
+export function imagePriceUzs(model, rate = currentRate()) {
+  const s = moneySettings();
+  const raw = model.priceCny * rate * (1 + s.markupPercent / 100);
+  return Math.ceil(raw / s.roundTo) * s.roundTo;
+}
+
+export function publicImageCatalog() {
+  const rate = currentRate();
+  return imageModels().map((m) => ({
+    ...m,
+    priceUzs: imagePriceUzs(m, rate),
+    priceCny: config.personalMode ? m.priceCny : undefined,
+  }));
+}
+
+// Cheapest first: prompt help should cost a fraction of a sum.
+const TEXT_PREFERENCE = ['gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-4-neon'];
+
+/** A chat model usable with our key for prompt help, with its token prices (CNY per 1M tokens). */
+export function textModel() {
+  const pricing = state.pricing;
+  if (!pricing?.data) return null;
+  const s = moneySettings();
+  const usable = pricing.data.filter(
+    (raw) =>
+      raw.specs?.type === 'language' &&
+      (raw.supported_endpoint_types || ['openai']).includes('openai') &&
+      Array.isArray(raw.enable_groups) && raw.enable_groups.includes(config.apiGroup) &&
+      sellable(raw, s),
+  );
+  const raw = TEXT_PREFERENCE.map((id) => usable.find((m) => m.model_name === id)).find(Boolean) || usable[0];
+  if (!raw) return null;
+  // new-api: model_ratio 1 = 2 CNY per 1M input tokens; output = input × completion_ratio.
+  const groupRatio = Number(pricing.group_ratio?.[config.apiGroup] ?? 1) || 1;
+  const input = Number(raw.model_ratio || 0) * 2 * groupRatio;
+  return { id: raw.model_name, inputPerM: input, outputPerM: input * Number(raw.completion_ratio || 1) };
+}
+
+export function textCostCny(model, usage) {
+  const p = Number(usage?.prompt_tokens || 0);
+  const c = Number(usage?.completion_tokens || 0);
+  return (p * model.inputPerM + c * model.outputPerM) / 1e6;
+}
+
 export function catalogLoaded() {
   return Boolean(state.pricing?.data);
 }

@@ -111,3 +111,45 @@ export async function openVideoStream(url, { range } = {}) {
   }
   throw new ApiError('Too many redirects');
 }
+
+// ---------------------------------------------------------------- images & text
+
+/**
+ * Text-to-image (or image with reference URLs). Synchronous: the response carries
+ * the picture. NOT idempotent: never retry automatically (docs).
+ */
+export const generateImage = (payload) =>
+  request('POST', '/v1/images/generations', {
+    body: JSON.stringify(payload),
+    headers: { 'Content-Type': 'application/json' },
+    timeoutMs: 2400000, // 4K pictures can take a long time (docs: 2400 s)
+  });
+
+/**
+ * Edit / compose from reference pictures: multipart with one `image` or repeated `image[]`.
+ * files: [{ buffer, mime, name }]. NOT idempotent.
+ */
+export function editImage(fields, files) {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) if (v !== undefined && v !== null) form.append(k, String(v));
+  const field = files.length > 1 ? 'image[]' : 'image';
+  for (const f of files) form.append(field, new Blob([f.buffer], { type: f.mime }), f.name);
+  return request('POST', '/v1/images/edits', { body: form, timeoutMs: 2400000 });
+}
+
+/** OpenAI-compatible chat completion (Gemini 4 text models in the default group). */
+export const chatCompletion = (payload) =>
+  request('POST', '/v1/chat/completions', {
+    body: JSON.stringify({ ...payload, stream: false }),
+    headers: { 'Content-Type': 'application/json' },
+    timeoutMs: 120000,
+  });
+
+/**
+ * Download a finished picture. Signed storage links get no API key; our own
+ * origin gets it, and redirects never carry it to another origin.
+ */
+export async function fetchResult(url) {
+  const res = await openVideoStream(url);
+  return { buffer: Buffer.from(await res.arrayBuffer()), mime: (res.headers.get('content-type') || '').split(';')[0].trim() };
+}

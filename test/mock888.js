@@ -1,6 +1,7 @@
 // Minimal stand-in for 888api.xin used by tests and local demos.
 // Run standalone: node test/mock888.js  (listens on MOCK_PORT or 4888)
 import http from 'node:http';
+import zlib from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,12 +13,58 @@ export const MOCK_BOT_TOKEN = '123456789:AAEtestTOKENtestTOKENtestTOKEN_test';
 const pricing = JSON.parse(fs.readFileSync(process.env.MOCK_PRICING || path.join(__dirname, 'fixtures', 'pricing.json'), 'utf8'));
 // Tiny valid-enough MP4 payload (the bytes are not inspected by the app).
 const VIDEO_BYTES = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex');
+// A small gradient PNG returned by the picture endpoints (visible in local demos).
+export const PNG_BYTES = gradientPng(320, 180);
+
+function gradientPng(w, h) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type), data]);
+    const c = Buffer.alloc(4);
+    c.writeUInt32BE(crc(td));
+    return Buffer.concat([len, td, c]);
+  };
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    raw[y * (w * 3 + 1)] = 0;
+    for (let x = 0; x < w; x++) {
+      const i = y * (w * 3 + 1) + 1 + x * 3;
+      raw[i] = 124 + Math.round((x / w) * 100);
+      raw[i + 1] = 92 + Math.round((y / h) * 80);
+      raw[i + 2] = 255 - Math.round((x / w) * 60);
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', zlib.deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
 
 export function createMock() {
   const tasks = new Map();
   const calls = [];
   let seq = 0;
-  const behaviour = { createStatus: 200, failNext: false, walletCny: 123.45 };
+  // imageMode: url | b64 | reject (400) | down (502) ; images: what picture requests carried.
+  const behaviour = { createStatus: 200, failNext: false, walletCny: 123.45, imageMode: 'url', imageDelayMs: 0 };
+  const images = [];
   // Telegram Bot API stand-in: sent messages and incoming updates.
   const telegram = { sent: [], updates: [], seq: 0, down: false };
   telegram.userSays = (text, chatId = 555001, username = 'owner') => {
@@ -72,7 +119,45 @@ export function createMock() {
       res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': VIDEO_BYTES.length });
       return res.end(VIDEO_BYTES);
     }
+    if (url.pathname === '/storage/image.png') {
+      if (req.headers.authorization) return json(400, { error: 'auth header leaked to storage' });
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': PNG_BYTES.length });
+      return res.end(PNG_BYTES);
+    }
     if (!authed) return json(401, { error: { message: 'Invalid token' } });
+
+    if (req.method === 'POST' && (url.pathname === '/v1/images/generations' || url.pathname === '/v1/images/edits')) {
+      const type = String(req.headers['content-type'] || '');
+      let fields;
+      let files = 0;
+      if (type.startsWith('multipart/form-data')) {
+        const form = await new Response(body, { headers: { 'Content-Type': type } }).formData();
+        fields = {};
+        for (const [k, v] of form.entries()) {
+          if (typeof v === 'string') fields[k] = v;
+          else files += 1;
+        }
+        fields.fileField = [...form.keys()].find((k) => k.startsWith('image'));
+      } else {
+        fields = JSON.parse(body.toString());
+      }
+      images.push({ path: url.pathname, fields, files });
+      if (behaviour.imageDelayMs) await new Promise((r) => setTimeout(r, behaviour.imageDelayMs));
+      if (behaviour.imageMode === 'reject') return json(400, { error: { message: 'size not supported' } });
+      if (behaviour.imageMode === 'down') return json(502, { error: { message: 'bad gateway' } });
+      if (behaviour.imageMode === 'b64') return json(200, { created: 1, data: [{ b64_json: PNG_BYTES.toString('base64') }] });
+      return json(200, { created: 1, data: [{ url: `http://localhost:${server.address().port}/storage/image.png?sig=1` }] });
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
+      const p = JSON.parse(body.toString());
+      const user = p.messages.find((m) => m.role === 'user')?.content || '';
+      return json(200, {
+        id: 'chat_1',
+        model: p.model,
+        choices: [{ index: 0, message: { role: 'assistant', content: `Cinematic shot: ${user}` }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1200 },
+      });
+    }
 
     if (req.method === 'GET' && url.pathname === '/v1/model-status') {
       return json(200, {
@@ -128,6 +213,7 @@ export function createMock() {
     tasks,
     calls,
     behaviour,
+    images,
     telegram,
     listen: (port = 0) => new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server.address().port))),
     close: () => new Promise((resolve) => server.close(resolve)),

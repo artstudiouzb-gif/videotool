@@ -87,6 +87,26 @@ export function quote(input) {
 }
 
 /**
+ * Personal mode: spending goes straight to the 888API account, so check it can pay
+ * and respect the monthly budget (unless the owner confirmed going over it).
+ */
+export async function checkSpend(cny, price, confirmOverBudget = false) {
+  if (!config.personalMode) return;
+  const wallet = await getWallet();
+  const available = Number(wallet?.available_balance ?? wallet?.wallet_balance ?? NaN);
+  if (Number.isFinite(available) && available < cny) {
+    throw new UserError('INSUFFICIENT_888', `На балансе 888API ¥${available.toFixed(2)}, нужно ¥${cny.toFixed(2)}. Пополните через Alipay.`, 402);
+  }
+  const { monthlyBudget } = moneySettings();
+  if (monthlyBudget > 0 && !confirmOverBudget) {
+    const spent = spentSince(periodStart('month')).uzs;
+    if (spent + price > monthlyBudget) {
+      throw new UserError('OVER_BUDGET', `Будет превышен бюджет месяца: потрачено ${spent} из ${monthlyBudget} сум`, 409);
+    }
+  }
+}
+
+/**
  * Charge the user and submit the task. The user's money is held up-front and
  * returned automatically when 888api rejects the request or the task fails.
  */
@@ -98,21 +118,7 @@ export async function createJob(userId, input) {
   const id = crypto.randomUUID();
   const t = now();
 
-  if (config.personalMode) {
-    // Spending goes straight to the 888API account: check it can pay, and respect the monthly budget.
-    const wallet = await getWallet();
-    const available = Number(wallet?.available_balance ?? wallet?.wallet_balance ?? NaN);
-    if (Number.isFinite(available) && available < cny) {
-      throw new UserError('INSUFFICIENT_888', `На балансе 888API ¥${available.toFixed(2)}, нужно ¥${cny.toFixed(2)}. Пополните через Alipay.`, 402);
-    }
-    const { monthlyBudget } = moneySettings();
-    if (monthlyBudget > 0 && !input.confirmOverBudget) {
-      const spent = spentSince(periodStart('month')).uzs;
-      if (spent + price > monthlyBudget) {
-        throw new UserError('OVER_BUDGET', `Будет превышен бюджет месяца: потрачено ${spent} из ${monthlyBudget} сум`, 409);
-      }
-    }
-  }
+  await checkSpend(cny, price, input.confirmOverBudget);
 
   tx(() => {
     db.prepare(
@@ -195,6 +201,7 @@ export function getJob(id) {
 export function publicJob(row) {
   return {
     id: row.id,
+    kind: row.kind || 'video',
     model: row.model,
     prompt: row.prompt,
     params: JSON.parse(row.params || '{}'),
@@ -203,7 +210,8 @@ export function publicJob(row) {
     costUzs: row.cost_uzs,
     refunded: Boolean(row.refunded),
     error: row.status === 'failed' || row.status === 'review' ? row.error : null,
-    hasVideo: row.status === 'completed' && Boolean(row.local_file || row.remote_url),
+    hasVideo: (row.kind || 'video') === 'video' && row.status === 'completed' && Boolean(row.local_file || row.remote_url),
+    assetId: row.asset_id || null,
     createdAt: row.created_at,
     completedAt: row.completed_at,
   };
@@ -253,7 +261,7 @@ export async function pollTick() {
   try {
     const due = db
       .prepare(
-        `SELECT * FROM jobs WHERE status IN ('queued','in_progress') AND task_id IS NOT NULL AND next_poll_at <= ?
+        `SELECT * FROM jobs WHERE kind = 'video' AND status IN ('queued','in_progress') AND task_id IS NOT NULL AND next_poll_at <= ?
          ORDER BY next_poll_at LIMIT 20`,
       )
       .all(now());
@@ -261,7 +269,7 @@ export async function pollTick() {
     // Retry downloads that did not finish (e.g. after a restart).
     if (config.storeVideos) {
       const missing = db
-        .prepare(`SELECT id FROM jobs WHERE status = 'completed' AND local_file IS NULL AND completed_at > ? LIMIT 3`)
+        .prepare(`SELECT id FROM jobs WHERE kind = 'video' AND status = 'completed' AND local_file IS NULL AND completed_at > ? LIMIT 3`)
         .all(now() - 86400);
       for (const j of missing) storeVideo(j.id).catch(() => {});
     }
