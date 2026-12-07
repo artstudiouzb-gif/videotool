@@ -3,10 +3,12 @@
 import { config } from './config.js';
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, body = null, network = false } = {}) {
+  constructor(message, { status = 0, body = null, network = false, requestId = null } = {}) {
     super(message);
     this.status = status;
     this.body = body;
+    // 888API request number (X-Oneapi-Request-Id): finds the call in the key's usage log.
+    this.requestId = requestId;
     // network=true means we do not know whether the server accepted the request.
     this.network = network;
   }
@@ -29,7 +31,9 @@ function errorMessage(body, fallback) {
   );
 }
 
-async function request(method, path, { body, headers = {}, timeoutMs = 30000, auth = true, raw = false } = {}) {
+const requestIdOf = (res) => res.headers.get('x-oneapi-request-id') || res.headers.get('x-request-id') || null;
+
+async function request(method, path, { body, headers = {}, timeoutMs = 30000, auth = true, raw = false, meta = false } = {}) {
   let res;
   try {
     res = await fetch(config.apiBase + path, {
@@ -50,9 +54,9 @@ async function request(method, path, { body, headers = {}, timeoutMs = 30000, au
     /* keep text */
   }
   if (!res.ok || (data && typeof data === 'object' && data.success === false)) {
-    throw new ApiError(errorMessage(data, `HTTP ${res.status}`), { status: res.status, body: data });
+    throw new ApiError(errorMessage(data, `HTTP ${res.status}`), { status: res.status, body: data, requestId: requestIdOf(res) });
   }
-  return data;
+  return meta ? { data, requestId: requestIdOf(res) } : data;
 }
 
 /** Public: full model/price catalog. */
@@ -66,14 +70,28 @@ export const getWalletBalance = () => request('GET', '/v1/wallet/balance', { tim
 
 /**
  * Create a video task. NOT idempotent: never retry automatically.
- * Returns the response JSON; task id is `id` (or `task_id` on compat responses).
+ * Returns { data, requestId }; the task id is data.id (or task_id on compat responses).
  */
 export const createVideo = (payload) =>
   request('POST', '/v1/videos', {
     body: JSON.stringify(payload),
     headers: { 'Content-Type': 'application/json' },
-    timeoutMs: 300000, // server may fetch reference assets before accepting
+    // The server reads every reference before accepting (docs: wait at least 300 s).
+    // A longer wait means fewer tasks whose outcome is unknown.
+    timeoutMs: 600000,
+    meta: true,
   });
+
+/**
+ * Recent usage records of this key, newest first (type 2 charge, 5 error, 6 refund).
+ * Read-only: used to find tasks whose create response was lost.
+ */
+export async function getTokenLog() {
+  const r = await request('GET', '/api/log/token', { timeoutMs: 15000 });
+  if (Array.isArray(r?.data)) return r.data;
+  if (Array.isArray(r?.data?.items)) return r.data.items;
+  return [];
+}
 
 export const getVideo = (taskId) => request('GET', `/v1/videos/${encodeURIComponent(taskId)}`, { timeoutMs: 15000 });
 

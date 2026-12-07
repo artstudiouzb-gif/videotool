@@ -63,7 +63,13 @@ export function createMock() {
   const calls = [];
   let seq = 0;
   // imageMode: url | b64 | reject (400) | down (502) ; images: what picture requests carried.
-  const behaviour = { createStatus: 200, failNext: false, walletCny: 123.45, imageMode: 'url', imageDelayMs: 0 };
+  // createLost: 'charged' → the task is created and charged but the reply is a 502;
+  //             'error' → the call is logged as an error and the reply is a 502.
+  const behaviour = { createStatus: 200, createLost: null, failNext: false, walletCny: 123.45, imageMode: 'url', imageDelayMs: 0 };
+  // Usage log of the key (GET /api/log/token), newest first.
+  const logs = [];
+  let logSeq = 0;
+  const addLog = (rec) => logs.unshift({ id: ++logSeq, created_at: Math.floor(Date.now() / 1000), quota: 0, ...rec });
   const images = [];
   // Telegram Bot API stand-in: sent messages and incoming updates.
   const telegram = { sent: [], updates: [], seq: 0, down: false };
@@ -84,8 +90,9 @@ export function createMock() {
     for await (const c of req) chunks.push(c);
     const body = Buffer.concat(chunks);
     calls.push({ method: req.method, path: url.pathname, headers: req.headers, body });
+    const requestId = `req${Date.now()}${++seq}`;
     const json = (status, data) => {
-      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.writeHead(status, { 'Content-Type': 'application/json', 'X-Oneapi-Request-Id': requestId });
       res.end(JSON.stringify(data));
     };
     const authed = req.headers.authorization === `Bearer ${MOCK_KEY}`;
@@ -107,6 +114,13 @@ export function createMock() {
       return json(404, { ok: false, error_code: 404, description: 'Not Found' });
     }
     // Demo helpers: pretend the owner wrote to the bot, read what the bot sent.
+    // Demo helper: make the next create call lose its reply (charged | error | none).
+    if (url.pathname === '/mock/lost') {
+      const mode = url.searchParams.get('mode');
+      if (mode === 'none') behaviour.createStatus = 502;
+      else behaviour.createLost = mode;
+      return json(200, { ok: true });
+    }
     if (url.pathname === '/mock/tg/say') {
       telegram.userSays(url.searchParams.get('text') || '/start');
       return json(200, { ok: true });
@@ -179,7 +193,24 @@ export function createMock() {
     if (req.method === 'POST' && url.pathname === '/creative/api/reference-media') {
       return json(200, { url: `https://cdn.example.com/ref/${++seq}.mp4` });
     }
+    if (req.method === 'GET' && url.pathname === '/api/log/token') {
+      if (!authed) return json(401, { success: false, message: 'unauthorized' });
+      return json(200, { success: true, message: '', data: logs });
+    }
     if (req.method === 'POST' && url.pathname === '/v1/videos') {
+      if (behaviour.createLost) {
+        const mode = behaviour.createLost;
+        behaviour.createLost = null;
+        const payload = JSON.parse(body.toString());
+        if (mode === 'charged') {
+          const id = `task_${++seq}x${Date.now().toString(36)}`;
+          tasks.set(id, { id, payload, polls: 0, fail: false });
+          addLog({ type: 2, model_name: payload.model, request_id: requestId, content: `异步任务 ${id} 预扣费`, quota: 2600000 });
+        } else {
+          addLog({ type: 5, model_name: payload.model, request_id: requestId, content: 'video_reference_unavailable: 素材无法读取' });
+        }
+        return json(502, { error: { message: 'Bad Gateway' } });
+      }
       if (behaviour.createStatus !== 200) {
         const status = behaviour.createStatus;
         behaviour.createStatus = 200;
@@ -213,6 +244,8 @@ export function createMock() {
     tasks,
     calls,
     behaviour,
+    logs,
+    addLog,
     images,
     telegram,
     listen: (port = 0) => new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server.address().port))),

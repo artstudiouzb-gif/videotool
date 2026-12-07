@@ -38,7 +38,12 @@ const I18N = {
     'status.submitting': 'Отправка', 'status.queued': 'В очереди', 'status.in_progress': 'Генерация', 'status.completed': 'Готово',
     'status.failed': 'Ошибка', 'status.review': 'Проверка',
     'job.waiting': 'Ждём очередь…', 'job.generating': 'Генерируем видео…', 'job.failed': 'Не получилось',
-    'job.refunded': 'Деньги возвращены на баланс', 'job.review': 'Проверяем статус задачи. Деньги заморожены и вернутся, если видео не будет создано.',
+    'job.refunded': 'Деньги возвращены на баланс', 'job.review': '888API не прислал номер задачи, поэтому прогресс не виден. Ищем задачу в журнале 888API.',
+    'job.check': '🔎 Проверить в 888API', 'job.setTask': '# Указать номер', 'job.dismiss': 'Не создано',
+    'job.setTaskPrompt': 'Номер задачи из консоли 888API (888api.xin → Задачи), например task_…',
+    'job.dismissConfirm': 'Отметить видео как несозданное? Делайте это, только если в консоли 888API этой задачи нет.',
+    'job.checkedAt': 'проверено в {t}', 'job.found': 'Задача найдена — следим за прогрессом', 'job.stillReview': 'Пока не найдено. Проверим ещё раз автоматически.',
+    'job.elapsed': 'идёт {t}', 'job.min': 'мин', 'job.reviewHeld': 'Деньги заморожены и вернутся, если видео не будет создано.',
     'job.noFile': 'Файл видео недоступен', 'job.download': 'Скачать', 'job.repeat': 'Повторить', 'job.delete': 'Удалить', 'job.deleteConfirm': 'Удалить это видео?',
     'videos.title': 'Мои видео', 'videos.subtitle': 'Все ваши генерации. Скачайте видео — ссылки хранятся ограниченное время.',
     'videos.empty': 'Здесь пока пусто', 'videos.emptyText': 'Создайте первое видео в студии', 'videos.toStudio': 'Открыть студию',
@@ -121,7 +126,12 @@ const I18N = {
     'status.submitting': 'Yuborilmoqda', 'status.queued': 'Navbatda', 'status.in_progress': 'Generatsiya', 'status.completed': 'Tayyor',
     'status.failed': 'Xato', 'status.review': 'Tekshiruv',
     'job.waiting': 'Navbat kutilmoqda…', 'job.generating': 'Video yaratilmoqda…', 'job.failed': 'Muvaffaqiyatsiz',
-    'job.refunded': 'Pul balansga qaytarildi', 'job.review': "Vazifa holati tekshirilmoqda. Pul muzlatilgan, video yaratilmasa qaytariladi.",
+    'job.refunded': 'Pul balansga qaytarildi', 'job.review': "888API vazifa raqamini yubormadi, shuning uchun jarayon ko'rinmaydi. Vazifani 888API jurnalidan qidiryapmiz.",
+    'job.check': '🔎 888API da tekshirish', 'job.setTask': '# Raqamni kiritish', 'job.dismiss': 'Yaratilmadi',
+    'job.setTaskPrompt': '888API konsolidagi vazifa raqami (888api.xin → Vazifalar), masalan task_…',
+    'job.dismissConfirm': "Video yaratilmadi deb belgilaysizmi? Faqat 888API konsolida bu vazifa bo'lmasa shunday qiling.",
+    'job.checkedAt': 'tekshirildi: {t}', 'job.found': 'Vazifa topildi — jarayonni kuzatyapmiz', 'job.stillReview': "Hozircha topilmadi. Avtomatik ravishda yana tekshiramiz.",
+    'job.elapsed': '{t} davom etmoqda', 'job.min': 'daq', 'job.reviewHeld': 'Pul muzlatilgan, video yaratilmasa qaytariladi.',
     'job.noFile': 'Video fayli mavjud emas', 'job.download': 'Yuklab olish', 'job.repeat': 'Takrorlash', 'job.delete': "O'chirish", 'job.deleteConfirm': "Bu videoni o'chirasizmi?",
     'videos.title': 'Videolarim', 'videos.subtitle': 'Barcha generatsiyalaringiz. Videolarni yuklab oling — havolalar cheklangan muddat saqlanadi.',
     'videos.empty': "Hozircha bo'sh", 'videos.emptyText': 'Studiyada birinchi videoni yarating', 'videos.toStudio': 'Studiyani ochish',
@@ -535,7 +545,10 @@ const ACTIVE = new Set(['submitting', 'queued', 'in_progress']);
 
 function schedulePoll() {
   clearTimeout(state.pollTimer);
-  if (!state.user || !state.jobs.some((j) => ACTIVE.has(j.status))) return;
+  if (!state.user) return;
+  const active = state.jobs.some((j) => ACTIVE.has(j.status));
+  // Jobs in review are looked up in the 888API log by the server: refresh them slowly.
+  if (!active && !state.jobs.some((j) => j.status === 'review')) return;
   state.pollTimer = setTimeout(async () => {
     const before = new Map(state.jobs.map((j) => [j.id, j.status]));
     try {
@@ -553,7 +566,7 @@ function schedulePoll() {
     }
     updateJobCards();
     schedulePoll();
-  }, 4000);
+  }, active ? 4000 : 15000);
 }
 
 // ------------------------------------------------------------------ job cards
@@ -567,11 +580,25 @@ function jobMedia(j) {
       ${j.refunded ? `<div class="small" style="color:var(--ok);margin-top:6px">${t('job.refunded')}</div>` : ''}</div>`;
   }
   if (j.status === 'completed') return `<div class="state"><div style="font-size:28px">🎞</div><div class="small">${t('job.noFile')}</div></div>`;
-  if (j.status === 'review') return `<div class="state"><div style="font-size:28px">⏳</div><div class="small">${t('job.review')}</div></div>`;
+  if (j.status === 'review') {
+    const time = (ts) => new Date(ts * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
+    return `<div class="state job-review"><div style="font-size:28px">⏳</div>
+      <div class="small">${t('job.review')}${PM() ? '' : ` ${t('job.reviewHeld')}`}</div>
+      ${j.error ? `<div class="dim small" style="margin-top:8px">${esc(j.error.slice(0, 200))}</div>` : ''}
+      ${j.reviewNote ? `<div class="small review-note">${esc(j.reviewNote)}${j.checkedAt ? ` <span class="dim">· ${t('job.checkedAt', { t: time(j.checkedAt) })}</span>` : ''}</div>` : ''}</div>`;
+  }
   const generating = j.status === 'in_progress';
   return `<div class="state"><div class="spinner"></div><div>${generating ? t('job.generating') : t('job.waiting')}</div>
     <div class="progress ${j.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, j.progress)}%"></i></div>
-    ${j.progress > 0 ? `<div class="dim small" style="margin-top:6px">${j.progress}%</div>` : ''}</div>`;
+    <div class="dim small" style="margin-top:6px"><span data-pct>${j.progress > 0 ? `${j.progress}% · ` : ''}</span><span data-elapsed>${elapsed(j)}</span></div>
+    ${j.taskId ? `<div class="dim small mono" style="margin-top:4px;opacity:.7">${esc(j.taskId)}</div>` : ''}</div>`;
+}
+
+/** "идёт 3 мин" since the job was created. */
+function elapsed(j) {
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - j.createdAt);
+  const v = s < 60 ? `${s} ${t('common.sec')}` : `${Math.floor(s / 60)} ${t('job.min')}`;
+  return t('job.elapsed', { t: v });
 }
 
 function aspectStyle(j) {
@@ -581,7 +608,7 @@ function aspectStyle(j) {
 
 function jobCard(j) {
   const p = j.params || {};
-  return `<article class="job" data-job="${j.id}" data-status="${j.status}">
+  return `<article class="job" data-job="${j.id}" data-status="${j.status}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}">
     <div class="job-media" style="${aspectStyle(j)}">${jobMedia(j)}</div>
     <div class="job-body">
       <div class="row" style="justify-content:space-between">
@@ -597,6 +624,9 @@ function jobCard(j) {
       </div>
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1">${t('job.download')}</a>` : ''}
+        ${j.status === 'review' ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${t('job.check')}</button>` : ''}
+        ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>
+          <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
         <button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>
         ${['completed', 'failed'].includes(j.status) ? `<button class="btn btn-sm btn-ghost" data-delete="${j.id}" title="${t('job.delete')}" style="margin-left:auto">✕</button>` : ''}
       </div>
@@ -618,12 +648,18 @@ function updateJobCards() {
   for (const j of jobs) {
     const el = existing.get(j.id);
     const progressEl = $('.progress > i', el);
-    if (el.dataset.status !== j.status) {
+    if (el.dataset.status !== j.status || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
       el.outerHTML = jobCard(j);
-    } else if (progressEl && j.progress > 0) {
+      continue;
+    }
+    if (progressEl && j.progress > 0) {
       progressEl.style.width = `${j.progress}%`;
       progressEl.parentElement.classList.remove('indeterminate');
+      const pct = $('[data-pct]', el);
+      if (pct) pct.textContent = `${j.progress}% · `;
     }
+    const el2 = $('[data-elapsed]', el);
+    if (el2) el2.textContent = elapsed(j);
   }
 }
 
@@ -642,6 +678,40 @@ document.addEventListener('click', async (e) => {
     if (location.hash !== '#/studio') location.hash = '#/studio';
     else render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const chk = e.target.closest('[data-check]');
+  const setTask = e.target.closest('[data-settask]');
+  const dismiss = e.target.closest('[data-dismiss]');
+  if (chk || setTask || dismiss) {
+    const btn = chk || setTask || dismiss;
+    const id = btn.dataset.check || btn.dataset.settask || btn.dataset.dismiss;
+    try {
+      let job;
+      if (chk) {
+        btn.disabled = true;
+        ({ job } = await api('POST', `/api/jobs/${id}/check`));
+        toast(job.status === 'review' ? t('job.stillReview') : job.status === 'failed' ? `${t('job.failed')}: ${job.error || ''}` : t('job.found'), job.status === 'failed' ? 'error' : job.status === 'review' ? '' : 'ok', 6000);
+      } else if (setTask) {
+        const taskId = prompt(t('job.setTaskPrompt'));
+        if (!taskId || !taskId.trim()) return;
+        ({ job } = await api('POST', `/api/admin/jobs/${id}/resume`, { taskId: taskId.trim() }));
+        toast(t('job.found'), 'ok');
+      } else {
+        if (!confirm(t('job.dismissConfirm'))) return;
+        await api('POST', `/api/admin/jobs/${id}/refund`, { note: 'Видео не создано (проверено в консоли 888API)' });
+        ({ job } = await api('GET', `/api/jobs/${id}`));
+      }
+      const i = state.jobs.findIndex((x) => x.id === id);
+      if (i >= 0 && job) state.jobs[i] = job;
+      updateJobCards();
+      schedulePoll();
+      if (PM()) api('GET', '/api/me').then((me) => setWallet(me.wallet, me.monthSpent)).catch(() => {});
+    } catch (err) {
+      toast(errText(err), 'error');
+    } finally {
+      btn.disabled = false;
+    }
     return;
   }
   const del = e.target.closest('[data-delete]');

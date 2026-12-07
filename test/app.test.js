@@ -241,6 +241,79 @@ test('upstream 4xx refunds immediately; 5xx holds money for review', async () =>
   assert.equal((await alice('GET', '/api/wallet')).data.balance, start);
 });
 
+test('lost create reply: the 888API usage log finds the task or shows it failed', async () => {
+  const start = (await alice('GET', '/api/wallet')).data.balance;
+  const make = async (prompt) => (await alice('POST', '/api/jobs', { model: 'seedance2.0-903-fast', prompt, seconds: 5 })).data.job;
+
+  // Accepted and charged, but the reply was a 502: the task number comes from the log.
+  mock.behaviour.createLost = 'charged';
+  let job = await make('lost but created');
+  assert.equal(job.status, 'review');
+  assert.match(job.error, /502/);
+  let r = await alice('POST', `/api/jobs/${job.id}/check`);
+  assert.equal(r.status, 200);
+  assert.equal(r.data.job.status, 'queued');
+  assert.match(r.data.job.taskId, /^task_/);
+  assert.ok(mock.tasks.has(r.data.job.taskId));
+  assert.equal(await drivePolling(job.id), 'completed');
+  const posts = mock.calls.filter((c) => c.method === 'POST' && c.path === '/v1/videos' && c.body.toString().includes('lost but created'));
+  assert.equal(posts.length, 1, 'never resubmitted');
+
+  // The call is in the log as an error and nothing was charged: refund.
+  mock.behaviour.createLost = 'error';
+  job = await make('lost and rejected');
+  assert.equal((await alice('GET', '/api/wallet')).data.balance, start - 4500 * 2);
+  r = await alice('POST', `/api/jobs/${job.id}/check`);
+  assert.equal(r.data.job.status, 'failed');
+  assert.equal(r.data.job.refunded, true);
+  assert.match(r.data.job.error, /video_reference_unavailable/);
+  assert.equal((await alice('GET', '/api/wallet')).data.balance, start - 4500);
+
+  // Nothing in the log yet: stays in review with an explanation.
+  mock.behaviour.createStatus = 502;
+  job = await make('lost, no trace');
+  r = await alice('POST', `/api/jobs/${job.id}/check`);
+  assert.equal(r.data.job.status, 'review');
+  assert.match(r.data.job.reviewNote, /нет записи/);
+
+  // Another user cannot check it; the owner can enter the number from the console.
+  assert.equal((await bob('POST', `/api/jobs/${job.id}/check`)).status, 404);
+  r = await admin('POST', `/api/admin/jobs/${job.id}/resume`, { taskId: 'task_doesnotexist' });
+  assert.equal(r.status, 400);
+  const used = db.prepare('SELECT task_id FROM jobs WHERE task_id IS NOT NULL').get().task_id;
+  r = await admin('POST', `/api/admin/jobs/${job.id}/resume`, { taskId: used });
+  assert.equal(r.status, 400, 'a number already used by another video');
+  mock.tasks.set('task_fromconsole1', { id: 'task_fromconsole1', payload: {}, polls: 0, fail: false });
+  r = await admin('POST', `/api/admin/jobs/${job.id}/resume`, { taskId: 'task_fromconsole1' });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.job.status, 'queued');
+  assert.equal(await drivePolling(job.id), 'completed');
+
+  // A record of a video still being sent is not taken for this one.
+  mock.behaviour.createStatus = 502;
+  job = await make('lost while another is sent');
+  db.prepare('UPDATE jobs SET request_id = NULL WHERE id = ?').run(job.id);
+  const sending = db.prepare(`SELECT id FROM jobs WHERE status = 'completed' AND model = 'seedance2.0-903-fast' LIMIT 1`).get().id;
+  db.prepare(`UPDATE jobs SET status = 'submitting', task_id = NULL WHERE id = ?`).run(sending);
+  mock.tasks.set('task_inflight001', { id: 'task_inflight001', payload: {}, polls: 0, fail: false });
+  mock.addLog({ type: 2, model_name: 'seedance2.0-903-fast', content: '异步任务 task_inflight001' });
+  r = await alice('POST', `/api/jobs/${job.id}/check`);
+  assert.equal(r.data.job.status, 'review');
+  assert.equal(r.data.job.taskId, null);
+  db.prepare(`UPDATE jobs SET status = 'completed', task_id = 'task_inflight001' WHERE id = ?`).run(sending);
+  assert.equal((await admin('POST', `/api/admin/jobs/${job.id}/refund`, {})).status, 200);
+
+  // No request number (the call timed out): matched by model and time.
+  mock.behaviour.createStatus = 502;
+  job = await make('timed out');
+  db.prepare('UPDATE jobs SET request_id = NULL WHERE id = ?').run(job.id);
+  mock.tasks.set('task_bytime0001', { id: 'task_bytime0001', payload: {}, polls: 0, fail: false });
+  mock.addLog({ type: 2, model_name: 'seedance2.0-903-fast', content: '异步任务 task_bytime0001' });
+  r = await alice('POST', `/api/jobs/${job.id}/check`);
+  assert.equal(r.data.job.status, 'queued');
+  assert.equal(r.data.job.taskId, 'task_bytime0001');
+});
+
 test('admin settings change prices; admin balance adjustments', async () => {
   let r = await admin('PUT', '/api/admin/settings', { markupPercent: 50, hiddenModels: ['minimax-h3-480p-t'], featuredModels: ['seedance2.0-903-fast'] });
   assert.equal(r.status, 200);

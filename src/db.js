@@ -173,6 +173,9 @@ for (const [col, def] of [
   ['asset_id', 'TEXT'], // generated image
   ['ref_url', 'TEXT'], // 888API reference link of the finished video (lives 6 h)
   ['ref_url_at', 'INTEGER'],
+  ['request_id', 'TEXT'], // 888API request number of the create call
+  ['review_note', 'TEXT'], // what the 888API usage log says about a task in review
+  ['checked_at', 'INTEGER'],
 ]) {
   if (!jobCols.has(col)) db.exec(`ALTER TABLE jobs ADD COLUMN ${col} ${def}`);
 }

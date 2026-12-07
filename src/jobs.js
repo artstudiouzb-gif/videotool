@@ -135,11 +135,12 @@ export async function createJob(userId, input) {
   });
 
   try {
-    const res = await api.createVideo(payload);
+    const { data: res, requestId } = await api.createVideo(payload);
+    if (requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(requestId).slice(0, 200), id);
     const taskId = res?.id || res?.task_id || res?.data?.id || res?.data?.task_id;
     if (!taskId) {
       // Accepted state unknown → keep money held, admin reviews (docs: never resubmit blindly).
-      markReview(id, 'Ответ без номера задачи');
+      markReview(id, '888API ответил без номера задачи');
     } else {
       db.prepare(
         `UPDATE jobs SET task_id = ?, status = ?, updated_at = ?, next_poll_at = ? WHERE id = ?`,
@@ -147,14 +148,26 @@ export async function createJob(userId, input) {
     }
     if (config.personalMode) getWallet(true).catch(() => {});
   } catch (err) {
+    if (err?.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(err.requestId).slice(0, 200), id);
     if (err instanceof api.ApiError && !err.network && err.status >= 400 && err.status < 500 && err.status !== 408) {
       // Definitive rejection: nothing was created, give the money back.
       failAndRefund(id, err.message);
     } else {
-      markReview(id, err.message);
+      markReview(id, reviewReason(err));
     }
   }
   return getJob(id);
+}
+
+/** Plain-language reason why the outcome of a create call is unknown. */
+function reviewReason(err) {
+  if (err?.network) {
+    return /timeout|aborted/i.test(err.message)
+      ? '888API не ответил вовремя на создание задачи'
+      : `Связь с 888API прервалась при создании задачи (${err.message.replace(/^Network error:\s*/, '')})`;
+  }
+  if (err?.status >= 500) return `888API вернул ошибку ${err.status}: ${err.message}`;
+  return err?.message || 'Неизвестный ответ 888API';
 }
 
 function markReview(id, message) {
@@ -210,11 +223,173 @@ export function publicJob(row) {
     costUzs: row.cost_uzs,
     refunded: Boolean(row.refunded),
     error: row.status === 'failed' || row.status === 'review' ? row.error : null,
+    reviewNote: row.status === 'review' ? row.review_note || null : null,
+    checkedAt: row.status === 'review' ? row.checked_at || null : null,
+    taskId: row.task_id || null,
     hasVideo: (row.kind || 'video') === 'video' && row.status === 'completed' && Boolean(row.local_file || row.remote_url),
     assetId: row.asset_id || null,
     createdAt: row.created_at,
     completedAt: row.completed_at,
   };
+}
+
+// ---------------------------------------------------------------- tasks with a lost create response
+//
+// When 888API's answer to "create" is lost we do not know the task number, so the
+// task cannot be polled. The key's usage log (GET /api/log/token) still records
+// the call: a charge means the task was accepted, an error that it was not. The
+// task number is taken from the log only when it is unambiguous, and it is always
+// confirmed with a read-only GET /v1/videos/{id} before use. Nothing is resubmitted.
+
+const TASK_ID_RE = /\btask_[A-Za-z0-9-][A-Za-z0-9_-]{5,}/g;
+const LOG_CHARGE = 2;
+const LOG_ERROR = 5;
+const LOG_REFUND = 6;
+const REVIEW_MAX_AGE = 2 * 86400;
+
+let logCache = { at: 0, data: null };
+async function tokenLog(maxAge, newerThan = 0) {
+  if (logCache.data && now() - logCache.at < maxAge && logCache.at > newerThan) return logCache.data;
+  const data = await api.getTokenLog();
+  logCache = { at: now(), data };
+  return data;
+}
+
+const logTime = (r) => {
+  const t = Number(r?.created_at);
+  return t > 1e12 ? Math.floor(t / 1000) : t; // tolerate milliseconds
+};
+const logModel = (r) => String(r?.model_name || r?.model || '');
+const logText = (r) => String(r?.content || r?.message || '').trim();
+
+function taskIdsIn(records) {
+  const ids = new Set();
+  for (const r of records) {
+    if (r?.task_id) ids.add(String(r.task_id));
+    for (const m of JSON.stringify(r).matchAll(TASK_ID_RE)) ids.add(m[0]);
+  }
+  return [...ids];
+}
+
+/**
+ * Log records that belong to this job: by request number, else by model and time,
+ * leaving out records that belong to other jobs (their request or task number).
+ */
+function recordsFor(job, logs, known) {
+  if (job.request_id) {
+    const exact = logs.filter((r) => r?.request_id && String(r.request_id) === job.request_id);
+    if (exact.length) return { records: exact, exact: true };
+    // The log is known to carry the same request numbers as our replies: no match means no record.
+    if (logs.some((r) => r?.request_id && known.requestIds.has(String(r.request_id)))) return { records: [], exact: false };
+  }
+  // Allow for clock skew between servers and for a long create call.
+  const from = job.created_at - 300;
+  const to = job.created_at + 1200;
+  const records = logs.filter((r) => {
+    if (logModel(r) !== job.model || logTime(r) < from || logTime(r) > to) return false;
+    if (r?.request_id && known.requestIds.has(String(r.request_id))) return false;
+    return !taskIdsIn([r]).some((t) => known.taskIds.has(t));
+  });
+  return { records, exact: false };
+}
+
+function knownNumbers(exceptId) {
+  const rows = db.prepare('SELECT id, task_id, request_id FROM jobs WHERE task_id IS NOT NULL OR request_id IS NOT NULL').all();
+  const others = rows.filter((r) => r.id !== exceptId);
+  return {
+    taskIds: new Set(rows.filter((r) => r.task_id).map((r) => r.task_id)),
+    requestIds: new Set(others.filter((r) => r.request_id).map((r) => r.request_id)),
+  };
+}
+
+function setReviewNote(id, note) {
+  db.prepare('UPDATE jobs SET review_note = ?, checked_at = ? WHERE id = ? AND status = ?').run(
+    note ? String(note).slice(0, 500) : null,
+    now(),
+    id,
+    'review',
+  );
+}
+
+/** Attach a 888API task number and resume polling. Returns false if 888API does not know it. */
+export async function attachTask(jobId, taskId, note = null) {
+  let task;
+  try {
+    task = await api.getVideo(taskId);
+  } catch (err) {
+    if (err instanceof api.ApiError && (err.status === 404 || err.status === 400)) return false;
+    task = null; // query failed: the task may still exist (docs), let the poller find out
+  }
+  // A reply that is neither a task nor an error is not a task we can follow.
+  if (task !== null && !(task && typeof task === 'object' && (task.id || normalizeStatus(task.status)))) return false;
+  const r = db
+    .prepare(
+      `UPDATE jobs SET task_id = ?, status = 'queued', error = NULL, review_note = ?, next_poll_at = 0, poll_errors = 0, updated_at = ?
+       WHERE id = ? AND status = 'review'`,
+    )
+    .run(String(taskId), note, now(), jobId);
+  return r.changes > 0;
+}
+
+/** Look one job in review up in the usage log. */
+async function checkOne(job, logs, reviewJobs) {
+  const known = knownNumbers(job.id);
+  const { records, exact } = recordsFor(job, logs, known);
+  // While another video of this model is still being sent, its records may already
+  // be in the log without our knowing them: matching by time waits for the next round.
+  const inFlight = db
+    .prepare(`SELECT COUNT(*) AS c FROM jobs WHERE kind = 'video' AND status = 'submitting' AND model = ? AND id != ?`)
+    .get(job.model, job.id).c;
+  if (!exact && inFlight) return;
+  if (!records.length) {
+    setReviewNote(job.id, 'В журнале 888API пока нет записи об этой задаче');
+    return;
+  }
+  const charged = records.some((r) => Number(r.type) === LOG_CHARGE);
+  const refunded = records.some((r) => Number(r.type) === LOG_REFUND);
+  const errors = records.filter((r) => Number(r.type) === LOG_ERROR);
+
+  // Only take a task number from the log when no other job could own it.
+  const ids = taskIdsIn(records).filter((t) => !known.taskIds.has(t));
+  const rivals = reviewJobs.filter((j) => j.id !== job.id && j.model === job.model && Math.abs(j.created_at - job.created_at) < 1500);
+  if (ids.length === 1 && (exact || !rivals.length)) {
+    if (await attachTask(job.id, ids[0], 'Номер задачи найден в журнале 888API')) return;
+  }
+
+  if (exact && !charged && (errors.length || refunded)) {
+    // The call itself is in the log as an error and nothing was charged: no task exists.
+    const text = logText(errors[0]) || 'задача не создана';
+    failAndRefund(job.id, `888API: ${text}`);
+    return;
+  }
+  if (charged && !refunded) {
+    setReviewNote(job.id, '888API списал деньги — видео, скорее всего, создаётся. Номер задачи есть в консоли 888API → «Задачи»');
+  } else if (refunded) {
+    setReviewNote(job.id, '888API вернул деньги за эту задачу — видео не будет');
+  } else if (errors.length) {
+    setReviewNote(job.id, `888API записал ошибку: ${logText(errors[0]) || 'без описания'}`);
+  } else {
+    setReviewNote(job.id, 'В журнале 888API есть запись, но номера задачи в ней нет');
+  }
+}
+
+/**
+ * Check video jobs in review against the usage log. `jobId` checks just that one
+ * (on request); otherwise every recent job not checked in the last 2 minutes.
+ */
+export async function checkReview({ jobId = null } = {}) {
+  if (!config.apiKey) return;
+  const reviewJobs = db
+    .prepare(`SELECT * FROM jobs WHERE kind = 'video' AND status = 'review' AND task_id IS NULL AND created_at > ?`)
+    .all(now() - REVIEW_MAX_AGE);
+  const due = jobId
+    ? reviewJobs.filter((j) => j.id === jobId)
+    : reviewJobs.filter((j) => !j.checked_at || j.checked_at < now() - 120);
+  if (!due.length) return;
+  // A request from the page is already rate-limited; a job that went to review after
+  // the last read needs a fresh log.
+  const logs = await tokenLog(jobId ? 0 : 60, Math.max(...due.map((j) => j.updated_at)));
+  for (const job of due) await checkOne(job, logs, reviewJobs);
 }
 
 // ---------------------------------------------------------------- polling
@@ -266,6 +441,7 @@ export async function pollTick() {
       )
       .all(now());
     await Promise.all(due.map(pollOne));
+    await checkReview().catch((e) => console.warn('[review]', e.message));
     // Retry downloads that did not finish (e.g. after a restart).
     if (config.storeVideos) {
       const missing = db

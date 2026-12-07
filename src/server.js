@@ -205,6 +205,20 @@ app.get('/api/jobs/:id', auth.requireUser, (req, res) => {
   if (row) res.json({ job: jobs.publicJob(row) });
 });
 
+/** A video whose create response was lost: look it up in the 888API usage log now. */
+app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
+  const row = ownJob(req, res);
+  if (!row) return;
+  if (row.status !== 'review' || row.kind !== 'video') return res.json({ job: jobs.publicJob(row) });
+  if (!auth.rateLimit(`check:${req.user.id}`, 6, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
+  try {
+    await jobs.checkReview({ jobId: row.id });
+  } catch (err) {
+    return res.status(502).json({ error: 'LOG_UNAVAILABLE', message: `Журнал 888API недоступен: ${err.message}` });
+  }
+  res.json({ job: jobs.getJob(row.id) });
+}));
+
 app.delete('/api/jobs/:id', auth.requireUser, (req, res) => {
   const row = ownJob(req, res);
   if (!row) return;
@@ -526,20 +540,20 @@ admin.post('/jobs/:id/refund', (req, res) => {
 });
 
 /** For jobs in "review": attach the task id found in the 888api console and resume polling. */
-admin.post('/jobs/:id/resume', (req, res) => {
+admin.post('/jobs/:id/resume', wrap(async (req, res) => {
   const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(String(req.params.id));
   if (!row) return res.status(404).json({ message: 'Не найдено' });
   if (row.status !== 'review') return res.status(400).json({ message: 'Задача не на проверке' });
   if (row.kind !== 'video') return res.status(400).json({ message: 'У картинок нет номера задачи: проверьте расход в консоли 888API' });
-  const taskId = String(req.body.taskId || row.task_id || '').trim();
+  const taskId = String(req.body.taskId || row.task_id || '').trim().slice(0, 200);
   if (!taskId) return res.status(400).json({ message: 'Укажите номер задачи 888API' });
-  db.prepare(`UPDATE jobs SET task_id = ?, status = 'queued', error = NULL, next_poll_at = 0, updated_at = ? WHERE id = ?`).run(
-    taskId,
-    now(),
-    row.id,
-  );
-  res.json({ ok: true });
-});
+  const other = db.prepare('SELECT id FROM jobs WHERE task_id = ? AND id != ?').get(taskId, row.id);
+  if (other) return res.status(400).json({ message: 'Этот номер уже привязан к другому видео' });
+  if (!(await jobs.attachTask(row.id, taskId, 'Номер задачи указан вручную'))) {
+    return res.status(400).json({ message: 'В 888API нет задачи с таким номером — проверьте, что скопировали его целиком' });
+  }
+  res.json({ ok: true, job: jobs.getJob(row.id) });
+}));
 
 // ---- personal mode: spending and Alipay top-ups of the 888API account
 admin.get('/expenses', wrap(async (req, res) => {
