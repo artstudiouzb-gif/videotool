@@ -160,11 +160,17 @@ app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
   if (!config.apiKey) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
   if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
   const input = { ...req.body };
-  // Canvas: references are files of the media library ("a:<id>") or finished videos ("j:<id>").
+  // References kept on this server: files of the media library ("a:<id>") or finished
+  // videos ("j:<id>"). They get a fresh 888API link when needed (those live 6 hours),
+  // and the job keeps the refs so "repeat" works later.
   if (input.refs && typeof input.refs === 'object') {
     const urls = await media.resolveVideoRefs(req.user, input.refs);
+    input.sourceRefs = {};
     for (const slot of ['images', 'videos', 'audios']) {
-      if (urls[slot]) input[slot] = [...(Array.isArray(input[slot]) ? input[slot] : []), ...urls[slot]];
+      if (!urls[slot]) continue;
+      if (Array.isArray(input[slot]) && input[slot].length) throw new jobs.UserError('BAD_REFS', 'Смешаны ссылки и файлы медиатеки');
+      input[slot] = urls[slot];
+      input.sourceRefs[slot] = input.refs[slot].map(String);
     }
     delete input.refs;
   }
@@ -265,8 +271,19 @@ app.post(
     if (!kind) return res.status(415).json({ error: 'BAD_TYPE', message: 'Поддерживаются PNG, JPEG, WebP, MP4, MOV, MP3, WAV, M4A' });
     if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'EMPTY', message: 'Пустой файл' });
     if (!auth.rateLimit(`upload:${req.user.id}`, 60, 3600000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком много загрузок' });
-    const url = await api.uploadReference(req.body, type);
-    res.json({ url, kind });
+    // Keep the file here (888API reference links live only 6 hours); trust the bytes for pictures.
+    const mime = kind === 'image' ? media.sniffImage(req.body) : type;
+    if (!mime) return res.status(415).json({ error: 'BAD_TYPE', message: 'Файл не похож на изображение' });
+    let name = '';
+    try {
+      name = decodeURIComponent(String(req.headers['x-file-name'] || ''));
+    } catch {
+      /* keep empty */
+    }
+    const row = media.saveAsset(req.user.id, req.body, mime, { name });
+    // Get the 888API link now so that "create" is quick; it is renewed when it expires.
+    if (config.apiKey) media.referenceUrl({ type: 'asset', row, kind: row.kind }).catch((e) => console.warn('[ref]', e.message));
+    res.json({ ref: `a:${row.id}`, kind: row.kind, asset: media.publicAsset(row) });
   }),
 );
 

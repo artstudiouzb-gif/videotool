@@ -527,3 +527,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   .cv-save, .cv-title { display: none; }
   .canvas-mode .toasts { bottom: 150px; }
 }
+
+/* studio: pick references from the media library */
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-height: 60vh; overflow: auto; }
+.lib-item { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 11.5px; cursor: pointer; text-align: left; }
+.lib-item:hover { border-color: rgba(124, 92, 255, .6); }
+.lib-item.picked { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
+.lib-item img, .lib-item video, .lib-item .ref-audio { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #07070c; display: grid; place-items: center; }
+.lib-item span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

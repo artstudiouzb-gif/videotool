@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createMock, MOCK_KEY } from './mock888.js';
+import { createMock, MOCK_KEY, PNG_BYTES } from './mock888.js';
 
 const mock = createMock();
 let base;
@@ -164,18 +164,30 @@ test('validation against model spec', async () => {
 });
 
 test('upload reference, generate, poll, store and stream the video', async () => {
-  let r = await alice('POST', '/api/uploads', Buffer.from('fakepng'), { 'Content-Type': 'image/png' });
+  // The file is kept on this server; the 888API link is made from it when needed.
+  let r = await alice('POST', '/api/uploads', PNG_BYTES, { 'Content-Type': 'image/png', 'X-File-Name': encodeURIComponent('регистан.png') });
   assert.equal(r.status, 200);
-  const imageUrl = r.data.url;
-  assert.match(imageUrl, /^https:\/\//);
+  const ref = r.data.ref;
+  assert.match(ref, /^a:/);
+  assert.equal(r.data.asset.name, 'регистан.png');
+  assert.equal((await alice('GET', r.data.asset.url)).data.length, PNG_BYTES.length);
+  assert.equal((await bob('GET', r.data.asset.url)).status, 404);
+  assert.equal((await alice('POST', '/api/uploads', Buffer.from('fakepng'), { 'Content-Type': 'image/png' })).status, 415, 'bytes are checked');
   r = await alice('POST', '/api/uploads', Buffer.from('x'), { 'Content-Type': 'application/pdf' });
   assert.equal(r.status, 415);
+  for (let i = 0; i < 50 && !db.prepare('SELECT ref_url FROM assets WHERE id = ?').get(ref.slice(2)).ref_url; i++) {
+    await new Promise((res) => setTimeout(res, 10));
+  }
+  const imageUrl = db.prepare('SELECT ref_url FROM assets WHERE id = ?').get(ref.slice(2)).ref_url;
+  assert.match(imageUrl, /^https:\/\//, 'the 888API link is made right after upload');
 
+  assert.equal((await bob('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'x', seconds: 10, refs: { images: [ref] } })).status, 404);
   r = await alice('POST', '/api/jobs', {
-    model: 'seedance2.5-720p-mix', prompt: 'Registan at sunset @image1', seconds: 10, ratio: '9:16', resolution: '720P', images: [imageUrl],
+    model: 'seedance2.5-720p-mix', prompt: 'Registan at sunset @image1', seconds: 10, ratio: '9:16', resolution: '720P', refs: { images: [ref] },
   });
   assert.equal(r.status, 200);
   const job = r.data.job;
+  assert.deepEqual(job.params.refs, { images: [ref] }, 'the job remembers the file, not the 6-hour link');
   assert.equal(job.status, 'queued');
   assert.equal(job.costUzs, 5400);
   assert.equal(r.data.balance, 50000 - 5400);
@@ -204,6 +216,18 @@ test('upload reference, generate, poll, store and stream the video', async () =>
   r = await alice('GET', '/api/jobs');
   assert.equal(r.data.jobs[0].status, 'completed');
   assert.equal(r.data.jobs[0].hasVideo, true);
+
+  // Hours later the 888API link has expired: repeating uploads the kept file again.
+  db.prepare('UPDATE assets SET ref_url_at = ref_url_at - 6 * 3600 WHERE id = ?').run(ref.slice(2));
+  const uploads = mock.calls.filter((c) => c.path === '/creative/api/reference').length;
+  r = await alice('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'again @image1', seconds: 10, refs: job.params.refs });
+  assert.equal(r.status, 200);
+  assert.equal(mock.calls.filter((c) => c.path === '/creative/api/reference').length, uploads + 1);
+  const again = JSON.parse(mock.calls.filter((c) => c.path === '/v1/videos').at(-1).body.toString());
+  assert.notEqual(again.images[0], imageUrl);
+  await drivePolling(r.data.job.id);
+  r = await alice('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'x', seconds: 10, images: [imageUrl], refs: { images: [ref] } });
+  assert.equal(r.data.error, 'BAD_REFS', 'links and library files are not mixed in one row');
 });
 
 test('failed task is refunded exactly once', async () => {

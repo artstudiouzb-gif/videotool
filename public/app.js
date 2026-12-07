@@ -34,6 +34,10 @@ const I18N = {
     'models.down': 'сейчас недоступна', 'models.failing': 'сбои за 24 ч',
     'studio.modelDown': '888API в {t} ответил, что у этой модели сейчас нет рабочего канала, и задачу не принял. Деньги не списаны. Выберите другую модель или попробуйте позже.',
     'job.refundedPM': 'За неудавшуюся задачу 888API деньги не берёт',
+    'studio.fromLibrary': 'Из медиатеки', 'studio.libraryTitle': 'Медиатека', 'studio.libraryEmpty': 'Здесь появятся загруженные файлы, картинки с Холста и готовые видео.',
+    'studio.libraryHint': 'Все загруженные файлы хранятся на вашем сервере. Нажмите, чтобы добавить.',
+    'studio.refsExpired': 'Референсов не вернуть: {n}. Это видео создано до того, как файлы стали храниться на сервере, а ссылки 888API живут 6 часов. Загрузите их заново.',
+    'studio.refsMixed': 'Старые ссылки 888API нельзя смешивать с новыми файлами в одном ряду — уберите их и загрузите файлы заново.',
     'money.charged': 'списано ¥{n}', 'money.refunded': 'возвращено ¥{n}', 'money.back': '↩ ¥{n} вернули', 'money.none': 'не списано',
     'money.hint': 'По журналу 888API (Usage Logs), обновлено в {t}',
     'models.sortQuality': 'Качество', 'models.featured': 'Рекомендуем', 'models.success': 'успех {n}%', 'models.avg': '~{n} мин',
@@ -127,6 +131,10 @@ const I18N = {
     'models.down': 'hozir ishlamayapti', 'models.failing': '24 soatda nosozlik',
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
+    'studio.fromLibrary': 'Mediatekadan', 'studio.libraryTitle': 'Mediateka', 'studio.libraryEmpty': "Bu yerda yuklangan fayllar, Kanvasdagi rasmlar va tayyor videolar paydo bo'ladi.",
+    'studio.libraryHint': "Barcha yuklangan fayllar serveringizda saqlanadi. Qo'shish uchun bosing.",
+    'studio.refsExpired': "{n} ta referensni qaytarib bo'lmaydi: bu video fayllar serverda saqlanishidan oldin yaratilgan, 888API havolalari esa 6 soat yashaydi. Ularni qayta yuklang.",
+    'studio.refsMixed': "Eski 888API havolalarini bir qatorda yangi fayllar bilan aralashtirib bo'lmaydi — ularni olib tashlab, fayllarni qayta yuklang.",
     'money.charged': '¥{n} yechildi', 'money.refunded': '¥{n} qaytarildi', 'money.back': '↩ ¥{n} qaytdi', 'money.none': 'yechilmadi',
     'money.hint': "888API jurnali (Usage Logs) bo'yicha, yangilangan: {t}",
     'models.sortQuality': 'Sifat', 'models.featured': 'Tavsiya', 'models.success': 'muvaffaqiyat {n}%', 'models.avg': '~{n} daq',
@@ -282,10 +290,35 @@ const state = {
   jobs: [],
   route: 'studio',
   form: JSON.parse(localStorage.getItem('vt_form') || 'null') || { model: null, seconds: 5, ratio: '16:9', resolution: null, prompt: '' },
-  refs: { images: [], videos: [], audios: [] },
+  refs: loadRefs(),
   pollTimer: null,
 };
 const saveForm = () => localStorage.setItem('vt_form', JSON.stringify(state.form));
+
+// Studio references are files kept on this server ("a:<id>" in the media library,
+// "j:<id>" a finished video), so they survive reloads and can be reused later.
+function refPreview(ref) {
+  const m = /^([aj]):(.+)$/.exec(ref || '');
+  if (!m) return '';
+  return m[1] === 'a' ? `/api/assets/${encodeURIComponent(m[2])}/file` : `/api/jobs/${encodeURIComponent(m[2])}/video`;
+}
+function loadRefs() {
+  const out = { images: [], videos: [], audios: [] };
+  try {
+    const saved = JSON.parse(localStorage.getItem('vt_refs') || 'null') || {};
+    for (const k of Object.keys(out)) {
+      out[k] = (saved[k] || []).filter((r) => typeof r === 'string').map((ref) => ({ ref, preview: refPreview(ref) }));
+    }
+  } catch {
+    /* start empty */
+  }
+  return out;
+}
+function saveRefs() {
+  const out = {};
+  for (const k of ['images', 'videos', 'audios']) out[k] = state.refs[k].filter((r) => r.ref).map((r) => r.ref);
+  localStorage.setItem('vt_refs', JSON.stringify(out));
+}
 
 function setUser(user) {
   state.user = user;
@@ -706,11 +739,17 @@ document.addEventListener('click', async (e) => {
     const j = state.jobs.find((x) => x.id === rep.dataset.repeat);
     if (!j) return;
     Object.assign(state.form, { model: j.model, prompt: j.prompt, seconds: j.params.seconds, ratio: j.params.ratio, resolution: j.params.resolution });
-    state.refs = {
-      images: (j.params.images || []).map((url) => ({ url })),
-      videos: (j.params.videos || []).map((url) => ({ url })),
-      audios: (j.params.audios || []).map((url) => ({ url })),
-    };
+    // Files kept here come back; plain 888API links (older videos) live only 6 hours.
+    const fresh = Date.now() / 1000 - j.createdAt < 5.5 * 3600;
+    let lost = 0;
+    state.refs = { images: [], videos: [], audios: [] };
+    for (const k of Object.keys(state.refs)) {
+      const kept = j.params.refs?.[k];
+      if (kept?.length) state.refs[k] = kept.map((ref) => ({ ref, preview: refPreview(ref) }));
+      else if (fresh) state.refs[k] = (j.params[k] || []).map((url) => ({ url }));
+      else lost += (j.params[k] || []).length;
+    }
+    if (lost) toast(t('studio.refsExpired', { n: lost }), 'error', 8000);
     normalizeForm();
     if (location.hash !== '#/studio') location.hash = '#/studio';
     else render();
@@ -809,6 +848,7 @@ function modelTags(m) {
 }
 
 function renderStudio() {
+  saveRefs();
   const app = $('#app');
   const m = currentModel();
   const f = state.form;
@@ -890,6 +930,7 @@ function renderStudio() {
               m.maxAudios ? `🎵 ≤ ${m.maxAudios}` : '',
             ].filter(Boolean).join(' · ')} · ≤ 30 MB</div>
           </label>
+          <button type="button" class="btn btn-sm btn-ghost" id="fromLibrary" style="margin-top:8px">📁 ${t('studio.fromLibrary')}</button>
           <div class="refs" id="refs">${renderRefs()}</div>
           ${state.refs.images.length + state.refs.videos.length + state.refs.audios.length > 1 ? `<div class="dim small" style="margin-top:8px">${t('studio.refTagHint')}</div>` : ''}
         </div>` : ''}
@@ -987,6 +1028,7 @@ function bindStudio() {
     drop.addEventListener('dragleave', () => drop.classList.remove('over'));
     drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); });
   }
+  $('#fromLibrary')?.addEventListener('click', pickFromLibrary);
   $('#refs')?.addEventListener('click', (e) => {
     const rm = e.target.closest('[data-remove]');
     if (rm) {
@@ -1007,6 +1049,41 @@ function bindStudio() {
   form.addEventListener('submit', submitJob);
 }
 
+/** Pick references from the media library kept on this server. */
+async function pickFromLibrary() {
+  const m = currentModel();
+  if (!m) return;
+  const slots = { image: 'images', video: 'videos', audio: 'audios' };
+  const max = { images: m.maxImages, videos: m.maxVideos, audios: m.maxAudios };
+  let assets;
+  try {
+    ({ assets } = await api('GET', '/api/assets'));
+  } catch (err) {
+    return toast(errText(err), 'error');
+  }
+  const usable = assets.filter((a) => max[slots[a.kind]] > 0);
+  const body = openModal(`
+    <h3 style="margin:0 0 6px">${t('studio.libraryTitle')}</h3>
+    <div class="dim small" style="margin-bottom:14px">${t('studio.libraryHint')}</div>
+    ${usable.length ? `<div class="lib-grid">${usable.map((a) => `
+      <button type="button" class="lib-item" data-ref="${esc(a.ref)}" data-kind="${a.kind}" title="${esc(a.name || '')}">
+        ${a.kind === 'image' ? `<img src="${esc(a.url)}" alt="" loading="lazy" />`
+          : a.kind === 'video' ? `<video src="${esc(a.url)}#t=0.1" muted preload="metadata"></video>`
+            : '<div class="ref-audio">🎵</div>'}
+        <span>${esc((a.name || '').slice(0, 28))}</span>
+      </button>`).join('')}</div>` : `<div class="empty">${t('studio.libraryEmpty')}</div>`}`, { wide: true });
+  body.addEventListener('click', (e) => {
+    const it = e.target.closest('[data-ref]');
+    if (!it) return;
+    const slot = slots[it.dataset.kind];
+    if (state.refs[slot].length >= max[slot]) return toast(`max ${max[slot]}`, 'error');
+    if (state.refs[slot].some((r) => r.ref === it.dataset.ref)) return;
+    state.refs[slot].push({ ref: it.dataset.ref, preview: refPreview(it.dataset.ref) });
+    it.classList.add('picked');
+    renderStudio();
+  });
+}
+
 async function addFiles(files) {
   if (!state.user) return openAuth('login');
   const m = currentModel();
@@ -1024,8 +1101,8 @@ async function addFiles(files) {
     const ref = { preview: URL.createObjectURL(file), loading: true };
     state.refs[kind].push(ref);
     renderStudio();
-    api('POST', '/api/uploads', file, { raw: true, headers: { 'Content-Type': file.type } })
-      .then(({ url }) => { ref.url = url; ref.loading = false; })
+    api('POST', '/api/uploads', file, { raw: true, headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name.slice(0, 120)) } })
+      .then((res) => { ref.ref = res.ref; ref.loading = false; })
       .catch((err) => {
         toast(`${file.name}: ${errText(err)}`, 'error');
         state.refs[kind] = state.refs[kind].filter((r) => r !== ref);
@@ -1044,6 +1121,15 @@ async function submitJob(e, confirmOverBudget = false) {
   }
   const all = [...state.refs.images, ...state.refs.videos, ...state.refs.audios];
   if (all.some((r) => r.loading)) return toast(t('common.loading'), 'info');
+  // Library files go as refs; 888API links (a recent video repeated) go as they are.
+  const refs = {};
+  const links = { images: [], videos: [], audios: [] };
+  for (const k of Object.keys(links)) {
+    const list = state.refs[k];
+    if (list.length && list.every((r) => r.ref)) refs[k] = list.map((r) => r.ref);
+    else if (list.every((r) => !r.ref)) links[k] = list.map((r) => r.url);
+    else return toast(t('studio.refsMixed'), 'error', 8000);
+  }
   const btn = $('#createBtn');
   btn.disabled = true;
   try {
@@ -1053,9 +1139,8 @@ async function submitJob(e, confirmOverBudget = false) {
       seconds: f.seconds,
       ratio: f.ratio,
       resolution: f.resolution,
-      images: state.refs.images.map((r) => r.url),
-      videos: state.refs.videos.map((r) => r.url),
-      audios: state.refs.audios.map((r) => r.url),
+      ...links,
+      refs,
       confirmOverBudget,
     });
     state.jobs.unshift(job);

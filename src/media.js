@@ -115,7 +115,10 @@ export function resolveRef(user, ref) {
   const m = /^([aj]):([\w-]{1,64})$/.exec(String(ref || ''));
   if (!m) throw new UserError('BAD_REF', 'Неверная ссылка на файл');
   if (m[1] === 'a') {
-    const row = ownAsset(user, m[2]);
+    const row = getAsset(m[2]);
+    if (!row || (row.user_id !== user.id && !user.is_admin)) {
+      throw new UserError('NOT_FOUND', 'Файл референса не найден в медиатеке — возможно, его удалили. Загрузите его заново', 404);
+    }
     return { type: 'asset', kind: row.kind, row };
   }
   const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(m[2]);

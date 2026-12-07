@@ -112,6 +112,15 @@ export async function checkSpend(cny, price, confirmOverBudget = false) {
  */
 export async function createJob(userId, input) {
   const { model, payload, params } = buildRequest(input);
+  // Library refs behind the 888API links, so the video can be repeated after the links expire.
+  if (input.sourceRefs && typeof input.sourceRefs === 'object') {
+    const refs = {};
+    for (const slot of ['images', 'videos', 'audios']) {
+      const list = input.sourceRefs[slot];
+      if (Array.isArray(list) && list.length) refs[slot] = list.filter((r) => /^[aj]:[\w-]{1,80}$/.test(r)).slice(0, 50);
+    }
+    if (Object.keys(refs).length) params.refs = refs;
+  }
   const rate = currentRate();
   const price = priceUzs(model, params.seconds, rate);
   const cny = costCny(model, params.seconds);
