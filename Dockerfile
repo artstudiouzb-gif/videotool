@@ -7,4 +7,4 @@ COPY src ./src
 COPY public ./public
 VOLUME /app/data
 EXPOSE 3000
-CMD ["node", "--disable-warning=ExperimentalWarning", "src/server.js"]
+CMD ["node", "--disable-warning=ExperimentalWarning", "src/main.js"]

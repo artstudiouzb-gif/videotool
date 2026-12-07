@@ -599,19 +599,23 @@ export async function start() {
   // Jobs interrupted mid-submit by a restart: their accepted state is unknown.
   db.prepare(`UPDATE jobs SET status = 'review', error = 'Сервер перезапущен во время отправки' WHERE status = 'submitting'`).run();
 
+  // Listen first: managed hosts (Hostinger) kill the app if listen() isn't called
+  // within a few seconds, and the upstream refreshes below can be slow.
+  const server = await new Promise((resolve) => {
+    const s = app.listen(config.port, config.host, () => {
+      console.log(`videotool listening on http://${config.host}:${s.address().port}`);
+      if (!config.apiKey) console.warn('API_KEY is not set: generation is disabled.');
+      resolve(s);
+    });
+  });
+
   await Promise.allSettled([pricing.refreshPricing(true), pricing.refreshCbuRate(true), pricing.refreshStatus(true)]);
   setInterval(() => pricing.refreshPricing().catch(() => {}), 60000).unref();
   setInterval(() => pricing.refreshStatus().catch(() => {}), 60000).unref();
   setInterval(() => pricing.refreshCbuRate().catch(() => {}), 600000).unref();
   jobs.startPoller();
 
-  return new Promise((resolve) => {
-    const server = app.listen(config.port, config.host, () => {
-      console.log(`videotool listening on http://${config.host}:${server.address().port}`);
-      if (!config.apiKey) console.warn('API_KEY is not set: generation is disabled.');
-      resolve(server);
-    });
-  });
+  return server;
 }
 
 export { app };

@@ -127,6 +127,7 @@ API_BASE=http://127.0.0.1:4888 API_KEY=sk-test ADMIN_LOGIN=me@test.uz ADMIN_PASS
 
 ```
 src/
+  main.js     — точка входа (запускает сервер)
   server.js   — HTTP API и раздача фронтенда
   api888.js   — клиент 888api.xin
   pricing.js  — каталог моделей, курс (пополнения / ЦБ / ручной), баланс 888API, цены в сумах
