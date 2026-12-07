@@ -63,3 +63,4 @@ export const config = {
 
 fs.mkdirSync(config.dataDir, { recursive: true });
 fs.mkdirSync(path.join(config.dataDir, 'videos'), { recursive: true });
+fs.mkdirSync(path.join(config.dataDir, 'assets'), { recursive: true });

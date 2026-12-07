@@ -1,0 +1,181 @@
+// Canvas media: files kept in DATA_DIR/assets, and the 888API reference links
+// (they live 6 hours) that generation requests need.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from './config.js';
+import { db, now } from './db.js';
+import * as api from './api888.js';
+import { UserError, localVideoPath } from './jobs.js';
+
+export const UPLOAD_TYPES = {
+  'image/png': 'image', 'image/jpeg': 'image', 'image/webp': 'image',
+  'video/mp4': 'video', 'video/quicktime': 'video',
+  'audio/mpeg': 'audio', 'audio/mp3': 'audio', 'audio/wav': 'audio', 'audio/x-wav': 'audio',
+  'audio/wave': 'audio', 'audio/mp4': 'audio', 'audio/x-m4a': 'audio', 'audio/m4a': 'audio',
+};
+
+const EXT = {
+  'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif',
+  'video/mp4': 'mp4', 'video/quicktime': 'mov',
+  'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav',
+  'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/m4a': 'm4a',
+};
+
+// Reuse an 888API reference link while it has at least an hour left.
+const REF_TTL = 5 * 3600;
+
+const dir = () => path.join(config.dataDir, 'assets');
+
+/** Real image type from the first bytes (generated pictures may come without a usable content-type). */
+export function sniffImage(buf) {
+  if (buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  if (buf.length > 6 && buf.toString('ascii', 0, 3) === 'GIF') return 'image/gif';
+  return null;
+}
+
+export function saveAsset(userId, buffer, mime, { name = '', jobId = null, kind } = {}) {
+  const id = crypto.randomUUID();
+  const file = `${id}.${EXT[mime] || 'bin'}`;
+  fs.writeFileSync(path.join(dir(), file), buffer);
+  const k = kind || UPLOAD_TYPES[mime] || (mime.startsWith('image/') ? 'image' : 'video');
+  db.prepare(
+    `INSERT INTO assets(id, user_id, kind, mime, file, size, name, job_id, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(id, userId, k, mime, file, buffer.length, String(name).slice(0, 120), jobId, now());
+  return getAsset(id);
+}
+
+export function getAsset(id) {
+  return db.prepare('SELECT * FROM assets WHERE id = ?').get(String(id)) || null;
+}
+
+export function ownAsset(user, id) {
+  const row = getAsset(id);
+  if (!row || (row.user_id !== user.id && !user.is_admin)) throw new UserError('NOT_FOUND', 'Файл не найден', 404);
+  return row;
+}
+
+export function assetPath(row) {
+  return path.join(dir(), path.basename(row.file));
+}
+
+export function publicAsset(row) {
+  return {
+    ref: `a:${row.id}`,
+    id: row.id,
+    kind: row.kind,
+    mime: row.mime,
+    name: row.name,
+    size: row.size,
+    generated: Boolean(row.job_id),
+    url: `/api/assets/${row.id}/file`,
+    createdAt: row.created_at,
+  };
+}
+
+/** Finished videos are media too: they can feed another video as a reference. */
+export function publicVideoJob(row) {
+  return {
+    ref: `j:${row.id}`,
+    id: row.id,
+    kind: 'video',
+    mime: 'video/mp4',
+    name: row.prompt.slice(0, 80),
+    generated: true,
+    url: `/api/jobs/${row.id}/video`,
+    createdAt: row.completed_at || row.created_at,
+  };
+}
+
+export function listMedia(userId, kind = '') {
+  const rows = kind
+    ? db.prepare('SELECT * FROM assets WHERE user_id = ? AND kind = ? ORDER BY created_at DESC LIMIT 300').all(userId, kind)
+    : db.prepare('SELECT * FROM assets WHERE user_id = ? ORDER BY created_at DESC LIMIT 300').all(userId);
+  const out = rows.map(publicAsset);
+  if (!kind || kind === 'video') {
+    const videos = db
+      .prepare(`SELECT * FROM jobs WHERE user_id = ? AND kind = 'video' AND status = 'completed' ORDER BY completed_at DESC LIMIT 300`)
+      .all(userId);
+    out.push(...videos.map(publicVideoJob));
+  }
+  return out.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export function deleteAsset(row) {
+  fs.rmSync(assetPath(row), { force: true });
+  db.prepare('DELETE FROM assets WHERE id = ?').run(row.id);
+}
+
+// ---------------------------------------------------------------- references
+
+/** Resolve "a:<asset>" / "j:<video job>" into {kind, row} after an ownership check. */
+export function resolveRef(user, ref) {
+  const m = /^([aj]):([\w-]{1,64})$/.exec(String(ref || ''));
+  if (!m) throw new UserError('BAD_REF', 'Неверная ссылка на файл');
+  if (m[1] === 'a') {
+    const row = ownAsset(user, m[2]);
+    return { type: 'asset', kind: row.kind, row };
+  }
+  const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(m[2]);
+  if (!row || (row.user_id !== user.id && !user.is_admin) || row.kind !== 'video' || row.status !== 'completed') {
+    throw new UserError('NOT_FOUND', 'Видео не найдено или ещё не готово', 404);
+  }
+  return { type: 'job', kind: 'video', row };
+}
+
+/** Bytes of a resolved reference (for multipart image edits). */
+export function readRef(r) {
+  if (r.type !== 'asset') throw new UserError('BAD_REF', 'Ожидается изображение');
+  return { buffer: fs.readFileSync(assetPath(r.row)), mime: r.row.mime, name: r.row.file };
+}
+
+const uploading = new Map();
+
+/** A public HTTPS link 888API accepts as a reference, uploading the file when needed. */
+export async function referenceUrl(r) {
+  const table = r.type === 'asset' ? 'assets' : 'jobs';
+  const { row } = r;
+  if (row.ref_url && now() - (row.ref_url_at || 0) < REF_TTL) return row.ref_url;
+  const key = `${table}:${row.id}`;
+  if (uploading.has(key)) return uploading.get(key);
+  const p = (async () => {
+    let buffer;
+    let mime;
+    if (r.type === 'asset') {
+      buffer = fs.readFileSync(assetPath(row));
+      mime = row.mime;
+    } else {
+      const local = localVideoPath(row);
+      if (local) buffer = fs.readFileSync(local);
+      else if (row.remote_url) buffer = Buffer.from(await (await api.openVideoStream(row.remote_url)).arrayBuffer());
+      else throw new UserError('NO_FILE', 'Файл видео недоступен', 409);
+      mime = 'video/mp4';
+    }
+    const url = await api.uploadReference(buffer, mime);
+    db.prepare(`UPDATE ${table} SET ref_url = ?, ref_url_at = ? WHERE id = ?`).run(url, now(), row.id);
+    return url;
+  })();
+  uploading.set(key, p);
+  try {
+    return await p;
+  } finally {
+    uploading.delete(key);
+  }
+}
+
+/** Canvas refs {images, videos, audios} → 888API links for POST /v1/videos. */
+export async function resolveVideoRefs(user, refs = {}) {
+  const out = {};
+  const want = { images: 'image', videos: 'video', audios: 'audio' };
+  for (const [slot, kind] of Object.entries(want)) {
+    const list = refs[slot];
+    if (list == null) continue;
+    if (!Array.isArray(list) || list.length > 50) throw new UserError('BAD_REFS', 'Неверный список референсов');
+    const resolved = list.map((ref) => resolveRef(user, ref));
+    for (const r of resolved) if (r.kind !== kind) throw new UserError('BAD_REFS', 'Тип файла не подходит для этого входа');
+    out[slot] = await Promise.all(resolved.map(referenceUrl));
+  }
+  return out;
+}

@@ -1,0 +1,185 @@
+// Picture generation for the canvas (sync 888API call run in the background) and
+// AI prompt help. Both are recorded in `jobs` so they show up in spending reports.
+import crypto from 'node:crypto';
+import { config } from './config.js';
+import { db, tx, now, applyBalance } from './db.js';
+import * as api from './api888.js';
+import { findImageModel, imagePriceUzs, currentRate, getWallet, textModel, textCostCny } from './pricing.js';
+import { UserError, checkSpend, failAndRefund, getJob } from './jobs.js';
+import { resolveRef, readRef, saveAsset, sniffImage } from './media.js';
+
+/** Validate canvas input against the model and build the request. */
+export function buildImageRequest(user, input) {
+  const model = findImageModel(String(input.model || ''));
+  if (!model) throw new UserError('MODEL_UNAVAILABLE', 'Модель недоступна');
+  const prompt = String(input.prompt || '').trim();
+  if (!prompt) throw new UserError('PROMPT_REQUIRED', 'Опишите, что должно быть на картинке');
+  if (prompt.length > 5000) throw new UserError('PROMPT_TOO_LONG', 'Описание слишком длинное (макс. 5000 символов)');
+  const ratio = String(input.ratio || model.ratios[0]);
+  if (!model.sizes[ratio]) throw new UserError('BAD_RATIO', 'Недопустимое соотношение сторон');
+  const tiers = model.sizes[ratio];
+  const resolution = String(input.resolution || '').toUpperCase();
+  const res = tiers[resolution] ? resolution : Object.keys(tiers)[0];
+  const refs = Array.isArray(input.images) ? input.images.slice(0, 64) : [];
+  if (refs.length > model.maxImages) throw new UserError('TOO_MANY_REFS', `Не больше ${model.maxImages} референсов для этой модели`);
+  const resolved = refs.map((r) => resolveRef(user, r));
+  if (resolved.some((r) => r.kind !== 'image')) throw new UserError('BAD_REFS', 'В картинку можно подключать только изображения');
+  const fields = { model: model.id, prompt, n: 1, size: tiers[res], response_format: 'url' };
+  if (model.geminiFields) Object.assign(fields, { aspect_ratio: ratio, image_size: res, quality: res });
+  return { model, fields, resolved, params: { ratio, resolution: res, size: tiers[res], images: refs } };
+}
+
+export function quoteImage(user, input) {
+  const { model } = buildImageRequest(user, input);
+  return { model: model.id, priceUzs: imagePriceUzs(model), costCny: config.personalMode ? model.priceCny : undefined };
+}
+
+export async function createImageJob(user, input) {
+  const { model, fields, resolved, params } = buildImageRequest(user, input);
+  const rate = currentRate();
+  const price = imagePriceUzs(model, rate);
+  const cny = model.priceCny;
+  await checkSpend(cny, price, input.confirmOverBudget);
+  const files = resolved.map(readRef);
+  const id = crypto.randomUUID();
+  const t = now();
+  tx(() => {
+    db.prepare(
+      `INSERT INTO jobs(id, user_id, kind, model, prompt, params, status, cost_uzs, cost_cny, rate, created_at, updated_at)
+       VALUES(?, ?, 'image', ?, ?, ?, 'in_progress', ?, ?, ?, ?, ?)`,
+    ).run(id, user.id, model.id, fields.prompt, JSON.stringify(params), price, cny, rate, t, t);
+    if (config.personalMode) return;
+    try {
+      applyBalance(user.id, -price, 'charge', { jobId: id, note: model.id, requireFunds: true });
+    } catch (err) {
+      if (err.code === 'INSUFFICIENT_FUNDS') throw new UserError('INSUFFICIENT_FUNDS', 'Недостаточно средств на балансе', 402);
+      throw err;
+    }
+  });
+  // The call can take minutes (4K): answer now, the canvas polls the job.
+  run(id, user.id, fields, files).catch((err) => console.error('[image]', id, err));
+  return getJob(id);
+}
+
+async function run(id, userId, fields, files) {
+  let res;
+  try {
+    res = files.length ? await api.editImage(fields, files) : await api.generateImage(fields);
+  } catch (err) {
+    if (err instanceof api.ApiError && !err.network && err.status >= 400 && err.status < 500 && err.status !== 408) {
+      failAndRefund(id, err.message); // rejected before generation: nothing charged
+    } else {
+      // Timeout / 5xx: the picture may have been made and paid (docs) — never resubmit.
+      markReview(id, err.message);
+    }
+    return;
+  } finally {
+    if (config.personalMode) getWallet(true).catch(() => {});
+  }
+  const item = res?.data?.[0] || {};
+  try {
+    let buffer;
+    let mime;
+    if (item.b64_json) {
+      buffer = Buffer.from(String(item.b64_json).replace(/^data:[^,]+,/, ''), 'base64');
+    } else if (item.url) {
+      // Docs: download soon (signed link may expire); retry the GET only, up to 3 times.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          ({ buffer, mime } = await api.fetchResult(item.url));
+          break;
+        } catch (err) {
+          if (attempt >= 2) throw err;
+          await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+        }
+      }
+    } else {
+      throw new Error('Ответ без картинки');
+    }
+    const type = sniffImage(buffer) || (mime?.startsWith('image/') ? mime : null);
+    if (!type) throw new Error('Получен файл, который не похож на изображение');
+    const asset = saveAsset(userId, buffer, type, { name: fields.prompt.slice(0, 80), jobId: id, kind: 'image' });
+    db.prepare(
+      `UPDATE jobs SET status = 'completed', progress = 100, asset_id = ?, remote_url = ?, updated_at = ?, completed_at = ? WHERE id = ?`,
+    ).run(asset.id, item.url || null, now(), now(), id);
+  } catch (err) {
+    // Generated and billed, but we could not save it: keep the cost, tell the owner.
+    db.prepare(`UPDATE jobs SET status = 'review', remote_url = ?, error = ?, updated_at = ? WHERE id = ?`).run(
+      item.url || null,
+      `Картинка создана, но не сохранилась: ${String(err.message).slice(0, 300)}`,
+      now(),
+      id,
+    );
+  }
+}
+
+function markReview(id, message) {
+  db.prepare(`UPDATE jobs SET status = 'review', error = ?, updated_at = ? WHERE id = ?`).run(String(message).slice(0, 1000), now(), id);
+}
+
+/** Restarted while a picture was being generated: whether it was charged is unknown. */
+export function recoverInterrupted() {
+  db.prepare(
+    `UPDATE jobs SET status = 'review', error = 'Сервер перезапущен во время генерации картинки', updated_at = ?
+     WHERE kind = 'image' AND status IN ('submitting','queued','in_progress')`,
+  ).run(now());
+}
+
+// ---------------------------------------------------------------- prompt help
+
+const SYSTEM = {
+  video:
+    'You are a prompt engineer for AI video generation models (Seedance, Wan, MiniMax, Sora). ' +
+    'Rewrite the user idea (any language: Russian, Uzbek, English) into one vivid, concrete English prompt: subject, action, setting, ' +
+    'camera movement and framing, lighting, mood, style. Keep every reference tag such as @image1, @video2, @audio1 exactly as written. ' +
+    'Do not invent text overlays. Answer with the prompt only, no quotes, no explanations, at most 120 words.',
+  image:
+    'You are a prompt engineer for AI image generation models (GPT Image, Gemini, Seedream). ' +
+    'Rewrite the user idea (any language: Russian, Uzbek, English) into one detailed English prompt: subject, composition, setting, ' +
+    'lighting, colors, lens or art style, quality cues. Keep reference tags such as @image1 exactly as written. ' +
+    'If the user asks for text in the picture, keep that text verbatim in quotes. Answer with the prompt only, at most 100 words.',
+  translate:
+    'Translate the user text into natural English suitable as a prompt for AI image and video models. ' +
+    'Keep reference tags such as @image1 exactly as written. Answer with the translation only.',
+};
+
+export async function enhancePrompt(user, input) {
+  const text = String(input.text || '').trim();
+  if (!text) throw new UserError('PROMPT_REQUIRED', 'Сначала напишите идею');
+  if (text.length > 4000) throw new UserError('PROMPT_TOO_LONG', 'Текст слишком длинный');
+  const mode = SYSTEM[input.mode] ? input.mode : 'video';
+  const model = textModel();
+  if (!model) throw new UserError('NO_TEXT_MODEL', 'Для вашего ключа 888API нет текстовой модели (нужна группа с Gemini 4)', 503);
+  const res = await api.chatCompletion({
+    model: model.id,
+    messages: [
+      { role: 'system', content: SYSTEM[mode] },
+      { role: 'user', content: text },
+    ],
+    max_tokens: 600,
+    temperature: mode === 'translate' ? 0.2 : 0.8,
+  });
+  const out = String(res?.choices?.[0]?.message?.content || '').trim().replace(/^["«]|["»]$/g, '');
+  if (!out) throw new UserError('EMPTY_ANSWER', 'Модель вернула пустой ответ, попробуйте ещё раз', 502);
+  // Token cost is tiny, but the owner should see every yuan in «Расходы».
+  const cny = textCostCny(model, res?.usage);
+  const rate = currentRate();
+  const t = now();
+  db.prepare(
+    `INSERT INTO jobs(id, user_id, kind, model, prompt, params, status, cost_uzs, cost_cny, rate, progress, created_at, updated_at, completed_at)
+     VALUES(?, ?, 'text', ?, ?, ?, 'completed', ?, ?, ?, 100, ?, ?, ?)`,
+  ).run(
+    crypto.randomUUID(),
+    user.id,
+    model.id,
+    text.slice(0, 500),
+    JSON.stringify({ mode, usage: res?.usage || null }),
+    config.personalMode ? Math.round(cny * rate) : 0, // resold service: prompt help is free for clients
+    cny,
+    rate,
+    t,
+    t,
+    t,
+  );
+  return { text: out, model: model.id, costCny: config.personalMode ? Math.round(cny * 10000) / 10000 : undefined };
+}

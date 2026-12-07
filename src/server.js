@@ -12,13 +12,19 @@ import * as jobs from './jobs.js';
 import * as expenses from './expenses.js';
 import * as twofa from './twofa.js';
 import * as tg from './telegram.js';
+import * as media from './media.js';
+import * as images from './images.js';
+import { router as canvasRouter } from './canvas.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.disable('x-powered-by');
 if (config.trustProxy) app.set('trust proxy', 1);
 
-app.use(express.json({ limit: '200kb' }));
+// Canvas boards are bigger than ordinary API calls.
+const jsonSmall = express.json({ limit: '200kb' });
+const jsonBoard = express.json({ limit: '2mb' });
+app.use((req, res, next) => (req.path.startsWith('/api/canvases/') ? jsonBoard : jsonSmall)(req, res, next));
 app.use(auth.sessionMiddleware);
 
 // Basic CSRF guard: state-changing API calls must come from our own origin.
@@ -153,7 +159,16 @@ app.post('/api/quote', auth.requireUser, (req, res) => res.json(jobs.quote(req.b
 app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
   if (!config.apiKey) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
   if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
-  const job = await jobs.createJob(req.user.id, req.body);
+  const input = { ...req.body };
+  // Canvas: references are files of the media library ("a:<id>") or finished videos ("j:<id>").
+  if (input.refs && typeof input.refs === 'object') {
+    const urls = await media.resolveVideoRefs(req.user, input.refs);
+    for (const slot of ['images', 'videos', 'audios']) {
+      if (urls[slot]) input[slot] = [...(Array.isArray(input[slot]) ? input[slot] : []), ...urls[slot]];
+    }
+    delete input.refs;
+  }
+  const job = await jobs.createJob(req.user.id, input);
   const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
   res.json({ job, balance });
 }));
@@ -161,9 +176,18 @@ app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
 app.get('/api/jobs', auth.requireUser, (req, res) => {
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
   const before = Number(req.query.before) || 2 ** 31;
+  // Canvas asks for the jobs of its nodes by id, any kind.
+  if (req.query.ids) {
+    const ids = String(req.query.ids).split(',').map((x) => x.trim()).filter(Boolean).slice(0, 100);
+    const rows = ids.length
+      ? db.prepare(`SELECT * FROM jobs WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).all(req.user.id, ...ids)
+      : [];
+    return res.json({ jobs: rows.map(jobs.publicJob) });
+  }
+  const kind = ['video', 'image', 'text'].includes(req.query.kind) ? req.query.kind : 'video';
   const rows = db
-    .prepare('SELECT * FROM jobs WHERE user_id = ? AND created_at < ? ORDER BY created_at DESC LIMIT ?')
-    .all(req.user.id, before, limit);
+    .prepare('SELECT * FROM jobs WHERE user_id = ? AND kind = ? AND created_at < ? ORDER BY created_at DESC LIMIT ?')
+    .all(req.user.id, kind, before, limit);
   res.json({ jobs: rows.map(jobs.publicJob) });
 });
 
@@ -184,6 +208,7 @@ app.get('/api/jobs/:id', auth.requireUser, (req, res) => {
 app.delete('/api/jobs/:id', auth.requireUser, (req, res) => {
   const row = ownJob(req, res);
   if (!row) return;
+  if (row.kind !== 'video') return res.status(400).json({ error: 'NOT_VIDEO', message: 'Это не видео' });
   if (!['completed', 'failed'].includes(row.status)) {
     return res.status(409).json({ error: 'IN_PROGRESS', message: 'Нельзя удалить незавершённую задачу' });
   }
@@ -196,6 +221,7 @@ app.delete('/api/jobs/:id', auth.requireUser, (req, res) => {
 app.get('/api/jobs/:id/video', auth.requireUser, wrap(async (req, res) => {
   const row = ownJob(req, res);
   if (!row) return;
+  if (row.kind !== 'video') return res.status(404).json({ error: 'NOT_FOUND', message: 'Не найдено' });
   if (row.status !== 'completed') return res.status(409).json({ error: 'NOT_READY', message: 'Видео ещё не готово' });
   const filename = `video-${row.id.slice(0, 8)}.mp4`;
   if (req.query.download) res.attachment(filename);
@@ -212,12 +238,7 @@ app.get('/api/jobs/:id/video', auth.requireUser, wrap(async (req, res) => {
   Readable.fromWeb(upstream.body).pipe(res);
 }));
 
-const UPLOAD_TYPES = {
-  'image/png': 'image', 'image/jpeg': 'image', 'image/webp': 'image',
-  'video/mp4': 'video', 'video/quicktime': 'video',
-  'audio/mpeg': 'audio', 'audio/mp3': 'audio', 'audio/wav': 'audio', 'audio/x-wav': 'audio',
-  'audio/wave': 'audio', 'audio/mp4': 'audio', 'audio/x-m4a': 'audio', 'audio/m4a': 'audio',
-};
+const UPLOAD_TYPES = media.UPLOAD_TYPES;
 
 app.post(
   '/api/uploads',
@@ -509,6 +530,7 @@ admin.post('/jobs/:id/resume', (req, res) => {
   const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(String(req.params.id));
   if (!row) return res.status(404).json({ message: 'Не найдено' });
   if (row.status !== 'review') return res.status(400).json({ message: 'Задача не на проверке' });
+  if (row.kind !== 'video') return res.status(400).json({ message: 'У картинок нет номера задачи: проверьте расход в консоли 888API' });
   const taskId = String(req.body.taskId || row.task_id || '').trim();
   if (!taskId) return res.status(400).json({ message: 'Укажите номер задачи 888API' });
   db.prepare(`UPDATE jobs SET task_id = ?, status = 'queued', error = NULL, next_poll_at = 0, updated_at = ? WHERE id = ?`).run(
@@ -569,6 +591,8 @@ admin.put('/telegram', wrap(async (req, res) => {
 
 app.use('/api/admin', admin);
 
+app.use('/api', canvasRouter);
+
 // ---------------------------------------------------------------- static + errors
 
 app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'], maxAge: '1h' }));
@@ -598,6 +622,7 @@ export async function start() {
   if (config.twoFactorOff) console.warn('TWO_FACTOR_OFF=true: login with the password only.');
   // Jobs interrupted mid-submit by a restart: their accepted state is unknown.
   db.prepare(`UPDATE jobs SET status = 'review', error = 'Сервер перезапущен во время отправки' WHERE status = 'submitting'`).run();
+  images.recoverInterrupted();
 
   await Promise.allSettled([pricing.refreshPricing(true), pricing.refreshCbuRate(true), pricing.refreshStatus(true)]);
   setInterval(() => pricing.refreshPricing().catch(() => {}), 60000).unref();

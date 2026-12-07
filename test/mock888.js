@@ -12,12 +12,19 @@ export const MOCK_BOT_TOKEN = '123456789:AAEtestTOKENtestTOKENtestTOKEN_test';
 const pricing = JSON.parse(fs.readFileSync(process.env.MOCK_PRICING || path.join(__dirname, 'fixtures', 'pricing.json'), 'utf8'));
 // Tiny valid-enough MP4 payload (the bytes are not inspected by the app).
 const VIDEO_BYTES = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex');
+// 1×1 PNG returned by the picture endpoints.
+export const PNG_BYTES = Buffer.from(
+  '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0f01f0005000201b0e2d2e40000000049454e44ae426082',
+  'hex',
+);
 
 export function createMock() {
   const tasks = new Map();
   const calls = [];
   let seq = 0;
-  const behaviour = { createStatus: 200, failNext: false, walletCny: 123.45 };
+  // imageMode: url | b64 | reject (400) | down (502) ; images: what picture requests carried.
+  const behaviour = { createStatus: 200, failNext: false, walletCny: 123.45, imageMode: 'url', imageDelayMs: 0 };
+  const images = [];
   // Telegram Bot API stand-in: sent messages and incoming updates.
   const telegram = { sent: [], updates: [], seq: 0, down: false };
   telegram.userSays = (text, chatId = 555001, username = 'owner') => {
@@ -72,7 +79,45 @@ export function createMock() {
       res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': VIDEO_BYTES.length });
       return res.end(VIDEO_BYTES);
     }
+    if (url.pathname === '/storage/image.png') {
+      if (req.headers.authorization) return json(400, { error: 'auth header leaked to storage' });
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': PNG_BYTES.length });
+      return res.end(PNG_BYTES);
+    }
     if (!authed) return json(401, { error: { message: 'Invalid token' } });
+
+    if (req.method === 'POST' && (url.pathname === '/v1/images/generations' || url.pathname === '/v1/images/edits')) {
+      const type = String(req.headers['content-type'] || '');
+      let fields;
+      let files = 0;
+      if (type.startsWith('multipart/form-data')) {
+        const form = await new Response(body, { headers: { 'Content-Type': type } }).formData();
+        fields = {};
+        for (const [k, v] of form.entries()) {
+          if (typeof v === 'string') fields[k] = v;
+          else files += 1;
+        }
+        fields.fileField = [...form.keys()].find((k) => k.startsWith('image'));
+      } else {
+        fields = JSON.parse(body.toString());
+      }
+      images.push({ path: url.pathname, fields, files });
+      if (behaviour.imageDelayMs) await new Promise((r) => setTimeout(r, behaviour.imageDelayMs));
+      if (behaviour.imageMode === 'reject') return json(400, { error: { message: 'size not supported' } });
+      if (behaviour.imageMode === 'down') return json(502, { error: { message: 'bad gateway' } });
+      if (behaviour.imageMode === 'b64') return json(200, { created: 1, data: [{ b64_json: PNG_BYTES.toString('base64') }] });
+      return json(200, { created: 1, data: [{ url: `http://localhost:${server.address().port}/storage/image.png?sig=1` }] });
+    }
+    if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
+      const p = JSON.parse(body.toString());
+      const user = p.messages.find((m) => m.role === 'user')?.content || '';
+      return json(200, {
+        id: 'chat_1',
+        model: p.model,
+        choices: [{ index: 0, message: { role: 'assistant', content: `Cinematic shot: ${user}` }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1200 },
+      });
+    }
 
     if (req.method === 'GET' && url.pathname === '/v1/model-status') {
       return json(200, {
@@ -128,6 +173,7 @@ export function createMock() {
     tasks,
     calls,
     behaviour,
+    images,
     telegram,
     listen: (port = 0) => new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server.address().port))),
     close: () => new Promise((resolve) => server.close(resolve)),

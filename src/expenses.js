@@ -80,16 +80,16 @@ export function report({ period = 'month' } = {}) {
     .map((m) => ({ ...m, cny: round2(m.cny) }));
 
   const counts = Object.fromEntries(
-    db.prepare(`SELECT status, COUNT(*) AS c FROM jobs WHERE created_at >= ? GROUP BY status`).all(from).map((r) => [r.status, r.c]),
+    db.prepare(`SELECT status, COUNT(*) AS c FROM jobs WHERE kind = 'video' AND created_at >= ? GROUP BY status`).all(from).map((r) => [r.status, r.c]),
   );
   const completed = db
     .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(cost_cny),0) AS cny, COALESCE(SUM(cost_uzs),0) AS uzs FROM jobs
-              WHERE status = 'completed' AND created_at >= ?`)
+              WHERE kind = 'video' AND status = 'completed' AND created_at >= ?`)
     .get(from);
 
   const wallet = walletSummary();
   const rate = rateInfo();
-  // Forecasts: how far the current 888API balance goes.
+  // Forecasts: how far the current 888API balance goes (in videos; pictures and prompt help are cheap extras).
   const avgCny = completed.c ? completed.cny / completed.c : null;
   const perDayCny = totals.week.cny / 7;
   const forecast = wallet?.cny != null

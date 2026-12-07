@@ -122,6 +122,40 @@ CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+-- Canvas: media files (uploads and generated images), boards, saved prompts.
+CREATE TABLE IF NOT EXISTS assets (
+  id         TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL,                      -- image | video | audio
+  mime       TEXT NOT NULL,
+  file       TEXT NOT NULL,                      -- name inside DATA_DIR/assets
+  size       INTEGER NOT NULL DEFAULT 0,
+  name       TEXT NOT NULL DEFAULT '',
+  job_id     TEXT,                               -- set when the image was generated
+  ref_url    TEXT,                               -- 888API reference link (lives 6 h)
+  ref_url_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS assets_user ON assets(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS canvases (
+  id         TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title      TEXT NOT NULL,
+  data       TEXT NOT NULL DEFAULT '{}',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS canvases_user ON canvases(user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS prompts (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title      TEXT NOT NULL DEFAULT '',
+  text       TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 `);
 
 // Columns added after the first release.
@@ -132,6 +166,15 @@ for (const [col, def] of [
   ['twofa', 'INTEGER NOT NULL DEFAULT 0'],
 ]) {
   if (!userCols.has(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+}
+const jobCols = new Set(db.prepare('PRAGMA table_info(jobs)').all().map((c) => c.name));
+for (const [col, def] of [
+  ['kind', "TEXT NOT NULL DEFAULT 'video'"], // video | image | text
+  ['asset_id', 'TEXT'], // generated image
+  ['ref_url', 'TEXT'], // 888API reference link of the finished video (lives 6 h)
+  ['ref_url_at', 'INTEGER'],
+]) {
+  if (!jobCols.has(col)) db.exec(`ALTER TABLE jobs ADD COLUMN ${col} ${def}`);
 }
 
 export const now = () => Math.floor(Date.now() / 1000);
