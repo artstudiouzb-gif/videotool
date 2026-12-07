@@ -32,6 +32,10 @@ const I18N = {
     'studio.examples': 'Идеи:',
     'models.title': 'Выбор модели', 'models.all': 'Все', 'models.withPhoto': 'С фото', 'models.sortPrice': 'Дешевле',
     'models.down': 'сейчас недоступна', 'models.failing': 'сбои за 24 ч',
+    'models.sortRating': 'Надёжные', 'models.fit': 'Подходят к референсам', 'models.rating': 'рейтинг {n}', 'models.noData': 'нет данных',
+    'models.own': 'у вас {ok} из {n}', 'models.ratingHint': '888API за 24 ч: {api}. У вас за 30 дней: {own}.',
+    'models.best': '💡 Надёжно и недорого', 'models.bestText': 'рейтинг {r} · {p}',
+    'studio.lowRating': 'У этой модели рейтинг {n} из 100: многие видео сейчас не получаются. За неудачные 888API денег не берёт, но время уйдёт. Посмотрите модели с рейтингом выше 85.',
     'studio.modelDown': '888API в {t} ответил, что у этой модели сейчас нет рабочего канала, и задачу не принял. Деньги не списаны. Выберите другую модель или попробуйте позже.',
     'job.refundedPM': 'За неудавшуюся задачу 888API деньги не берёт',
     'studio.fromLibrary': 'Из медиатеки', 'studio.libraryTitle': 'Медиатека', 'studio.libraryEmpty': 'Здесь появятся загруженные файлы, картинки с Холста и готовые видео.',
@@ -129,6 +133,10 @@ const I18N = {
     'studio.examples': "G'oyalar:",
     'models.title': 'Model tanlash', 'models.all': 'Hammasi', 'models.withPhoto': 'Rasm bilan', 'models.sortPrice': 'Arzonroq',
     'models.down': 'hozir ishlamayapti', 'models.failing': '24 soatda nosozlik',
+    'models.sortRating': 'Ishonchli', 'models.fit': 'Referenslarga mos', 'models.rating': 'reyting {n}', 'models.noData': "ma'lumot yo'q",
+    'models.own': 'sizda {n} tadan {ok}', 'models.ratingHint': '888API 24 soatda: {api}. Sizda 30 kunda: {own}.',
+    'models.best': '💡 Ishonchli va arzon', 'models.bestText': 'reyting {r} · {p}',
+    'studio.lowRating': "Bu modelning reytingi 100 dan {n}: hozir ko'p videolar chiqmayapti. Muvaffaqiyatsizlari uchun 888API pul olmaydi, lekin vaqt ketadi. Reytingi 85 dan yuqori modellarni ko'ring.",
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
     'studio.fromLibrary': 'Mediatekadan', 'studio.libraryTitle': 'Mediateka', 'studio.libraryEmpty': "Bu yerda yuklangan fayllar, Kanvasdagi rasmlar va tayyor videolar paydo bo'ladi.",
@@ -839,13 +847,31 @@ function modelTags(m) {
   if (m.faces) tags.push(`<span class="tag-s">👤 ${t('models.faces')}</span>`);
   if (m.down) tags.push(`<span class="tag-s badtag">⛔ ${t('models.down')}</span>`);
   else if (m.stats?.status === 'unavailable') tags.push(`<span class="tag-s badtag">⚠ ${t('models.failing')}</span>`);
-  if (m.stats?.successRate != null) {
-    const r = Math.round(m.stats.successRate);
-    tags.push(`<span class="tag-s ${r >= 80 ? 'good' : r >= 50 ? 'mid' : 'badtag'}">${t('models.success', { n: r })}</span>`);
-  }
+  tags.push(ratingTag(m));
+  const own = m.rating?.own;
+  if (own && own.ok + own.failed > 0) tags.push(`<span class="tag-s">${t('models.own', { ok: own.ok, n: own.ok + own.failed })}</span>`);
   if (m.stats?.avgDurationMs) tags.push(`<span class="tag-s">⏱ ${t('models.avg', { n: Math.max(1, Math.round(m.stats.avgDurationMs / 60000)) })}</span>`);
   return tags.join('');
 }
+
+/** "★ 92" with where it comes from. */
+function ratingTag(m) {
+  const r = m.rating;
+  if (!r || r.score == null) return `<span class="tag-s">★ ${t('models.noData')}</span>`;
+  const own = r.own.ok + r.own.failed ? `${r.own.ok}/${r.own.ok + r.own.failed}` : '—';
+  const hint = t('models.ratingHint', { api: r.rate888 != null ? `${Math.round(r.rate888)}%` : '—', own });
+  const cls = r.score >= 85 ? 'good' : r.score >= 60 ? 'mid' : 'badtag';
+  return `<span class="tag-s ${cls}" title="${esc(hint)}">★ ${t('models.rating', { n: r.score })}</span>`;
+}
+
+/** Can the model take the references already added in the studio? */
+function fitsRefs(m) {
+  const r = state.refs;
+  if (r.images.length > m.maxImages || r.videos.length > m.maxVideos || r.audios.length > m.maxAudios) return false;
+  return m.textToVideo || r.images.length + r.videos.length > 0;
+}
+
+const byRating = (a, b) => (b.rating?.score ?? -1) - (a.rating?.score ?? -1);
 
 function renderStudio() {
   saveRefs();
@@ -888,10 +914,12 @@ function renderStudio() {
             ${m ? familyBadge(m.family) : ''}
             <span style="min-width:0">
               <div class="name">${m ? esc(m.id) : state.models.length ? t('studio.choose') : t('models.loading')}</div>
-              ${m ? `<div class="meta">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}</div>` : ''}
+              ${m ? `<div class="meta">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}</div>
+              <div class="tags" style="margin-top:4px">${ratingTag(m)}</div>` : ''}
             </span>
             <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
           </button>
+          ${!m?.down && m?.rating?.score != null && m.rating.score < 60 ? `<div class="notice warn" style="margin-top:10px">${t('studio.lowRating', { n: m.rating.score })}</div>` : ''}
           ${m?.down ? `<div class="notice warn" style="margin-top:10px">${t('studio.modelDown', { t: new Date(m.down.since * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) })}</div>` : ''}
         </div>
 
@@ -1168,19 +1196,22 @@ async function submitJob(e, confirmOverBudget = false) {
 
 // ------------------------------------------------------------------ model picker
 function openModelPicker() {
-  const filters = { family: 'all', photo: false, sort: 'price', q: '' };
+  const hasRefs = state.refs.images.length + state.refs.videos.length + state.refs.audios.length > 0;
+  const filters = { family: 'all', photo: false, fit: hasRefs, sort: 'rating', q: '' };
   const families = [...new Set(state.models.map((m) => m.family))];
   const body = openModal(
     `<h2>${t('models.title')}</h2>
     <div class="row wrap" style="margin-top:14px">
       <input class="input" id="mq" placeholder="${t('prices.search')}" style="flex:1;min-width:160px" />
-      <div class="chips"><button type="button" class="chip" data-sort="price">${t('models.sortPrice')}</button><button type="button" class="chip" data-sort="quality">${t('models.sortQuality')}</button></div>
+      <div class="chips"><button type="button" class="chip" data-sort="rating">★ ${t('models.sortRating')}</button><button type="button" class="chip" data-sort="price">${t('models.sortPrice')}</button><button type="button" class="chip" data-sort="quality">${t('models.sortQuality')}</button></div>
     </div>
     <div class="chips" style="margin-top:10px">
       <button type="button" class="chip" data-fam="all">${t('models.all')}</button>
       ${families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('')}
       <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
+      ${hasRefs ? `<button type="button" class="chip" data-fit>📎 ${t('models.fit')}</button>` : ''}
     </div>
+    <div id="mbest"></div>
     <div class="model-list" id="mlist"></div>`,
     { wide: true },
   );
@@ -1189,15 +1220,27 @@ function openModelPicker() {
     $$('[data-fam]', body).forEach((b) => b.classList.toggle('active', b.dataset.fam === filters.family));
     $$('[data-sort]', body).forEach((b) => b.classList.toggle('active', b.dataset.sort === filters.sort));
     $('[data-photo]', body).classList.toggle('active', filters.photo);
+    $('[data-fit]', body)?.classList.toggle('active', filters.fit);
     const q = filters.q.toLowerCase();
+    const price = (m) => priceFor(m, m.durations.includes(seconds) ? seconds : m.durations[0]);
     const list = state.models
       .filter((m) => filters.family === 'all' || m.family === filters.family)
       .filter((m) => !filters.photo || m.maxImages > 0)
+      .filter((m) => !filters.fit || fitsRefs(m))
       .filter((m) => !q || m.id.toLowerCase().includes(q) || m.description.toLowerCase().includes(q))
       .sort((a, b) =>
-        (b.featured - a.featured) ||
-        (filters.sort === 'price' ? priceFor(a, seconds) - priceFor(b, seconds) : b.resRank - a.resRank || priceFor(a, seconds) - priceFor(b, seconds)),
+        filters.sort === 'rating' ? byRating(a, b) || price(a) - price(b)
+          : (b.featured - a.featured) ||
+            (filters.sort === 'price' ? price(a) - price(b) : b.resRank - a.resRank || price(a) - price(b)),
       );
+    // The cheapest of the models that work well right now.
+    const reliable = list.filter((m) => (m.rating?.score ?? 0) >= 90);
+    const pool = reliable.length ? reliable : list.filter((m) => (m.rating?.score ?? 0) >= 80);
+    const best = pool.sort((a, b) => price(a) - price(b))[0];
+    $('#mbest', body).innerHTML = best
+      ? `<button type="button" class="model-best" data-pick="${esc(best.id)}"><span class="lbl">${t('models.best')}</span>
+          <strong>${esc(best.id)}</strong><span class="dim">${t('models.bestText', { r: best.rating.score, p: sum(price(best)) })}</span></button>`
+      : '';
     $('#mlist', body).innerHTML = list.length
       ? list
         .map((m) => {
@@ -1217,6 +1260,7 @@ function openModelPicker() {
     const sort = e.target.closest('[data-sort]');
     if (sort) { filters.sort = sort.dataset.sort; draw(); return; }
     if (e.target.closest('[data-photo]')) { filters.photo = !filters.photo; draw(); return; }
+    if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
     const pick = e.target.closest('[data-pick]');
     if (pick) {
       state.form.model = pick.dataset.pick;

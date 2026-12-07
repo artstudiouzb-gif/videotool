@@ -134,6 +134,20 @@ test('each video shows what 888API really charged and returned', async () => {
   assert.equal((await call('GET', `/api/jobs/${ok}`)).data.job.money.charged, 1.2);
 });
 
+test('models are rated by 888API success rate and the videos made here', async () => {
+  const { models } = (await call('GET', '/api/models')).data;
+  const mix = models.find((m) => m.id === 'seedance2.5-720p-mix');
+  // 888API: 97.5% (weight 10); here: 1 of 1 (weight 1).
+  assert.deepEqual(mix.rating.own, { ok: 1, failed: 0 });
+  assert.equal(mix.rating.score, Math.round((97.5 * 10 + 100) / 11));
+  const fast = models.find((m) => m.id === 'seedance2.0-903-fast');
+  assert.equal(fast.rating.rate888, null, 'no 888API data for this one');
+  assert.deepEqual(fast.rating.own, { ok: 1, failed: 2 });
+  assert.equal(fast.rating.score, 33);
+  const none = models.find((m) => !m.stats && m.id !== 'seedance2.0-903-fast' && m.id !== 'seedance2.5-720p-mix');
+  assert.equal(none.rating.score, null, 'no data at all');
+});
+
 test('monthly budget asks for confirmation', async () => {
   await call('PUT', '/api/admin/settings', { monthlyBudget: 5000 });
   let r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'Khiva', seconds: 5 });

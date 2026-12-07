@@ -265,10 +265,49 @@ export function modelDown(id) {
   return { since: Math.floor(d.at / 1000), message: d.message };
 }
 
+// ---------------------------------------------------------------- model rating
+//
+// How likely a model is to deliver a video right now, 0–100: 888API's success rate
+// over 24 hours blended with the videos made here over 30 days (a task that ran and
+// ended, or a "no channel" refusal). A model 888API reports as failing, or that just
+// refused for lack of a channel, is put at the bottom.
+
+let ownCache = { at: 0, map: new Map() };
+/** A video ended: recount on the next catalog read. */
+export function invalidateRatings() {
+  ownCache.at = 0;
+}
+function ownStats() {
+  if (Date.now() - ownCache.at < 60000) return ownCache.map;
+  const rows = db
+    .prepare(
+      `SELECT model,
+              SUM(status = 'completed') AS ok,
+              SUM(status = 'failed' AND (task_id IS NOT NULL OR error LIKE 'Модель сейчас недоступна%')) AS failed
+         FROM jobs WHERE kind = 'video' AND created_at > ? GROUP BY model`,
+    )
+    .all(Math.floor(Date.now() / 1000) - 30 * 86400);
+  ownCache = { at: Date.now(), map: new Map(rows.map((r) => [r.model, { ok: Number(r.ok) || 0, failed: Number(r.failed) || 0 }])) };
+  return ownCache.map;
+}
+
+export function modelRating(m, down = modelDown(m.id)) {
+  const own = ownStats().get(m.id) || { ok: 0, failed: 0 };
+  const st = m.stats;
+  const rate888 = st && st.successRate != null && st.status !== 'unknown' ? Number(st.successRate) : null;
+  const wApi = rate888 != null ? 10 : 0;
+  const ownRuns = own.ok + own.failed;
+  const wOwn = Math.min(20, ownRuns);
+  let score = wApi + wOwn ? (rate888 * wApi + (ownRuns ? (own.ok / ownRuns) * 100 : 0) * wOwn) / (wApi + wOwn) : null;
+  if (down || st?.status === 'unavailable') score = Math.min(score ?? 0, 5);
+  return { score: score == null ? null : Math.round(score), rate888, own, failing: Boolean(down || st?.status === 'unavailable') };
+}
+
 export function publicCatalog() {
   const rate = currentRate();
   return videoModels().map((m) => {
     const down = modelDown(m.id);
+    m = { ...m, rating: modelRating(m, down) };
     const prices = {};
     const costs = {};
     for (const d of m.durations) {

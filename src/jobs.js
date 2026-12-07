@@ -7,7 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { config } from './config.js';
 import { db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
-import { findModel, priceUzs, costCny, currentRate, getWallet, moneySettings, markModelDown, markModelUp } from './pricing.js';
+import { findModel, priceUzs, costCny, currentRate, getWallet, moneySettings, markModelDown, markModelUp, invalidateRatings } from './pricing.js';
 import { spentSince, periodStart } from './expenses.js';
 
 export class UserError extends Error {
@@ -206,6 +206,7 @@ export function failAndRefund(id, message, adminId = null) {
       now(),
       id,
     );
+    invalidateRatings();
     if (!job.refunded) {
       // Personal mode: 888API refunds failed tasks itself; just stop counting the cost.
       if (!config.personalMode) applyBalance(job.user_id, job.cost_uzs, 'refund', { jobId: id, note: job.model, adminId });
@@ -520,6 +521,7 @@ async function pollOne(job) {
     db.prepare(
       `UPDATE jobs SET status = 'completed', progress = 100, remote_url = ?, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
     ).run(url, now(), now(), job.id);
+    invalidateRatings();
     if (config.storeVideos) storeVideo(job.id).catch((e) => console.warn('[store]', job.id, e.message));
   } else if (status === 'failed') {
     const msg = task.error?.message || (typeof task.error === 'string' ? task.error : '') || task.message || 'Генерация не удалась';

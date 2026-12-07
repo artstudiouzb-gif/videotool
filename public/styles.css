@@ -535,3 +535,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .lib-item.picked { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
 .lib-item img, .lib-item video, .lib-item .ref-audio { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #07070c; display: grid; place-items: center; }
 .lib-item span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* model picker: the cheapest of the models that work well now */
+.model-best { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; width: 100%; margin: 12px 0 2px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(47, 209, 139, .35); background: rgba(47, 209, 139, .08); color: var(--text); text-align: left; cursor: pointer; font-size: 14px; }
+.model-best:hover { border-color: rgba(47, 209, 139, .7); }
+.model-best .lbl { color: var(--ok); font-weight: 600; }
