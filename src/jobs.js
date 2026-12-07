@@ -7,7 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { config } from './config.js';
 import { db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
-import { findModel, priceUzs, costCny, currentRate, getWallet, moneySettings } from './pricing.js';
+import { findModel, priceUzs, costCny, currentRate, getWallet, moneySettings, markModelDown, markModelUp } from './pricing.js';
 import { spentSince, periodStart } from './expenses.js';
 
 export class UserError extends Error {
@@ -138,6 +138,7 @@ export async function createJob(userId, input) {
     const { data: res, requestId } = await api.createVideo(payload);
     if (requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(requestId).slice(0, 200), id);
     const taskId = res?.id || res?.task_id || res?.data?.id || res?.data?.task_id;
+    markModelUp(model.id);
     if (!taskId) {
       // Accepted state unknown → keep money held, admin reviews (docs: never resubmit blindly).
       markReview(id, '888API ответил без номера задачи');
@@ -149,7 +150,11 @@ export async function createJob(userId, input) {
     if (config.personalMode) getWallet(true).catch(() => {});
   } catch (err) {
     if (err?.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(err.requestId).slice(0, 200), id);
-    if (err instanceof api.ApiError && !err.network && err.status >= 400 && err.status < 500 && err.status !== 408) {
+    if (api.isModelUnavailable(err)) {
+      // No working channel at 888API right now: nothing was created.
+      markModelDown(model.id, err.message);
+      failAndRefund(id, `${MODEL_DOWN} (${err.message})`);
+    } else if (api.isRejected(err)) {
       // Definitive rejection: nothing was created, give the money back.
       failAndRefund(id, err.message);
     } else {
@@ -158,6 +163,9 @@ export async function createJob(userId, input) {
   }
   return getJob(id);
 }
+
+export const MODEL_DOWN = 'Модель сейчас недоступна в 888API — у сервиса нет рабочего канала. Выберите другую модель';
+const DOWN_RE = /model_not_found|no available channel|get_channel_failed/i;
 
 /** Plain-language reason why the outcome of a create call is unknown. */
 function reviewReason(err) {
@@ -356,10 +364,20 @@ async function checkOne(job, logs, reviewJobs) {
     if (await attachTask(job.id, ids[0], 'Номер задачи найден в журнале 888API')) return;
   }
 
+  const text = logText(errors[0]);
   if (exact && !charged && (errors.length || refunded)) {
     // The call itself is in the log as an error and nothing was charged: no task exists.
-    const text = logText(errors[0]) || 'задача не создана';
-    failAndRefund(job.id, `888API: ${text}`);
+    failAndRefund(job.id, DOWN_RE.test(text) ? `${MODEL_DOWN} (${text})` : `888API: ${text || 'задача не создана'}`);
+    return;
+  }
+  // Matched by model and time: only errors, no charge for this model in the window,
+  // and no other video of the model that could own them. A refusal before acceptance
+  // ("no channel") settles it at once; any other error once a charge would have shown.
+  const neighbours = db
+    .prepare(`SELECT COUNT(*) AS c FROM jobs WHERE kind = 'video' AND model = ? AND id != ? AND ABS(created_at - ?) < 1500`)
+    .get(job.model, job.id, job.created_at).c;
+  if (!exact && !charged && errors.length && !neighbours && (DOWN_RE.test(text) || now() - job.created_at > 900)) {
+    failAndRefund(job.id, DOWN_RE.test(text) ? `${MODEL_DOWN} (${text})` : `888API: ${text || 'задача не создана'}`);
     return;
   }
   if (charged && !refunded) {

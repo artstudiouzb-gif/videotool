@@ -31,6 +31,9 @@ const I18N = {
     'studio.started': 'Задача создана. Видео появится справа, обычно это 2–10 минут.',
     'studio.examples': 'Идеи:',
     'models.title': 'Выбор модели', 'models.all': 'Все', 'models.withPhoto': 'С фото', 'models.sortPrice': 'Дешевле',
+    'models.down': 'сейчас недоступна', 'models.failing': 'сбои за 24 ч',
+    'studio.modelDown': '888API в {t} ответил, что у этой модели сейчас нет рабочего канала, и задачу не принял. Деньги не списаны. Выберите другую модель или попробуйте позже.',
+    'job.refundedPM': 'За неудавшуюся задачу 888API деньги не берёт',
     'models.sortQuality': 'Качество', 'models.featured': 'Рекомендуем', 'models.success': 'успех {n}%', 'models.avg': '~{n} мин',
     'models.forDur': 'за {n} сек', 'models.photo': 'фото до {n}', 'models.video': 'видео-реф', 'models.audio': 'аудио-реф',
     'models.faces': 'люди', 'models.sound': 'со звуком', 'models.empty': 'Нет моделей по фильтру', 'models.loading': 'Загружаем модели…',
@@ -119,6 +122,9 @@ const I18N = {
     'studio.started': "Vazifa yaratildi. Video o'ng tomonda paydo bo'ladi, odatda 2–10 daqiqa.",
     'studio.examples': "G'oyalar:",
     'models.title': 'Model tanlash', 'models.all': 'Hammasi', 'models.withPhoto': 'Rasm bilan', 'models.sortPrice': 'Arzonroq',
+    'models.down': 'hozir ishlamayapti', 'models.failing': '24 soatda nosozlik',
+    'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
+    'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
     'models.sortQuality': 'Sifat', 'models.featured': 'Tavsiya', 'models.success': 'muvaffaqiyat {n}%', 'models.avg': '~{n} daq',
     'models.forDur': '{n} soniya', 'models.photo': '{n} tagacha rasm', 'models.video': 'video-ref', 'models.audio': 'audio-ref',
     'models.faces': 'odamlar', 'models.sound': 'ovozli', 'models.empty': "Filtr bo'yicha model yo'q", 'models.loading': 'Modellar yuklanmoqda…',
@@ -562,7 +568,7 @@ function schedulePoll() {
     for (const j of state.jobs) {
       const prev = before.get(j.id);
       if (prev && prev !== j.status && j.status === 'completed') toast(`✅ ${t('status.completed')}: ${j.prompt.slice(0, 60)}`, 'ok');
-      if (prev && prev !== j.status && j.status === 'failed') toast(`${t('job.failed')}. ${j.refunded ? t('job.refunded') : ''}`, 'error');
+      if (prev && prev !== j.status && j.status === 'failed') toast(`${t('job.failed')}. ${j.refunded ? refundedText() : ''}`, 'error');
     }
     updateJobCards();
     schedulePoll();
@@ -577,7 +583,7 @@ function jobMedia(j) {
   if (j.status === 'failed') {
     return `<div class="state"><div style="font-size:28px">⚠️</div><div>${t('job.failed')}</div>
       ${j.error ? `<div class="dim small" style="margin-top:6px">${esc(j.error.slice(0, 160))}</div>` : ''}
-      ${j.refunded ? `<div class="small" style="color:var(--ok);margin-top:6px">${t('job.refunded')}</div>` : ''}</div>`;
+      ${j.refunded ? `<div class="small" style="color:var(--ok);margin-top:6px">${refundedText()}</div>` : ''}</div>`;
   }
   if (j.status === 'completed') return `<div class="state"><div style="font-size:28px">🎞</div><div class="small">${t('job.noFile')}</div></div>`;
   if (j.status === 'review') {
@@ -593,6 +599,8 @@ function jobMedia(j) {
     <div class="dim small" style="margin-top:6px"><span data-pct>${j.progress > 0 ? `${j.progress}% · ` : ''}</span><span data-elapsed>${elapsed(j)}</span></div>
     ${j.taskId ? `<div class="dim small mono" style="margin-top:4px;opacity:.7">${esc(j.taskId)}</div>` : ''}</div>`;
 }
+
+const refundedText = () => t(PM() ? 'job.refundedPM' : 'job.refunded');
 
 /** "идёт 3 мин" since the job was created. */
 function elapsed(j) {
@@ -761,6 +769,8 @@ function modelTags(m) {
   if (m.maxAudios) tags.push(`<span class="tag-s">🎵 ${t('models.audio')}</span>`);
   if (m.sound) tags.push(`<span class="tag-s">🔊 ${t('models.sound')}</span>`);
   if (m.faces) tags.push(`<span class="tag-s">👤 ${t('models.faces')}</span>`);
+  if (m.down) tags.push(`<span class="tag-s badtag">⛔ ${t('models.down')}</span>`);
+  else if (m.stats?.status === 'unavailable') tags.push(`<span class="tag-s badtag">⚠ ${t('models.failing')}</span>`);
   if (m.stats?.successRate != null) {
     const r = Math.round(m.stats.successRate);
     tags.push(`<span class="tag-s ${r >= 80 ? 'good' : r >= 50 ? 'mid' : 'badtag'}">${t('models.success', { n: r })}</span>`);
@@ -813,6 +823,7 @@ function renderStudio() {
             </span>
             <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
           </button>
+          ${m?.down ? `<div class="notice warn" style="margin-top:10px">${t('studio.modelDown', { t: new Date(m.down.since * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) })}</div>` : ''}
         </div>
 
         ${m ? `
@@ -1021,8 +1032,10 @@ async function submitJob(e, confirmOverBudget = false) {
     state.jobs.unshift(job);
     setBalance(balance);
     if (PM()) api('GET', '/api/me').then((me) => { setWallet(me.wallet, me.monthSpent); }).catch(() => {});
-    if (job.status === 'failed') toast(`${t('job.failed')}: ${job.error || ''}. ${t('job.refunded')}`, 'error', 7000);
-    else toast(t('studio.started'), 'ok');
+    if (job.status === 'failed') {
+      toast(`${t('job.failed')}: ${job.error || ''}. ${refundedText()}`, 'error', 9000);
+      await loadModels().catch(() => {}); // 888API may have just refused this model
+    } else toast(t('studio.started'), 'ok');
     renderStudio();
     schedulePoll();
   } catch (err) {

@@ -244,9 +244,31 @@ export function priceUzs(model, seconds, rate = currentRate()) {
 }
 
 /** Catalog for the frontend: every model with its UZS price for each allowed duration. */
+// Models 888API recently refused for lack of a working channel: model id → {at, message}.
+const DOWN_FOR = 30 * 60 * 1000;
+const downModels = new Map();
+
+export function markModelDown(id, message) {
+  downModels.set(id, { at: Date.now(), message: String(message || '').slice(0, 300) });
+}
+export function markModelUp(id) {
+  downModels.delete(id);
+}
+/** {since, message} while 888API's refusal is recent, else null. */
+export function modelDown(id) {
+  const d = downModels.get(id);
+  if (!d) return null;
+  if (Date.now() - d.at > DOWN_FOR) {
+    downModels.delete(id);
+    return null;
+  }
+  return { since: Math.floor(d.at / 1000), message: d.message };
+}
+
 export function publicCatalog() {
   const rate = currentRate();
   return videoModels().map((m) => {
+    const down = modelDown(m.id);
     const prices = {};
     const costs = {};
     for (const d of m.durations) {
@@ -254,8 +276,8 @@ export function publicCatalog() {
       costs[d] = Math.round(costCny(m, d) * 100) / 100;
     }
     // The owner sees the real CNY cost; resold catalogs keep wholesale prices private.
-    if (config.personalMode) return { ...m, sourceDescription: undefined, prices, costs };
-    return { ...m, priceCny: undefined, sourceDescription: undefined, prices };
+    if (config.personalMode) return { ...m, sourceDescription: undefined, prices, costs, down };
+    return { ...m, priceCny: undefined, sourceDescription: undefined, prices, down };
   });
 }
 

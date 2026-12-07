@@ -314,6 +314,40 @@ test('lost create reply: the 888API usage log finds the task or shows it failed'
   assert.equal(r.data.job.taskId, 'task_bytime0001');
 });
 
+test('no working channel at 888API: refused at once, model flagged, old reviews settled', async () => {
+  const start = (await alice('GET', '/api/wallet')).data.balance;
+  const noChannel = {
+    error: { message: 'No available channel for model DM-sd2.5 under group vip (distributor)', type: 'new_api_error', code: 'model_not_found' },
+  };
+  mock.behaviour.createStatus = 503;
+  mock.behaviour.createBody = noChannel;
+  let r = await alice('POST', '/api/jobs', { model: 'seedance2.0-903-fast', prompt: 'no channel', seconds: 5 });
+  assert.equal(r.data.job.status, 'failed', 'a 503 model_not_found is a refusal, not an unknown outcome');
+  assert.equal(r.data.job.refunded, true);
+  assert.match(r.data.job.error, /недоступна/);
+  assert.equal((await alice('GET', '/api/wallet')).data.balance, start);
+  let fast = (await alice('GET', '/api/models')).data.models.find((m) => m.id === 'seedance2.0-903-fast');
+  assert.ok(fast.down?.since, 'the studio warns about the model');
+
+  // A later accepted video clears the warning.
+  r = await alice('POST', '/api/jobs', { model: 'seedance2.0-903-fast', prompt: 'channel back', seconds: 5 });
+  assert.equal(r.data.job.status, 'queued');
+  fast = (await alice('GET', '/api/models')).data.models.find((m) => m.id === 'seedance2.0-903-fast');
+  assert.equal(fast.down, null);
+  await drivePolling(r.data.job.id);
+
+  // A video left in review by an older version (no request number): the log shows the refusal.
+  const old = Math.floor(Date.now() / 1000) - 86400 + 3600;
+  db.prepare(
+    `INSERT INTO jobs(id, user_id, model, prompt, params, status, cost_uzs, cost_cny, rate, created_at, updated_at, error)
+     SELECT 'old-review', id, 'minimax-h3-480p-t', 'old', '{"seconds":6}', 'review', 1000, 1, 1700, ?, ?, 'HTTP 503' FROM users WHERE login = ?`,
+  ).run(old, old, '+998901234567');
+  mock.addLog({ type: 5, model_name: 'minimax-h3-480p-t', created_at: old + 63, content: 'No available channel for model DM-sd2.5 under group vip (distributor)' });
+  r = await alice('POST', '/api/jobs/old-review/check');
+  assert.equal(r.data.job.status, 'failed');
+  assert.match(r.data.job.error, /недоступна/);
+});
+
 test('admin settings change prices; admin balance adjustments', async () => {
   let r = await admin('PUT', '/api/admin/settings', { markupPercent: 50, hiddenModels: ['minimax-h3-480p-t'], featuredModels: ['seedance2.0-903-fast'] });
   assert.equal(r.status, 200);

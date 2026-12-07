@@ -66,8 +66,9 @@ async function run(id, userId, fields, files) {
   try {
     res = files.length ? await api.editImage(fields, files) : await api.generateImage(fields);
   } catch (err) {
-    if (err instanceof api.ApiError && !err.network && err.status >= 400 && err.status < 500 && err.status !== 408) {
-      failAndRefund(id, err.message); // rejected before generation: nothing charged
+    if (api.isRejected(err)) {
+      // Rejected before generation: nothing charged.
+      failAndRefund(id, api.isModelUnavailable(err) ? `Модель сейчас недоступна в 888API — выберите другую (${err.message})` : err.message);
     } else {
       // Timeout / 5xx: the picture may have been made and paid (docs) — never resubmit.
       markReview(id, err.message);

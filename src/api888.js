@@ -59,6 +59,29 @@ async function request(method, path, { body, headers = {}, timeoutMs = 30000, au
   return meta ? { data, requestId: requestIdOf(res) } : data;
 }
 
+const errorCode = (err) => String(err?.body?.error?.code || err?.body?.code || err?.body?.error?.type || '');
+
+/**
+ * 888API has no working channel for the model (new-api distributor: "model_not_found",
+ * "No available channel for model … under group …"). Raised before anything is sent
+ * on, so nothing was created or charged, whatever the HTTP status (often 503).
+ */
+export function isModelUnavailable(err) {
+  if (!(err instanceof ApiError) || err.network) return false;
+  return /^(model_not_found|get_channel_failed)$/.test(errorCode(err)) || /no available channel/i.test(err.message);
+}
+
+/**
+ * True when 888API definitely refused the request, so nothing was created:
+ * a 4xx (except 408), or a refusal that is known to happen before acceptance.
+ * Anything else (timeouts, other 5xx) leaves the outcome unknown.
+ */
+export function isRejected(err) {
+  if (!(err instanceof ApiError) || err.network) return false;
+  if (err.status >= 400 && err.status < 500 && err.status !== 408) return true;
+  return isModelUnavailable(err) || errorCode(err) === 'video_reference_missing';
+}
+
 /** Public: full model/price catalog. */
 export const getPricing = () => request('GET', '/api/pricing', { auth: false, timeoutMs: 60000 });
 

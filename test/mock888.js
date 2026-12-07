@@ -118,6 +118,10 @@ export function createMock() {
     if (url.pathname === '/mock/lost') {
       const mode = url.searchParams.get('mode');
       if (mode === 'none') behaviour.createStatus = 502;
+      else if (mode === 'nochannel') {
+        behaviour.createStatus = 503;
+        behaviour.createBody = { error: { message: 'No available channel for model DM-sd2.5 under group vip (distributor)', type: 'new_api_error', code: 'model_not_found' } };
+      }
       else behaviour.createLost = mode;
       return json(200, { ok: true });
     }
@@ -214,7 +218,9 @@ export function createMock() {
       if (behaviour.createStatus !== 200) {
         const status = behaviour.createStatus;
         behaviour.createStatus = 200;
-        return json(status, { error: { message: `mock error ${status}` } });
+        const errBody = behaviour.createBody || { error: { message: `mock error ${status}` } };
+        behaviour.createBody = null;
+        return json(status, errBody);
       }
       const payload = JSON.parse(body.toString());
       const id = `task_${++seq}`;
