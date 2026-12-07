@@ -281,9 +281,17 @@ app.post(
       /* keep empty */
     }
     const row = media.saveAsset(req.user.id, req.body, mime, { name });
-    // Get the 888API link now so that "create" is quick; it is renewed when it expires.
-    if (config.apiKey) media.referenceUrl({ type: 'asset', row, kind: row.kind }).catch((e) => console.warn('[ref]', e.message));
-    res.json({ ref: `a:${row.id}`, kind: row.kind, asset: media.publicAsset(row) });
+    // Get the 888API link now so that "create" is quick (it is renewed when it expires).
+    // `url` also keeps pages opened before an update working.
+    let url = null;
+    if (config.apiKey) {
+      try {
+        url = await media.referenceUrl({ type: 'asset', row, kind: row.kind });
+      } catch (e) {
+        console.warn('[ref]', e.message); // made again when the video is created
+      }
+    }
+    res.json({ ref: `a:${row.id}`, kind: row.kind, url, asset: media.publicAsset(row) });
   }),
 );
 
@@ -627,7 +635,17 @@ app.use('/api', canvasRouter);
 
 // ---------------------------------------------------------------- static + errors
 
-app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'], maxAge: '1h' }));
+app.use(
+  express.static(path.join(__dirname, '..', 'public'), {
+    extensions: ['html'],
+    maxAge: '1h',
+    // Code and pages are checked on every load (cheap, by ETag), so a deploy reaches
+    // open browsers at once instead of an hour-old app.js talking to a newer server.
+    setHeaders: (res, file) => {
+      if (/\.(html|js|css)$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
+    },
+  }),
+);
 app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'index.html')));
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'NOT_FOUND', message: 'Not found' }));

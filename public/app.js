@@ -1155,7 +1155,7 @@ async function submitJob(e, confirmOverBudget = false) {
   for (const k of Object.keys(links)) {
     const list = state.refs[k];
     if (list.length && list.every((r) => r.ref)) refs[k] = list.map((r) => r.ref);
-    else if (list.every((r) => !r.ref)) links[k] = list.map((r) => r.url);
+    else if (list.every((r) => !r.ref && r.url)) links[k] = list.map((r) => r.url);
     else return toast(t('studio.refsMixed'), 'error', 8000);
   }
   const btn = $('#createBtn');

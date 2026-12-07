@@ -170,6 +170,7 @@ test('upload reference, generate, poll, store and stream the video', async () =>
   const ref = r.data.ref;
   assert.match(ref, /^a:/);
   assert.equal(r.data.asset.name, 'регистан.png');
+  assert.match(r.data.url, /^https:\/\//, 'pages opened before an update still get a link');
   assert.equal((await alice('GET', r.data.asset.url)).data.length, PNG_BYTES.length);
   assert.equal((await bob('GET', r.data.asset.url)).status, 404);
   assert.equal((await alice('POST', '/api/uploads', Buffer.from('fakepng'), { 'Content-Type': 'image/png' })).status, 415, 'bytes are checked');
@@ -228,6 +229,10 @@ test('upload reference, generate, poll, store and stream the video', async () =>
   await drivePolling(r.data.job.id);
   r = await alice('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'x', seconds: 10, images: [imageUrl], refs: { images: [ref] } });
   assert.equal(r.data.error, 'BAD_REFS', 'links and library files are not mixed in one row');
+  r = await alice('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'x', seconds: 10, images: [null] });
+  assert.match(r.data.message, /не загрузился/);
+  const page = await fetch(`${base}/app.js`);
+  assert.equal(page.headers.get('cache-control'), 'no-cache', 'a deploy reaches open browsers at once');
 });
 
 test('failed task is refunded exactly once', async () => {

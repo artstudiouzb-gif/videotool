@@ -30,6 +30,9 @@ const URL_RE = /^https:\/\/[^\s"'<>]+$/i;
 function cleanUrls(list, max, label) {
   if (list == null) return [];
   if (!Array.isArray(list)) throw new UserError('BAD_REFS', `${label}: ожидается список ссылок`);
+  if (list.some((u) => u == null || ['', 'undefined', 'null'].includes(String(u).trim()))) {
+    throw new UserError('BAD_REF_URL', `${label}: файл не загрузился. Обновите страницу (Ctrl+F5) и добавьте его заново`);
+  }
   const urls = list.map((u) => String(u).trim()).filter(Boolean);
   if (urls.length > max) throw new UserError('TOO_MANY_REFS', `${label}: не больше ${max}`);
   for (const u of urls) if (!URL_RE.test(u)) throw new UserError('BAD_REF_URL', `${label}: нужна https-ссылка`);
