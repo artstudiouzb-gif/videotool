@@ -107,7 +107,7 @@ const I18N = {
     'pm.notEnoughKie': 'На kie.ai {have} кр., а нужно {need} кр.',
     'pm.costKie': 'себестоимость {c} кр. (${usd}) · {rate} сум за кредит',
     'err.INSUFFICIENT_KIE': 'Недостаточно кредитов на kie.ai',
-    'models.via': 'через {p}', 'models.allProviders': 'Все сервисы',
+    'models.via': 'через {p}', 'models.count': 'моделей: {n}', 'models.foundIn': 'Ещё в {p}: {n}',
     'money.credits': 'списано {n} кр.', 'money.hintKie': 'По данным задачи kie.ai, обновлено в {t}',
     'job.checkKie': '🔎 Номер на kie.ai → Logs', 'job.retryKie': '↻ Забрать с kie.ai',
     'kie.title': 'kie.ai', 'kie.balance': 'Баланс kie.ai', 'kie.spent': 'Потрачено за период',
@@ -263,7 +263,7 @@ const I18N = {
     'pm.notEnoughKie': 'kie.ai da {have} kr., kerak {need} kr.',
     'pm.costKie': "tannarx {c} kr. (${usd}) · kredit uchun {rate} so'm",
     'err.INSUFFICIENT_KIE': 'kie.ai da kredit yetarli emas',
-    'models.via': '{p} orqali', 'models.allProviders': 'Barcha servislar',
+    'models.via': '{p} orqali', 'models.count': 'modellar: {n}', 'models.foundIn': '{p} da yana: {n}',
     'money.credits': '{n} kr. yechildi', 'money.hintKie': "kie.ai vazifasi ma'lumoti, yangilangan: {t}",
     'job.checkKie': '🔎 Raqam: kie.ai → Logs', 'job.retryKie': '↻ kie.ai dan olish',
     'kie.title': 'kie.ai', 'kie.balance': 'kie.ai balansi', 'kie.spent': 'Davr uchun sarflangan',
@@ -1155,8 +1155,6 @@ function ratioShape(r) {
 function modelTags(m) {
   const tags = [];
   if (m.featured) tags.push(`<span class="tag-s star">★ ${t('models.featured')}</span>`);
-  // Who makes it: a quiet note, kie.ai models sit in the same list.
-  if (isKie(m)) tags.push(`<span class="tag-s via" title="${esc(t('models.via', { p: 'kie.ai' }))}">kie.ai</span>`);
   tags.push(`<span class="tag-s">${esc(m.resolutions.join('/'))}</span>`);
   tags.push(`<span class="tag-s">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</span>`);
   if (!m.textToVideo) tags.push(`<span class="tag-s mid">${t('models.i2vOnly')}</span>`);
@@ -1650,45 +1648,59 @@ async function submitJob(e, confirmOverBudget = false) {
 // ------------------------------------------------------------------ model picker
 function openModelPicker() {
   const hasRefs = state.refs.images.length + state.refs.videos.length + state.refs.audios.length > 0;
-  const filters = { family: 'all', photo: false, fit: hasRefs, sort: 'rating', q: '', provider: 'all' };
-  const families = [...new Set(state.models.map((m) => m.family))];
-  // Only when both services are on: filter by who makes the model.
-  const providers = [...new Set(state.models.map((m) => m.provider || '888'))];
+  const provOf = (m) => m.provider || '888';
+  // Each service is its own tab, with its own balance; opens on the service of the current model.
+  const providers = ['888', 'kie'].filter((p) => state.models.some((m) => provOf(m) === p));
+  const current = state.models.find((m) => m.id === state.form.model);
+  const filters = { family: 'all', photo: false, fit: hasRefs, sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
+  const walletText = (p) => {
+    const w = p === 'kie' ? state.config?.wallets?.kie : state.config?.wallet;
+    if (p === 'kie') return w?.credits != null ? credits(w.credits) : '';
+    return w?.cny != null ? yuan(w.cny) : '';
+  };
   const body = openModal(
     `<h2>${t('models.title')}</h2>
+    ${providers.length > 1 ? `<div class="tabs prov-tabs" role="tablist" style="margin-top:12px">
+      ${providers.map((p) => `<button type="button" role="tab" data-prov="${p}">${esc(PROVIDER_NAMES[p])}
+        <span class="prov-meta">${walletText(p) ? `${walletText(p)} · ` : ''}${t('models.count', { n: state.models.filter((m) => provOf(m) === p).length })}</span></button>`).join('')}
+    </div>` : ''}
     <div class="row wrap" style="margin-top:14px">
       <input class="input" id="mq" placeholder="${t('prices.search')}" style="flex:1;min-width:160px" />
       <div class="chips"><button type="button" class="chip" data-sort="rating">★ ${t('models.sortRating')}</button><button type="button" class="chip" data-sort="price">${t('models.sortPrice')}</button><button type="button" class="chip" data-sort="quality">${t('models.sortQuality')}</button></div>
     </div>
-    <div class="chips" style="margin-top:10px">
-      <button type="button" class="chip" data-fam="all">${t('models.all')}</button>
-      ${families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('')}
-      <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
-      ${hasRefs ? `<button type="button" class="chip" data-fit>📎 ${t('models.fit')}</button>` : ''}
-    </div>
-    ${providers.length > 1 ? `<div class="chips" style="margin-top:8px">
-      <button type="button" class="chip" data-prov="all">${t('models.allProviders')}</button>
-      ${providers.map((p) => `<button type="button" class="chip" data-prov="${esc(p)}">${esc(PROVIDER_NAMES[p] || p)}</button>`).join('')}
-    </div>` : ''}
+    <div class="chips" style="margin-top:10px" id="mfam"></div>
     <div id="mbest"></div>
     <div class="model-list" id="mlist"></div>`,
     { wide: true },
   );
   const seconds = Number(state.form.seconds) || 5;
   const draw = () => {
+    // Families of the open service only.
+    const inTab = state.models.filter((m) => provOf(m) === filters.provider);
+    const families = [...new Set(inTab.map((m) => m.family))];
+    if (filters.family !== 'all' && !families.includes(filters.family)) filters.family = 'all';
+    $('#mfam', body).innerHTML = `
+      <button type="button" class="chip" data-fam="all">${t('models.all')}</button>
+      ${families.length > 1 ? families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('') : ''}
+      <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
+      ${hasRefs ? `<button type="button" class="chip" data-fit>📎 ${t('models.fit')}</button>` : ''}`;
     $$('[data-fam]', body).forEach((b) => b.classList.toggle('active', b.dataset.fam === filters.family));
     $$('[data-sort]', body).forEach((b) => b.classList.toggle('active', b.dataset.sort === filters.sort));
     $('[data-photo]', body).classList.toggle('active', filters.photo);
     $('[data-fit]', body)?.classList.toggle('active', filters.fit);
-    $$('[data-prov]', body).forEach((b) => b.classList.toggle('active', b.dataset.prov === filters.provider));
+    $$('[data-prov]', body).forEach((b) => {
+      b.classList.toggle('active', b.dataset.prov === filters.provider);
+      if (b.getAttribute('role') === 'tab') b.setAttribute('aria-selected', String(b.dataset.prov === filters.provider));
+    });
     const q = filters.q.toLowerCase();
+    const matches = (m) => !q || `${m.id} ${m.name || ''} ${m.family} ${m.description}`.toLowerCase().includes(q);
     const price = (m) => priceFor(m, m.durations.includes(seconds) ? seconds : m.durations[0]);
     const list = state.models
       .filter((m) => filters.family === 'all' || m.family === filters.family)
-      .filter((m) => filters.provider === 'all' || (m.provider || '888') === filters.provider)
+      .filter((m) => provOf(m) === filters.provider)
       .filter((m) => !filters.photo || m.maxImages > 0)
       .filter((m) => !filters.fit || fitsRefs(m))
-      .filter((m) => !q || `${m.id} ${m.name || ''} ${m.description}`.toLowerCase().includes(q))
+      .filter(matches)
       .sort((a, b) =>
         filters.sort === 'rating' ? byRating(a, b) || price(a) - price(b)
           : (b.featured - a.featured) ||
@@ -1714,6 +1726,12 @@ function openModelPicker() {
         })
         .join('')
       : `<div class="empty">${t('models.empty')}</div>`;
+    // A search that finds models in the other tab says so.
+    const elsewhere = q ? providers.filter((p) => p !== filters.provider).map((p) => [p, state.models.filter((m) => provOf(m) === p && matches(m)).length]).filter(([, n]) => n) : [];
+    if (elsewhere.length) {
+      $('#mlist', body).insertAdjacentHTML('beforeend', elsewhere.map(([p, n]) =>
+        `<button type="button" class="btn btn-ghost btn-block" data-prov="${p}" style="margin-top:8px">${t('models.foundIn', { n, p: PROVIDER_NAMES[p] })} →</button>`).join(''));
+    }
   };
   body.addEventListener('click', (e) => {
     const fam = e.target.closest('[data-fam]');
@@ -1723,7 +1741,7 @@ function openModelPicker() {
     if (e.target.closest('[data-photo]')) { filters.photo = !filters.photo; draw(); return; }
     if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
     const prov = e.target.closest('[data-prov]');
-    if (prov) { filters.provider = prov.dataset.prov; draw(); return; }
+    if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; draw(); return; }
     const pick = e.target.closest('[data-pick]');
     if (pick) {
       state.form.model = pick.dataset.pick;
