@@ -282,7 +282,7 @@ function vendorName(pricing, id) {
   return pricing?.vendors?.find((v) => v.id === id)?.name || 'Other';
 }
 
-const RES_ORDER = { '480P': 1, '720P': 2, '768P': 3, '1080P': 4, '2K': 5, '4K': 6 };
+const RES_ORDER = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 3, '1080P': 4, '2K': 5, '4K': 6 };
 
 /** Normalised list of video models available to our API group. */
 export function videoModels({ includeHidden = false } = {}) {

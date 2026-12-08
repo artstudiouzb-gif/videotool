@@ -34,7 +34,7 @@ export const config = {
   apiKey: process.env.API_KEY || '',
   apiGroup: process.env.API_GROUP || 'default',
 
-  // kie.ai — second provider (Veo 3.1, Kling 4.0, Nano Banana…). Off without a key.
+  // kie.ai — second provider (Gemini Omni, Kling 4.0, Nano Banana…). Off without a key.
   kieApiKey: process.env.KIE_API_KEY || '',
   kieApiBase: (process.env.KIE_API_BASE || 'https://api.kie.ai').replace(/\/+$/, ''),
   // File uploads live on a separate host (docs: File Upload API).

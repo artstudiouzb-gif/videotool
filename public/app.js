@@ -403,7 +403,7 @@ document.addEventListener('keydown', (e) => e.key === 'Escape' && !$('#modal').h
 const FAMILY_COLORS = {
   'Seedance 2.5': ['#7c5cff', 'S2.5'], 'Seedance 2.0': ['#5b7cff', 'S2'], Wan: ['#ff7a45', 'W'], MiniMax: ['#e0457b', 'MM'],
   'Sora 2': ['#10a37f', 'So'], Magi: ['#c39b1d', 'Mg'],
-  'Google Veo': ['#4285f4', 'Veo'], Kling: ['#00b39b', 'K'], 'Google Nano Banana': ['#e8a700', 'NB'],
+  'Gemini Omni': ['#4285f4', 'GO'], Kling: ['#00b39b', 'K'], 'Google Nano Banana': ['#e8a700', 'NB'],
 };
 function familyBadge(family) {
   const [color, label] = FAMILY_COLORS[family] || ['#4a4a66', (family || '?').slice(0, 2)];
@@ -727,8 +727,8 @@ function normalizeForm() {
     f.seconds = m.durations.reduce((best, x) => (Math.abs(x - target) < Math.abs(best - target) ? x : best), m.durations[0]);
   }
   if (!m.ratios.includes(f.ratio)) f.ratio = m.ratios.includes('16:9') ? '16:9' : m.ratios[0];
-  // 888API prices do not depend on the resolution (take the best); kie.ai ones do (start with the cheapest).
-  if (!m.resolutions.includes(f.resolution)) f.resolution = (m.pricesByRes ? m.resolutions[0] : m.resolutions[m.resolutions.length - 1]) || null;
+  // 888API prices do not depend on the resolution (take the best); kie.ai ones do (start with 720P, else the cheapest).
+  if (!m.resolutions.includes(f.resolution)) f.resolution = (m.pricesByRes ? (m.resolutions.includes('720P') ? '720P' : m.resolutions[0]) : m.resolutions[m.resolutions.length - 1]) || null;
   for (const [kind, max] of [['images', m.maxImages], ['videos', m.maxVideos], ['audios', m.maxAudios]]) {
     if (state.refs[kind].length > max) state.refs[kind] = state.refs[kind].slice(0, max);
   }
@@ -1937,7 +1937,7 @@ function renderPrices() {
     const list = state.models
       .filter((m) => !ql || m.id.toLowerCase().includes(ql) || modelName(m).toLowerCase().includes(ql) || m.family.toLowerCase().includes(ql))
       .sort(sorts[pricesSort] || sorts.rating);
-    // Durations differ by model (Veo: 4/6/8 s): a column shows the closest length within 2 s.
+    // Durations differ by model: a column shows the closest length within 2 s.
     const near = (m, c) => m.durations.reduce((best, x) => (Math.abs(x - c) < Math.abs(best - c) ? x : best), m.durations[0]);
     const cell = (m, c) => {
       const d = near(m, c);

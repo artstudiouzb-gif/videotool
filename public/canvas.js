@@ -799,7 +799,7 @@ export function mountCanvas(root, ctx) {
         if (!m.durations.includes(Number(d.seconds))) d.seconds = m.durations.includes(5) ? 5 : m.durations[0];
         if (!m.ratios.includes(d.ratio)) d.ratio = m.ratios.includes('16:9') ? '16:9' : m.ratios[0];
         // Per-resolution prices (kie.ai): start from the cheapest instead of the best.
-        if (!m.resolutions.includes(d.resolution)) d.resolution = (m.pricesByRes ? m.resolutions[0] : m.resolutions[m.resolutions.length - 1]) || '';
+        if (!m.resolutions.includes(d.resolution)) d.resolution = (m.pricesByRes ? (m.resolutions.includes('720P') ? '720P' : m.resolutions[0]) : m.resolutions[m.resolutions.length - 1]) || '';
         price = videoPrice(m, Number(d.seconds), d.resolution);
         const score = (x) => (x.down ? -1 : x.rating?.score ?? -0.5);
         const models = [...videoModels()].sort((a, b) => score(b) - score(a) || videoPrice(a, 5) - videoPrice(b, 5));

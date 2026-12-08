@@ -1,4 +1,4 @@
-// Thin client for https://api.kie.ai — the second provider (Veo 3.1, Kling 4.0, Nano Banana…).
+// Thin client for https://api.kie.ai — the second provider (Gemini Omni, Kling 4.0, Nano Banana…).
 // Docs: https://docs.kie.ai · every generation is an async task:
 //   POST /api/v1/jobs/createTask  →  GET /api/v1/jobs/recordInfo?taskId=…
 // Errors come back with HTTP 200 and an error `code` in the body, so the code is what counts.
@@ -83,7 +83,7 @@ export async function getTask(taskId) {
   return r.data || null;
 }
 
-/** Result links of a finished task (resultJson is a JSON string; Veo 1080p/4K keep it under data.result_urls). */
+/** Result links of a finished task (resultJson is a JSON string; some models keep them under data.result_urls). */
 export function resultUrls(task) {
   let res = task?.response && typeof task.response === 'object' ? task.response : null;
   if (!res && task?.resultJson) {

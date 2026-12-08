@@ -94,32 +94,35 @@ test('each provider has its own balance; kie.ai models join the catalog', async 
   assert.equal(cfg.kieRate.rate, 60);
 
   const models = (await call('GET', '/api/models')).data.models;
-  const veo = models.find((m) => m.id === 'veo-3.1-fast');
-  assert.equal(veo.provider, 'kie');
-  assert.equal(veo.prices[8], 3600, '60 credits at 720p × 60 сум');
-  assert.equal(veo.pricesByRes['1080P'][8], 3900);
-  assert.equal(veo.costsByRes['4K'][8], 180);
-  assert.equal(veo.costUnit, 'credits');
-  assert.equal(veo.build, undefined, 'no server internals in the catalog');
   const kling = models.find((m) => m.id === 'kling-4.0');
-  assert.equal(kling.pricesByRes['720P'][10], 17100); // 28.5 × 10 × 60
+  assert.equal(kling.provider, 'kie');
+  assert.equal(kling.prices[10], 17100, '28.5 credits/s at 720p × 10 s × 60 сум');
+  assert.equal(kling.pricesByRes['1080P'][10], 25500);
+  assert.equal(kling.costsByRes['4K'][10], 990);
+  assert.equal(kling.costUnit, 'credits');
+  assert.equal(kling.build, undefined, 'no server internals in the catalog');
+  assert.ok(!models.some((m) => /veo/i.test(m.id) || m.family === 'Google Veo'), 'Veo is not offered');
+  const omni = models.find((m) => m.id === 'gemini-omni-1.2-flash');
+  assert.equal(omni.prices[8], 1920, '360p: 4 credits/s × 8 s × 60 сум');
+  assert.equal(omni.pricesByRes['720P'][8], 4320);
+  assert.equal(omni.costsByRes['4K'][15], 330);
   assert.ok(models.some((m) => m.provider === '888'), '888API models are still there');
 });
 
-test('Veo 3.1 from text: task, polling, stored video, real charge', async () => {
-  const r = await call('POST', '/api/jobs', { model: 'veo-3.1-fast', prompt: 'Registan at dawn', seconds: 8, ratio: '9:16', resolution: '720P' });
+test('Kling 4.0 Flash from text: task, polling, stored video, real charge', async () => {
+  const r = await call('POST', '/api/jobs', { model: 'kling-4.0-flash', prompt: 'Registan at dawn', seconds: 5, ratio: '9:16', resolution: '720P' });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   const job = r.data.job;
   assert.equal(job.provider, 'kie');
-  assert.equal(job.costUzs, 3600);
-  assert.equal(job.costCredits, 60);
+  assert.equal(job.costUzs, 5100);
+  assert.equal(job.costCredits, 85);
   const sent = lastCreate();
-  assert.equal(sent.model, 'veo-3-1');
-  assert.deepEqual(sent.input, { prompt: 'Registan at dawn', model: 'veo3_fast', aspect_ratio: '9:16', duration: 8, resolution: '720p', generation_type: 'TEXT_2_VIDEO' });
+  assert.equal(sent.model, 'kling-4.0/flash-reference-to-video');
+  assert.deepEqual(sent.input, { prompt: 'Registan at dawn', duration: 5, resolution: '720p', aspect_ratio: '9:16' });
 
   assert.equal(await finish(job.id), 'completed');
   const done = (await call('GET', `/api/jobs/${job.id}`)).data.job;
-  assert.equal(done.money.credits, 60, 'creditsConsumed from kie.ai');
+  assert.equal(done.money.credits, 85, 'creditsConsumed from kie.ai');
   assert.equal(done.hasVideo, true);
   const file = await call('GET', `/api/jobs/${job.id}/video`);
   assert.equal(file.status, 200);
@@ -130,18 +133,17 @@ test('Veo 3.1 from text: task, polling, stored video, real charge', async () => 
   assert.ok(cdn.length && cdn.every((c) => !c.headers.authorization));
 });
 
-test('references are uploaded to kie.ai; Veo frames at 1080p; Kling gets @image_1', async () => {
+test('references are uploaded to kie.ai; Kling gets @image_1; 1080p links are found', async () => {
   const up = await call('POST', '/api/uploads', PNG_BYTES, { 'Content-Type': 'image/png', 'X-File-Name': 'frame.png' });
   assert.equal(up.status, 200);
   const ref = up.data.ref;
 
-  let r = await call('POST', '/api/jobs', { model: 'veo-3.1-fast', prompt: 'The girl turns around', seconds: 8, ratio: '16:9', resolution: '1080P', refs: { images: [ref] } });
+  let r = await call('POST', '/api/jobs', { model: 'kling-4.0', prompt: 'The girl turns around', seconds: 5, ratio: '16:9', resolution: '1080P', refs: { images: [ref] } });
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.equal(r.data.job.costUzs, 3900);
+  assert.equal(r.data.job.costUzs, 12750); // 42.5 × 5 × 60
   let sent = lastCreate();
-  assert.equal(sent.input.generation_type, 'FIRST_AND_LAST_FRAMES_2_VIDEO');
   assert.equal(sent.input.resolution, '1080p');
-  assert.equal(sent.input.prompt, 'The girl turns around', 'Veo text is not tagged');
+  assert.equal(sent.input.prompt, 'The girl turns around\n\nReferences: @image_1.', 'the picture is tied to the text');
   assert.match(sent.input.image_urls[0], /^https:\/\/tempfile\.example\//);
   assert.equal(kieMock.uploads.length, 1);
   assert.equal(kieMock.uploads[0].uploadPath, 'videotool');
@@ -157,21 +159,28 @@ test('references are uploaded to kie.ai; Veo frames at 1080p; Kling gets @image_
   assert.equal(r.data.job.costCredits, 142.5);
   assert.equal(kieMock.uploads.length, 1, 'the kie.ai link is reused (lives 24 h)');
 
-  // A reference-only Veo needs a picture; the duration is fixed at 8 s.
-  r = await call('POST', '/api/jobs', { model: 'veo-3.1-lite-ref', prompt: 'x', seconds: 8, ratio: '16:9', resolution: '720P' });
-  assert.equal(r.data.error, 'IMAGE_REQUIRED');
-  r = await call('POST', '/api/jobs', { model: 'veo-3.1-lite-ref', prompt: 'x', seconds: 6, ratio: '16:9', refs: { images: [ref] } });
+  // Gemini Omni: pictures go as materials, the text stays as written.
+  r = await call('POST', '/api/jobs', { model: 'gemini-omni-1.2-flash', prompt: 'She walks through the bazaar', seconds: 8, ratio: '9:16', resolution: '720P', refs: { images: [ref] } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.job.costCredits, 72);
+  sent = lastCreate();
+  assert.equal(sent.model, 'google/gemini-omni-flash-1-2');
+  assert.deepEqual({ ...sent.input, image_urls: undefined }, { prompt: 'She walks through the bazaar', duration: 8, aspect_ratio: '9:16', resolution: '720p', image_urls: undefined });
+  assert.equal(sent.input.image_urls.length, 1);
+  assert.equal(await finish(r.data.job.id), 'completed');
+  r = await call('POST', '/api/jobs', { model: 'gemini-omni-1.2-flash', prompt: 'x', seconds: 16, ratio: '9:16', resolution: '720P' });
   assert.equal(r.data.error, 'BAD_DURATION');
-  r = await call('POST', '/api/jobs', { model: 'veo-3.1-lite-ref', prompt: 'Product on a table', seconds: 8, ratio: '16:9', resolution: '720P', refs: { images: [ref] } });
-  assert.equal(lastCreate().input.generation_type, 'REFERENCE_2_VIDEO');
-  assert.equal(lastCreate().input.model, 'veo3_lite');
+
+  // Flash is 720p and up to 20 s only.
+  r = await call('POST', '/api/jobs', { model: 'kling-4.0-flash', prompt: 'x', seconds: 25, ratio: '16:9', resolution: '720P' });
+  assert.equal(r.data.error, 'BAD_DURATION');
 });
 
 test('refusals cost nothing; a lost reply goes to review and is found by number', async () => {
   const before = kieCreates();
   kieMock.behaviour.credits = 10;
   await call('GET', '/api/admin/expenses?refresh=1'); // fresh balance
-  let r = await call('POST', '/api/jobs', { model: 'veo-3.1-fast', prompt: 'x', seconds: 8, ratio: '16:9', resolution: '720P' });
+  let r = await call('POST', '/api/jobs', { model: 'kling-4.0-flash', prompt: 'x', seconds: 5, ratio: '16:9', resolution: '720P' });
   assert.equal(r.status, 402);
   assert.equal(r.data.error, 'INSUFFICIENT_KIE');
   assert.equal(kieCreates(), before, 'checked before sending');
@@ -179,21 +188,21 @@ test('refusals cost nothing; a lost reply goes to review and is found by number'
   await call('GET', '/api/admin/expenses?refresh=1'); // fresh balance
 
   kieMock.behaviour.createCode = 422;
-  r = await call('POST', '/api/jobs', { model: 'veo-3.1-lite', prompt: 'x', seconds: 4, ratio: '16:9', resolution: '720P' });
+  r = await call('POST', '/api/jobs', { model: 'kling-4.0-flash', prompt: 'x', seconds: 3, ratio: '16:9', resolution: '720P' });
   assert.equal(r.data.job.status, 'failed');
   assert.match(r.data.job.error, /^kie\.ai:/);
   kieMock.behaviour.createCode = 402;
-  r = await call('POST', '/api/jobs', { model: 'veo-3.1-lite', prompt: 'x', seconds: 4, ratio: '16:9', resolution: '720P' });
+  r = await call('POST', '/api/jobs', { model: 'kling-4.0-flash', prompt: 'x', seconds: 3, ratio: '16:9', resolution: '720P' });
   assert.equal(r.data.job.status, 'failed');
   assert.match(r.data.job.error, /не хватает кредитов/);
 
   kieMock.behaviour.createCode = 500;
-  r = await call('POST', '/api/jobs', { model: 'veo-3.1-lite', prompt: 'x', seconds: 4, ratio: '16:9', resolution: '720P' });
+  r = await call('POST', '/api/jobs', { model: 'kling-4.0-flash', prompt: 'x', seconds: 3, ratio: '16:9', resolution: '720P' });
   assert.equal(r.data.job.status, 'review', 'a 500 leaves the outcome unknown');
   kieMock.behaviour.createCode = 200;
 
   kieMock.behaviour.createLost = true;
-  r = await call('POST', '/api/jobs', { model: 'veo-3.1-lite', prompt: 'Lost reply', seconds: 4, ratio: '16:9', resolution: '720P' });
+  r = await call('POST', '/api/jobs', { model: 'kling-4.0-flash', prompt: 'Lost reply', seconds: 3, ratio: '16:9', resolution: '720P' });
   const lost = r.data.job;
   assert.equal(lost.status, 'review');
   assert.match(lost.reviewNote, /kie\.ai → Logs/);
@@ -266,8 +275,8 @@ test('«Расходы»: kie.ai top-ups set its own rate; spending in credits n
   assert.equal(r.data.kieRate.source, 'funding');
   assert.equal(r.data.kieRate.rate, 66);
   assert.equal((await call('POST', '/api/admin/kie-funding', { credits: 0, uzs: 1 })).status, 400);
-  const veo = (await call('GET', '/api/models')).data.models.find((m) => m.id === 'veo-3.1-fast');
-  assert.equal(veo.prices[8], 3960, 'prices follow the kie.ai rate');
+  const flash = (await call('GET', '/api/models')).data.models.find((m) => m.id === 'kling-4.0-flash');
+  assert.equal(flash.prices[5], 5610, 'prices follow the kie.ai rate'); // 85 × 66
 
   // An 888API video next to them.
   r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'Samarkand', seconds: 10, ratio: '16:9' });

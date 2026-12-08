@@ -7,7 +7,7 @@ export const MOCK_KIE_KEY = 'kie-test';
 const VIDEO_BYTES = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex');
 
 // Credits a finished task costs in the mock (kie.ai reports it as creditsConsumed).
-const COST = { 'veo-3-1': 60, 'kling-4.0/reference-to-video': 142.5, 'kling-4.0/flash-reference-to-video': 85, 'nano-banana-pro': 18, 'nano-banana-2-1': 4 };
+const COST = { 'google/gemini-omni-flash-1-2': 72, 'kling-4.0/reference-to-video': 142.5, 'kling-4.0/flash-reference-to-video': 85, 'nano-banana-pro': 18, 'nano-banana-2-1': 4 };
 
 export function createKieMock() {
   const tasks = new Map();
@@ -89,8 +89,8 @@ export function createKieMock() {
         behaviour.credits -= credits;
       }
       const file = `${origin()}/cdn/${id}.${t.image ? 'png' : 'mp4'}`;
-      // Veo at 1080p / 4K puts the links under data.result_urls; the rest use resultUrls.
-      const result = t.body.model === 'veo-3-1' && t.body.input.resolution !== '720p'
+      // Some tasks put the links under data.result_urls (seen at 1080p / 4K); the rest use resultUrls.
+      const result = t.body.model === 'kling-4.0/reference-to-video' && t.body.input.resolution !== '720p'
         ? { data: { result_urls: [file], origin_urls: [`${origin()}/cdn/${id}-720.mp4`] } }
         : { resultUrls: [file] };
       return json(200, { code: 200, msg: 'success', data: { ...base, state: 'success', resultJson: JSON.stringify(result), creditsConsumed: credits, costTime: 12 } });

@@ -103,7 +103,7 @@ export function buildRequest(input) {
   const params = { seconds, ratio, resolution, images, videos, audios };
 
   if (model.provider === 'kie') {
-    // Veo takes pictures as frames or materials, not as tags: the text stays as written
+    // Models without tags (tagStyle 'none') take pictures as materials: the text stays as written
     // (linkRefTags above has already caught tags that point to no file).
     const text = model.tagStyle === 'none' ? prompt : fullPrompt;
     const payload = { model: model.kieModel, input: model.build({ prompt: text, seconds, ratio, resolution, images, videos, audios }) };
