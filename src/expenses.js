@@ -1,7 +1,8 @@
 // Spending reports for personal mode: what generation cost, in CNY and UZS.
 import { config } from './config.js';
 import { db, now } from './db.js';
-import { rateInfo, walletSummary, moneySettings } from './pricing.js';
+import { rateInfo, walletSummary, moneySettings, kieWalletSummary, kieRateInfo } from './pricing.js';
+import * as kie from './kie.js';
 
 const OFF = () => config.tzOffsetHours * 3600;
 
@@ -28,16 +29,23 @@ export function periodStart(kind, at = now()) {
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
+/** Spending of a period: UZS for everything, CNY for 888API, credits for kie.ai (estimates). */
 export function spentSince(from, to = 2 ** 31) {
   const r = db
-    .prepare(`SELECT COALESCE(SUM(cost_cny),0) AS cny, COALESCE(SUM(cost_uzs),0) AS uzs, COUNT(*) AS count
+    .prepare(`SELECT COALESCE(SUM(cost_cny),0) AS cny, COALESCE(SUM(cost_uzs),0) AS uzs, COUNT(*) AS count,
+                     COALESCE(SUM(CASE WHEN provider = 'kie' THEN COALESCE(money_credits, cost_credits) END),0) AS credits
               FROM jobs WHERE ${COUNTED} AND created_at >= ? AND created_at < ?`)
     .get(from, to);
-  return { cny: round2(r.cny), uzs: Math.round(r.uzs), count: r.count };
+  return { cny: round2(r.cny), uzs: Math.round(r.uzs), count: r.count, credits: round2(r.credits) };
 }
 
 function localDay(ts) {
   return new Date((ts + OFF()) * 1000).toISOString().slice(0, 10);
+}
+
+export function kieFundingList() {
+  return db.prepare('SELECT id, created_at, credits, usd, uzs, note FROM kie_funding ORDER BY created_at DESC, id DESC').all()
+    .map((f) => ({ ...f, rate: f.credits > 0 ? Math.round((f.uzs / f.credits) * 100) / 100 : null }));
 }
 
 export function fundingList() {
@@ -75,6 +83,11 @@ function balanceAt(at) {
 
 function moneyState(e) {
   if (!e.records && !e.moneyAt) return 'norecord';
+  if (e.currency === 'credits') {
+    // kie.ai does not charge failed tasks; the task itself says what it cost.
+    if (e.charged > 0) return e.status === 'failed' ? 'unrefunded' : 'charged';
+    return 'none';
+  }
   if (e.charged > 0 && e.refunded >= e.charged - 0.005) return 'refunded';
   if (e.charged > 0 && e.refunded > 0) return 'partial';
   // A failed generation that was paid and not (yet) refunded is the case to look at.
@@ -128,7 +141,7 @@ export function ledgerReport(from, to, wallet) {
   const jobs = db
     .prepare(
       `SELECT j.id, j.kind, j.model, j.prompt, j.status, j.cost_cny, j.created_at, j.completed_at, j.error, j.task_id,
-              j.money_charged, j.money_refunded, j.money_error, j.money_at,
+              j.money_charged, j.money_refunded, j.money_error, j.money_at, j.provider, j.cost_credits, j.money_credits,
               COALESCE(SUM(CASE WHEN l.type = ${LOG_CHARGE} THEN l.cny END), 0) AS l_charged,
               COALESCE(SUM(CASE WHEN l.type = ${LOG_REFUND} THEN l.cny END), 0) AS l_refunded,
               MAX(l.type = ${LOG_ERROR}) AS l_error, COUNT(l.id) AS records
@@ -137,12 +150,37 @@ export function ledgerReport(from, to, wallet) {
     )
     .all(from, to)
     .map((j) => {
+      if (j.provider === 'kie') {
+        const charged = round2(j.money_credits || 0);
+        const e = {
+          id: j.id,
+          at: j.created_at,
+          kind: j.kind || 'video',
+          provider: 'kie',
+          currency: 'credits',
+          model: j.model,
+          prompt: String(j.prompt || '').slice(0, 160),
+          status: j.status,
+          error: j.status === 'failed' ? String(j.error || '').slice(0, 200) : null,
+          estimate: round2(j.cost_credits),
+          charged,
+          refunded: 0,
+          net: charged,
+          noCharge: Boolean(j.money_at) && !charged,
+          records: j.money_at ? 1 : 0,
+          moneyAt: j.money_at,
+        };
+        e.state = moneyState(e);
+        return e;
+      }
       const charged = round2(Math.max(j.money_charged || 0, j.l_charged));
       const refunded = round2(Math.max(j.money_refunded || 0, j.l_refunded));
       const e = {
         id: j.id,
         at: j.created_at,
         kind: j.kind || 'video',
+        provider: '888',
+        currency: 'cny',
         model: j.model,
         prompt: String(j.prompt || '').slice(0, 160),
         status: j.status,
@@ -170,6 +208,8 @@ export function ledgerReport(from, to, wallet) {
       id: 'l' + l.id,
       at: l.at,
       kind: 'outside',
+      provider: '888',
+      currency: 'cny',
       model: l.model,
       prompt: String(l.content || '').slice(0, 160),
       status: l.type === LOG_CHARGE ? 'charge' : 'refund',
@@ -213,31 +253,36 @@ export function report({ period = 'month' } = {}) {
   // Last 30 local days, zero-filled.
   const start30 = periodStart('30d', t);
   const rows = db
-    .prepare(`SELECT created_at, cost_cny, cost_uzs FROM jobs WHERE ${COUNTED} AND created_at >= ?`)
+    .prepare(`SELECT created_at, cost_cny, cost_uzs, provider, COALESCE(money_credits, cost_credits) AS credits FROM jobs
+              WHERE ${COUNTED} AND created_at >= ?`)
     .all(start30);
   const byDay = new Map();
-  for (let i = 0; i < 30; i++) byDay.set(localDay(start30 + i * 86400 + 3600), { day: localDay(start30 + i * 86400 + 3600), cny: 0, uzs: 0, count: 0 });
+  for (let i = 0; i < 30; i++) {
+    byDay.set(localDay(start30 + i * 86400 + 3600), { day: localDay(start30 + i * 86400 + 3600), cny: 0, credits: 0, uzs: 0, count: 0 });
+  }
   for (const r of rows) {
     const d = byDay.get(localDay(r.created_at));
     if (!d) continue;
     d.cny += r.cost_cny;
+    if (r.provider === 'kie') d.credits += r.credits || 0;
     d.uzs += r.cost_uzs;
     d.count += 1;
   }
-  const daily = [...byDay.values()].map((d) => ({ ...d, cny: round2(d.cny) }));
+  const daily = [...byDay.values()].map((d) => ({ ...d, cny: round2(d.cny), credits: round2(d.credits) }));
 
   const byModel = db
-    .prepare(`SELECT model, COUNT(*) AS count, SUM(cost_cny) AS cny, SUM(cost_uzs) AS uzs
-              FROM jobs WHERE ${COUNTED} AND created_at >= ? GROUP BY model ORDER BY uzs DESC`)
+    .prepare(`SELECT model, provider, COUNT(*) AS count, SUM(cost_cny) AS cny, SUM(cost_uzs) AS uzs,
+                     SUM(CASE WHEN provider = 'kie' THEN COALESCE(money_credits, cost_credits) END) AS credits
+              FROM jobs WHERE ${COUNTED} AND created_at >= ? GROUP BY model, provider ORDER BY uzs DESC`)
     .all(from)
-    .map((m) => ({ ...m, cny: round2(m.cny) }));
+    .map((m) => ({ ...m, cny: round2(m.cny), credits: m.credits == null ? null : round2(m.credits) }));
 
   const counts = Object.fromEntries(
     db.prepare(`SELECT status, COUNT(*) AS c FROM jobs WHERE kind = 'video' AND created_at >= ? GROUP BY status`).all(from).map((r) => [r.status, r.c]),
   );
   const completed = db
     .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(cost_cny),0) AS cny, COALESCE(SUM(cost_uzs),0) AS uzs FROM jobs
-              WHERE kind = 'video' AND status = 'completed' AND created_at >= ?`)
+              WHERE kind = 'video' AND provider = '888' AND status = 'completed' AND created_at >= ?`)
     .get(from);
 
   const wallet = walletSummary();
@@ -270,6 +315,7 @@ export function report({ period = 'month' } = {}) {
     period,
     rate,
     wallet,
+    kie: kie.enabled() ? kieReport(from, t, settings) : null,
     lowBalanceCny: settings.lowBalanceCny,
     totals,
     budget: settings.monthlyBudget > 0
@@ -278,7 +324,7 @@ export function report({ period = 'month' } = {}) {
     daily,
     byModel,
     counts: {
-      completed: counts.completed || 0,
+      completed: counts.completed || 0, // all providers
       failed: counts.failed || 0,
       active: (counts.queued || 0) + (counts.in_progress || 0) + (counts.submitting || 0),
       review: counts.review || 0,
@@ -288,5 +334,39 @@ export function report({ period = 'month' } = {}) {
     funding: { list: funding, totalCny: fundedCny, totalUzs: fundedUzs },
     reconcile,
     ledger: ledgerReport(from, t + 1, wallet),
+  };
+}
+
+/** kie.ai part of «Расходы»: its own balance, top-ups, rate and spending in credits. */
+function kieReport(from, t, settings) {
+  const wallet = kieWalletSummary();
+  const sum = (a, b = t + 1) =>
+    db
+      .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(COALESCE(money_credits, cost_credits)),0) AS credits, COALESCE(SUM(cost_uzs),0) AS uzs
+                  FROM jobs WHERE provider = 'kie' AND ${COUNTED} AND created_at >= ? AND created_at < ?`)
+      .get(a, b);
+  const period = sum(from);
+  const week = sum(periodStart('week', t));
+  const videos = db
+    .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(COALESCE(money_credits, cost_credits)),0) AS credits FROM jobs
+              WHERE provider = 'kie' AND kind = 'video' AND status = 'completed' AND created_at >= ?`)
+    .get(from);
+  const avg = videos.c ? videos.credits / videos.c : null;
+  const perDay = week.credits / 7;
+  const funding = kieFundingList();
+  return {
+    wallet,
+    rate: kieRateInfo(),
+    lowBalance: settings.lowBalanceKie,
+    period: { count: period.c, credits: round2(period.credits), uzs: Math.round(period.uzs) },
+    forecast: wallet?.credits != null
+      ? { videosLeft: avg ? Math.floor(wallet.credits / avg) : null, daysLeft: perDay > 0 ? Math.floor(wallet.credits / perDay) : null }
+      : null,
+    funding: {
+      list: funding,
+      totalCredits: round2(funding.reduce((s, f) => s + f.credits, 0)),
+      totalUsd: round2(funding.reduce((s, f) => s + (f.usd || 0), 0)),
+      totalUzs: funding.reduce((s, f) => s + f.uzs, 0),
+    },
   };
 }

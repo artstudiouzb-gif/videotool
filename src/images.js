@@ -4,9 +4,10 @@ import crypto from 'node:crypto';
 import { config } from './config.js';
 import { db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
-import { findImageModel, imagePriceUzs, currentRate, getWallet, textModel, textCostCny } from './pricing.js';
-import { UserError, checkSpend, failAndRefund, getJob } from './jobs.js';
-import { resolveRef, readRef, saveAsset, sniffImage } from './media.js';
+import * as kie from './kie.js';
+import { findImageModel, imagePriceUzs, imageCost, currentRate, rateFor, getWallet, getKieWallet, textModel, textCostCny } from './pricing.js';
+import { UserError, checkSpend, failAndRefund, getJob, kieRefusal } from './jobs.js';
+import { resolveRef, readRef, saveAsset, sniffImage, referenceUrl } from './media.js';
 
 /** Validate canvas input against the model and build the request. */
 export function buildImageRequest(user, input) {
@@ -30,12 +31,20 @@ export function buildImageRequest(user, input) {
 }
 
 export function quoteImage(user, input) {
-  const { model } = buildImageRequest(user, input);
-  return { model: model.id, priceUzs: imagePriceUzs(model), costCny: config.personalMode ? model.priceCny : undefined };
+  const { model, params } = buildImageRequest(user, input);
+  const cost = imageCost(model, params.resolution);
+  return {
+    model: model.id,
+    provider: model.provider,
+    priceUzs: imagePriceUzs(model, undefined, params.resolution),
+    costCny: config.personalMode && model.provider !== 'kie' ? cost : undefined,
+    costCredits: config.personalMode && model.provider === 'kie' ? cost : undefined,
+  };
 }
 
 export async function createImageJob(user, input) {
   const { model, fields, resolved, params } = buildImageRequest(user, input);
+  if (model.provider === 'kie') return createKieImageJob(user, input, { model, fields, resolved, params });
   const rate = currentRate();
   const price = imagePriceUzs(model, rate);
   const cny = model.priceCny;
@@ -122,6 +131,44 @@ async function run(id, userId, fields, files) {
   }
 }
 
+/**
+ * kie.ai pictures are tasks: create it here, the poller follows it and saves the picture
+ * into the media library when it is ready (jobs.pollKie).
+ */
+async function createKieImageJob(user, input, { model, fields, resolved, params }) {
+  const rate = rateFor(model);
+  const price = imagePriceUzs(model, rate, params.resolution);
+  const credits = imageCost(model, params.resolution);
+  await checkSpend(credits, price, input.confirmOverBudget, 'kie');
+  // Reference pictures need a public link: kie.ai's own upload (lives 24 h).
+  const images = await Promise.all(resolved.map((r) => referenceUrl(r, 'kie')));
+  const id = crypto.randomUUID();
+  const t = now();
+  tx(() => {
+    db.prepare(
+      `INSERT INTO jobs(id, user_id, kind, model, prompt, params, status, cost_uzs, cost_cny, rate, provider, cost_credits, created_at, updated_at)
+       VALUES(?, ?, 'image', ?, ?, ?, 'submitting', ?, 0, ?, 'kie', ?, ?, ?)`,
+    ).run(id, user.id, model.id, fields.prompt, JSON.stringify(params), price, rate, credits, t, t);
+    if (config.personalMode) return;
+    try {
+      applyBalance(user.id, -price, 'charge', { jobId: id, note: model.id, requireFunds: true });
+    } catch (err) {
+      if (err.code === 'INSUFFICIENT_FUNDS') throw new UserError('INSUFFICIENT_FUNDS', 'Недостаточно средств на балансе', 402);
+      throw err;
+    }
+  });
+  try {
+    const taskId = await kie.createTask(model.kieModel, model.build({ prompt: fields.prompt, ratio: params.ratio, resolution: params.resolution, images }));
+    db.prepare(`UPDATE jobs SET task_id = ?, status = 'in_progress', next_poll_at = ?, updated_at = ? WHERE id = ?`).run(taskId, now() + 3, now(), id);
+  } catch (err) {
+    if (kie.isRejected(err)) failAndRefund(id, kieRefusal(err));
+    else markReview(id, `kie.ai не подтвердил создание картинки: ${err.message}`);
+  } finally {
+    if (config.personalMode) getKieWallet(true).catch(() => {});
+  }
+  return getJob(id);
+}
+
 function markReview(id, message) {
   db.prepare(`UPDATE jobs SET status = 'review', error = ?, updated_at = ? WHERE id = ?`).run(String(message).slice(0, 1000), now(), id);
 }
@@ -130,7 +177,8 @@ function markReview(id, message) {
 export function recoverInterrupted() {
   db.prepare(
     `UPDATE jobs SET status = 'review', error = 'Сервер перезапущен во время генерации картинки', updated_at = ?
-     WHERE kind = 'image' AND status IN ('submitting','queued','in_progress')`,
+     WHERE kind = 'image' AND status IN ('submitting','queued','in_progress')
+       AND NOT (provider = 'kie' AND task_id IS NOT NULL)`, // kie.ai pictures are tasks: the poller picks them up again
   ).run(now());
 }
 

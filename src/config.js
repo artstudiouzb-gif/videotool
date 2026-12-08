@@ -34,6 +34,15 @@ export const config = {
   apiKey: process.env.API_KEY || '',
   apiGroup: process.env.API_GROUP || 'default',
 
+  // kie.ai — second provider (Veo 3.1, Kling 4.0, Nano Banana…). Off without a key.
+  kieApiKey: process.env.KIE_API_KEY || '',
+  kieApiBase: (process.env.KIE_API_BASE || 'https://api.kie.ai').replace(/\/+$/, ''),
+  // File uploads live on a separate host (docs: File Upload API).
+  kieUploadBase: (process.env.KIE_UPLOAD_BASE || 'https://kieai.redpandaai.co').replace(/\/+$/, ''),
+  lowBalanceKie: num(process.env.LOW_BALANCE_KIE, 200), // credits
+  // Fallback rate when there are no kie.ai top-ups recorded and the CBU rate is unavailable.
+  usdUzsRate: num(process.env.USD_UZS_RATE, 12800),
+
   // Money: defaults, all can be changed later in the admin panel.
   markupPercent: personalMode ? 0 : num(process.env.MARKUP_PERCENT, 30),
   cnyUzsRate: num(process.env.CNY_UZS_RATE, 1750),

@@ -4,6 +4,8 @@ import path from 'node:path';
 import { config } from './config.js';
 import { db, getSetting } from './db.js';
 import * as api from './api888.js';
+import * as kie from './kie.js';
+import { KIE_VIDEO_MODELS, KIE_IMAGE_MODELS, USD_PER_CREDIT } from './kieCatalog.js';
 
 const CACHE_FILE = path.join(config.dataDir, 'pricing-cache.json');
 const PRICING_TTL = 10 * 60 * 1000;
@@ -18,9 +20,14 @@ const state = {
   cbuRate: null,
   cbuRateDate: null,
   cbuRateAt: 0,
+  cbuUsd: null, // UZS per 1 USD (for kie.ai, priced in dollars)
+  cbuUsdDate: null,
   wallet: null, // last /v1/wallet/balance data
   walletAt: 0,
   walletError: null,
+  kieCredits: null, // last kie.ai credit balance
+  kieAt: 0,
+  kieError: null,
 };
 
 // Seed from disk so the catalog works right after a restart even if 888api is slow.
@@ -46,6 +53,10 @@ export function moneySettings() {
     modelDescriptions: getSetting('model_descriptions', {}),
     monthlyBudget: Number(getSetting('monthly_budget', config.monthlyBudget)),
     lowBalanceCny: Number(getSetting('low_balance_cny', config.lowBalanceCny)),
+    // kie.ai: warn below this many credits; dollar rate when there are no top-ups and no CBU rate.
+    lowBalanceKie: Number(getSetting('low_balance_kie', config.lowBalanceKie)),
+    kieRateSource: getSetting('kie_rate_source', config.personalMode ? 'funding' : 'cbu'), // funding | cbu | manual
+    manualUsdRate: Number(getSetting('manual_usd_rate', config.usdUzsRate)),
   };
 }
 
@@ -101,7 +112,92 @@ export async function refreshCbuRate(force = false) {
   } catch (err) {
     console.warn('[rate] CBU rate fetch failed:', err.message);
   }
+  if (kie.enabled()) {
+    try {
+      const res = await fetch('https://cbu.uz/ru/arkhiv-kursov-valyut/json/USD/', { signal: AbortSignal.timeout(15000) });
+      const data = await res.json();
+      const row = Array.isArray(data) ? data.find((r) => r.Ccy === 'USD') : null;
+      const usd = row ? Number(String(row.Rate).replace(',', '.')) / Number(row.Nominal || 1) : NaN;
+      if (usd > 0) {
+        state.cbuUsd = usd;
+        state.cbuUsdDate = row.Date || null;
+      }
+    } catch (err) {
+      console.warn('[rate] CBU USD rate fetch failed:', err.message);
+    }
+  }
   return state.cbuRate;
+}
+
+// ---------------------------------------------------------------- kie.ai money
+
+/** Weighted average UZS per credit over all recorded kie.ai top-ups, or null. */
+export function kieFundingRate() {
+  const row = db.prepare('SELECT SUM(uzs) AS uzs, SUM(credits) AS credits FROM kie_funding WHERE credits > 0 AND uzs > 0').get();
+  return row?.credits > 0 ? row.uzs / row.credits : null;
+}
+
+/** UZS per 1 kie.ai credit: own top-ups → CBU dollar rate → manual dollar rate. */
+function resolveKieRate() {
+  const s = moneySettings();
+  if (s.kieRateSource === 'funding') {
+    const f = kieFundingRate();
+    if (f) return { rate: f, source: 'funding' };
+  }
+  if ((s.kieRateSource === 'cbu' || s.kieRateSource === 'funding') && state.cbuUsd) return { rate: state.cbuUsd * USD_PER_CREDIT, source: 'cbu' };
+  return { rate: s.manualUsdRate * USD_PER_CREDIT, source: 'manual' };
+}
+
+export function kieRate() {
+  return resolveKieRate().rate;
+}
+
+export function kieRateInfo() {
+  const s = moneySettings();
+  const r = resolveKieRate();
+  return {
+    rate: r.rate, // UZS per credit
+    usdRate: r.rate / USD_PER_CREDIT, // UZS per dollar
+    source: r.source,
+    preferred: s.kieRateSource,
+    fundingRate: kieFundingRate(),
+    cbuUsd: state.cbuUsd,
+    cbuUsdDate: state.cbuUsdDate,
+    usdPerCredit: USD_PER_CREDIT,
+  };
+}
+
+/** kie.ai credit balance, cached for 30 s. */
+export async function getKieWallet(force = false) {
+  if (!kie.enabled()) return null;
+  if (!force && state.kieCredits != null && Date.now() - state.kieAt < 30000) return state.kieCredits;
+  try {
+    state.kieCredits = await kie.getCredits();
+    state.kieError = null;
+  } catch (err) {
+    state.kieError = err.message;
+  }
+  state.kieAt = Date.now();
+  return state.kieCredits;
+}
+
+export function kieWalletSummary() {
+  if (!kie.enabled()) return null;
+  const credits = state.kieCredits;
+  if (credits == null) return state.kieError ? { error: state.kieError } : null;
+  return {
+    credits: Math.round(credits * 100) / 100,
+    usd: Math.round(credits * USD_PER_CREDIT * 100) / 100,
+    uzs: Math.round(credits * kieRate()),
+    low: credits < moneySettings().lowBalanceKie,
+    stale: Boolean(state.kieError),
+  };
+}
+
+/** Both balances, for the header: each provider has its own. */
+export async function wallets() {
+  await Promise.all([getWallet(), getKieWallet()]);
+  return { '888': config.apiKey ? walletSummary() : null, kie: kieWalletSummary() };
 }
 
 // ---------------------------------------------------------------- catalog
@@ -235,7 +331,24 @@ export function videoModels({ includeHidden = false } = {}) {
       stats: st
         ? { status: st.status, successRate: st.success_rate, avgDurationMs: st.avg_duration_ms }
         : null,
+      provider: '888',
     });
+  }
+  if (kie.enabled()) {
+    for (const k of KIE_VIDEO_MODELS) {
+      const hidden = s.hiddenModels.includes(k.id);
+      if (hidden && !includeHidden) continue;
+      out.push({
+        ...k,
+        description: s.modelDescriptions[k.id] || k.description,
+        resRank: Math.max(0, ...k.resolutions.map((r) => RES_ORDER[r] || 0)),
+        audioNeedsImage: false,
+        featured: s.featuredModels.includes(k.id),
+        hidden,
+        stats: null,
+        provider: 'kie',
+      });
+    }
   }
   return out;
 }
@@ -244,15 +357,28 @@ export function findModel(id) {
   return videoModels().find((m) => m.id === id) || null;
 }
 
-/** Cost in CNY that 888api will charge us. */
+/** Cost in CNY that 888api will charge us (0 for kie.ai models: they are priced in credits). */
 export function costCny(model, seconds) {
+  if (model.provider === 'kie') return 0;
   return model.perSecond ? model.priceCny * seconds : model.priceCny;
 }
 
+/** kie.ai estimate in credits (the price depends on the resolution too). */
+export function costCredits(model, seconds, resolution) {
+  if (model.provider !== 'kie') return 0;
+  return Math.round(model.credits(resolution || model.resolutions[0], seconds) * 100) / 100;
+}
+
+/** UZS per unit of the model's own currency: CNY for 888API, credits for kie.ai. */
+export function rateFor(model) {
+  return model.provider === 'kie' ? kieRate() : currentRate();
+}
+
 /** Price shown to and charged from the user, in whole UZS. */
-export function priceUzs(model, seconds, rate = currentRate()) {
+export function priceUzs(model, seconds, rate = rateFor(model), resolution = null) {
   const s = moneySettings();
-  const raw = costCny(model, seconds) * rate * (1 + s.markupPercent / 100);
+  const base = model.provider === 'kie' ? costCredits(model, seconds, resolution) : costCny(model, seconds);
+  const raw = base * rate * (1 + s.markupPercent / 100);
   return Math.ceil(raw / s.roundTo) * s.roundTo;
 }
 
@@ -318,11 +444,30 @@ export function modelRating(m, down = modelDown(m.id)) {
 
 export function publicCatalog() {
   const rate = currentRate();
+  const rateKie = kieRate();
   return videoModels().map((m) => {
     const down = modelDown(m.id);
     m = { ...m, rating: modelRating(m, down) };
     const prices = {};
     const costs = {};
+    if (m.provider === 'kie') {
+      // Price depends on the resolution: prices/costs are for the lowest one, byRes for each.
+      const pricesByRes = {};
+      const costsByRes = {};
+      for (const r of m.resolutions) {
+        pricesByRes[r] = {};
+        costsByRes[r] = {};
+        for (const d of m.durations) {
+          pricesByRes[r][d] = priceUzs(m, d, rateKie, r);
+          costsByRes[r][d] = costCredits(m, d, r);
+        }
+      }
+      const low = m.resolutions[0];
+      const out = { ...m, credits: undefined, build: undefined, kieModel: undefined, tagStyle: undefined, prices: pricesByRes[low], pricesByRes, down };
+      // The owner sees the real cost in credits; resold catalogs keep it private.
+      if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costUnit: 'credits' };
+      return out;
+    }
     for (const d of m.durations) {
       prices[d] = priceUzs(m, d, rate);
       costs[d] = Math.round(costCny(m, d) * 100) / 100;
@@ -371,7 +516,14 @@ export function imageModels() {
       featured: s.featuredModels.includes(raw.model_name),
       // Gemini image models also take aspect_ratio / image_size fields (docs).
       geminiFields: /^gemini/i.test(raw.model_name),
+      provider: '888',
     });
+  }
+  if (kie.enabled()) {
+    for (const k of KIE_IMAGE_MODELS) {
+      if (s.hiddenModels.includes(k.id)) continue;
+      out.push({ ...k, description: s.modelDescriptions[k.id] || k.description, featured: s.featuredModels.includes(k.id), provider: 'kie' });
+    }
   }
   return out;
 }
@@ -380,19 +532,37 @@ export function findImageModel(id) {
   return imageModels().find((m) => m.id === id) || null;
 }
 
-export function imagePriceUzs(model, rate = currentRate()) {
+/** Cost of one picture in the model's own currency: CNY (888API) or credits (kie.ai). */
+export function imageCost(model, resolution) {
+  return model.provider === 'kie' ? model.credits(resolution || model.resolutions[0]) : model.priceCny;
+}
+
+export function imagePriceUzs(model, rate = rateFor(model), resolution = null) {
   const s = moneySettings();
-  const raw = model.priceCny * rate * (1 + s.markupPercent / 100);
+  const raw = imageCost(model, resolution) * rate * (1 + s.markupPercent / 100);
   return Math.ceil(raw / s.roundTo) * s.roundTo;
 }
 
 export function publicImageCatalog() {
   const rate = currentRate();
-  return imageModels().map((m) => ({
-    ...m,
-    priceUzs: imagePriceUzs(m, rate),
-    priceCny: config.personalMode ? m.priceCny : undefined,
-  }));
+  const rateKie = kieRate();
+  return imageModels().map((m) => {
+    if (m.provider === 'kie') {
+      const pricesByRes = Object.fromEntries(m.resolutions.map((r) => [r, imagePriceUzs(m, rateKie, r)]));
+      const costsByRes = Object.fromEntries(m.resolutions.map((r) => [r, imageCost(m, r)]));
+      return {
+        ...m,
+        credits: undefined,
+        build: undefined,
+        kieModel: undefined,
+        priceUzs: pricesByRes[m.resolutions[0]],
+        pricesByRes,
+        costsByRes: config.personalMode ? costsByRes : undefined,
+        costUnit: config.personalMode ? 'credits' : undefined,
+      };
+    }
+    return { ...m, priceUzs: imagePriceUzs(m, rate), priceCny: config.personalMode ? m.priceCny : undefined };
+  });
 }
 
 // Cheapest first: prompt help should cost a fraction of a sum.
@@ -425,5 +595,5 @@ export function textCostCny(model, usage) {
 }
 
 export function catalogLoaded() {
-  return Boolean(state.pricing?.data);
+  return Boolean(state.pricing?.data) || kie.enabled();
 }

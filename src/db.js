@@ -89,6 +89,16 @@ CREATE TABLE IF NOT EXISTS funding (
   note       TEXT NOT NULL DEFAULT ''
 );
 
+-- Personal mode: top-ups of the kie.ai account (credits bought and what they cost in UZS).
+CREATE TABLE IF NOT EXISTS kie_funding (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at INTEGER NOT NULL,
+  credits    REAL NOT NULL,
+  usd        REAL NOT NULL DEFAULT 0,
+  uzs        INTEGER NOT NULL,
+  note       TEXT NOT NULL DEFAULT ''
+);
+
 -- Two-factor login: pending code challenges, one-time backup codes, remembered devices.
 CREATE TABLE IF NOT EXISTS login_challenges (
   id         TEXT PRIMARY KEY,
@@ -215,9 +225,22 @@ for (const [col, def] of [
   ['retry_at', 'INTEGER'],
   ['retry_payload', 'TEXT'],
   ['prev_request_id', 'TEXT'],
-  ['notified_at', 'INTEGER'], // Telegram message about the result sent // 888API request number of the call that was turned away
+  ['notified_at', 'INTEGER'], // Telegram message about the result sent
+  // Who made it: '888' (888api.xin, priced in CNY) or 'kie' (kie.ai, priced in credits).
+  ['provider', "TEXT NOT NULL DEFAULT '888'"],
+  ['cost_credits', 'REAL'], // kie.ai estimate, credits (cost_cny stays 0)
+  ['money_credits', 'REAL'], // what kie.ai really charged (creditsConsumed)
+  ['kie_ref_url', 'TEXT'], // kie.ai upload link of the finished video (lives 24 h)
+  ['kie_ref_url_at', 'INTEGER'],
 ]) {
   if (!jobCols.has(col)) db.exec(`ALTER TABLE jobs ADD COLUMN ${col} ${def}`);
+}
+const assetCols = new Set(db.prepare('PRAGMA table_info(assets)').all().map((c) => c.name));
+for (const [col, def] of [
+  ['kie_ref_url', 'TEXT'], // kie.ai upload link (lives 24 h)
+  ['kie_ref_url_at', 'INTEGER'],
+]) {
+  if (!assetCols.has(col)) db.exec(`ALTER TABLE assets ADD COLUMN ${col} ${def}`);
 }
 
 export const now = () => Math.floor(Date.now() / 1000);

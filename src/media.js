@@ -6,6 +6,7 @@ import path from 'node:path';
 import { config } from './config.js';
 import { db, now } from './db.js';
 import * as api from './api888.js';
+import * as kie from './kie.js';
 import { UserError, localVideoPath } from './jobs.js';
 
 export const UPLOAD_TYPES = {
@@ -24,6 +25,8 @@ const EXT = {
 
 // Reuse an 888API reference link while it has at least an hour left.
 const REF_TTL = 5 * 3600;
+// kie.ai deletes uploads after 24 hours: reuse a link for 20.
+const KIE_REF_TTL = 20 * 3600;
 
 const dir = () => path.join(config.dataDir, 'assets');
 
@@ -136,12 +139,17 @@ export function readRef(r) {
 
 const uploading = new Map();
 
-/** A public HTTPS link 888API accepts as a reference, uploading the file when needed. */
-export async function referenceUrl(r) {
+/**
+ * A public HTTPS link the provider accepts as a reference, uploading the file when needed:
+ * 888API's reference upload (lives 6 h) or kie.ai's file upload (lives 24 h).
+ */
+export async function referenceUrl(r, provider = '888') {
   const table = r.type === 'asset' ? 'assets' : 'jobs';
   const { row } = r;
-  if (row.ref_url && now() - (row.ref_url_at || 0) < REF_TTL) return row.ref_url;
-  const key = `${table}:${row.id}`;
+  const onKie = provider === 'kie';
+  const col = onKie ? 'kie_ref_url' : 'ref_url';
+  if (row[col] && now() - (row[`${col}_at`] || 0) < (onKie ? KIE_REF_TTL : REF_TTL)) return row[col];
+  const key = `${provider}:${table}:${row.id}`;
   if (uploading.has(key)) return uploading.get(key);
   const p = (async () => {
     let buffer;
@@ -152,12 +160,17 @@ export async function referenceUrl(r) {
     } else {
       const local = localVideoPath(row);
       if (local) buffer = fs.readFileSync(local);
-      else if (row.remote_url) buffer = Buffer.from(await (await api.openVideoStream(row.remote_url)).arrayBuffer());
+      else if (row.remote_url) {
+        const res = row.provider === 'kie' ? await kie.openResult(row.remote_url) : await api.openVideoStream(row.remote_url);
+        buffer = Buffer.from(await res.arrayBuffer());
+      }
       else throw new UserError('NO_FILE', 'Файл видео недоступен', 409);
       mime = 'video/mp4';
     }
-    const url = await api.uploadReference(buffer, mime);
-    db.prepare(`UPDATE ${table} SET ref_url = ?, ref_url_at = ? WHERE id = ?`).run(url, now(), row.id);
+    const url = onKie
+      ? await kie.uploadFile(buffer, mime, `${row.id}.${EXT[mime] || 'bin'}`)
+      : await api.uploadReference(buffer, mime);
+    db.prepare(`UPDATE ${table} SET ${col} = ?, ${col}_at = ? WHERE id = ?`).run(url, now(), row.id);
     return url;
   })();
   uploading.set(key, p);
@@ -168,8 +181,8 @@ export async function referenceUrl(r) {
   }
 }
 
-/** Canvas refs {images, videos, audios} → 888API links for POST /v1/videos. */
-export async function resolveVideoRefs(user, refs = {}) {
+/** Canvas refs {images, videos, audios} → provider links for the video request. */
+export async function resolveVideoRefs(user, refs = {}, provider = '888') {
   const out = {};
   const want = { images: 'image', videos: 'video', audios: 'audio' };
   for (const [slot, kind] of Object.entries(want)) {
@@ -178,7 +191,7 @@ export async function resolveVideoRefs(user, refs = {}) {
     if (!Array.isArray(list) || list.length > 50) throw new UserError('BAD_REFS', 'Неверный список референсов');
     const resolved = list.map((ref) => resolveRef(user, ref));
     for (const r of resolved) if (r.kind !== kind) throw new UserError('BAD_REFS', 'Тип файла не подходит для этого входа');
-    out[slot] = await Promise.all(resolved.map(referenceUrl));
+    out[slot] = await Promise.all(resolved.map((r) => referenceUrl(r, provider)));
   }
   return out;
 }

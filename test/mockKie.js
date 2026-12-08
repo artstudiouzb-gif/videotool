@@ -1,0 +1,109 @@
+// Minimal stand-in for api.kie.ai (and its upload host and result CDN), for tests and local demos.
+// Run standalone: node test/mockKie.js  (listens on MOCK_KIE_PORT or 4890)
+import http from 'node:http';
+import { PNG_BYTES } from './mock888.js';
+
+export const MOCK_KIE_KEY = 'kie-test';
+const VIDEO_BYTES = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex');
+
+// Credits a finished task costs in the mock (kie.ai reports it as creditsConsumed).
+const COST = { 'veo-3-1': 60, 'kling-4.0/reference-to-video': 142.5, 'kling-4.0/flash-reference-to-video': 85, 'nano-banana-pro': 18, 'nano-banana-2-1': 4 };
+
+export function createKieMock() {
+  const tasks = new Map();
+  const calls = [];
+  const uploads = [];
+  let seq = 0;
+  // createCode: body code for createTask (200 ok, 402 no credits, 422 bad input, 500 unknown…);
+  // createLost: the task is created but the reply never comes (connection dropped);
+  // failNext: the next task ends as "fail"; steps: polls before a task finishes.
+  const behaviour = { credits: 500, createCode: 200, createLost: false, failNext: false, steps: 1 };
+  let port = 0;
+  const origin = () => `http://127.0.0.1:${port}`;
+
+  const server = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const raw = Buffer.concat(chunks);
+    const url = new URL(req.url, origin());
+    calls.push({ method: req.method, path: url.pathname, headers: req.headers, body: raw });
+    const json = (status, obj) => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(obj));
+    };
+    // kie.ai answers errors with HTTP 200 and a code in the body.
+    const fail = (code, msg) => json(200, { code, msg, data: null });
+
+    // Result CDN: public, no key.
+    if (url.pathname.startsWith('/cdn/')) {
+      const png = url.pathname.endsWith('.png');
+      res.writeHead(200, { 'Content-Type': png ? 'image/png' : 'video/mp4', 'Content-Length': png ? PNG_BYTES.length : VIDEO_BYTES.length });
+      return res.end(png ? PNG_BYTES : VIDEO_BYTES);
+    }
+    if (req.headers.authorization !== `Bearer ${MOCK_KIE_KEY}`) return fail(401, 'You do not have access permissions');
+
+    if (req.method === 'GET' && url.pathname === '/api/v1/chat/credit') return json(200, { code: 200, msg: 'success', data: behaviour.credits });
+
+    if (req.method === 'POST' && url.pathname === '/api/file-stream-upload') {
+      const form = await new Request('http://x', { method: 'POST', headers: { 'content-type': req.headers['content-type'] }, body: raw }).formData();
+      const file = form.get('file');
+      const name = form.get('fileName') || 'file.bin';
+      uploads.push({ name, size: file?.size || 0, type: file?.type, uploadPath: form.get('uploadPath') });
+      return json(200, { success: true, code: 200, msg: 'File uploaded successfully', data: { fileName: name, downloadUrl: `https://tempfile.example/${name}`, fileSize: file?.size } });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/v1/jobs/createTask') {
+      const body = JSON.parse(raw.toString() || '{}');
+      if (behaviour.createCode !== 200) return fail(behaviour.createCode, behaviour.createCode === 402 ? 'Credits insufficient' : 'Something went wrong');
+      if (!COST[body.model]) return fail(422, `model ${body.model} not supported`);
+      if (!body.input?.prompt) return fail(422, 'prompt is required');
+      const taskId = `task_kie_${++seq}`;
+      const image = body.model.startsWith('nano-banana');
+      tasks.set(taskId, { body, polls: 0, fail: behaviour.failNext, image });
+      behaviour.failNext = false;
+      if (behaviour.createLost) {
+        behaviour.createLost = false;
+        req.socket.destroy(); // created, but the answer is lost
+        return;
+      }
+      return json(200, { code: 200, msg: 'success', data: { taskId } });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/v1/jobs/recordInfo') {
+      const id = url.searchParams.get('taskId');
+      const t = tasks.get(id);
+      if (!t) return fail(422, 'recordInfo is null');
+      t.polls++;
+      const done = t.polls > behaviour.steps;
+      const base = { taskId: id, model: t.body.model, param: JSON.stringify({ model: t.body.model, input: JSON.stringify(t.body.input) }), createTime: Date.now() };
+      if (!done) return json(200, { code: 200, msg: 'success', data: { ...base, state: t.polls === 1 ? 'waiting' : 'generating', progress: 40 } });
+      if (t.fail) return json(200, { code: 200, msg: 'success', data: { ...base, state: 'fail', failCode: '500', failMsg: 'Content flagged', creditsConsumed: 0 } });
+      const credits = COST[t.body.model];
+      if (!t.charged) {
+        t.charged = true;
+        behaviour.credits -= credits;
+      }
+      const file = `${origin()}/cdn/${id}.${t.image ? 'png' : 'mp4'}`;
+      // Veo at 1080p / 4K puts the links under data.result_urls; the rest use resultUrls.
+      const result = t.body.model === 'veo-3-1' && t.body.input.resolution !== '720p'
+        ? { data: { result_urls: [file], origin_urls: [`${origin()}/cdn/${id}-720.mp4`] } }
+        : { resultUrls: [file] };
+      return json(200, { code: 200, msg: 'success', data: { ...base, state: 'success', resultJson: JSON.stringify(result), creditsConsumed: credits, costTime: 12 } });
+    }
+    fail(404, 'Not found');
+  });
+
+  return {
+    tasks,
+    calls,
+    uploads,
+    behaviour,
+    listen: (p = 0) => new Promise((resolve) => server.listen(p, '127.0.0.1', () => resolve((port = server.address().port)))),
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const mock = createKieMock();
+  mock.listen(Number(process.env.MOCK_KIE_PORT || 4890)).then((p) => console.log(`mock kie.ai on http://127.0.0.1:${p} (key ${MOCK_KIE_KEY})`));
+}

@@ -7,6 +7,7 @@ import { config } from './config.js';
 import { db, now, tx, applyBalance, setSetting } from './db.js';
 import * as auth from './auth.js';
 import * as api from './api888.js';
+import * as kie from './kie.js';
 import * as pricing from './pricing.js';
 import * as jobs from './jobs.js';
 import * as expenses from './expenses.js';
@@ -56,10 +57,15 @@ function publicUser(u) {
 
 app.get('/api/config', wrap(async (req, res) => {
   const s = pricing.moneySettings();
-  if (config.personalMode && req.user) await pricing.getWallet();
+  const owner = config.personalMode && req.user;
+  // Each provider has its own balance: 888API in CNY, kie.ai in credits.
+  const wallets = owner ? await pricing.wallets() : undefined;
   res.json({
     personalMode: config.personalMode,
-    wallet: config.personalMode && req.user ? pricing.walletSummary() : undefined,
+    wallet: owner ? wallets['888'] : undefined,
+    wallets,
+    kieRate: owner && kie.enabled() ? pricing.kieRateInfo() : undefined,
+    providers: { '888': Boolean(config.apiKey), kie: kie.enabled() },
     monthlyBudget: config.personalMode && req.user ? s.monthlyBudget : undefined,
     monthSpent: config.personalMode && req.user ? expenses.spentSince(expenses.periodStart('month')) : undefined,
     rate: config.personalMode && req.user ? pricing.rateInfo() : undefined,
@@ -67,7 +73,7 @@ app.get('/api/config', wrap(async (req, res) => {
     minTopup: s.minTopup,
     paymentInstructions: s.paymentInstructions,
     catalogReady: pricing.catalogLoaded(),
-    apiConfigured: Boolean(config.apiKey),
+    apiConfigured: Boolean(config.apiKey) || kie.enabled(),
   });
 }));
 
@@ -147,10 +153,11 @@ app.post('/api/auth/logout', (req, res) => {
 // ---------------------------------------------------------------- user
 
 app.get('/api/me', auth.requireUser, wrap(async (req, res) => {
-  if (config.personalMode) await pricing.getWallet();
+  const wallets = config.personalMode ? await pricing.wallets() : undefined;
   res.json({
     user: publicUser(req.user),
-    wallet: config.personalMode ? pricing.walletSummary() : undefined,
+    wallet: wallets?.['888'],
+    wallets,
     monthSpent: config.personalMode ? expenses.spentSince(expenses.periodStart('month')) : undefined,
   });
 }));
@@ -158,14 +165,16 @@ app.get('/api/me', auth.requireUser, wrap(async (req, res) => {
 app.post('/api/quote', auth.requireUser, (req, res) => res.json(jobs.quote(req.body)));
 
 app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
-  if (!config.apiKey) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
+  if (!config.apiKey && !kie.enabled()) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
   if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
   const input = { ...req.body };
+  // References are uploaded to the provider of the chosen model.
+  const provider = pricing.findModel(String(input.model || ''))?.provider || '888';
   // References kept on this server: files of the media library ("a:<id>") or finished
   // videos ("j:<id>"). They get a fresh 888API link when needed (those live 6 hours),
   // and the job keeps the refs so "repeat" works later.
   if (input.refs && typeof input.refs === 'object') {
-    const urls = await media.resolveVideoRefs(req.user, input.refs);
+    const urls = await media.resolveVideoRefs(req.user, input.refs, provider);
     input.sourceRefs = {};
     for (const slot of ['images', 'videos', 'audios']) {
       if (!urls[slot]) continue;
@@ -217,7 +226,8 @@ app.get('/api/jobs/:id', auth.requireUser, (req, res) => {
 app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
   const row = ownJob(req, res);
   if (!row) return;
-  if (row.kind !== 'video') return res.json({ job: jobs.publicJob(row) });
+  // kie.ai has no usage log to search: its tasks are found by number («Указать номер»).
+  if (row.kind !== 'video' || row.provider === 'kie') return res.json({ job: jobs.publicJob(row) });
   if (!auth.rateLimit(`check:${req.user.id}`, 6, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
   try {
     await jobs.checkReview({ jobId: row.id });
@@ -251,7 +261,9 @@ app.get('/api/jobs/:id/video', auth.requireUser, wrap(async (req, res) => {
   const local = jobs.localVideoPath(row);
   if (local) return res.sendFile(local, { headers: { 'Content-Type': 'video/mp4' } });
   if (!row.remote_url) return res.status(404).json({ error: 'NO_FILE', message: 'Файл недоступен' });
-  const upstream = await api.openVideoStream(row.remote_url, { range: req.headers.range });
+  const upstream = row.provider === 'kie'
+    ? await kie.openResult(row.remote_url, { range: req.headers.range })
+    : await api.openVideoStream(row.remote_url, { range: req.headers.range });
   res.status(upstream.status);
   for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges']) {
     const v = upstream.headers.get(h);
@@ -405,12 +417,21 @@ admin.get('/overview', wrap(async (_req, res) => {
     costTotalCny: stat(`SELECT COALESCE(SUM(cost_cny),0) AS s FROM jobs WHERE status = 'completed'`).s,
     topupsTotal: stat(`SELECT COALESCE(SUM(amount),0) AS s FROM topups WHERE status = 'approved'`).s,
     wallet,
+    kieWallet: kie.enabled() ? (await pricing.getKieWallet(true), pricing.kieWalletSummary()) : null,
     rate: pricing.rateInfo(),
+    kieRate: kie.enabled() ? pricing.kieRateInfo() : null,
     apiConfigured: Boolean(config.apiKey),
   });
 }));
 
-admin.get('/settings', (_req, res) => res.json({ settings: pricing.moneySettings(), rate: pricing.rateInfo() }));
+const settingsReply = () => ({
+  settings: pricing.moneySettings(),
+  rate: pricing.rateInfo(),
+  kieRate: kie.enabled() ? pricing.kieRateInfo() : null,
+  kieEnabled: kie.enabled(),
+});
+
+admin.get('/settings', (_req, res) => res.json(settingsReply()));
 
 admin.put('/settings', wrap(async (req, res) => {
   const b = req.body || {};
@@ -427,6 +448,15 @@ admin.put('/settings', wrap(async (req, res) => {
   if (b.lowBalanceCny !== undefined) {
     if (!numIn(b.lowBalanceCny, 0, 1e7)) return res.status(400).json({ message: 'Неверный порог' });
     setSetting('low_balance_cny', Number(b.lowBalanceCny));
+  }
+  if (b.lowBalanceKie !== undefined) {
+    if (!numIn(b.lowBalanceKie, 0, 1e9)) return res.status(400).json({ message: 'Неверный порог kie.ai' });
+    setSetting('low_balance_kie', Number(b.lowBalanceKie));
+  }
+  if (b.kieRateSource !== undefined) setSetting('kie_rate_source', ['manual', 'cbu', 'funding'].includes(b.kieRateSource) ? b.kieRateSource : 'cbu');
+  if (b.manualUsdRate !== undefined) {
+    if (!numIn(b.manualUsdRate, 1, 1e7)) return res.status(400).json({ message: 'Неверный курс доллара' });
+    setSetting('manual_usd_rate', Number(b.manualUsdRate));
   }
   if (b.manualRate !== undefined) {
     if (!numIn(b.manualRate, 1, 1e6)) return res.status(400).json({ message: 'Неверный курс' });
@@ -455,7 +485,7 @@ admin.put('/settings', wrap(async (req, res) => {
     setSetting('model_descriptions', all);
   }
   if (b.refreshRate) await pricing.refreshCbuRate(true);
-  res.json({ settings: pricing.moneySettings(), rate: pricing.rateInfo() });
+  res.json(settingsReply());
 }));
 
 admin.get('/models', wrap(async (req, res) => {
@@ -463,14 +493,16 @@ admin.get('/models', wrap(async (req, res) => {
     await pricing.refreshPricing(true);
     await pricing.refreshStatus(true);
   }
-  const rate = pricing.currentRate();
   const models = pricing.videoModels({ includeHidden: true }).map((m) => {
     const d = m.durations.includes(5) ? 5 : m.durations[0];
     return {
       ...m,
+      credits: undefined,
+      build: undefined,
       sampleSeconds: d,
       sampleCostCny: pricing.costCny(m, d),
-      samplePriceUzs: pricing.priceUzs(m, d, rate),
+      sampleCostCredits: m.provider === 'kie' ? pricing.costCredits(m, d) : undefined,
+      samplePriceUzs: pricing.priceUzs(m, d),
     };
   });
   res.json({ models, rate: pricing.rateInfo() });
@@ -577,20 +609,23 @@ admin.post('/jobs/:id/resume', wrap(async (req, res) => {
   const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(String(req.params.id));
   if (!row) return res.status(404).json({ message: 'Не найдено' });
   if (row.status !== 'review') return res.status(400).json({ message: 'Задача не на проверке' });
-  if (row.kind !== 'video') return res.status(400).json({ message: 'У картинок нет номера задачи: проверьте расход в консоли 888API' });
+  const onKie = row.provider === 'kie';
+  if (row.kind !== 'video') return res.status(400).json({ message: 'У картинок нет номера задачи: проверьте расход в консоли сервиса' });
   const taskId = String(req.body.taskId || row.task_id || '').trim().slice(0, 200);
-  if (!taskId) return res.status(400).json({ message: 'Укажите номер задачи 888API' });
+  if (!taskId) return res.status(400).json({ message: onKie ? 'Укажите номер задачи kie.ai' : 'Укажите номер задачи 888API' });
   const other = db.prepare('SELECT id FROM jobs WHERE task_id = ? AND id != ?').get(taskId, row.id);
   if (other) return res.status(400).json({ message: 'Этот номер уже привязан к другому видео' });
   if (!(await jobs.attachTask(row.id, taskId, 'Номер задачи указан вручную'))) {
-    return res.status(400).json({ message: 'В 888API нет задачи с таким номером — проверьте, что скопировали его целиком' });
+    return res.status(400).json({
+      message: `В ${onKie ? 'kie.ai' : '888API'} нет задачи с таким номером — проверьте, что скопировали его целиком`,
+    });
   }
   res.json({ ok: true, job: jobs.getJob(row.id) });
 }));
 
 // ---- personal mode: spending and Alipay top-ups of the 888API account
 admin.get('/expenses', wrap(async (req, res) => {
-  await pricing.getWallet(Boolean(req.query.refresh));
+  await Promise.all([pricing.getWallet(Boolean(req.query.refresh)), pricing.getKieWallet(Boolean(req.query.refresh))]);
   // Read new records of the 888API log into the ledger (every 5 min, or now on «Обновить»).
   await jobs.syncMoney({ force: Boolean(req.query.refresh) }).catch((e) => console.warn('[money]', e.message));
   res.json(expenses.report({ period: String(req.query.period || 'month') }));
@@ -614,6 +649,30 @@ admin.post('/funding', (req, res) => {
 
 admin.delete('/funding/:id', (req, res) => {
   db.prepare('DELETE FROM funding WHERE id = ?').run(Number(req.params.id));
+  res.json({ ok: true });
+});
+
+// ---- personal mode: top-ups of the kie.ai account (credits, and what they cost in UZS)
+admin.post('/kie-funding', (req, res) => {
+  const credits = Number(req.body.credits);
+  const usd = Number(req.body.usd || 0);
+  const uzs = Math.round(Number(req.body.uzs));
+  if (!(credits > 0) || credits > 1e9) return res.status(400).json({ message: 'Укажите, сколько кредитов пришло' });
+  if (!(usd >= 0) || usd > 1e7) return res.status(400).json({ message: 'Неверная сумма в долларах' });
+  if (!(uzs >= 0) || uzs > 1e12) return res.status(400).json({ message: 'Укажите, сколько сумов потрачено' });
+  let at = now();
+  if (req.body.date) {
+    const d = Date.parse(String(req.body.date));
+    if (Number.isFinite(d)) at = Math.floor(d / 1000);
+  }
+  const r = db
+    .prepare('INSERT INTO kie_funding(created_at, credits, usd, uzs, note) VALUES(?, ?, ?, ?, ?)')
+    .run(at, credits, usd, uzs, String(req.body.note || '').slice(0, 200));
+  res.json({ id: Number(r.lastInsertRowid), kieRate: pricing.kieRateInfo() });
+});
+
+admin.delete('/kie-funding/:id', (req, res) => {
+  db.prepare('DELETE FROM kie_funding WHERE id = ?').run(Number(req.params.id));
   res.json({ ok: true });
 });
 
@@ -667,6 +726,10 @@ app.use((err, _req, res, _next) => {
     console.warn('[888api]', err.status, err.message);
     return res.status(502).json({ error: 'UPSTREAM', message: `Ошибка сервиса генерации: ${err.message}` });
   }
+  if (err instanceof kie.KieError) {
+    console.warn('[kie]', err.code, err.message);
+    return res.status(502).json({ error: 'UPSTREAM', message: `Ошибка kie.ai: ${err.message}` });
+  }
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'TOO_LARGE', message: 'Файл слишком большой (макс. 30 МБ)' });
   console.error(err);
   res.status(500).json({ error: 'INTERNAL', message: 'Внутренняя ошибка' });
@@ -688,7 +751,8 @@ export async function start() {
   const server = await new Promise((resolve) => {
     const s = app.listen(config.port, config.host, () => {
       console.log(`videotool listening on http://${config.host}:${s.address().port}`);
-      if (!config.apiKey) console.warn('API_KEY is not set: generation is disabled.');
+      if (!config.apiKey) console.warn('API_KEY is not set: 888API models are off.');
+      if (!kie.enabled()) console.warn('KIE_API_KEY is not set: kie.ai models are off.');
       resolve(s);
     });
   });

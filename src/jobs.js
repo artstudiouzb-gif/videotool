@@ -1,4 +1,4 @@
-// Video job lifecycle: charge → submit to 888api → poll → store / refund.
+// Video job lifecycle: charge → submit to 888api or kie.ai → poll → store / refund.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,11 @@ import { pipeline } from 'node:stream/promises';
 import { config } from './config.js';
 import { db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
-import { findModel, priceUzs, costCny, currentRate, getWallet, moneySettings, markModelDown, markModelUp, invalidateRatings } from './pricing.js';
+import * as kie from './kie.js';
+import {
+  findModel, priceUzs, costCny, costCredits, rateFor, getWallet, getKieWallet, moneySettings, markModelDown, markModelUp, invalidateRatings,
+} from './pricing.js';
+import { saveAsset, sniffImage } from './media.js';
 import { spentSince, periodStart } from './expenses.js';
 import { notifyJob } from './notify.js';
 
@@ -93,8 +97,18 @@ export function buildRequest(input) {
   if (audios.length && !images.length && !videos.length) {
     throw new UserError('AUDIO_NEEDS_IMAGE', 'Аудио-референс нужно дополнить изображением или видео');
   }
-  const fullPrompt = linkRefTags(prompt, { image: images.length, video: videos.length, audio: audios.length });
+  const counts = { image: images.length, video: videos.length, audio: audios.length };
+  const fullPrompt = linkRefTags(prompt, counts);
   if (fullPrompt.length > 5000) throw new UserError('PROMPT_TOO_LONG', 'Описание слишком длинное (макс. 5000 символов)');
+  const params = { seconds, ratio, resolution, images, videos, audios };
+
+  if (model.provider === 'kie') {
+    // Veo takes pictures as frames or materials, not as tags: the text stays as written
+    // (linkRefTags above has already caught tags that point to no file).
+    const text = model.tagStyle === 'none' ? prompt : fullPrompt;
+    const payload = { model: model.kieModel, input: model.build({ prompt: text, seconds, ratio, resolution, images, videos, audios }) };
+    return { model, payload, prompt: text, params };
+  }
 
   const payload = {
     model: model.id,
@@ -110,24 +124,32 @@ export function buildRequest(input) {
   if (videos.length) payload.videos = videos;
   if (audios.length) payload.audios = audios;
 
-  return { model, payload, params: { seconds, ratio, resolution, images, videos, audios } };
+  return { model, payload, prompt: fullPrompt, params };
 }
 
 export function quote(input) {
   const { model, params } = buildRequest(input);
-  return { model: model.id, seconds: params.seconds, priceUzs: priceUzs(model, params.seconds) };
+  return { model: model.id, provider: model.provider, seconds: params.seconds, priceUzs: priceUzs(model, params.seconds, undefined, params.resolution) };
 }
 
 /**
  * Personal mode: spending goes straight to the 888API account, so check it can pay
  * and respect the monthly budget (unless the owner confirmed going over it).
  */
-export async function checkSpend(cny, price, confirmOverBudget = false) {
+export async function checkSpend(cny, price, confirmOverBudget = false, provider = '888') {
   if (!config.personalMode) return;
-  const wallet = await getWallet();
-  const available = Number(wallet?.available_balance ?? wallet?.wallet_balance ?? NaN);
-  if (Number.isFinite(available) && available < cny) {
-    throw new UserError('INSUFFICIENT_888', `На балансе 888API ¥${available.toFixed(2)}, нужно ¥${cny.toFixed(2)}. Пополните через Alipay.`, 402);
+  if (provider === 'kie') {
+    // cny is the kie.ai estimate in credits here.
+    const credits = await getKieWallet();
+    if (Number.isFinite(credits) && credits < cny) {
+      throw new UserError('INSUFFICIENT_KIE', `На балансе kie.ai ${fmtCredits(credits)} кр., нужно ${fmtCredits(cny)} кр. Пополните kie.ai.`, 402);
+    }
+  } else {
+    const wallet = await getWallet();
+    const available = Number(wallet?.available_balance ?? wallet?.wallet_balance ?? NaN);
+    if (Number.isFinite(available) && available < cny) {
+      throw new UserError('INSUFFICIENT_888', `На балансе 888API ¥${available.toFixed(2)}, нужно ¥${cny.toFixed(2)}. Пополните через Alipay.`, 402);
+    }
   }
   const { monthlyBudget } = moneySettings();
   if (monthlyBudget > 0 && !confirmOverBudget) {
@@ -138,12 +160,14 @@ export async function checkSpend(cny, price, confirmOverBudget = false) {
   }
 }
 
+const fmtCredits = (n) => String(Math.round(n * 10) / 10);
+
 /**
  * Charge the user and submit the task. The user's money is held up-front and
  * returned automatically when 888api rejects the request or the task fails.
  */
 export async function createJob(userId, input) {
-  const { model, payload, params } = buildRequest(input);
+  const { model, payload, prompt, params } = buildRequest(input);
   // Library refs behind the 888API links, so the video can be repeated after the links expire.
   if (input.sourceRefs && typeof input.sourceRefs === 'object') {
     const refs = {};
@@ -153,19 +177,20 @@ export async function createJob(userId, input) {
     }
     if (Object.keys(refs).length) params.refs = refs;
   }
-  const rate = currentRate();
-  const price = priceUzs(model, params.seconds, rate);
+  const rate = rateFor(model); // UZS per CNY (888API) or per credit (kie.ai)
+  const price = priceUzs(model, params.seconds, rate, params.resolution);
   const cny = costCny(model, params.seconds);
+  const credits = model.provider === 'kie' ? costCredits(model, params.seconds, params.resolution) : null;
   const id = crypto.randomUUID();
   const t = now();
 
-  await checkSpend(cny, price, input.confirmOverBudget);
+  await checkSpend(credits ?? cny, price, input.confirmOverBudget, model.provider);
 
   tx(() => {
     db.prepare(
-      `INSERT INTO jobs(id, user_id, model, prompt, params, status, cost_uzs, cost_cny, rate, created_at, updated_at)
-       VALUES(?, ?, ?, ?, ?, 'submitting', ?, ?, ?, ?, ?)`,
-    ).run(id, userId, model.id, payload.prompt, JSON.stringify(params), price, cny, rate, t, t);
+      `INSERT INTO jobs(id, user_id, model, prompt, params, status, cost_uzs, cost_cny, rate, provider, cost_credits, created_at, updated_at)
+       VALUES(?, ?, ?, ?, ?, 'submitting', ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(id, userId, model.id, prompt, JSON.stringify(params), price, cny, rate, model.provider || '888', credits, t, t);
     if (config.personalMode) return; // no internal wallet: 888API charges the account directly
     try {
       applyBalance(userId, -price, 'charge', { jobId: id, note: model.id, requireFunds: true });
@@ -175,8 +200,49 @@ export async function createJob(userId, input) {
     }
   });
 
-  await submit(id, model, payload);
+  if (model.provider === 'kie') await submitKie(id, model, payload);
+  else await submit(id, model, payload);
   return getJob(id);
+}
+
+/** Send a job to kie.ai and record the outcome (no automatic resend: createTask is not idempotent). */
+export async function submitKie(id, model, payload) {
+  try {
+    const taskId = await kie.createTask(payload.model, payload.input);
+    markModelUp(model.id);
+    db.prepare(`UPDATE jobs SET task_id = ?, status = 'queued', updated_at = ?, next_poll_at = ? WHERE id = ?`).run(taskId, now(), now() + 5, id);
+  } catch (err) {
+    if (kie.isRejected(err)) {
+      // kie.ai refused before creating a task: nothing was charged.
+      failAndRefund(id, kieRefusal(err));
+    } else {
+      markReview(id, kieReviewReason(err), KIE_REVIEW_NOTE);
+    }
+  } finally {
+    if (config.personalMode) getKieWallet(true).catch(() => {});
+  }
+}
+
+const KIE_REVIEW_NOTE = 'Номер задачи можно найти на kie.ai → Logs и указать его кнопкой «Указать номер»';
+
+/** Plain-language reason kie.ai gave for not creating a task. */
+export function kieRefusal(err) {
+  switch (err.code) {
+    case 402: return `На балансе kie.ai не хватает кредитов — пополните kie.ai. Задача не создана, кредиты не списаны (${err.message})`;
+    case 429: return `kie.ai: слишком много запросов подряд. Задача не создана — нажмите «Повторить» через минуту (${err.message})`;
+    case 455: return `kie.ai на техобслуживании. Задача не создана — повторите позже (${err.message})`;
+    case 401: return `kie.ai не принял API-ключ (KIE_API_KEY). Задача не создана (${err.message})`;
+    default: return `kie.ai: ${err.message}`;
+  }
+}
+
+function kieReviewReason(err) {
+  if (err?.network) {
+    return /timeout|aborted/i.test(err.message)
+      ? 'kie.ai не ответил вовремя на создание задачи'
+      : `Связь с kie.ai прервалась при создании задачи (${err.message.replace(/^Network error:\s*/, '')})`;
+  }
+  return `Неизвестный ответ kie.ai: ${err?.message || 'без описания'}`;
 }
 
 /** Seconds to wait before the one automatic resend of a video 888API turned away as overloaded. */
@@ -230,7 +296,9 @@ async function submit(id, model, payload) {
 /** Resend the videos that waited out an overload (once each). Survives restarts: the payload is stored. */
 async function resendDue() {
   const due = db
-    .prepare(`SELECT * FROM jobs WHERE kind = 'video' AND status = 'queued' AND task_id IS NULL AND retry_at IS NOT NULL AND retry_at <= ? LIMIT 5`)
+    .prepare(
+      `SELECT * FROM jobs WHERE kind = 'video' AND provider = '888' AND status = 'queued' AND task_id IS NULL AND retry_at IS NOT NULL AND retry_at <= ? LIMIT 5`,
+    )
     .all(now());
   for (const job of due) {
     // Claim it first, so two ticks never send the same video twice.
@@ -263,9 +331,10 @@ function reviewReason(err) {
   return err?.message || 'Неизвестный ответ 888API';
 }
 
-function markReview(id, message) {
-  db.prepare(`UPDATE jobs SET status = 'review', error = ?, updated_at = ? WHERE id = ?`).run(
+function markReview(id, message, note = null) {
+  db.prepare(`UPDATE jobs SET status = 'review', error = ?, review_note = COALESCE(?, review_note), updated_at = ? WHERE id = ?`).run(
     String(message).slice(0, 1000),
+    note,
     now(),
     id,
   );
@@ -312,6 +381,7 @@ export function publicJob(row) {
   return {
     id: row.id,
     kind: row.kind || 'video',
+    provider: row.provider || '888',
     model: row.model,
     prompt: row.prompt,
     params: JSON.parse(row.params || '{}'),
@@ -324,7 +394,8 @@ export function publicJob(row) {
     // Turned away by an overloaded 888API: sent once more by itself at this time.
     retryAt: row.status === 'queued' && !row.task_id && row.retry_at ? row.retry_at : null,
     // Personal mode: what 888API really charged and returned, from its usage log.
-    money: config.personalMode ? publicMoney(row) : undefined,
+    money: config.personalMode ? (row.provider === 'kie' ? publicKieMoney(row) : publicMoney(row)) : undefined,
+    costCredits: config.personalMode && row.provider === 'kie' ? row.cost_credits : undefined,
     checkedAt: row.status === 'review' ? row.checked_at || null : null,
     taskId: row.task_id || null,
     hasVideo: (row.kind || 'video') === 'video' && row.status === 'completed' && Boolean(row.local_file || row.remote_url),
@@ -416,15 +487,27 @@ function setReviewNote(id, note) {
 
 /** Attach a 888API task number and resume polling. Returns false if 888API does not know it. */
 export async function attachTask(jobId, taskId, note = null) {
+  const job = db.prepare('SELECT provider FROM jobs WHERE id = ?').get(jobId);
   let task;
-  try {
-    task = await api.getVideo(taskId);
-  } catch (err) {
-    if (err instanceof api.ApiError && (err.status === 404 || err.status === 400)) return false;
-    task = null; // query failed: the task may still exist (docs), let the poller find out
+  if (job?.provider === 'kie') {
+    try {
+      task = await kie.getTask(taskId);
+    } catch (err) {
+      // 422: no such task on this account.
+      if (err instanceof kie.KieError && !err.network && [400, 404, 422].includes(err.code)) return false;
+      task = null;
+    }
+    if (task !== null && !(task && typeof task === 'object' && (task.taskId || kie.normalizeState(task.state)))) return false;
+  } else {
+    try {
+      task = await api.getVideo(taskId);
+    } catch (err) {
+      if (err instanceof api.ApiError && (err.status === 404 || err.status === 400)) return false;
+      task = null; // query failed: the task may still exist (docs), let the poller find out
+    }
+    // A reply that is neither a task nor an error is not a task we can follow.
+    if (task !== null && !(task && typeof task === 'object' && (task.id || normalizeStatus(task.status)))) return false;
   }
-  // A reply that is neither a task nor an error is not a task we can follow.
-  if (task !== null && !(task && typeof task === 'object' && (task.id || normalizeStatus(task.status)))) return false;
   const r = db
     .prepare(
       `UPDATE jobs SET task_id = ?, status = 'queued', error = NULL, review_note = ?, next_poll_at = 0, poll_errors = 0, updated_at = ?
@@ -496,7 +579,7 @@ async function checkOne(job, logs, reviewJobs) {
 export async function checkReview({ jobId = null } = {}) {
   if (!config.apiKey) return;
   const reviewJobs = db
-    .prepare(`SELECT * FROM jobs WHERE kind = 'video' AND status = 'review' AND task_id IS NULL AND created_at > ?`)
+    .prepare(`SELECT * FROM jobs WHERE kind = 'video' AND provider = '888' AND status = 'review' AND task_id IS NULL AND created_at > ?`)
     .all(now() - REVIEW_MAX_AGE);
   const due = jobId
     ? reviewJobs.filter((j) => j.id === jobId)
@@ -527,6 +610,12 @@ async function quotaPerUnit() {
     }
   }
   return quotaUnit.value;
+}
+
+/** kie.ai: what the task really cost, from the task itself (creditsConsumed). */
+function publicKieMoney(row) {
+  if (!row.money_at) return null;
+  return { credits: Math.round((row.money_credits || 0) * 100) / 100, at: row.money_at };
 }
 
 function publicMoney(row) {
@@ -601,7 +690,7 @@ export async function syncMoney({ force = false, jobId = null } = {}) {
     ? db.prepare(`SELECT * FROM jobs WHERE id = ?`).all(jobId)
     : db
         .prepare(
-          `SELECT * FROM jobs WHERE kind IN ('video','image') AND status IN ('completed','failed') AND completed_at > ?
+          `SELECT * FROM jobs WHERE kind IN ('video','image') AND provider = '888' AND status IN ('completed','failed') AND completed_at > ?
              AND (task_id IS NOT NULL OR request_id IS NOT NULL)`,
         )
         .all(now() - 6 * 3600)
@@ -637,6 +726,7 @@ export async function syncMoney({ force = false, jobId = null } = {}) {
 // ---------------------------------------------------------------- polling
 
 async function pollOne(job) {
+  if (job.provider === 'kie') return pollKie(job);
   let task;
   try {
     task = await api.getVideo(job.task_id);
@@ -677,21 +767,119 @@ async function pollOne(job) {
   }
 }
 
+function backoff(job) {
+  // A failed query never means a failed task (docs). Back off and keep going.
+  const delay = Math.min(300, 10 * 2 ** Math.min(job.poll_errors, 5));
+  db.prepare('UPDATE jobs SET poll_errors = poll_errors + 1, next_poll_at = ?, updated_at = ? WHERE id = ?').run(now() + delay, now(), job.id);
+}
+
+/** One kie.ai task: video or picture. */
+async function pollKie(job) {
+  let task;
+  try {
+    task = await kie.getTask(job.task_id);
+  } catch {
+    return backoff(job);
+  }
+  if (!task) return backoff(job);
+  // What kie.ai really charged for it (kept once seen).
+  const credits = Number(task.creditsConsumed);
+  if (Number.isFinite(credits) && credits >= 0 && (task.creditsConsumed != null)) {
+    db.prepare('UPDATE jobs SET money_credits = ?, money_at = ? WHERE id = ?').run(Math.max(credits, job.money_credits || 0), now(), job.id);
+  }
+  const status = kie.normalizeState(task.state);
+  if (status === 'completed') {
+    const url = kie.resultUrls(task)[0];
+    if (!url) {
+      markReview(job.id, 'kie.ai сообщил, что задача готова, но не прислал ссылку на результат', KIE_REVIEW_NOTE);
+      return;
+    }
+    if (job.kind === 'image') return finishKieImage(job, url);
+    db.prepare(
+      `UPDATE jobs SET status = 'completed', progress = 100, remote_url = ?, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
+    ).run(url, now(), now(), job.id);
+    invalidateRatings();
+    if (config.storeVideos) {
+      storeVideo(job.id)
+        .catch((e) => console.warn('[store]', job.id, e.message))
+        .finally(() => notifyJob(job.id));
+    } else notifyJob(job.id);
+    if (config.personalMode) getKieWallet(true).catch(() => {});
+  } else if (status === 'failed') {
+    failAndRefund(job.id, `kie.ai: ${task.failMsg || 'генерация не удалась'}${task.failCode ? ` (код ${task.failCode})` : ''}`);
+  } else {
+    const age = now() - job.created_at;
+    const interval = job.kind === 'image' ? 5 : age < 600 ? 8 : age < 3600 ? 20 : 60;
+    const progress = Math.max(0, Math.min(99, Math.round(Number(task.progress) || 0)));
+    db.prepare('UPDATE jobs SET status = ?, progress = ?, poll_errors = 0, next_poll_at = ?, updated_at = ? WHERE id = ?').run(
+      status || job.status,
+      Math.max(progress, job.progress || 0),
+      now() + interval,
+      now(),
+      job.id,
+    );
+  }
+}
+
+const finishing = new Set();
+
+/** A kie.ai picture is ready: keep it in the media library. */
+async function finishKieImage(job, url) {
+  if (finishing.has(job.id)) return;
+  finishing.add(job.id);
+  try {
+    let buffer;
+    let mime;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const res = await kie.openResult(url);
+        buffer = Buffer.from(await res.arrayBuffer());
+        mime = (res.headers.get('content-type') || '').split(';')[0].trim();
+        break;
+      } catch (err) {
+        if (attempt >= 2) throw err;
+        await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+      }
+    }
+    const type = sniffImage(buffer) || (mime?.startsWith('image/') ? mime : null);
+    if (!type) throw new Error('Получен файл, который не похож на изображение');
+    const asset = saveAsset(job.user_id, buffer, type, { name: job.prompt.slice(0, 80), jobId: job.id, kind: 'image' });
+    db.prepare(
+      `UPDATE jobs SET status = 'completed', progress = 100, asset_id = ?, remote_url = ?, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
+    ).run(asset.id, url, now(), now(), job.id);
+    if (config.personalMode) getKieWallet(true).catch(() => {});
+  } catch (err) {
+    // Made and paid, but not saved here: keep the cost, tell the owner (kie.ai keeps files 14 days).
+    db.prepare(`UPDATE jobs SET status = 'review', remote_url = ?, error = ?, updated_at = ? WHERE id = ?`).run(
+      url,
+      `Картинка создана, но не сохранилась: ${String(err.message).slice(0, 300)}`,
+      now(),
+      job.id,
+    );
+  } finally {
+    finishing.delete(job.id);
+  }
+}
+
 let polling = false;
 export async function pollTick() {
-  if (polling || !config.apiKey) return;
+  if (polling || (!config.apiKey && !kie.enabled())) return;
   polling = true;
   try {
+    // 888API videos, and everything made on kie.ai (its pictures are tasks too).
     const due = db
       .prepare(
-        `SELECT * FROM jobs WHERE kind = 'video' AND status IN ('queued','in_progress') AND task_id IS NOT NULL AND next_poll_at <= ?
-         ORDER BY next_poll_at LIMIT 20`,
+        `SELECT * FROM jobs WHERE (kind = 'video' OR (kind = 'image' AND provider = 'kie')) AND status IN ('queued','in_progress')
+           AND task_id IS NOT NULL AND next_poll_at <= ? ORDER BY next_poll_at LIMIT 20`,
       )
-      .all(now());
+      .all(now())
+      .filter((j) => (j.provider === 'kie' ? kie.enabled() : Boolean(config.apiKey)));
     await Promise.all(due.map(pollOne));
-    await resendDue().catch((e) => console.warn('[resend]', e.message));
-    await checkReview().catch((e) => console.warn('[review]', e.message));
-    await syncMoney().catch((e) => console.warn('[money]', e.message));
+    if (config.apiKey) {
+      await resendDue().catch((e) => console.warn('[resend]', e.message));
+      await checkReview().catch((e) => console.warn('[review]', e.message));
+      await syncMoney().catch((e) => console.warn('[money]', e.message));
+    }
     // Retry downloads that did not finish (e.g. after a restart).
     if (config.storeVideos) {
       const missing = db
@@ -723,7 +911,7 @@ export async function storeVideo(id) {
     if (!job || job.local_file || !job.remote_url) return;
     const file = path.join(config.dataDir, 'videos', `${id}.mp4`);
     const part = `${file}.part`;
-    const res = await api.openVideoStream(job.remote_url);
+    const res = job.provider === 'kie' ? await kie.openResult(job.remote_url) : await api.openVideoStream(job.remote_url);
     await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(part));
     const size = fs.statSync(part).size;
     const expected = Number(res.headers.get('content-length') || 0);
