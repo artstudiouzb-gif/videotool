@@ -7,6 +7,8 @@ import { config } from './config.js';
 import { db, now } from './db.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
+import * as brioi from './brioi.js';
+import { openRemote } from './providers.js';
 import { UserError, localVideoPath } from './jobs.js';
 
 export const UPLOAD_TYPES = {
@@ -27,6 +29,8 @@ const EXT = {
 const REF_TTL = 5 * 3600;
 // kie.ai deletes uploads after 24 hours: reuse a link for 20.
 const KIE_REF_TTL = 20 * 3600;
+// Brioi upload links live 6 hours.
+const BRIOI_REF_TTL = 5 * 3600;
 
 const dir = () => path.join(config.dataDir, 'assets');
 
@@ -141,14 +145,14 @@ const uploading = new Map();
 
 /**
  * A public HTTPS link the provider accepts as a reference, uploading the file when needed:
- * 888API's reference upload (lives 6 h) or kie.ai's file upload (lives 24 h).
+ * 888API's reference upload (lives 6 h), kie.ai's file upload (24 h) or Brioi's media upload (6 h).
  */
 export async function referenceUrl(r, provider = '888') {
   const table = r.type === 'asset' ? 'assets' : 'jobs';
   const { row } = r;
-  const onKie = provider === 'kie';
-  const col = onKie ? 'kie_ref_url' : 'ref_url';
-  if (row[col] && now() - (row[`${col}_at`] || 0) < (onKie ? KIE_REF_TTL : REF_TTL)) return row[col];
+  const col = { kie: 'kie_ref_url', brioi: 'brioi_ref_url' }[provider] || 'ref_url';
+  const ttl = { kie: KIE_REF_TTL, brioi: BRIOI_REF_TTL }[provider] || REF_TTL;
+  if (row[col] && now() - (row[`${col}_at`] || 0) < ttl) return row[col];
   const key = `${provider}:${table}:${row.id}`;
   if (uploading.has(key)) return uploading.get(key);
   const p = (async () => {
@@ -161,15 +165,18 @@ export async function referenceUrl(r, provider = '888') {
       const local = localVideoPath(row);
       if (local) buffer = fs.readFileSync(local);
       else if (row.remote_url) {
-        const res = row.provider === 'kie' ? await kie.openResult(row.remote_url) : await api.openVideoStream(row.remote_url);
+        const res = await openRemote(row.provider, row.remote_url);
         buffer = Buffer.from(await res.arrayBuffer());
       }
       else throw new UserError('NO_FILE', 'Файл видео недоступен', 409);
       mime = 'video/mp4';
     }
-    const url = onKie
-      ? await kie.uploadFile(buffer, mime, `${row.id}.${EXT[mime] || 'bin'}`)
-      : await api.uploadReference(buffer, mime);
+    const name = `${row.id}.${EXT[mime] || 'bin'}`;
+    const url = provider === 'kie'
+      ? await kie.uploadFile(buffer, mime, name)
+      : provider === 'brioi'
+        ? await brioi.uploadMedia(buffer, mime, name)
+        : await api.uploadReference(buffer, mime);
     db.prepare(`UPDATE ${table} SET ${col} = ?, ${col}_at = ? WHERE id = ?`).run(url, now(), row.id);
     return url;
   })();

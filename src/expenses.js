@@ -1,8 +1,12 @@
-// Spending reports for personal mode: what generation cost, in CNY and UZS.
+// Spending reports for personal mode: what generation cost, per provider
+// (888API and Brioi in CNY, kie.ai in credits) and in UZS for all of them.
 import { config } from './config.js';
 import { db, now } from './db.js';
-import { rateInfo, walletSummary, moneySettings, kieWalletSummary, kieRateInfo } from './pricing.js';
+import {
+  rateInfo, walletSummary, moneySettings, kieWalletSummary, kieRateInfo, brioiWalletSummary, brioiRateInfo,
+} from './pricing.js';
 import * as kie from './kie.js';
+import * as brioi from './brioi.js';
 
 const OFF = () => config.tzOffsetHours * 3600;
 
@@ -29,14 +33,29 @@ export function periodStart(kind, at = now()) {
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
-/** Spending of a period: UZS for everything, CNY for 888API, credits for kie.ai (estimates). */
+/**
+ * Spending of a period: UZS for everything, and each provider in its own money
+ * (estimates): `cny` 888API, `credits` kie.ai, `brioi` Brioi yuan; `by` splits it per provider.
+ */
 export function spentSince(from, to = 2 ** 31) {
-  const r = db
-    .prepare(`SELECT COALESCE(SUM(cost_cny),0) AS cny, COALESCE(SUM(cost_uzs),0) AS uzs, COUNT(*) AS count,
-                     COALESCE(SUM(CASE WHEN provider = 'kie' THEN COALESCE(money_credits, cost_credits) END),0) AS credits
-              FROM jobs WHERE ${COUNTED} AND created_at >= ? AND created_at < ?`)
-    .get(from, to);
-  return { cny: round2(r.cny), uzs: Math.round(r.uzs), count: r.count, credits: round2(r.credits) };
+  const rows = db
+    .prepare(`SELECT provider, COALESCE(SUM(cost_cny),0) AS cny, COALESCE(SUM(cost_uzs),0) AS uzs, COUNT(*) AS count,
+                     COALESCE(SUM(COALESCE(money_credits, cost_credits)),0) AS credits
+              FROM jobs WHERE ${COUNTED} AND created_at >= ? AND created_at < ? GROUP BY provider`)
+    .all(from, to);
+  const by = {};
+  for (const p of ['888', 'kie', 'brioi']) {
+    const r = rows.find((x) => (x.provider || '888') === p);
+    by[p] = { uzs: Math.round(r?.uzs || 0), count: r?.count || 0, amount: round2(p === 'kie' ? r?.credits : r?.cny) };
+  }
+  return {
+    cny: by['888'].amount,
+    credits: by.kie.amount,
+    brioi: by.brioi.amount,
+    uzs: by['888'].uzs + by.kie.uzs + by.brioi.uzs,
+    count: by['888'].count + by.kie.count + by.brioi.count,
+    by,
+  };
 }
 
 function localDay(ts) {
@@ -48,6 +67,11 @@ export function kieFundingList() {
     .map((f) => ({ ...f, rate: f.credits > 0 ? Math.round((f.uzs / f.credits) * 100) / 100 : null }));
 }
 
+export function brioiFundingList() {
+  return db.prepare('SELECT id, created_at, cny, uzs, note FROM brioi_funding ORDER BY created_at DESC, id DESC').all()
+    .map((f) => ({ ...f, rate: f.cny > 0 ? Math.round((f.uzs / f.cny) * 100) / 100 : null }));
+}
+
 export function fundingList() {
   return db.prepare('SELECT id, created_at, cny, uzs, note FROM funding ORDER BY created_at DESC, id DESC').all()
     .map((f) => ({ ...f, rate: f.cny > 0 ? Math.round((f.uzs / f.cny) * 100) / 100 : null }));
@@ -57,27 +81,31 @@ const LOG_CHARGE = 2;
 const LOG_ERROR = 5;
 const LOG_REFUND = 6;
 
+// Tables of each gateway: its top-ups and its daily balance readings.
+const FUNDING = { '888': 'funding', brioi: 'brioi_funding' };
+const SNAPSHOTS = { '888': 'wallet_snapshots', brioi: 'brioi_wallet_snapshots' };
+
 /** Money moved between two moments, from the ledger and the top-ups list. */
-function movement(a, b) {
+function movement(a, b, p = '888') {
   const lo = Math.min(a, b);
   const hi = Math.max(a, b);
   const l = db
     .prepare(`SELECT COALESCE(SUM(CASE WHEN type = ${LOG_CHARGE} THEN cny END), 0) AS charged,
                      COALESCE(SUM(CASE WHEN type = ${LOG_REFUND} THEN cny END), 0) AS refunded
-                FROM ledger WHERE at >= ? AND at < ?`)
-    .get(lo, hi);
-  const f = db.prepare('SELECT COALESCE(SUM(cny), 0) AS cny FROM funding WHERE created_at >= ? AND created_at < ?').get(lo, hi);
+                FROM ledger WHERE provider = ? AND at >= ? AND at < ?`)
+    .get(p, lo, hi);
+  const f = db.prepare(`SELECT COALESCE(SUM(cny), 0) AS cny FROM ${FUNDING[p]} WHERE created_at >= ? AND created_at < ?`).get(lo, hi);
   // Balance change over [lo, hi).
   return f.cny - l.charged + l.refunded;
 }
 
-/** The 888API balance at moment `at`: from the nearest saved wallet reading, corrected by the money moved since. */
-function balanceAt(at) {
-  const before = db.prepare('SELECT last_at AS t, last_cny AS cny FROM wallet_snapshots WHERE last_at <= ? ORDER BY last_at DESC LIMIT 1').get(at);
-  const after = db.prepare('SELECT first_at AS t, first_cny AS cny FROM wallet_snapshots WHERE first_at >= ? ORDER BY first_at LIMIT 1').get(at);
+/** A gateway's balance at moment `at`: from the nearest saved wallet reading, corrected by the money moved since. */
+function balanceAt(at, p = '888') {
+  const before = db.prepare(`SELECT last_at AS t, last_cny AS cny FROM ${SNAPSHOTS[p]} WHERE last_at <= ? ORDER BY last_at DESC LIMIT 1`).get(at);
+  const after = db.prepare(`SELECT first_at AS t, first_cny AS cny FROM ${SNAPSHOTS[p]} WHERE first_at >= ? ORDER BY first_at LIMIT 1`).get(at);
   const snap = [before, after].filter(Boolean).sort((x, y) => Math.abs(x.t - at) - Math.abs(y.t - at))[0];
   if (!snap) return null;
-  const cny = snap.t <= at ? snap.cny + movement(snap.t, at) : snap.cny - movement(at, snap.t);
+  const cny = snap.t <= at ? snap.cny + movement(snap.t, at, p) : snap.cny - movement(at, snap.t, p);
   return { cny: round2(cny), snapshotAt: snap.t, gap: Math.abs(snap.t - at) };
 }
 
@@ -97,22 +125,22 @@ function moneyState(e) {
 }
 
 /**
- * Every generation of the period with what 888API really took and returned,
- * plus the start-of-period balance and the money flow up to now.
+ * Every generation of the period with what the gateway (888API or Brioi) really took
+ * and returned, plus the start-of-period balance and the money flow up to now.
  */
-export function ledgerReport(from, to, wallet) {
+export function ledgerReport(from, to, wallet, p = '888') {
   const sums = db
     .prepare(`SELECT COALESCE(SUM(CASE WHEN type = ${LOG_CHARGE} THEN cny END), 0) AS charged,
                      COALESCE(SUM(CASE WHEN type = ${LOG_REFUND} THEN cny END), 0) AS refunded
-                FROM ledger WHERE at >= ? AND at < ?`)
-    .get(from, to);
-  const topups = db.prepare('SELECT COALESCE(SUM(cny), 0) AS cny FROM funding WHERE created_at >= ? AND created_at < ?').get(from, to).cny;
-  const first = db.prepare('SELECT MIN(at) AS at FROM ledger').get().at;
+                FROM ledger WHERE provider = ? AND at >= ? AND at < ?`)
+    .get(p, from, to);
+  const topups = db.prepare(`SELECT COALESCE(SUM(cny), 0) AS cny FROM ${FUNDING[p]} WHERE created_at >= ? AND created_at < ?`).get(from, to).cny;
+  const first = db.prepare('SELECT MIN(at) AS at FROM ledger WHERE provider = ?').get(p).at;
   const walletCny = wallet?.cny != null ? round2(wallet.cny) : null;
 
   let start = null;
   let source = null;
-  const snap = from > 0 ? balanceAt(from) : null;
+  const snap = from > 0 ? balanceAt(from, p) : null;
   if (snap) {
     start = snap.cny;
     source = 'snapshot';
@@ -146,9 +174,9 @@ export function ledgerReport(from, to, wallet) {
               COALESCE(SUM(CASE WHEN l.type = ${LOG_REFUND} THEN l.cny END), 0) AS l_refunded,
               MAX(l.type = ${LOG_ERROR}) AS l_error, COUNT(l.id) AS records
          FROM jobs j LEFT JOIN ledger l ON l.job_id = j.id
-        WHERE j.created_at >= ? AND j.created_at < ? AND j.provider = '888' GROUP BY j.id`,
+        WHERE j.created_at >= ? AND j.created_at < ? AND j.provider = ? GROUP BY j.id`,
     )
-    .all(from, to)
+    .all(from, to, p)
     .map((j) => {
       const charged = round2(Math.max(j.money_charged || 0, j.l_charged));
       const refunded = round2(Math.max(j.money_refunded || 0, j.l_refunded));
@@ -156,7 +184,7 @@ export function ledgerReport(from, to, wallet) {
         id: j.id,
         at: j.created_at,
         kind: j.kind || 'video',
-        provider: '888',
+        provider: p,
         currency: 'cny',
         model: j.model,
         prompt: String(j.prompt || '').slice(0, 160),
@@ -178,14 +206,14 @@ export function ledgerReport(from, to, wallet) {
   const outside = db
     .prepare(
       `SELECT id, at, type, model, cny, content FROM ledger
-        WHERE job_id IS NULL AND type IN (${LOG_CHARGE}, ${LOG_REFUND}) AND at >= ? AND at < ?`,
+        WHERE job_id IS NULL AND provider = ? AND type IN (${LOG_CHARGE}, ${LOG_REFUND}) AND at >= ? AND at < ?`,
     )
-    .all(from, to)
+    .all(p, from, to)
     .map((l) => ({
       id: 'l' + l.id,
       at: l.at,
       kind: 'outside',
-      provider: '888',
+      provider: p,
       currency: 'cny',
       model: l.model,
       prompt: String(l.content || '').slice(0, 160),
@@ -235,17 +263,30 @@ export function report({ period = 'month' } = {}) {
     .all(start30);
   const byDay = new Map();
   for (let i = 0; i < 30; i++) {
-    byDay.set(localDay(start30 + i * 86400 + 3600), { day: localDay(start30 + i * 86400 + 3600), cny: 0, credits: 0, uzs: 0, count: 0 });
+    const day = localDay(start30 + i * 86400 + 3600);
+    // `p`: the same day per provider, `amount` in its own money (CNY or credits).
+    const p = Object.fromEntries(['888', 'kie', 'brioi'].map((x) => [x, { uzs: 0, amount: 0, count: 0 }]));
+    byDay.set(day, { day, cny: 0, credits: 0, uzs: 0, count: 0, p });
   }
   for (const r of rows) {
     const d = byDay.get(localDay(r.created_at));
     if (!d) continue;
-    d.cny += r.cost_cny;
-    if (r.provider === 'kie') d.credits += r.credits || 0;
+    const prov = r.provider || '888';
+    if (prov === '888') d.cny += r.cost_cny;
+    if (prov === 'kie') d.credits += r.credits || 0;
     d.uzs += r.cost_uzs;
     d.count += 1;
+    const x = d.p[prov] || (d.p[prov] = { uzs: 0, amount: 0, count: 0 });
+    x.uzs += r.cost_uzs;
+    x.amount += prov === 'kie' ? r.credits || 0 : r.cost_cny;
+    x.count += 1;
   }
-  const daily = [...byDay.values()].map((d) => ({ ...d, cny: round2(d.cny), credits: round2(d.credits) }));
+  const daily = [...byDay.values()].map((d) => ({
+    ...d,
+    cny: round2(d.cny),
+    credits: round2(d.credits),
+    p: Object.fromEntries(Object.entries(d.p).map(([k, v]) => [k, { ...v, amount: round2(v.amount) }])),
+  }));
 
   const byModel = db
     .prepare(`SELECT model, provider, COUNT(*) AS count, SUM(cost_cny) AS cny, SUM(cost_uzs) AS uzs,
@@ -292,7 +333,8 @@ export function report({ period = 'month' } = {}) {
     period,
     rate,
     wallet,
-    kie: kie.enabled() ? kieReport(from, t, settings) : null,
+    kie: kie.enabled() || hasJobs('kie') ? kieReport(from, t, settings) : null,
+    brioi: brioi.enabled() || hasJobs('brioi') ? brioiReport(from, t, settings) : null,
     lowBalanceCny: settings.lowBalanceCny,
     totals,
     budget: settings.monthlyBudget > 0
@@ -311,6 +353,42 @@ export function report({ period = 'month' } = {}) {
     funding: { list: funding, totalCny: fundedCny, totalUzs: fundedUzs },
     reconcile,
     ledger: ledgerReport(from, t + 1, wallet),
+  };
+}
+
+const hasJobs = (p) => Boolean(db.prepare('SELECT 1 FROM jobs WHERE provider = ? LIMIT 1').get(p));
+
+/** Brioi part of «Расходы»: its own balance, top-ups, rate, spending and the usage-log ledger. */
+function brioiReport(from, t, settings) {
+  const wallet = brioiWalletSummary();
+  const sum = (a, b = t + 1) =>
+    db
+      .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(cost_cny),0) AS cny, COALESCE(SUM(cost_uzs),0) AS uzs
+                  FROM jobs WHERE provider = 'brioi' AND ${COUNTED} AND created_at >= ? AND created_at < ?`)
+      .get(a, b);
+  const period = sum(from);
+  const week = sum(periodStart('week', t));
+  const videos = db
+    .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(cost_cny),0) AS cny FROM jobs
+              WHERE provider = 'brioi' AND kind = 'video' AND status = 'completed' AND created_at >= ?`)
+    .get(from);
+  const avg = videos.c ? videos.cny / videos.c : null;
+  const perDay = week.cny / 7;
+  const funding = brioiFundingList();
+  return {
+    wallet,
+    rate: brioiRateInfo(),
+    lowBalance: settings.lowBalanceBrioi,
+    period: { count: period.c, cny: round2(period.cny), uzs: Math.round(period.uzs) },
+    forecast: wallet?.cny != null
+      ? { videosLeft: avg ? Math.floor(wallet.cny / avg) : null, daysLeft: perDay > 0 ? Math.floor(wallet.cny / perDay) : null }
+      : null,
+    funding: {
+      list: funding,
+      totalCny: round2(funding.reduce((s, f) => s + f.cny, 0)),
+      totalUzs: funding.reduce((s, f) => s + f.uzs, 0),
+    },
+    ledger: ledgerReport(from, t + 1, wallet, 'brioi'),
   };
 }
 

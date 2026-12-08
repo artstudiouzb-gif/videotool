@@ -186,6 +186,24 @@ CREATE TABLE IF NOT EXISTS ledger (
 CREATE INDEX IF NOT EXISTS ledger_at ON ledger(at);
 CREATE INDEX IF NOT EXISTS ledger_job ON ledger(job_id);
 
+-- Personal mode: top-ups of the Brioi account (CNY that arrived and what they cost in UZS).
+CREATE TABLE IF NOT EXISTS brioi_funding (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at INTEGER NOT NULL,
+  cny        REAL NOT NULL,
+  uzs        INTEGER NOT NULL,
+  note       TEXT NOT NULL DEFAULT ''
+);
+
+-- Brioi wallet balance, first and last reading of each local day.
+CREATE TABLE IF NOT EXISTS brioi_wallet_snapshots (
+  day       TEXT PRIMARY KEY,
+  first_at  INTEGER NOT NULL,
+  first_cny REAL NOT NULL,
+  last_at   INTEGER NOT NULL,
+  last_cny  REAL NOT NULL
+);
+
 -- 888API wallet balance, first and last reading of each local day.
 CREATE TABLE IF NOT EXISTS wallet_snapshots (
   day       TEXT PRIMARY KEY,
@@ -232,6 +250,8 @@ for (const [col, def] of [
   ['money_credits', 'REAL'], // what kie.ai really charged (creditsConsumed)
   ['kie_ref_url', 'TEXT'], // kie.ai upload link of the finished video (lives 24 h)
   ['kie_ref_url_at', 'INTEGER'],
+  ['brioi_ref_url', 'TEXT'], // Brioi upload link of the finished video (lives 6 h)
+  ['brioi_ref_url_at', 'INTEGER'],
 ]) {
   if (!jobCols.has(col)) db.exec(`ALTER TABLE jobs ADD COLUMN ${col} ${def}`);
 }
@@ -239,9 +259,15 @@ const assetCols = new Set(db.prepare('PRAGMA table_info(assets)').all().map((c) 
 for (const [col, def] of [
   ['kie_ref_url', 'TEXT'], // kie.ai upload link (lives 24 h)
   ['kie_ref_url_at', 'INTEGER'],
+  ['brioi_ref_url', 'TEXT'], // Brioi upload link (lives 6 h)
+  ['brioi_ref_url_at', 'INTEGER'],
 ]) {
   if (!assetCols.has(col)) db.exec(`ALTER TABLE assets ADD COLUMN ${col} ${def}`);
 }
+
+// The usage log of each gateway (888API, Brioi) goes into the same ledger.
+const ledgerCols = new Set(db.prepare('PRAGMA table_info(ledger)').all().map((c) => c.name));
+if (!ledgerCols.has('provider')) db.exec(`ALTER TABLE ledger ADD COLUMN provider TEXT NOT NULL DEFAULT '888'`);
 
 export const now = () => Math.floor(Date.now() / 1000);
 

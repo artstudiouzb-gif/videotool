@@ -90,7 +90,7 @@ test('each provider has its own balance; kie.ai models join the catalog', async 
   assert.equal(cfg.wallets.kie.usd, 2.5);
   assert.equal(cfg.wallets.kie.uzs, 30000); // 500 × 60
   assert.equal(cfg.wallets.kie.low, false);
-  assert.deepEqual(cfg.providers, { '888': true, kie: true });
+  assert.deepEqual(cfg.providers, { '888': true, kie: true, brioi: false });
   assert.equal(cfg.kieRate.rate, 60);
 
   const models = (await call('GET', '/api/models')).data.models;

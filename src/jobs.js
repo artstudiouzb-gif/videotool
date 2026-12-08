@@ -1,4 +1,4 @@
-// Video job lifecycle: charge → submit to 888api or kie.ai → poll → store / refund.
+// Video job lifecycle: charge → submit to 888API, kie.ai or Brioi → poll → store / refund.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,8 +8,11 @@ import { config } from './config.js';
 import { db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
+import * as brioi from './brioi.js';
+import { gateway, label, enabled as providerOn, openRemote } from './providers.js';
 import {
-  findModel, priceUzs, costCny, costCredits, rateFor, getWallet, getKieWallet, moneySettings, markModelDown, markModelUp, invalidateRatings,
+  findModel, priceUzs, costCny, costCredits, rateFor, getWallet, getKieWallet, getBrioiWallet, moneySettings, markModelDown, markModelUp,
+  invalidateRatings,
 } from './pricing.js';
 import { saveAsset, sniffImage } from './media.js';
 import { spentSince, periodStart } from './expenses.js';
@@ -110,6 +113,13 @@ export function buildRequest(input) {
     return { model, payload, prompt: text, params };
   }
 
+  if (model.provider === 'brioi') {
+    // Brioi models write tags their own way (@图片1, <Picture 1>); the build does it.
+    const text = model.tagStyle === 'none' ? prompt : fullPrompt;
+    const payload = { model: model.remote, ...model.build({ prompt: text, seconds, ratio, resolution, images, videos, audios }) };
+    return { model, payload, prompt: text, params };
+  }
+
   const payload = {
     model: model.id,
     prompt: fullPrompt,
@@ -143,6 +153,11 @@ export async function checkSpend(cny, price, confirmOverBudget = false, provider
     const credits = await getKieWallet();
     if (Number.isFinite(credits) && credits < cny) {
       throw new UserError('INSUFFICIENT_KIE', `На балансе kie.ai ${fmtCredits(credits)} кр., нужно ${fmtCredits(cny)} кр. Пополните kie.ai.`, 402);
+    }
+  } else if (provider === 'brioi') {
+    const w = await getBrioiWallet();
+    if (Number.isFinite(w?.cny) && w.cny < cny) {
+      throw new UserError('INSUFFICIENT_BRIOI', `На балансе Brioi ¥${w.cny.toFixed(2)}, нужно около ¥${cny.toFixed(2)}. Пополните Brioi.`, 402);
     }
   } else {
     const wallet = await getWallet();
@@ -179,7 +194,7 @@ export async function createJob(userId, input) {
   }
   const rate = rateFor(model); // UZS per CNY (888API) or per credit (kie.ai)
   const price = priceUzs(model, params.seconds, rate, params.resolution);
-  const cny = costCny(model, params.seconds);
+  const cny = costCny(model, params.seconds, params.resolution);
   const credits = model.provider === 'kie' ? costCredits(model, params.seconds, params.resolution) : null;
   const id = crypto.randomUUID();
   const t = now();
@@ -248,23 +263,31 @@ function kieReviewReason(err) {
 /** Seconds to wait before the one automatic resend of a video 888API turned away as overloaded. */
 export const RETRY_AFTER = Number(process.env.OVERLOAD_RETRY_SEC) || 120;
 
-/** Send a job that is in 'submitting' to 888API and record the outcome. */
+/** Fresh balance of a provider after something was spent. */
+function refreshWallet(p) {
+  if (!config.personalMode) return;
+  const f = p === 'kie' ? getKieWallet : p === 'brioi' ? getBrioiWallet : getWallet;
+  f(true).catch(() => {});
+}
+
+/** Send a job that is in 'submitting' to its gateway (888API or Brioi) and record the outcome. */
 async function submit(id, model, payload) {
   const retried = db.prepare('SELECT retries FROM jobs WHERE id = ?').get(id)?.retries || 0;
+  const p = model.provider || '888';
   try {
-    const { data: res, requestId } = await api.createVideo(payload);
+    const { data: res, requestId } = await gateway(p).createVideo(payload);
     if (requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(requestId).slice(0, 200), id);
     const taskId = res?.id || res?.task_id || res?.data?.id || res?.data?.task_id;
     markModelUp(model.id);
     if (!taskId) {
       // Accepted state unknown → keep money held, admin reviews (docs: never resubmit blindly).
-      markReview(id, '888API ответил без номера задачи');
+      markReview(id, `${label(p)} ответил без номера задачи`);
     } else {
       db.prepare(
         `UPDATE jobs SET task_id = ?, status = ?, updated_at = ?, next_poll_at = ? WHERE id = ?`,
       ).run(String(taskId), normalizeStatus(res.status) || 'queued', now(), now() + 5, id);
     }
-    if (config.personalMode) getWallet(true).catch(() => {});
+    refreshWallet(p);
   } catch (err) {
     if (err?.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(err.requestId).slice(0, 200), id);
     if (api.isOverloaded(err) && !retried) {
@@ -275,16 +298,16 @@ async function submit(id, model, payload) {
            prev_request_id = request_id, request_id = NULL WHERE id = ?`,
       ).run(now() + RETRY_AFTER, JSON.stringify(payload), String(err.message).slice(0, 500), now(), id);
     } else if (api.isOverloaded(err)) {
-      failAndRefund(id, `${OVERLOADED_TWICE} (${err.message})`);
+      failAndRefund(id, `${overloadedTwice(p)} (${err.message})`);
     } else if (api.isModelUnavailable(err)) {
-      // No working channel at 888API right now: nothing was created.
+      // No working channel at the gateway right now: nothing was created.
       markModelDown(model.id, err.message);
-      failAndRefund(id, `${MODEL_DOWN} (${err.message})`);
+      failAndRefund(id, `${modelDownText(p)} (${err.message})`);
     } else if (api.isRejected(err)) {
       // Definitive rejection: nothing was created, give the money back.
-      failAndRefund(id, err.message);
+      failAndRefund(id, gatewayRefusal(p, err));
     } else {
-      markReview(id, reviewReason(err));
+      markReview(id, reviewReason(err, p));
     }
   }
   // The resend was the last try: forget the stored request, keep only its overload note if it worked.
@@ -297,9 +320,10 @@ async function submit(id, model, payload) {
 async function resendDue() {
   const due = db
     .prepare(
-      `SELECT * FROM jobs WHERE kind = 'video' AND provider = '888' AND status = 'queued' AND task_id IS NULL AND retry_at IS NOT NULL AND retry_at <= ? LIMIT 5`,
+      `SELECT * FROM jobs WHERE kind = 'video' AND provider IN ('888','brioi') AND status = 'queued' AND task_id IS NULL AND retry_at IS NOT NULL AND retry_at <= ? LIMIT 5`,
     )
-    .all(now());
+    .all(now())
+    .filter((j) => providerOn(j.provider));
   for (const job of due) {
     // Claim it first, so two ticks never send the same video twice.
     const r = db.prepare(`UPDATE jobs SET status = 'submitting', updated_at = ? WHERE id = ? AND status = 'queued' AND task_id IS NULL`).run(now(), job.id);
@@ -308,27 +332,40 @@ async function resendDue() {
     try {
       payload = JSON.parse(job.retry_payload);
     } catch {
-      failAndRefund(job.id, OVERLOADED);
+      failAndRefund(job.id, overloadedText(job.provider));
       continue;
     }
-    await submit(job.id, { id: job.model }, payload);
+    await submit(job.id, { id: job.model, provider: job.provider }, payload);
   }
 }
 
-export const MODEL_DOWN = 'Модель сейчас недоступна в 888API — у сервиса нет рабочего канала. Выберите другую модель';
+export const modelDownText = (p = '888') => `Модель сейчас недоступна в ${label(p)} — у сервиса нет рабочего канала. Выберите другую модель`;
+export const MODEL_DOWN = modelDownText('888');
 const DOWN_RE = /model_not_found|no available channel|get_channel_failed/i;
-export const OVERLOADED = '888API сейчас перегружен и задачу не принял, денег не взял. Нажмите «Повторить» через минуту-две';
-const OVERLOADED_TWICE = '888API перегружен: задачу не принял ни сразу, ни при автоповторе через 2 минуты. Денег не взял. Нажмите «Повторить» позже';
+const overloadedText = (p = '888') => `${label(p)} сейчас перегружен и задачу не принял, денег не взял. Нажмите «Повторить» через минуту-две`;
+export const OVERLOADED = overloadedText('888');
+const overloadedTwice = (p) =>
+  `${label(p)} перегружен: задачу не принял ни сразу, ни при автоповторе через 2 минуты. Денег не взял. Нажмите «Повторить» позже`;
+
+/** Plain-language reason a gateway gave for not creating a task (nothing was charged). */
+function gatewayRefusal(p, err) {
+  if (p !== 'brioi') return err.message;
+  if (err.status === 401) return `Brioi не принял API-ключ — проверьте его в Настройках. Задача не создана (${err.message})`;
+  if (err.status === 403) return `Brioi: не хватает денег на балансе или нет доступа к модели. Задача не создана (${err.message})`;
+  if (err.status === 429) return `Brioi: слишком много запросов подряд. Задача не создана — нажмите «Повторить» через минуту (${err.message})`;
+  return `Brioi: ${err.message}`;
+}
 
 /** Plain-language reason why the outcome of a create call is unknown. */
-function reviewReason(err) {
+function reviewReason(err, p = '888') {
+  const name = label(p);
   if (err?.network) {
     return /timeout|aborted/i.test(err.message)
-      ? '888API не ответил вовремя на создание задачи'
-      : `Связь с 888API прервалась при создании задачи (${err.message.replace(/^Network error:\s*/, '')})`;
+      ? `${name} не ответил вовремя на создание задачи`
+      : `Связь с ${name} прервалась при создании задачи (${err.message.replace(/^Network error:\s*/, '')})`;
   }
-  if (err?.status >= 500) return `888API вернул ошибку ${err.status}: ${err.message}`;
-  return err?.message || 'Неизвестный ответ 888API';
+  if (err?.status >= 500) return `${name} вернул ошибку ${err.status}: ${err.message}`;
+  return err?.message || `Неизвестный ответ ${name}`;
 }
 
 function markReview(id, message, note = null) {
@@ -419,13 +456,17 @@ const LOG_ERROR = 5;
 const LOG_REFUND = 6;
 const REVIEW_MAX_AGE = 2 * 86400;
 
-let logCache = { at: 0, data: null };
-async function tokenLog(maxAge, newerThan = 0) {
-  if (logCache.data && now() - logCache.at < maxAge && logCache.at > newerThan) return logCache.data;
-  const data = await api.getTokenLog();
-  logCache = { at: now(), data };
+const logCache = new Map(); // provider → { at, data }
+async function tokenLog(p, maxAge, newerThan = 0) {
+  const c = logCache.get(p);
+  if (c?.data && now() - c.at < maxAge && c.at > newerThan) return c.data;
+  const data = await gateway(p).getTokenLog();
+  logCache.set(p, { at: now(), data });
   return data;
 }
+
+/** The model name the gateway's log uses (Brioi models are kept here as brioi/<name>). */
+const remoteModel = (job) => (job.provider === 'brioi' ? String(job.model).replace(/^brioi\//, '') : job.model);
 
 const logTime = (r) => {
   const t = Number(r?.created_at);
@@ -458,7 +499,7 @@ function recordsFor(job, logs, known) {
   const from = job.created_at - 300;
   const to = job.created_at + 1200;
   const records = logs.filter((r) => {
-    if (logModel(r) !== job.model || logTime(r) < from || logTime(r) > to) return false;
+    if (logModel(r) !== remoteModel(job) || logTime(r) < from || logTime(r) > to) return false;
     if (r?.request_id && known.requestIds.has(String(r.request_id))) return false;
     return !taskIdsIn([r]).some((t) => known.taskIds.has(t));
   });
@@ -500,7 +541,7 @@ export async function attachTask(jobId, taskId, note = null) {
     if (task !== null && !(task && typeof task === 'object' && (task.taskId || kie.normalizeState(task.state)))) return false;
   } else {
     try {
-      task = await api.getVideo(taskId);
+      task = await gateway(job?.provider).getVideo(taskId);
     } catch (err) {
       if (err instanceof api.ApiError && (err.status === 404 || err.status === 400)) return false;
       task = null; // query failed: the task may still exist (docs), let the poller find out
@@ -519,9 +560,11 @@ export async function attachTask(jobId, taskId, note = null) {
 
 /** Look one job in review up in the usage log. */
 async function checkOne(job, logs, reviewJobs) {
+  const p = job.provider || '888';
+  const name = label(p);
   // Left in review by an older version for a refusal that never creates a task.
-  if (api.OVERLOAD_RE.test(job.error || '')) return failAndRefund(job.id, `${OVERLOADED} (${job.error.replace(/^888API вернул ошибку \d+:\s*/, '')})`);
-  if (DOWN_RE.test(job.error || '')) return failAndRefund(job.id, `${MODEL_DOWN} (${job.error})`);
+  if (api.OVERLOAD_RE.test(job.error || '')) return failAndRefund(job.id, `${overloadedText(p)} (${job.error.replace(/^\S+ вернул ошибку \d+:\s*/, '')})`);
+  if (DOWN_RE.test(job.error || '')) return failAndRefund(job.id, `${modelDownText(p)} (${job.error})`);
   const known = knownNumbers(job.id);
   const { records, exact } = recordsFor(job, logs, known);
   // While another video of this model is still being sent, its records may already
@@ -531,7 +574,7 @@ async function checkOne(job, logs, reviewJobs) {
     .get(job.model, job.id).c;
   if (!exact && inFlight) return;
   if (!records.length) {
-    setReviewNote(job.id, 'В журнале 888API пока нет записи об этой задаче');
+    setReviewNote(job.id, `В журнале ${name} пока нет записи об этой задаче`);
     return;
   }
   const charged = records.some((r) => Number(r.type) === LOG_CHARGE);
@@ -542,13 +585,13 @@ async function checkOne(job, logs, reviewJobs) {
   const ids = taskIdsIn(records).filter((t) => !known.taskIds.has(t));
   const rivals = reviewJobs.filter((j) => j.id !== job.id && j.model === job.model && Math.abs(j.created_at - job.created_at) < 1500);
   if (ids.length === 1 && (exact || !rivals.length)) {
-    if (await attachTask(job.id, ids[0], 'Номер задачи найден в журнале 888API')) return;
+    if (await attachTask(job.id, ids[0], `Номер задачи найден в журнале ${name}`)) return;
   }
 
   const text = logText(errors[0]);
   if (exact && !charged && (errors.length || refunded)) {
     // The call itself is in the log as an error and nothing was charged: no task exists.
-    failAndRefund(job.id, DOWN_RE.test(text) ? `${MODEL_DOWN} (${text})` : `888API: ${text || 'задача не создана'}`);
+    failAndRefund(job.id, DOWN_RE.test(text) ? `${modelDownText(p)} (${text})` : `${name}: ${text || 'задача не создана'}`);
     return;
   }
   // Matched by model and time: only errors, no charge for this model in the window,
@@ -558,17 +601,17 @@ async function checkOne(job, logs, reviewJobs) {
     .prepare(`SELECT COUNT(*) AS c FROM jobs WHERE kind = 'video' AND model = ? AND id != ? AND ABS(created_at - ?) < 1500`)
     .get(job.model, job.id, job.created_at).c;
   if (!exact && !charged && errors.length && !neighbours && (DOWN_RE.test(text) || now() - job.created_at > 900)) {
-    failAndRefund(job.id, DOWN_RE.test(text) ? `${MODEL_DOWN} (${text})` : `888API: ${text || 'задача не создана'}`);
+    failAndRefund(job.id, DOWN_RE.test(text) ? `${modelDownText(p)} (${text})` : `${name}: ${text || 'задача не создана'}`);
     return;
   }
   if (charged && !refunded) {
-    setReviewNote(job.id, '888API списал деньги — видео, скорее всего, создаётся. Номер задачи есть в консоли 888API → «Задачи»');
+    setReviewNote(job.id, `${name} списал деньги — видео, скорее всего, создаётся. Номер задачи есть в консоли ${name} → «Задачи»`);
   } else if (refunded) {
-    setReviewNote(job.id, '888API вернул деньги за эту задачу — видео не будет');
+    setReviewNote(job.id, `${name} вернул деньги за эту задачу — видео не будет`);
   } else if (errors.length) {
-    setReviewNote(job.id, `888API записал ошибку: ${logText(errors[0]) || 'без описания'}`);
+    setReviewNote(job.id, `${name} записал ошибку: ${logText(errors[0]) || 'без описания'}`);
   } else {
-    setReviewNote(job.id, 'В журнале 888API есть запись, но номера задачи в ней нет');
+    setReviewNote(job.id, `В журнале ${name} есть запись, но номера задачи в ней нет`);
   }
 }
 
@@ -577,18 +620,20 @@ async function checkOne(job, logs, reviewJobs) {
  * (on request); otherwise every recent job not checked in the last 2 minutes.
  */
 export async function checkReview({ jobId = null } = {}) {
-  if (!config.apiKey) return;
-  const reviewJobs = db
-    .prepare(`SELECT * FROM jobs WHERE kind = 'video' AND provider = '888' AND status = 'review' AND task_id IS NULL AND created_at > ?`)
-    .all(now() - REVIEW_MAX_AGE);
-  const due = jobId
-    ? reviewJobs.filter((j) => j.id === jobId)
-    : reviewJobs.filter((j) => !j.checked_at || j.checked_at < now() - 120);
-  if (!due.length) return;
-  // A request from the page is already rate-limited; a job that went to review after
-  // the last read needs a fresh log.
-  const logs = await tokenLog(jobId ? 0 : 60, Math.max(...due.map((j) => j.updated_at)));
-  for (const job of due) await checkOne(job, logs, reviewJobs);
+  for (const p of ['888', 'brioi']) {
+    if (!providerOn(p)) continue;
+    const reviewJobs = db
+      .prepare(`SELECT * FROM jobs WHERE kind = 'video' AND provider = ? AND status = 'review' AND task_id IS NULL AND created_at > ?`)
+      .all(p, now() - REVIEW_MAX_AGE);
+    const due = jobId
+      ? reviewJobs.filter((j) => j.id === jobId)
+      : reviewJobs.filter((j) => !j.checked_at || j.checked_at < now() - 120);
+    if (!due.length) continue;
+    // A request from the page is already rate-limited; a job that went to review after
+    // the last read needs a fresh log.
+    const logs = await tokenLog(p, jobId ? 0 : 60, Math.max(...due.map((j) => j.updated_at)));
+    for (const job of due) await checkOne(job, logs, reviewJobs);
+  }
 }
 
 // ---------------------------------------------------------------- real charges from the usage log
@@ -599,7 +644,8 @@ export async function checkReview({ jobId = null } = {}) {
 // The log only holds recent records, so values are kept once seen, never lowered.
 
 let quotaUnit = { value: 500000, at: 0 }; // docs: currently 500000 points = 1 CNY
-async function quotaPerUnit() {
+async function quotaPerUnit(p = '888') {
+  if (p === 'brioi') return brioi.quotaPerUnit();
   if (Date.now() - quotaUnit.at > 86400000) {
     quotaUnit.at = Date.now();
     try {
@@ -644,11 +690,11 @@ function ledgerKey(r) {
   return 'h:' + crypto.createHash('sha1').update(base).digest('hex');
 }
 
-/** Store charges, errors and refunds of the 888API log; link them to our jobs. */
-function storeLedger(logs, unit) {
+/** Store charges, errors and refunds of a gateway's log (888API or Brioi); link them to our jobs. */
+function storeLedger(logs, unit, p = '888') {
   const ins = db.prepare(
-    `INSERT OR IGNORE INTO ledger(key, at, type, model, quota, cny, request_id, task_id, content, seen_at)
-     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR IGNORE INTO ledger(key, at, type, model, quota, cny, request_id, task_id, content, seen_at, provider)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const t = now();
   for (const r of Array.isArray(logs) ? logs : []) {
@@ -656,7 +702,7 @@ function storeLedger(logs, unit) {
     if (![LOG_CHARGE, LOG_ERROR, LOG_REFUND].includes(type)) continue;
     const quota = Math.abs(Number(r.quota) || 0);
     ins.run(
-      ledgerKey(r),
+      p === '888' ? ledgerKey(r) : `${p}:${ledgerKey(r)}`,
       logTime(r) || t,
       type,
       logModel(r).slice(0, 200),
@@ -666,39 +712,54 @@ function storeLedger(logs, unit) {
       taskIdsIn([r])[0] || null,
       logText(r).slice(0, 1000),
       t,
+      p,
     );
   }
   // Link records to jobs: by our request id first, then by the task number.
-  const open = db.prepare(`SELECT id, request_id, task_id FROM ledger WHERE job_id IS NULL AND at > ?`).all(t - 14 * 86400);
-  const byReq = db.prepare('SELECT id FROM jobs WHERE request_id = ?1 OR prev_request_id = ?1');
-  const byTask = db.prepare('SELECT id FROM jobs WHERE task_id = ?');
+  const open = db.prepare(`SELECT id, request_id, task_id FROM ledger WHERE job_id IS NULL AND provider = ? AND at > ?`).all(p, t - 14 * 86400);
+  const byReq = db.prepare('SELECT id FROM jobs WHERE provider = ?2 AND (request_id = ?1 OR prev_request_id = ?1)');
+  const byTask = db.prepare('SELECT id FROM jobs WHERE provider = ? AND task_id = ?');
   const link = db.prepare('UPDATE ledger SET job_id = ? WHERE id = ?');
   for (const l of open) {
-    const job = (l.request_id && byReq.get(l.request_id)) || (l.task_id && byTask.get(l.task_id));
+    const job = (l.request_id && byReq.get(l.request_id, p)) || (l.task_id && byTask.get(p, l.task_id));
     if (job) link.run(job.id, l.id);
   }
 }
 
-let ledgerAt = 0;
+const ledgerAt = {};
 const LEDGER_EVERY = 300; // read the log for the ledger at least every 5 minutes
 
+/** Read new usage-log records of every gateway with a key (888API, Brioi). */
 export async function syncMoney({ force = false, jobId = null } = {}) {
-  if (!config.personalMode || !config.apiKey) return;
+  if (!config.personalMode) return;
+  for (const p of ['888', 'brioi']) {
+    if (!providerOn(p)) continue;
+    try {
+      await syncMoneyOf(p, { force, jobId });
+    } catch (err) {
+      if (p === '888' || jobId) throw err;
+      console.warn('[money]', label(p), err.message);
+    }
+  }
+}
+
+async function syncMoneyOf(p, { force, jobId }) {
   // Finished generations (the log is read again right after one ends); give up
   // looking 6 hours after the end, records may never come for some.
   const rows = jobId
-    ? db.prepare(`SELECT * FROM jobs WHERE id = ?`).all(jobId)
+    ? db.prepare(`SELECT * FROM jobs WHERE id = ? AND provider = ?`).all(jobId, p)
     : db
         .prepare(
-          `SELECT * FROM jobs WHERE kind IN ('video','image') AND provider = '888' AND status IN ('completed','failed') AND completed_at > ?
+          `SELECT * FROM jobs WHERE kind IN ('video','image') AND provider = ? AND status IN ('completed','failed') AND completed_at > ?
              AND (task_id IS NOT NULL OR request_id IS NOT NULL)`,
         )
-        .all(now() - 6 * 3600)
+        .all(p, now() - 6 * 3600)
         .filter((r) => !moneySettled(r));
-  if (!rows.length && !force && now() - ledgerAt < LEDGER_EVERY) return;
-  const logs = await tokenLog(force ? 0 : 120, Math.max(0, ...rows.map((r) => r.completed_at || 0)));
-  ledgerAt = now();
-  storeLedger(logs, await quotaPerUnit());
+  if (jobId && !rows.length) return;
+  if (!rows.length && !force && now() - (ledgerAt[p] || 0) < LEDGER_EVERY) return;
+  const logs = await tokenLog(p, force ? 0 : 120, Math.max(0, ...rows.map((r) => r.completed_at || 0)));
+  ledgerAt[p] = now();
+  storeLedger(logs, await quotaPerUnit(p), p);
   const agg = db.prepare(
     `SELECT COALESCE(SUM(CASE WHEN type = ${LOG_CHARGE} THEN cny END), 0) AS charged,
             COALESCE(SUM(CASE WHEN type = ${LOG_REFUND} THEN cny END), 0) AS refunded,
@@ -727,9 +788,10 @@ export async function syncMoney({ force = false, jobId = null } = {}) {
 
 async function pollOne(job) {
   if (job.provider === 'kie') return pollKie(job);
+  if (job.provider === 'brioi' && job.kind === 'image') return pollBrioiImage(job);
   let task;
   try {
-    task = await api.getVideo(job.task_id);
+    task = await gateway(job.provider).getVideo(job.task_id);
   } catch (err) {
     // A failed query never means a failed task (docs). Back off and keep going.
     const delay = Math.min(300, 10 * 2 ** Math.min(job.poll_errors, 5));
@@ -743,7 +805,9 @@ async function pollOne(job) {
   const status = normalizeStatus(task?.status);
   const progress = Math.max(0, Math.min(100, Number(task?.progress) || 0));
   if (status === 'completed') {
-    const url = task.url || task.video_url || task.data?.url || `/v1/videos/${encodeURIComponent(job.task_id)}/content`;
+    const url = job.provider === 'brioi'
+      ? brioi.videoUrl(task, job.task_id)
+      : task.url || task.video_url || task.data?.url || `/v1/videos/${encodeURIComponent(job.task_id)}/content`;
     db.prepare(
       `UPDATE jobs SET status = 'completed', progress = 100, remote_url = ?, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
     ).run(url, now(), now(), job.id);
@@ -794,7 +858,7 @@ async function pollKie(job) {
       markReview(job.id, 'kie.ai сообщил, что задача готова, но не прислал ссылку на результат', KIE_REVIEW_NOTE);
       return;
     }
-    if (job.kind === 'image') return finishKieImage(job, url);
+    if (job.kind === 'image') return finishImage(job, url);
     db.prepare(
       `UPDATE jobs SET status = 'completed', progress = 100, remote_url = ?, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
     ).run(url, now(), now(), job.id);
@@ -804,7 +868,7 @@ async function pollKie(job) {
         .catch((e) => console.warn('[store]', job.id, e.message))
         .finally(() => notifyJob(job.id));
     } else notifyJob(job.id);
-    if (config.personalMode) getKieWallet(true).catch(() => {});
+    refreshWallet('kie');
   } else if (status === 'failed') {
     failAndRefund(job.id, `kie.ai: ${task.failMsg || 'генерация не удалась'}${task.failCode ? ` (код ${task.failCode})` : ''}`);
   } else {
@@ -821,10 +885,36 @@ async function pollKie(job) {
   }
 }
 
+/** One Brioi picture task (async images API). */
+async function pollBrioiImage(job) {
+  let task;
+  const edit = Boolean(JSON.parse(job.params || '{}').edit);
+  try {
+    task = await brioi.getImage(job.task_id, { edit });
+  } catch {
+    return backoff(job);
+  }
+  const status = brioi.imageState(task?.status);
+  if (status === 'completed') {
+    const url = (task.images || []).map((i) => i?.url).find(Boolean);
+    if (!url) return markReview(job.id, 'Brioi сообщил, что картинка готова, но не прислал ссылку');
+    return finishImage(job, url);
+  }
+  if (status === 'failed') return failAndRefund(job.id, `Brioi: ${String(task.fail_reason || 'картинка не получилась').slice(0, 500)}`);
+  const progress = Math.max(0, Math.min(99, parseInt(task?.progress, 10) || 0));
+  db.prepare('UPDATE jobs SET status = ?, progress = ?, poll_errors = 0, next_poll_at = ?, updated_at = ? WHERE id = ?').run(
+    status,
+    Math.max(progress, job.progress || 0),
+    now() + 5,
+    now(),
+    job.id,
+  );
+}
+
 const finishing = new Set();
 
-/** A kie.ai picture is ready: keep it in the media library. */
-async function finishKieImage(job, url) {
+/** A kie.ai or Brioi picture is ready: keep it in the media library. */
+async function finishImage(job, url) {
   if (finishing.has(job.id)) return;
   finishing.add(job.id);
   try {
@@ -832,7 +922,7 @@ async function finishKieImage(job, url) {
     let mime;
     for (let attempt = 0; ; attempt++) {
       try {
-        const res = await kie.openResult(url);
+        const res = await openRemote(job.provider, url);
         buffer = Buffer.from(await res.arrayBuffer());
         mime = (res.headers.get('content-type') || '').split(';')[0].trim();
         break;
@@ -847,9 +937,9 @@ async function finishKieImage(job, url) {
     db.prepare(
       `UPDATE jobs SET status = 'completed', progress = 100, asset_id = ?, remote_url = ?, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
     ).run(asset.id, url, now(), now(), job.id);
-    if (config.personalMode) getKieWallet(true).catch(() => {});
+    refreshWallet(job.provider);
   } catch (err) {
-    // Made and paid, but not saved here: keep the cost, tell the owner (kie.ai keeps files 14 days).
+    // Made and paid, but not saved here: keep the cost, tell the owner (the provider keeps the file a while).
     db.prepare(`UPDATE jobs SET status = 'review', remote_url = ?, error = ?, updated_at = ? WHERE id = ?`).run(
       url,
       `Картинка создана, но не сохранилась: ${String(err.message).slice(0, 300)}`,
@@ -863,19 +953,19 @@ async function finishKieImage(job, url) {
 
 let polling = false;
 export async function pollTick() {
-  if (polling || (!config.apiKey && !kie.enabled())) return;
+  if (polling || !['888', 'kie', 'brioi'].some(providerOn)) return;
   polling = true;
   try {
-    // 888API videos, and everything made on kie.ai (its pictures are tasks too).
+    // Videos, and the pictures of kie.ai and Brioi (they are tasks too).
     const due = db
       .prepare(
-        `SELECT * FROM jobs WHERE (kind = 'video' OR (kind = 'image' AND provider = 'kie')) AND status IN ('queued','in_progress')
+        `SELECT * FROM jobs WHERE (kind = 'video' OR (kind = 'image' AND provider IN ('kie','brioi'))) AND status IN ('queued','in_progress')
            AND task_id IS NOT NULL AND next_poll_at <= ? ORDER BY next_poll_at LIMIT 20`,
       )
       .all(now())
-      .filter((j) => (j.provider === 'kie' ? kie.enabled() : Boolean(config.apiKey)));
+      .filter((j) => providerOn(j.provider));
     await Promise.all(due.map(pollOne));
-    if (config.apiKey) {
+    if (providerOn('888') || providerOn('brioi')) {
       await resendDue().catch((e) => console.warn('[resend]', e.message));
       await checkReview().catch((e) => console.warn('[review]', e.message));
       await syncMoney().catch((e) => console.warn('[money]', e.message));
@@ -911,7 +1001,7 @@ export async function storeVideo(id) {
     if (!job || job.local_file || !job.remote_url) return;
     const file = path.join(config.dataDir, 'videos', `${id}.mp4`);
     const part = `${file}.part`;
-    const res = job.provider === 'kie' ? await kie.openResult(job.remote_url) : await api.openVideoStream(job.remote_url);
+    const res = await openRemote(job.provider, job.remote_url);
     await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(part));
     const size = fs.statSync(part).size;
     const expected = Number(res.headers.get('content-length') || 0);

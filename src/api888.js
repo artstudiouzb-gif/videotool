@@ -14,11 +14,6 @@ export class ApiError extends Error {
   }
 }
 
-function authHeaders(extra = {}) {
-  if (!config.apiKey) throw new ApiError('API_KEY is not configured', { status: 0 });
-  return { Authorization: `Bearer ${config.apiKey}`, ...extra };
-}
-
 function errorMessage(body, fallback) {
   if (!body) return fallback;
   if (typeof body === 'string') return body.slice(0, 500);
@@ -33,31 +28,107 @@ function errorMessage(body, fallback) {
 
 const requestIdOf = (res) => res.headers.get('x-oneapi-request-id') || res.headers.get('x-request-id') || null;
 
-async function request(method, path, { body, headers = {}, timeoutMs = 30000, auth = true, raw = false, meta = false } = {}) {
-  let res;
-  try {
-    res = await fetch(config.apiBase + path, {
-      method,
-      headers: auth ? authHeaders(headers) : headers,
-      body,
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (err) {
-    throw new ApiError(`Network error: ${err.message}`, { network: true });
+/**
+ * A new-api gateway connection. 888API and Brioi run the same engine, so one client
+ * serves both: `base()` and `key()` are read on every call (keys can change in Settings).
+ */
+export function connection({ name, base, key }) {
+  const authHeaders = (extra = {}, k = key()) => {
+    if (!k) throw new ApiError(`${name}: API key is not configured`, { status: 0 });
+    return { Authorization: `Bearer ${k}`, ...extra };
+  };
+  async function request(method, path, { body, headers = {}, timeoutMs = 30000, auth = true, raw = false, meta = false, apiKey } = {}) {
+    let res;
+    try {
+      res = await fetch(base() + path, {
+        method,
+        headers: auth ? authHeaders(headers, apiKey ?? key()) : headers,
+        body,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      throw new ApiError(`Network error: ${err.message}`, { network: true });
+    }
+    if (raw) return res;
+    const text = await res.text();
+    let data = text;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      /* keep text */
+    }
+    if (!res.ok || (data && typeof data === 'object' && data.success === false)) {
+      throw new ApiError(errorMessage(data, `HTTP ${res.status}`), { status: res.status, body: data, requestId: requestIdOf(res) });
+    }
+    return meta ? { data, requestId: requestIdOf(res) } : data;
   }
-  if (raw) return res;
-  const text = await res.text();
-  let data = text;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    /* keep text */
+  /**
+   * Download stream for a result. Follows redirects by hand so the key is only ever
+   * sent to the gateway's own origin, never to external storage.
+   */
+  async function openVideoStream(url, { range } = {}) {
+    let current = new URL(url, base());
+    const apiOrigin = new URL(base()).origin;
+    for (let hop = 0; hop < 5; hop++) {
+      const headers = {};
+      if (range) headers.Range = range;
+      if (current.origin === apiOrigin) Object.assign(headers, authHeaders());
+      let res;
+      try {
+        res = await fetch(current, { headers, redirect: 'manual', signal: AbortSignal.timeout(900000) });
+      } catch (err) {
+        throw new ApiError(`Network error: ${err.message}`, { network: true });
+      }
+      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        current = new URL(res.headers.get('location'), current);
+        continue;
+      }
+      if (!res.ok) throw new ApiError(`Download failed: HTTP ${res.status}`, { status: res.status });
+      return res;
+    }
+    throw new ApiError('Too many redirects');
   }
-  if (!res.ok || (data && typeof data === 'object' && data.success === false)) {
-    throw new ApiError(errorMessage(data, `HTTP ${res.status}`), { status: res.status, body: data, requestId: requestIdOf(res) });
-  }
-  return meta ? { data, requestId: requestIdOf(res) } : data;
+  return {
+    name,
+    request,
+    openVideoStream,
+    async fetchResult(url) {
+      const res = await openVideoStream(url);
+      return { buffer: Buffer.from(await res.arrayBuffer()), mime: (res.headers.get('content-type') || '').split(';')[0].trim() };
+    },
+    /** Public site status; data.quota_per_unit is how many log quota points make 1 CNY. */
+    getStatus: () => request('GET', '/api/status', { auth: false, timeoutMs: 15000 }),
+    /** Public: full model/price catalog. */
+    getPricing: () => request('GET', '/api/pricing', { auth: false, timeoutMs: 60000 }),
+    /**
+     * Create a video task. NOT idempotent: never retry automatically.
+     * Returns { data, requestId }; the task id is data.id (or task_id on compat responses).
+     */
+    createVideo: (payload) =>
+      request('POST', '/v1/videos', {
+        body: JSON.stringify(payload),
+        headers: { 'Content-Type': 'application/json' },
+        // The server reads every reference before accepting (docs: wait at least 300 s).
+        // A longer wait means fewer tasks whose outcome is unknown.
+        timeoutMs: 600000,
+        meta: true,
+      }),
+    getVideo: (taskId) => request('GET', `/v1/videos/${encodeURIComponent(taskId)}`, { timeoutMs: 15000 }),
+    /**
+     * Recent usage records of this key, newest first (type 2 charge, 5 error, 6 refund).
+     * Read-only: used to find tasks whose create response was lost.
+     */
+    async getTokenLog() {
+      const r = await request('GET', '/api/log/token', { timeoutMs: 15000 });
+      if (Array.isArray(r?.data)) return r.data;
+      if (Array.isArray(r?.data?.items)) return r.data.items;
+      return [];
+    },
+  };
 }
+
+const gw = connection({ name: '888API', base: () => config.apiBase, key: () => config.apiKey });
+const request = gw.request;
 
 const errorCode = (err) => String(err?.body?.error?.code || err?.body?.code || err?.body?.error?.type || '');
 
@@ -91,44 +162,13 @@ export function isRejected(err) {
   return isModelUnavailable(err) || isOverloaded(err) || errorCode(err) === 'video_reference_missing';
 }
 
-/** Public site status; data.quota_per_unit is how many log quota points make 1 CNY. */
-export const getStatus = () => request('GET', '/api/status', { auth: false, timeoutMs: 15000 });
-
-/** Public: full model/price catalog. */
-export const getPricing = () => request('GET', '/api/pricing', { auth: false, timeoutMs: 60000 });
+export const { getStatus, getPricing, createVideo, getVideo, getTokenLog, openVideoStream, fetchResult } = gw;
 
 /** Per-model on_sale / success_rate / avg_duration_ms (rate-limited to 6/min per user). */
 export const getModelStatus = () => request('GET', '/v1/model-status', { timeoutMs: 20000 });
 
-/** Real wallet balance of the account owning API_KEY, in CNY. */
-export const getWalletBalance = () => request('GET', '/v1/wallet/balance', { timeoutMs: 15000 });
-
-/**
- * Create a video task. NOT idempotent: never retry automatically.
- * Returns { data, requestId }; the task id is data.id (or task_id on compat responses).
- */
-export const createVideo = (payload) =>
-  request('POST', '/v1/videos', {
-    body: JSON.stringify(payload),
-    headers: { 'Content-Type': 'application/json' },
-    // The server reads every reference before accepting (docs: wait at least 300 s).
-    // A longer wait means fewer tasks whose outcome is unknown.
-    timeoutMs: 600000,
-    meta: true,
-  });
-
-/**
- * Recent usage records of this key, newest first (type 2 charge, 5 error, 6 refund).
- * Read-only: used to find tasks whose create response was lost.
- */
-export async function getTokenLog() {
-  const r = await request('GET', '/api/log/token', { timeoutMs: 15000 });
-  if (Array.isArray(r?.data)) return r.data;
-  if (Array.isArray(r?.data?.items)) return r.data.items;
-  return [];
-}
-
-export const getVideo = (taskId) => request('GET', `/v1/videos/${encodeURIComponent(taskId)}`, { timeoutMs: 15000 });
+/** Real wallet balance of the account owning API_KEY, in CNY (apiKey: check another key). */
+export const getWalletBalance = (apiKey) => request('GET', '/v1/wallet/balance', { timeoutMs: 15000, apiKey });
 
 /** Upload a reference asset (raw bytes). Images → /creative/api/reference, video/audio → reference-media. */
 export async function uploadReference(buffer, contentType) {
@@ -141,28 +181,6 @@ export async function uploadReference(buffer, contentType) {
   const url = data?.url || data?.data?.url;
   if (!url) throw new ApiError('Upload succeeded but no url returned', { body: data });
   return url;
-}
-
-/**
- * Open a download stream for a finished video. Follows redirects manually so the
- * API key is only ever sent to the 888api origin, never to external storage.
- */
-export async function openVideoStream(url, { range } = {}) {
-  let current = new URL(url, config.apiBase);
-  const apiOrigin = new URL(config.apiBase).origin;
-  for (let hop = 0; hop < 5; hop++) {
-    const headers = {};
-    if (range) headers.Range = range;
-    if (current.origin === apiOrigin) Object.assign(headers, authHeaders());
-    const res = await fetch(current, { headers, redirect: 'manual', signal: AbortSignal.timeout(900000) });
-    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
-      current = new URL(res.headers.get('location'), current);
-      continue;
-    }
-    if (!res.ok) throw new ApiError(`Download failed: HTTP ${res.status}`, { status: res.status });
-    return res;
-  }
-  throw new ApiError('Too many redirects');
 }
 
 // ---------------------------------------------------------------- images & text
@@ -200,12 +218,3 @@ export const chatCompletion = (payload) =>
     timeoutMs: 120000,
     meta: true,
   });
-
-/**
- * Download a finished picture. Signed storage links get no API key; our own
- * origin gets it, and redirects never carry it to another origin.
- */
-export async function fetchResult(url) {
-  const res = await openVideoStream(url);
-  return { buffer: Buffer.from(await res.arrayBuffer()), mime: (res.headers.get('content-type') || '').split(';')[0].trim() };
-}

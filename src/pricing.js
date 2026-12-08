@@ -6,8 +6,11 @@ import { db, getSetting } from './db.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
 import { KIE_VIDEO_MODELS, KIE_IMAGE_MODELS, USD_PER_CREDIT } from './kieCatalog.js';
+import * as brioi from './brioi.js';
+import { BRIOI_VIDEO_MODELS, BRIOI_IMAGE_MODELS } from './brioiCatalog.js';
 
 const CACHE_FILE = path.join(config.dataDir, 'pricing-cache.json');
+const BRIOI_CACHE_FILE = path.join(config.dataDir, 'brioi-pricing-cache.json');
 const PRICING_TTL = 10 * 60 * 1000;
 const STATUS_TTL = 5 * 60 * 1000;
 const RATE_TTL = 6 * 60 * 60 * 1000;
@@ -28,11 +31,21 @@ const state = {
   kieCredits: null, // last kie.ai credit balance
   kieAt: 0,
   kieError: null,
+  brioiPricing: null, // raw Brioi /api/pricing
+  brioiPricingAt: 0,
+  brioiWallet: null, // { cny, used, keyName }
+  brioiAt: 0,
+  brioiError: null,
 };
 
 // Seed from disk so the catalog works right after a restart even if 888api is slow.
 try {
   state.pricing = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
+} catch {
+  /* no cache yet */
+}
+try {
+  state.brioiPricing = JSON.parse(fs.readFileSync(BRIOI_CACHE_FILE, 'utf8'));
 } catch {
   /* no cache yet */
 }
@@ -57,6 +70,8 @@ export function moneySettings() {
     lowBalanceKie: Number(getSetting('low_balance_kie', config.lowBalanceKie)),
     kieRateSource: getSetting('kie_rate_source', config.personalMode ? 'funding' : 'cbu'), // funding | cbu | manual
     manualUsdRate: Number(getSetting('manual_usd_rate', config.usdUzsRate)),
+    // Brioi: warn below this many yuan.
+    lowBalanceBrioi: Number(getSetting('low_balance_brioi', config.lowBalanceBrioi)),
   };
 }
 
@@ -194,10 +209,116 @@ export function kieWalletSummary() {
   };
 }
 
-/** Both balances, for the header: each provider has its own. */
+/** Every provider's balance, for the header: each has its own. */
 export async function wallets() {
-  await Promise.all([getWallet(), getKieWallet()]);
-  return { '888': config.apiKey ? walletSummary() : null, kie: kieWalletSummary() };
+  await Promise.all([getWallet(), getKieWallet(), getBrioiWallet()]);
+  return { '888': config.apiKey ? walletSummary() : null, kie: kieWalletSummary(), brioi: brioiWalletSummary() };
+}
+
+// ---------------------------------------------------------------- Brioi money
+
+/** Weighted average UZS per CNY over the recorded Brioi top-ups, or null. */
+export function brioiFundingRate() {
+  const row = db.prepare('SELECT SUM(uzs) AS uzs, SUM(cny) AS cny FROM brioi_funding WHERE cny > 0 AND uzs > 0').get();
+  return row?.cny > 0 ? row.uzs / row.cny : null;
+}
+
+/** UZS per 1 Brioi yuan: own Brioi top-ups, else the 888API yuan rate. */
+export function brioiRate() {
+  return brioiFundingRate() || currentRate();
+}
+
+export function brioiRateInfo() {
+  const f = brioiFundingRate();
+  return { rate: brioiRate(), source: f ? 'funding' : 'yuan', fundingRate: f };
+}
+
+/** Brioi balance (CNY), cached for 30 s. */
+export async function getBrioiWallet(force = false) {
+  if (!brioi.enabled()) return null;
+  if (!force && state.brioiWallet && Date.now() - state.brioiAt < 30000) return state.brioiWallet;
+  try {
+    state.brioiWallet = await brioi.getBalance();
+    state.brioiError = null;
+    recordSnapshot(state.brioiWallet.cny, 'brioi_wallet_snapshots');
+  } catch (err) {
+    state.brioiError = err.message;
+  }
+  state.brioiAt = Date.now();
+  return state.brioiWallet;
+}
+
+export function brioiWalletSummary() {
+  if (!brioi.enabled()) return null;
+  const w = state.brioiWallet;
+  if (!w) return state.brioiError ? { error: state.brioiError } : null;
+  const cny = Math.round(w.cny * 100) / 100;
+  return { cny, uzs: Math.round(cny * brioiRate()), low: cny < moneySettings().lowBalanceBrioi, stale: Boolean(state.brioiError) };
+}
+
+/** Provider keys changed: forget cached balances. */
+export function resetWallets() {
+  Object.assign(state, { wallet: null, walletAt: 0, walletError: null, kieCredits: null, kieAt: 0, kieError: null, brioiWallet: null, brioiAt: 0, brioiError: null, statusAt: 0 });
+}
+
+export async function refreshBrioiPricing(force = false) {
+  if (!force && state.brioiPricing && Date.now() - state.brioiPricingAt < PRICING_TTL) return state.brioiPricing;
+  if (!brioi.enabled() && state.brioiPricing) return state.brioiPricing;
+  try {
+    const data = await brioi.getPricing();
+    if (Array.isArray(data?.data)) {
+      state.brioiPricing = data;
+      state.brioiPricingAt = Date.now();
+      fs.writeFileSync(BRIOI_CACHE_FILE, JSON.stringify(data));
+    }
+  } catch (err) {
+    console.warn('[pricing] Brioi refresh failed:', err.message);
+    state.brioiPricingAt = Date.now() - PRICING_TTL + 60000;
+  }
+  return state.brioiPricing;
+}
+
+const brioiRaw = (remote) => state.brioiPricing?.data?.find((r) => r.model_name === remote) || null;
+
+/**
+ * Brioi's price multiplier for a model: the key's group ratio. An 'auto' key uses the
+ * first group of the site's auto list that offers the model.
+ */
+function brioiGroupRatio(raw) {
+  const p = state.brioiPricing || {};
+  const groups = Array.isArray(raw?.enable_groups) ? raw.enable_groups : [];
+  let g = config.brioiGroup;
+  if (g === 'auto' || !groups.includes(g)) g = (p.auto_groups || []).find((x) => groups.includes(x)) || (groups.includes('default') ? 'default' : groups[0]);
+  return Number(p.group_ratio?.[g] ?? 1) || 1;
+}
+
+/** Resolution multiplier from the price list (keys like "720p", with aliases). */
+function brioiResRatio(raw, res) {
+  const values = raw?.per_call_field_ratio?.fields?.resolution?.values;
+  if (!values || !res) return 1;
+  const want = String(res).toLowerCase();
+  for (const [k, v] of Object.entries(values)) {
+    if (k.toLowerCase() === want || (v.aliases || []).some((a) => String(a).toLowerCase() === want)) return Number(v.ratio) || 1;
+  }
+  return 1;
+}
+
+/** Estimated Brioi cost of a video in CNY (the usage log has the real one). */
+export function brioiCost(model, seconds, res) {
+  res = res || model.resolutions[0];
+  if (model.perSecTable) return (model.perSecTable[res] ?? model.perSecTable[model.resolutions[0]]) * seconds;
+  const raw = brioiRaw(model.remote);
+  if (!raw) return 0;
+  const base = Number(raw.model_price || 0) * brioiGroupRatio(raw);
+  if (model.flat) return base;
+  const perSecond = Boolean(raw.per_call_field_ratio?.fields?.duration);
+  return base * brioiResRatio(raw, res) * (perSecond ? seconds : 1);
+}
+
+/** Brioi picture price in CNY. */
+function brioiImageCost(model, res) {
+  const raw = brioiRaw(model.remote);
+  return (model.cny[res] ?? model.cny[model.resolutions[0]]) * (raw ? brioiGroupRatio(raw) : 1);
 }
 
 // ---------------------------------------------------------------- catalog
@@ -210,7 +331,7 @@ export async function getWallet(force = false) {
     const res = await api.getWalletBalance();
     state.wallet = res?.data || null;
     state.walletError = null;
-    recordSnapshot(state.wallet);
+    recordSnapshot(Number(state.wallet?.available_balance ?? state.wallet?.wallet_balance));
   } catch (err) {
     state.walletError = err.message;
   }
@@ -219,13 +340,12 @@ export async function getWallet(force = false) {
 }
 
 /** Keep the first and last wallet reading of each local day (start-of-period balances). */
-function recordSnapshot(w) {
-  const cny = Number(w?.available_balance ?? w?.wallet_balance);
+function recordSnapshot(cny, table = 'wallet_snapshots') {
   if (!Number.isFinite(cny)) return;
   const t = Math.floor(Date.now() / 1000);
   const day = new Date((t + config.tzOffsetHours * 3600) * 1000).toISOString().slice(0, 10);
   db.prepare(
-    `INSERT INTO wallet_snapshots(day, first_at, first_cny, last_at, last_cny) VALUES(?, ?, ?, ?, ?)
+    `INSERT INTO ${table}(day, first_at, first_cny, last_at, last_cny) VALUES(?, ?, ?, ?, ?)
      ON CONFLICT(day) DO UPDATE SET last_at = excluded.last_at, last_cny = excluded.last_cny`,
   ).run(day, t, cny, t, cny);
 }
@@ -239,6 +359,7 @@ export function walletSummary() {
 }
 
 export async function refreshPricing(force = false) {
+  if (brioi.enabled()) refreshBrioiPricing(force).catch(() => {});
   if (!force && state.pricing && Date.now() - state.pricingAt < PRICING_TTL) return state.pricing;
   try {
     const data = await api.getPricing();
@@ -350,6 +471,26 @@ export function videoModels({ includeHidden = false } = {}) {
       });
     }
   }
+  if (brioi.enabled() && state.brioiPricing?.data) {
+    for (const b of BRIOI_VIDEO_MODELS) {
+      const raw = brioiRaw(b.remote);
+      // Not on Brioi's list any more, or not for our group: leave it out.
+      if (!raw && !b.perSecTable) continue;
+      if (/维护|暂停提供|下架/.test(raw?.description || '')) continue;
+      const hidden = s.hiddenModels.includes(b.id);
+      if (hidden && !includeHidden) continue;
+      out.push({
+        ...b,
+        description: s.modelDescriptions[b.id] || b.description,
+        resRank: Math.max(0, ...b.resolutions.map((r) => RES_ORDER[r] || 0)),
+        audioNeedsImage: false,
+        featured: s.featuredModels.includes(b.id),
+        hidden,
+        stats: null,
+        provider: 'brioi',
+      });
+    }
+  }
   return out;
 }
 
@@ -357,9 +498,10 @@ export function findModel(id) {
   return videoModels().find((m) => m.id === id) || null;
 }
 
-/** Cost in CNY that 888api will charge us (0 for kie.ai models: they are priced in credits). */
-export function costCny(model, seconds) {
+/** Cost in CNY that 888API or Brioi will charge us (0 for kie.ai models: they are priced in credits). */
+export function costCny(model, seconds, resolution = null) {
   if (model.provider === 'kie') return 0;
+  if (model.provider === 'brioi') return brioiCost(model, seconds, resolution);
   return model.perSecond ? model.priceCny * seconds : model.priceCny;
 }
 
@@ -369,15 +511,17 @@ export function costCredits(model, seconds, resolution) {
   return Math.round(model.credits(resolution || model.resolutions[0], seconds) * 100) / 100;
 }
 
-/** UZS per unit of the model's own currency: CNY for 888API, credits for kie.ai. */
+/** UZS per unit of the model's own currency: CNY for 888API and Brioi, credits for kie.ai. */
 export function rateFor(model) {
-  return model.provider === 'kie' ? kieRate() : currentRate();
+  if (model.provider === 'kie') return kieRate();
+  if (model.provider === 'brioi') return brioiRate();
+  return currentRate();
 }
 
 /** Price shown to and charged from the user, in whole UZS. */
 export function priceUzs(model, seconds, rate = rateFor(model), resolution = null) {
   const s = moneySettings();
-  const base = model.provider === 'kie' ? costCredits(model, seconds, resolution) : costCny(model, seconds);
+  const base = model.provider === 'kie' ? costCredits(model, seconds, resolution) : costCny(model, seconds, resolution);
   const raw = base * rate * (1 + s.markupPercent / 100);
   return Math.ceil(raw / s.roundTo) * s.roundTo;
 }
@@ -445,6 +589,7 @@ export function modelRating(m, down = modelDown(m.id)) {
 export function publicCatalog() {
   const rate = currentRate();
   const rateKie = kieRate();
+  const rateBrioi = brioiRate();
   return videoModels().map((m) => {
     const down = modelDown(m.id);
     m = { ...m, rating: modelRating(m, down) };
@@ -466,6 +611,23 @@ export function publicCatalog() {
       const out = { ...m, credits: undefined, build: undefined, kieModel: undefined, tagStyle: undefined, prices: pricesByRes[low], pricesByRes, down };
       // The owner sees the real cost in credits; resold catalogs keep it private.
       if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costUnit: 'credits' };
+      return out;
+    }
+    if (m.provider === 'brioi') {
+      // Price depends on the resolution, like kie.ai's, but in yuan.
+      const pricesByRes = {};
+      const costsByRes = {};
+      for (const r of m.resolutions) {
+        pricesByRes[r] = {};
+        costsByRes[r] = {};
+        for (const d of m.durations) {
+          pricesByRes[r][d] = priceUzs(m, d, rateBrioi, r);
+          costsByRes[r][d] = Math.round(brioiCost(m, d, r) * 100) / 100;
+        }
+      }
+      const low = m.resolutions[0];
+      const out = { ...m, build: undefined, remote: undefined, perSecTable: undefined, tagStyle: undefined, prices: pricesByRes[low], pricesByRes, down };
+      if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costUnit: 'cny' };
       return out;
     }
     for (const d of m.durations) {
@@ -525,6 +687,12 @@ export function imageModels() {
       out.push({ ...k, description: s.modelDescriptions[k.id] || k.description, featured: s.featuredModels.includes(k.id), provider: 'kie' });
     }
   }
+  if (brioi.enabled() && state.brioiPricing?.data) {
+    for (const b of BRIOI_IMAGE_MODELS) {
+      if (s.hiddenModels.includes(b.id) || !brioiRaw(b.remote)) continue;
+      out.push({ ...b, description: s.modelDescriptions[b.id] || b.description, featured: s.featuredModels.includes(b.id), provider: 'brioi' });
+    }
+  }
   return out;
 }
 
@@ -532,9 +700,11 @@ export function findImageModel(id) {
   return imageModels().find((m) => m.id === id) || null;
 }
 
-/** Cost of one picture in the model's own currency: CNY (888API) or credits (kie.ai). */
+/** Cost of one picture in the model's own currency: CNY (888API, Brioi) or credits (kie.ai). */
 export function imageCost(model, resolution) {
-  return model.provider === 'kie' ? model.credits(resolution || model.resolutions[0]) : model.priceCny;
+  if (model.provider === 'kie') return model.credits(resolution || model.resolutions[0]);
+  if (model.provider === 'brioi') return brioiImageCost(model, resolution || model.resolutions[0]);
+  return model.priceCny;
 }
 
 export function imagePriceUzs(model, rate = rateFor(model), resolution = null) {
@@ -546,7 +716,23 @@ export function imagePriceUzs(model, rate = rateFor(model), resolution = null) {
 export function publicImageCatalog() {
   const rate = currentRate();
   const rateKie = kieRate();
+  const rateBrioi = brioiRate();
   return imageModels().map((m) => {
+    if (m.provider === 'brioi') {
+      const pricesByRes = Object.fromEntries(m.resolutions.map((r) => [r, imagePriceUzs(m, rateBrioi, r)]));
+      const costsByRes = Object.fromEntries(m.resolutions.map((r) => [r, Math.round(imageCost(m, r) * 100) / 100]));
+      return {
+        ...m,
+        cny: undefined,
+        build: undefined,
+        remote: undefined,
+        edit: undefined,
+        priceUzs: pricesByRes[m.resolutions[0]],
+        pricesByRes,
+        costsByRes: config.personalMode ? costsByRes : undefined,
+        costUnit: config.personalMode ? 'cny' : undefined,
+      };
+    }
     if (m.provider === 'kie') {
       const pricesByRes = Object.fromEntries(m.resolutions.map((r) => [r, imagePriceUzs(m, rateKie, r)]));
       const costsByRes = Object.fromEntries(m.resolutions.map((r) => [r, imageCost(m, r)]));
@@ -595,5 +781,5 @@ export function textCostCny(model, usage) {
 }
 
 export function catalogLoaded() {
-  return Boolean(state.pricing?.data) || kie.enabled();
+  return Boolean(state.pricing?.data) || kie.enabled() || Boolean(brioi.enabled() && state.brioiPricing?.data);
 }

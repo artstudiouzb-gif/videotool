@@ -17,15 +17,15 @@ export class KieError extends Error {
 
 export const enabled = () => Boolean(config.kieApiKey);
 
-function authHeaders(extra = {}) {
-  if (!config.kieApiKey) throw new KieError('KIE_API_KEY is not configured');
-  return { Authorization: `Bearer ${config.kieApiKey}`, ...extra };
+function authHeaders(extra = {}, key = config.kieApiKey) {
+  if (!key) throw new KieError('KIE_API_KEY is not configured');
+  return { Authorization: `Bearer ${key}`, ...extra };
 }
 
-async function request(base, method, path, { body, headers = {}, timeoutMs = 30000 } = {}) {
+async function request(base, method, path, { body, headers = {}, timeoutMs = 30000, apiKey } = {}) {
   let res;
   try {
-    res = await fetch(base + path, { method, headers: authHeaders(headers), body, signal: AbortSignal.timeout(timeoutMs) });
+    res = await fetch(base + path, { method, headers: authHeaders(headers, apiKey ?? config.kieApiKey), body, signal: AbortSignal.timeout(timeoutMs) });
   } catch (err) {
     throw new KieError(`Network error: ${err.message}`, { network: true });
   }
@@ -60,8 +60,8 @@ export function isRejected(err) {
 }
 
 /** Remaining credits of the account (1 credit ≈ $0.005). */
-export async function getCredits() {
-  const r = await api('GET', '/api/v1/chat/credit', { timeoutMs: 15000 });
+export async function getCredits(apiKey) {
+  const r = await api('GET', '/api/v1/chat/credit', { timeoutMs: 15000, apiKey });
   return Number(r.data);
 }
 

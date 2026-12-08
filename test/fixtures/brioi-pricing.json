@@ -1,0 +1,849 @@
+{
+ "success": true,
+ "auto_groups": [
+  "GPT | 特价",
+  "GPT | Pro",
+  "Gemini｜特价",
+  "default",
+  "GPT | Official",
+  "Claude | CCMAX | 满血",
+  "Seedance 2.0 [按秒]",
+  "SD | Ark CN",
+  "Gemini | 满血",
+  "Kling",
+  "DeepSeek",
+  "Kimi",
+  "MiniMax",
+  "Qwen",
+  "HappyWan",
+  "HappyWan | Official"
+ ],
+ "group_ratio": {
+  "Claude Code | CCMAX | 满血版": 1.38,
+  "Claude | CCMAX | 满血": 1.38,
+  "Claude | Cursor": 0.6,
+  "Claude｜Kiro｜满血": 0.39,
+  "Claude｜对话": 0.1,
+  "DeepSeek": 0.35,
+  "GPT | Official": 0.58,
+  "GPT | Pro": 0.28,
+  "GPT | 特价": 0.16,
+  "GPT 专线": 0.16,
+  "Gemini | 满血": 2.6,
+  "Gemini｜特价": 0.55,
+  "HappyWan": 0.49,
+  "HappyWan | Official": 0.65,
+  "Kimi": 0.4,
+  "Kling": 0.65,
+  "MAGI": 0.54,
+  "MAGI | Official": 0.58,
+  "MiniMax": 0.35,
+  "Qwen": 0.5,
+  "SD | Ark CN": 0.7,
+  "SD｜火山": 0.7,
+  "Seedance": 0.48,
+  "Seedance 2.0 [按秒]": 0.75,
+  "Wan": 0.395,
+  "Wan Prime": 0.52,
+  "auto": 1,
+  "default": 1,
+  "gpt生图分组": 1
+ },
+ "data": [
+  {
+   "model_name": "magi-2",
+   "model_price": 0.5,
+   "quota_type": 1,
+   "enable_groups": [
+    "MAGI",
+    "default",
+    "MAGI | Official"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration",
+       "seconds"
+      ],
+      "default": "5",
+      "base": 1
+     }
+    }
+   },
+   "description": "MAGI-2（Sand AI）1080p 有声视频生成；参考图最多 10 张、参考视频 3 段、参考音频 5 段，至少 1 项；4–30 秒，16:9/9:16/21:9/4:3/1:1/3:4；按秒计费，带参考视频单价翻倍。分组可选：MAGI（官方 5.4 折，无视频参考 ¥0.27/秒、带参考视频 ¥0.54/秒，无 AIGC 数字签名）与 MAGI | Official（官方 5.8 折，无视频参考 ¥0.29/秒、带参考视频 ¥0.58/秒，带官方 AIGC 数字签名）。"
+  },
+  {
+   "model_name": "wan3.0-video-prime",
+   "model_price": 0.45,
+   "quota_type": 1,
+   "enable_groups": [
+    "Wan Prime",
+    "default"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration",
+       "seconds"
+      ],
+      "default": "5",
+      "base": 1
+     }
+    }
+   },
+   "description": "万相 Wan 3.0 视频生成高速版（Wan Prime 分组官方 5.2 折：480P ¥0.234/秒、720P ¥0.468/秒、1080P ¥0.936/秒），能力与 wan3.0-video 一致、生成更快；支持文生视频、首尾帧及图片/视频/音频全模态参考，4–30 秒，按输入+输出视频秒数计费。"
+  },
+  {
+   "model_name": "gemini-omni-1.2-flash",
+   "model_price": 1.39,
+   "quota_type": 1,
+   "enable_groups": [
+    "default"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "flat": {
+      "type": "enum",
+      "paths": [
+       "metadata.__omni12_flat_billing"
+      ],
+      "default": "flat",
+      "values": {
+       "flat": {
+        "ratio": 1
+       }
+      }
+     }
+    }
+   },
+   "description": "Gemini Omni 1.2 Flash（Google）视频生成模型；支持文生视频、最多 6 张参考图和 3 段参考视频、严格首帧或首尾帧；3–15 秒，360p/720p/1080p/4K，16:9/9:16，按次计费。"
+  },
+  {
+   "model_name": "happywan-prime",
+   "model_price": 0.51923077,
+   "quota_type": 1,
+   "enable_groups": [
+    "HappyWan | Official"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration",
+       "seconds"
+      ],
+      "default": "5",
+      "base": 1
+     }
+    }
+   },
+   "description": "阿里通义万相新一代全能视频生成模型 HappyWan Prime 优速版（HappyWan | Official 分组官方 7.5 折：输出 480P ¥0.3375/秒、720P ¥0.675/秒、1080P ¥1.35/秒，输入参考视频 480P ¥0.2025/秒、720P ¥0.405/秒、1080P ¥0.81/秒，带阿里云官方 AIGC 数字签名、主线返官链），响应更快，单镜 2–45 秒原生有声视频，支持文生视频、首尾帧、多模态参考、视频编辑与视频续写。"
+  },
+  {
+   "model_name": "happywan",
+   "model_price": 0.3,
+   "quota_type": 1,
+   "enable_groups": [
+    "HappyWan | Official",
+    "HappyWan"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration",
+       "seconds"
+      ],
+      "default": "5",
+      "base": 1
+     }
+    }
+   },
+   "description": "阿里通义万相新一代全能视频生成模型 HappyWan 标准版（HappyWan 分组官方 4.9 折：480P ¥0.147/秒、720P ¥0.294/秒、1080P ¥0.588/秒，无 AIGC 数字签名；HappyWan | Official 分组官方 6.5 折：480P ¥0.195/秒、720P ¥0.39/秒、1080P ¥0.78/秒，带阿里云官方 AIGC 数字签名并返官链），单镜最长 45 秒原生有声视频，支持文生视频、首尾帧及最多 50 图 / 10 视频 / 10 音频全模态参考，支持 480P / 720P / 1080P 与 7 种画幅比例。"
+  },
+  {
+   "model_name": "minimax-h3",
+   "model_price": 0.078,
+   "quota_type": 1,
+   "enable_groups": [
+    "default"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration"
+      ],
+      "default": "4",
+      "base": 1
+     },
+     "resolution": {
+      "type": "enum",
+      "paths": [
+       "resolution",
+       "size"
+      ],
+      "default": "768P",
+      "values": {
+       "2k": {
+        "ratio": 2.8205,
+        "aliases": [
+         "2K",
+         "2k",
+         "1440P",
+         "1440p",
+         "1440"
+        ]
+       },
+       "768p": {
+        "ratio": 1,
+        "aliases": [
+         "768P",
+         "768p",
+         "768",
+         "720P",
+         "720p",
+         "720"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "description": "MiniMax H3 视频生成模型；768P，1–15 秒，支持文生视频、首帧、尾帧、首尾帧，以及图片、视频、音频参考。"
+  },
+  {
+   "model_name": "seedance-2-0-mini",
+   "model_price": 0.5,
+   "quota_type": 1,
+   "enable_groups": [
+    "Seedance 2.0 [按秒]",
+    "Seedance"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration",
+       "seconds"
+      ],
+      "default": "5",
+      "base": 1
+     },
+     "resolution": {
+      "type": "enum",
+      "paths": [
+       "metadata.resolution",
+       "metadata.quality",
+       "resolution",
+       "size"
+      ],
+      "default": "720p",
+      "values": {
+       "480p": {
+        "ratio": 0.46,
+        "aliases": [
+         "480P",
+         "854x480",
+         "640x480",
+         "480x480",
+         "480x640",
+         "480x854",
+         "1120x480"
+        ]
+       },
+       "720p": {
+        "ratio": 1,
+        "aliases": [
+         "720P",
+         "1280x720",
+         "960x720",
+         "720x720",
+         "720x960",
+         "720x1280",
+         "1680x720"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "description": "Seedance 2 Mini 轻量视频生成模型，支持 480p/720p。"
+  },
+  {
+   "model_name": "muse-video",
+   "model_price": 0.065,
+   "quota_type": 1,
+   "enable_groups": [
+    "default"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration"
+      ],
+      "default": "5",
+      "base": 1
+     }
+    }
+   },
+   "description": "Muse Video（Meta）原生有声视频生成模型；支持文生视频、最多 9 张参考图、首帧/首尾帧过渡控制、长视频末尾无缝续写与人物静音/运镜/画风预设；720p 24fps，2–40 秒，支持最高 7 种画幅比例，按秒计费。"
+  },
+  {
+   "model_name": "nano-banana-2",
+   "model_price": 0.22,
+   "quota_type": 1,
+   "enable_groups": [
+    "default",
+    "gpt生图分组"
+   ],
+   "description": "Nano Banana 2 是一款面向高质量图片生成与编辑的异步图像模型，适合商品图、创意视觉、社媒配图和多风格图像创作，默认分辨率响应速度快，成本较低。"
+  },
+  {
+   "model_name": "gpt-image-2",
+   "model_price": 0.05,
+   "quota_type": 1,
+   "enable_groups": [
+    "default",
+    "gpt生图分组"
+   ],
+   "description": "GPT Image 2 图片生成模型，支持高质量文生图和 OpenAI 兼容图片生成接口，适合创意海报、商品图、插画和视觉素材生成。"
+  },
+  {
+   "model_name": "omni-fast",
+   "model_price": 0.594,
+   "quota_type": 1,
+   "enable_groups": [
+    "default"
+   ]
+  },
+  {
+   "model_name": "nano-banana-pro",
+   "model_price": 0.22,
+   "quota_type": 1,
+   "enable_groups": [
+    "gpt生图分组",
+    "default"
+   ],
+   "description": "Nano Banana Pro 图片生成与编辑模型，提供更稳定的构图、文字理解和细节表现，适合商品图、海报草图、角色设计和高质量视觉创作。"
+  },
+  {
+   "model_name": "wan3.0-video",
+   "model_price": 0.3,
+   "quota_type": 1,
+   "enable_groups": [
+    "Wan",
+    "default"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration",
+       "seconds"
+      ],
+      "default": "5",
+      "base": 1
+     }
+    }
+   },
+   "description": "万相 Wan 3.0 视频生成标准版（推荐 Wan 分组官方 3.95 折：480P ¥0.1185/秒、720P ¥0.237/秒、1080P ¥0.474/秒；default 默认分组约 4.67 折：¥0.14/¥0.28/¥0.56/秒），支持文生视频、首尾帧及 10 图/5 视频/5 音频全模态参考，480P/720P/1080P，4–30 秒，按输入+输出视频秒数计费。"
+  },
+  {
+   "model_name": "kling-4.0-flash",
+   "model_price": 0.6,
+   "quota_type": 1,
+   "enable_groups": [
+    "Kling"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration"
+      ],
+      "default": "5",
+      "base": 1
+     }
+    }
+   },
+   "description": "快手可灵 Kling 4.0 Flash 高性价比有声视频生成模型，固定 720p、3–20 秒、文生视频及最多 10 张参考图多模态参考。"
+  },
+  {
+   "model_name": "minimax-h3-max",
+   "model_price": 0.14,
+   "quota_type": 1,
+   "enable_groups": [
+    "default"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration"
+      ],
+      "default": "5",
+      "base": 1
+     },
+     "resolution": {
+      "type": "enum",
+      "paths": [
+       "metadata.resolution",
+       "metadata.quality",
+       "resolution",
+       "size"
+      ],
+      "default": "480p",
+      "values": {
+       "480p": {
+        "ratio": 1,
+        "aliases": [
+         "480P",
+         "854x480",
+         "640x480",
+         "480x480",
+         "480x640",
+         "480x854",
+         "1120x480"
+        ]
+       },
+       "768p": {
+        "ratio": 2,
+        "aliases": [
+         "768P",
+         "768",
+         "1366x768",
+         "768x768",
+         "768x1366",
+         "1024x768",
+         "768x1024"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "description": "MiniMax 海螺 H3 Max 旗舰视频生成模型，支持 480p / 768p、5–15 秒、文生视频与最多 5 图 + 1 视频 + 1 音频多模态参考。"
+  },
+  {
+   "model_name": "seedance-2-5",
+   "model_price": 1.51,
+   "quota_type": 1,
+   "enable_groups": [
+    "Seedance 2.0 [按秒]",
+    "Seedance"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration",
+       "seconds"
+      ],
+      "default": "4",
+      "base": 1
+     },
+     "resolution": {
+      "type": "enum",
+      "paths": [
+       "metadata.resolution",
+       "metadata.quality",
+       "resolution",
+       "size"
+      ],
+      "default": "720p",
+      "values": {
+       "1080p": {
+        "ratio": 2.4768211920529803,
+        "aliases": [
+         "1080P",
+         "1920x1080",
+         "1440x1080",
+         "1080x1080",
+         "1080x1440",
+         "1080x1920",
+         "2520x1080"
+        ]
+       },
+       "480p": {
+        "ratio": 0.4437086092715232,
+        "aliases": [
+         "480P",
+         "854x480",
+         "640x480",
+         "480x480",
+         "480x640",
+         "480x854",
+         "1120x480"
+        ]
+       },
+       "720p": {
+        "ratio": 1,
+        "aliases": [
+         "720P",
+         "1280x720",
+         "960x720",
+         "720x720",
+         "720x960",
+         "720x1280",
+         "1680x720"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "description": "Seedance 2.5 视频生成模型；支持 480p/720p/1080p、4–30 秒，以及 21:9/16:9/4:3/1:1/3:4/9:16；统一 ref 最多 30 图、10 视频、10 音频、总数 50，支持严格首帧和严格首尾帧。"
+  },
+  {
+   "model_name": "grok-imagine-video-1.5",
+   "model_price": 0.1,
+   "quota_type": 1,
+   "enable_groups": [
+    "default"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration"
+      ],
+      "default": "6",
+      "base": 1
+     },
+     "resolution": {
+      "type": "enum",
+      "paths": [
+       "metadata.resolution",
+       "metadata.quality",
+       "resolution",
+       "size"
+      ],
+      "default": "480p",
+      "values": {
+       "1080p": {
+        "ratio": 2.2,
+        "aliases": [
+         "1080P",
+         "1920x1080",
+         "1440x1080",
+         "1080x1080",
+         "1080x1440",
+         "1080x1920",
+         "2520x1080"
+        ]
+       },
+       "480p": {
+        "ratio": 1,
+        "aliases": [
+         "480P",
+         "854x480",
+         "640x480",
+         "480x480",
+         "480x640",
+         "480x854",
+         "1120x480"
+        ]
+       },
+       "720p": {
+        "ratio": 1.6,
+        "aliases": [
+         "720P",
+         "1280x720",
+         "960x720",
+         "720x720",
+         "720x960",
+         "720x1280",
+         "1680x720"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "description": "xAI Grok Imagine Video 1.5 有声视频生成模型，支持 480p / 720p / 1080p、1–15 秒、文生视频与最多 7 张参考图生视频。"
+  },
+  {
+   "model_name": "seedance-2-5-flash",
+   "model_price": 0.99,
+   "quota_type": 1,
+   "enable_groups": [
+    "Seedance 2.0 [按秒]"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration",
+       "seconds"
+      ],
+      "default": "4",
+      "base": 1
+     },
+     "resolution": {
+      "type": "enum",
+      "paths": [
+       "metadata.resolution",
+       "metadata.quality",
+       "resolution",
+       "size"
+      ],
+      "default": "720p",
+      "values": {
+       "480p": {
+        "ratio": 0.4444444444444445,
+        "aliases": [
+         "480P",
+         "854x480",
+         "640x480",
+         "480x480",
+         "480x640",
+         "480x854",
+         "1120x480"
+        ]
+       },
+       "720p": {
+        "ratio": 1,
+        "aliases": [
+         "720P",
+         "1280x720",
+         "960x720",
+         "720x720",
+         "720x960",
+         "720x1280",
+         "1680x720"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "description": "Seedance 2.5 Flash 视频生成；支持 480p/720p、4–30 秒，支持最多 10 图、5 视频、5 音频参考及严格首帧与严格首尾帧。"
+  },
+  {
+   "model_name": "seedance-2-0-fast",
+   "model_price": 0.8,
+   "quota_type": 1,
+   "enable_groups": [
+    "Seedance 2.0 [按秒]",
+    "Seedance"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration",
+       "seconds"
+      ],
+      "default": "5",
+      "base": 1
+     },
+     "resolution": {
+      "type": "enum",
+      "paths": [
+       "metadata.resolution",
+       "metadata.quality",
+       "resolution",
+       "size"
+      ],
+      "default": "720p",
+      "values": {
+       "480p": {
+        "ratio": 0.46249999999999997,
+        "aliases": [
+         "480P",
+         "854x480",
+         "640x480",
+         "480x480",
+         "480x640",
+         "480x854",
+         "1120x480"
+        ]
+       },
+       "720p": {
+        "ratio": 1,
+        "aliases": [
+         "720P",
+         "1280x720",
+         "960x720",
+         "720x720",
+         "720x960",
+         "720x1280",
+         "1680x720"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "description": "Seedance 2 快速版视频生成模型，面向低延迟预览、分镜草稿、广告短片和产品展示等场景。支持文生视频、首帧/首尾帧、参考图、参考视频、参考音频与同步音频生成，适合快速迭代 720p 短视频创意。"
+  },
+  {
+   "model_name": "seedance-2-0",
+   "model_price": 1,
+   "quota_type": 1,
+   "enable_groups": [
+    "Seedance 2.0 [按秒]",
+    "Seedance"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration",
+       "seconds"
+      ],
+      "default": "5",
+      "base": 1
+     },
+     "resolution": {
+      "type": "enum",
+      "paths": [
+       "metadata.resolution",
+       "metadata.quality",
+       "resolution",
+       "size"
+      ],
+      "default": "720p",
+      "values": {
+       "1080p": {
+        "ratio": 2.48,
+        "aliases": [
+         "1080P",
+         "1920x1080",
+         "1440x1080",
+         "1080x1080",
+         "1080x1440",
+         "1080x1920",
+         "2520x1080"
+        ]
+       },
+       "480p": {
+        "ratio": 0.46,
+        "aliases": [
+         "480P",
+         "854x480",
+         "640x480",
+         "480x480",
+         "480x640",
+         "480x854",
+         "1120x480"
+        ]
+       },
+       "4k": {
+        "ratio": 5.05,
+        "aliases": [
+         "4K",
+         "3840x2160",
+         "2880x2160",
+         "2160x2160",
+         "2160x2880",
+         "2160x3840",
+         "5040x2160"
+        ]
+       },
+       "720p": {
+        "ratio": 1,
+        "aliases": [
+         "720P",
+         "1280x720",
+         "960x720",
+         "720x720",
+         "720x960",
+         "720x1280",
+         "1680x720"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "description": "Seedance 2 高质量视频生成模型，适合成片级短视频素材、广告片段、产品展示、角色与场景一致性创作。支持文生视频、首帧/首尾帧、参考图、参考视频、参考音频、同步音频与 480p/720p/1080p/4K 输出，适合追求画面质量和运动稳定性的场景。"
+  },
+  {
+   "model_name": "seedream-5.5",
+   "model_price": 0.23,
+   "quota_type": 1,
+   "enable_groups": [
+    "default",
+    "gpt生图分组"
+   ],
+   "description": "Seedream 5.5 图片生成模型；支持文生图与 1–10 张公网参考图编辑，支持 1K/2K 分辨率（默认 2048x2048），单次输出 1 张。"
+  },
+  {
+   "model_name": "kling-4.0",
+   "model_price": 1,
+   "quota_type": 1,
+   "enable_groups": [
+    "Kling"
+   ],
+   "per_call_field_ratio": {
+    "fields": {
+     "duration": {
+      "type": "number",
+      "paths": [
+       "duration"
+      ],
+      "default": "5",
+      "base": 1
+     },
+     "resolution": {
+      "type": "enum",
+      "paths": [
+       "metadata.resolution",
+       "metadata.quality",
+       "resolution",
+       "size"
+      ],
+      "default": "720p",
+      "values": {
+       "1080p": {
+        "ratio": 1.5,
+        "aliases": [
+         "1080P",
+         "1920x1080",
+         "1440x1080",
+         "1080x1080",
+         "1080x1440",
+         "1080x1920",
+         "2520x1080"
+        ]
+       },
+       "720p": {
+        "ratio": 1,
+        "aliases": [
+         "720P",
+         "1280x720",
+         "960x720",
+         "720x720",
+         "720x960",
+         "720x1280",
+         "1680x720"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "description": "快手可灵 Kling 4.0 原生有声视频生成模型，支持 720p / 1080p、3–30 秒、文生视频、首尾帧及最多 10 张参考图与 5 段参考视频。"
+  }
+ ]
+}

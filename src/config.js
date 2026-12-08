@@ -40,6 +40,12 @@ export const config = {
   // File uploads live on a separate host (docs: File Upload API).
   kieUploadBase: (process.env.KIE_UPLOAD_BASE || 'https://kieai.redpandaai.co').replace(/\/+$/, ''),
   lowBalanceKie: num(process.env.LOW_BALANCE_KIE, 200), // credits
+  // Brioi (vip.brioi.com) — third provider, the same new-api engine as 888API. Off without a key.
+  brioiApiKey: process.env.BRIOI_API_KEY || '',
+  brioiApiBase: (process.env.BRIOI_API_BASE || 'https://vip.brioi.com').replace(/\/+$/, ''),
+  brioiGroup: process.env.BRIOI_GROUP || 'auto', // the key's group; 'auto' picks the first that has the model
+  lowBalanceBrioi: num(process.env.LOW_BALANCE_BRIOI, 20), // CNY
+
   // Fallback rate when there are no kie.ai top-ups recorded and the CBU rate is unavailable.
   usdUzsRate: num(process.env.USD_UZS_RATE, 12800),
 

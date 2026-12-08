@@ -5,7 +5,10 @@ import { config } from './config.js';
 import { db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
-import { findImageModel, imagePriceUzs, imageCost, currentRate, rateFor, getWallet, getKieWallet, textModel, textCostCny } from './pricing.js';
+import * as brioi from './brioi.js';
+import {
+  findImageModel, imagePriceUzs, imageCost, currentRate, rateFor, getWallet, getKieWallet, getBrioiWallet, textModel, textCostCny,
+} from './pricing.js';
 import { UserError, checkSpend, failAndRefund, getJob, kieRefusal } from './jobs.js';
 import { resolveRef, readRef, saveAsset, sniffImage, referenceUrl } from './media.js';
 
@@ -37,7 +40,7 @@ export function quoteImage(user, input) {
     model: model.id,
     provider: model.provider,
     priceUzs: imagePriceUzs(model, undefined, params.resolution),
-    costCny: config.personalMode && model.provider !== 'kie' ? cost : undefined,
+    costCny: config.personalMode && model.provider !== 'kie' ? Math.round(cost * 100) / 100 : undefined,
     costCredits: config.personalMode && model.provider === 'kie' ? cost : undefined,
   };
 }
@@ -45,6 +48,7 @@ export function quoteImage(user, input) {
 export async function createImageJob(user, input) {
   const { model, fields, resolved, params } = buildImageRequest(user, input);
   if (model.provider === 'kie') return createKieImageJob(user, input, { model, fields, resolved, params });
+  if (model.provider === 'brioi') return createBrioiImageJob(user, input, { model, fields, resolved, params });
   const rate = currentRate();
   const price = imagePriceUzs(model, rate);
   const cny = model.priceCny;
@@ -169,6 +173,58 @@ async function createKieImageJob(user, input, { model, fields, resolved, params 
   return getJob(id);
 }
 
+/**
+ * Brioi pictures are async tasks too: create it here, the poller follows it
+ * (jobs.pollBrioiImage). GPT Image with reference pictures goes to the edits endpoint.
+ */
+async function createBrioiImageJob(user, input, { model, fields, resolved, params }) {
+  const rate = rateFor(model);
+  const price = imagePriceUzs(model, rate, params.resolution);
+  const cny = imageCost(model, params.resolution);
+  await checkSpend(cny, price, input.confirmOverBudget, 'brioi');
+  const images = await Promise.all(resolved.map((r) => referenceUrl(r, 'brioi')));
+  const edit = Boolean(model.edit && images.length);
+  const id = crypto.randomUUID();
+  const t = now();
+  tx(() => {
+    db.prepare(
+      `INSERT INTO jobs(id, user_id, kind, model, prompt, params, status, cost_uzs, cost_cny, rate, provider, created_at, updated_at)
+       VALUES(?, ?, 'image', ?, ?, ?, 'submitting', ?, ?, ?, 'brioi', ?, ?)`,
+    ).run(id, user.id, model.id, fields.prompt, JSON.stringify({ ...params, edit }), price, cny, rate, t, t);
+    if (config.personalMode) return;
+    try {
+      applyBalance(user.id, -price, 'charge', { jobId: id, note: model.id, requireFunds: true });
+    } catch (err) {
+      if (err.code === 'INSUFFICIENT_FUNDS') throw new UserError('INSUFFICIENT_FUNDS', 'Недостаточно средств на балансе', 402);
+      throw err;
+    }
+  });
+  try {
+    const body = { model: model.remote, ...model.build({ prompt: fields.prompt, ratio: params.ratio, resolution: params.resolution, size: params.size, images }) };
+    const { taskId, requestId } = await brioi.createImage(body, { edit });
+    db.prepare(`UPDATE jobs SET task_id = ?, request_id = ?, status = 'in_progress', next_poll_at = ?, updated_at = ? WHERE id = ?`).run(
+      taskId,
+      requestId ? String(requestId).slice(0, 200) : null,
+      now() + 3,
+      now(),
+      id,
+    );
+  } catch (err) {
+    if (err?.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(err.requestId).slice(0, 200), id);
+    if (api.isRejected(err)) {
+      failAndRefund(
+        id,
+        err.status === 403 ? `Brioi: не хватает денег на балансе или нет доступа к модели (${err.message})`
+          : err.status === 401 ? `Brioi не принял API-ключ — проверьте его в Настройках (${err.message})`
+            : `Brioi: ${err.message}`,
+      );
+    } else markReview(id, `Brioi не подтвердил создание картинки: ${err.message}`);
+  } finally {
+    if (config.personalMode) getBrioiWallet(true).catch(() => {});
+  }
+  return getJob(id);
+}
+
 function markReview(id, message) {
   db.prepare(`UPDATE jobs SET status = 'review', error = ?, updated_at = ? WHERE id = ?`).run(String(message).slice(0, 1000), now(), id);
 }
@@ -178,7 +234,7 @@ export function recoverInterrupted() {
   db.prepare(
     `UPDATE jobs SET status = 'review', error = 'Сервер перезапущен во время генерации картинки', updated_at = ?
      WHERE kind = 'image' AND status IN ('submitting','queued','in_progress')
-       AND NOT (provider = 'kie' AND task_id IS NOT NULL)`, // kie.ai pictures are tasks: the poller picks them up again
+       AND NOT (provider IN ('kie','brioi') AND task_id IS NOT NULL)`, // kie.ai and Brioi pictures are tasks: the poller picks them up again
   ).run(now());
 }
 

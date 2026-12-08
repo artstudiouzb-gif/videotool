@@ -8,6 +8,9 @@ import { db, now, tx, applyBalance, setSetting } from './db.js';
 import * as auth from './auth.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
+import * as brioi from './brioi.js';
+import * as keys from './keys.js';
+import { enabled as providerOn, label, openRemote, PROVIDERS } from './providers.js';
 import * as pricing from './pricing.js';
 import * as jobs from './jobs.js';
 import * as expenses from './expenses.js';
@@ -19,6 +22,8 @@ import * as images from './images.js';
 import { router as canvasRouter } from './canvas.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Keys saved in Settings win over .env.
+keys.applyKeys();
 const app = express();
 app.disable('x-powered-by');
 if (config.trustProxy) app.set('trust proxy', 1);
@@ -58,14 +63,15 @@ function publicUser(u) {
 app.get('/api/config', wrap(async (req, res) => {
   const s = pricing.moneySettings();
   const owner = config.personalMode && req.user;
-  // Each provider has its own balance: 888API in CNY, kie.ai in credits.
+  // Each provider has its own balance: 888API and Brioi in CNY, kie.ai in credits.
   const wallets = owner ? await pricing.wallets() : undefined;
   res.json({
     personalMode: config.personalMode,
     wallet: owner ? wallets['888'] : undefined,
     wallets,
     kieRate: owner && kie.enabled() ? pricing.kieRateInfo() : undefined,
-    providers: { '888': Boolean(config.apiKey), kie: kie.enabled() },
+    brioiRate: owner && brioi.enabled() ? pricing.brioiRateInfo() : undefined,
+    providers: Object.fromEntries(PROVIDERS.map((p) => [p, providerOn(p)])),
     monthlyBudget: config.personalMode && req.user ? s.monthlyBudget : undefined,
     monthSpent: config.personalMode && req.user ? expenses.spentSince(expenses.periodStart('month')) : undefined,
     rate: config.personalMode && req.user ? pricing.rateInfo() : undefined,
@@ -73,7 +79,7 @@ app.get('/api/config', wrap(async (req, res) => {
     minTopup: s.minTopup,
     paymentInstructions: s.paymentInstructions,
     catalogReady: pricing.catalogLoaded(),
-    apiConfigured: Boolean(config.apiKey) || kie.enabled(),
+    apiConfigured: PROVIDERS.some(providerOn),
   });
 }));
 
@@ -165,7 +171,7 @@ app.get('/api/me', auth.requireUser, wrap(async (req, res) => {
 app.post('/api/quote', auth.requireUser, (req, res) => res.json(jobs.quote(req.body)));
 
 app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
-  if (!config.apiKey && !kie.enabled()) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
+  if (!PROVIDERS.some(providerOn)) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
   if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
   const input = { ...req.body };
   // References are uploaded to the provider of the chosen model.
@@ -241,7 +247,7 @@ app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
     await jobs.checkReview({ jobId: row.id });
     await jobs.syncMoney({ force: true, jobId: row.id });
   } catch (err) {
-    return res.status(502).json({ error: 'LOG_UNAVAILABLE', message: `Журнал 888API недоступен: ${err.message}` });
+    return res.status(502).json({ error: 'LOG_UNAVAILABLE', message: `Журнал ${label(row.provider)} недоступен: ${err.message}` });
   }
   res.json({ job: jobs.getJob(row.id) });
 }));
@@ -269,9 +275,7 @@ app.get('/api/jobs/:id/video', auth.requireUser, wrap(async (req, res) => {
   const local = jobs.localVideoPath(row);
   if (local) return res.sendFile(local, { headers: { 'Content-Type': 'video/mp4' } });
   if (!row.remote_url) return res.status(404).json({ error: 'NO_FILE', message: 'Файл недоступен' });
-  const upstream = row.provider === 'kie'
-    ? await kie.openResult(row.remote_url, { range: req.headers.range })
-    : await api.openVideoStream(row.remote_url, { range: req.headers.range });
+  const upstream = await openRemote(row.provider, row.remote_url, { range: req.headers.range });
   res.status(upstream.status);
   for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges']) {
     const v = upstream.headers.get(h);
@@ -426,6 +430,7 @@ admin.get('/overview', wrap(async (_req, res) => {
     topupsTotal: stat(`SELECT COALESCE(SUM(amount),0) AS s FROM topups WHERE status = 'approved'`).s,
     wallet,
     kieWallet: kie.enabled() ? (await pricing.getKieWallet(true), pricing.kieWalletSummary()) : null,
+    brioiWallet: brioi.enabled() ? (await pricing.getBrioiWallet(true), pricing.brioiWalletSummary()) : null,
     rate: pricing.rateInfo(),
     kieRate: kie.enabled() ? pricing.kieRateInfo() : null,
     apiConfigured: Boolean(config.apiKey),
@@ -437,6 +442,8 @@ const settingsReply = () => ({
   rate: pricing.rateInfo(),
   kieRate: kie.enabled() ? pricing.kieRateInfo() : null,
   kieEnabled: kie.enabled(),
+  brioiRate: brioi.enabled() ? pricing.brioiRateInfo() : null,
+  brioiEnabled: brioi.enabled(),
 });
 
 admin.get('/settings', (_req, res) => res.json(settingsReply()));
@@ -460,6 +467,10 @@ admin.put('/settings', wrap(async (req, res) => {
   if (b.lowBalanceKie !== undefined) {
     if (!numIn(b.lowBalanceKie, 0, 1e9)) return res.status(400).json({ message: 'Неверный порог kie.ai' });
     setSetting('low_balance_kie', Number(b.lowBalanceKie));
+  }
+  if (b.lowBalanceBrioi !== undefined) {
+    if (!numIn(b.lowBalanceBrioi, 0, 1e7)) return res.status(400).json({ message: 'Неверный порог Brioi' });
+    setSetting('low_balance_brioi', Number(b.lowBalanceBrioi));
   }
   if (b.kieRateSource !== undefined) setSetting('kie_rate_source', ['manual', 'cbu', 'funding'].includes(b.kieRateSource) ? b.kieRateSource : 'cbu');
   if (b.manualUsdRate !== undefined) {
@@ -508,12 +519,17 @@ admin.get('/models', wrap(async (req, res) => {
       credits: undefined,
       build: undefined,
       sampleSeconds: d,
-      sampleCostCny: pricing.costCny(m, d),
+      sampleCostCny: Math.round(pricing.costCny(m, d, m.provider === 'brioi' ? (m.resolutions.includes('720P') ? '720P' : m.resolutions[0]) : null) * 100) / 100,
       sampleCostCredits: m.provider === 'kie' ? pricing.costCredits(m, d) : undefined,
       samplePriceUzs: pricing.priceUzs(m, d),
     };
   });
-  res.json({ models, rate: pricing.rateInfo(), kieRate: kie.enabled() ? pricing.kieRateInfo() : null });
+  res.json({
+    models,
+    rate: pricing.rateInfo(),
+    kieRate: kie.enabled() ? pricing.kieRateInfo() : null,
+    brioiRate: brioi.enabled() ? pricing.brioiRateInfo() : null,
+  });
 }));
 
 admin.get('/users', (req, res) => {
@@ -617,15 +633,15 @@ admin.post('/jobs/:id/resume', wrap(async (req, res) => {
   const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(String(req.params.id));
   if (!row) return res.status(404).json({ message: 'Не найдено' });
   if (row.status !== 'review') return res.status(400).json({ message: 'Задача не на проверке' });
-  const onKie = row.provider === 'kie';
+  const name = label(row.provider);
   if (row.kind !== 'video') return res.status(400).json({ message: 'У картинок нет номера задачи: проверьте расход в консоли сервиса' });
   const taskId = String(req.body.taskId || row.task_id || '').trim().slice(0, 200);
-  if (!taskId) return res.status(400).json({ message: onKie ? 'Укажите номер задачи kie.ai' : 'Укажите номер задачи 888API' });
+  if (!taskId) return res.status(400).json({ message: `Укажите номер задачи ${name}` });
   const other = db.prepare('SELECT id FROM jobs WHERE task_id = ? AND id != ?').get(taskId, row.id);
   if (other) return res.status(400).json({ message: 'Этот номер уже привязан к другому видео' });
   if (!(await jobs.attachTask(row.id, taskId, 'Номер задачи указан вручную'))) {
     return res.status(400).json({
-      message: `В ${onKie ? 'kie.ai' : '888API'} нет задачи с таким номером — проверьте, что скопировали его целиком`,
+      message: `В ${name} нет задачи с таким номером — проверьте, что скопировали его целиком`,
     });
   }
   res.json({ ok: true, job: jobs.getJob(row.id) });
@@ -633,7 +649,8 @@ admin.post('/jobs/:id/resume', wrap(async (req, res) => {
 
 // ---- personal mode: spending and Alipay top-ups of the 888API account
 admin.get('/expenses', wrap(async (req, res) => {
-  await Promise.all([pricing.getWallet(Boolean(req.query.refresh)), pricing.getKieWallet(Boolean(req.query.refresh))]);
+  const force = Boolean(req.query.refresh);
+  await Promise.all([pricing.getWallet(force), pricing.getKieWallet(force), pricing.getBrioiWallet(force)]);
   // Read new records of the 888API log into the ledger (every 5 min, or now on «Обновить»).
   await jobs.syncMoney({ force: Boolean(req.query.refresh) }).catch((e) => console.warn('[money]', e.message));
   res.json(expenses.report({ period: String(req.query.period || 'month') }));
@@ -683,6 +700,67 @@ admin.delete('/kie-funding/:id', (req, res) => {
   db.prepare('DELETE FROM kie_funding WHERE id = ?').run(Number(req.params.id));
   res.json({ ok: true });
 });
+
+// ---- personal mode: top-ups of the Brioi account (yuan, and what they cost in UZS)
+admin.post('/brioi-funding', (req, res) => {
+  const cny = Number(req.body.cny);
+  const uzs = Math.round(Number(req.body.uzs));
+  if (!(cny > 0) || cny > 1e7) return res.status(400).json({ message: 'Укажите, сколько юаней пришло на Brioi' });
+  if (!(uzs >= 0) || uzs > 1e12) return res.status(400).json({ message: 'Укажите, сколько сумов потрачено' });
+  let at = now();
+  if (req.body.date) {
+    const d = Date.parse(String(req.body.date));
+    if (Number.isFinite(d)) at = Math.floor(d / 1000);
+  }
+  const r = db
+    .prepare('INSERT INTO brioi_funding(created_at, cny, uzs, note) VALUES(?, ?, ?, ?)')
+    .run(at, cny, uzs, String(req.body.note || '').slice(0, 200));
+  res.json({ id: Number(r.lastInsertRowid), brioiRate: pricing.brioiRateInfo() });
+});
+
+admin.delete('/brioi-funding/:id', (req, res) => {
+  db.prepare('DELETE FROM brioi_funding WHERE id = ?').run(Number(req.params.id));
+  res.json({ ok: true });
+});
+
+// ---- API keys of the providers (Settings): add, replace, remove, check
+admin.get('/keys', (_req, res) => res.json({ keys: keys.list() }));
+
+admin.post('/keys/:provider/check', wrap(async (req, res) => {
+  const p = req.params.provider;
+  if (!keys.isProvider(p)) return res.status(404).json({ message: 'Нет такого сервиса' });
+  if (!auth.rateLimit(`keycheck:${req.user.id}`, 30, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
+  const key = req.body?.key != null && String(req.body.key).trim() ? String(req.body.key).trim() : undefined;
+  if (key !== undefined && !keys.validKey(key)) return res.status(400).json({ message: 'Ключ выглядит неверно: одна строка без пробелов' });
+  res.json({ status: await keys.checkKey(p, key) });
+}));
+
+admin.put('/keys/:provider', wrap(async (req, res) => {
+  const p = req.params.provider;
+  if (!keys.isProvider(p)) return res.status(404).json({ message: 'Нет такого сервиса' });
+  const key = String(req.body?.key || '').trim();
+  if (!keys.validKey(key)) return res.status(400).json({ message: 'Ключ выглядит неверно: одна строка без пробелов' });
+  const status = await keys.checkKey(p, key);
+  // A key the service itself turned down is not saved; a network hiccup does not stop saving.
+  if (!status.ok && status.rejected) return res.status(400).json({ message: status.message, status });
+  keys.saveKey(p, key);
+  await afterKeyChange();
+  res.json({ keys: keys.list(), status });
+}));
+
+admin.delete('/keys/:provider', wrap(async (req, res) => {
+  const p = req.params.provider;
+  if (!keys.isProvider(p)) return res.status(404).json({ message: 'Нет такого сервиса' });
+  keys.saveKey(p, '');
+  await afterKeyChange();
+  res.json({ keys: keys.list() });
+}));
+
+/** Keys changed: forget old balances, load the catalogs of services that just got a key. */
+async function afterKeyChange() {
+  pricing.resetWallets();
+  await Promise.allSettled([pricing.refreshPricing(true), brioi.enabled() ? pricing.refreshBrioiPricing(true) : null, pricing.refreshStatus(true)]);
+}
 
 // Telegram bot for login codes. Changing it would cut off codes, so 2FA must be off first.
 admin.put('/telegram', wrap(async (req, res) => {
@@ -761,11 +839,17 @@ export async function start() {
       console.log(`videotool listening on http://${config.host}:${s.address().port}`);
       if (!config.apiKey) console.warn('API_KEY is not set: 888API models are off.');
       if (!kie.enabled()) console.warn('KIE_API_KEY is not set: kie.ai models are off.');
+      if (!brioi.enabled()) console.warn('BRIOI_API_KEY is not set: Brioi models are off.');
       resolve(s);
     });
   });
 
-  await Promise.allSettled([pricing.refreshPricing(true), pricing.refreshCbuRate(true), pricing.refreshStatus(true)]);
+  await Promise.allSettled([
+    pricing.refreshPricing(true),
+    brioi.enabled() ? pricing.refreshBrioiPricing(true) : null,
+    pricing.refreshCbuRate(true),
+    pricing.refreshStatus(true),
+  ]);
   setInterval(() => pricing.refreshPricing().catch(() => {}), 60000).unref();
   setInterval(() => pricing.refreshStatus().catch(() => {}), 60000).unref();
   setInterval(() => pricing.refreshCbuRate().catch(() => {}), 600000).unref();
