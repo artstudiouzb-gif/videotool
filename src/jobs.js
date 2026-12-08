@@ -162,7 +162,10 @@ export async function createJob(userId, input) {
     if (config.personalMode) getWallet(true).catch(() => {});
   } catch (err) {
     if (err?.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(err.requestId).slice(0, 200), id);
-    if (api.isModelUnavailable(err)) {
+    if (api.isOverloaded(err)) {
+      // The gateway turned the request away before taking it: nothing was created.
+      failAndRefund(id, `${OVERLOADED} (${err.message})`);
+    } else if (api.isModelUnavailable(err)) {
       // No working channel at 888API right now: nothing was created.
       markModelDown(model.id, err.message);
       failAndRefund(id, `${MODEL_DOWN} (${err.message})`);
@@ -178,6 +181,7 @@ export async function createJob(userId, input) {
 
 export const MODEL_DOWN = 'Модель сейчас недоступна в 888API — у сервиса нет рабочего канала. Выберите другую модель';
 const DOWN_RE = /model_not_found|no available channel|get_channel_failed/i;
+export const OVERLOADED = '888API сейчас перегружен и задачу не принял, денег не взял. Нажмите «Повторить» через минуту-две';
 
 /** Plain-language reason why the outcome of a create call is unknown. */
 function reviewReason(err) {
@@ -356,6 +360,9 @@ export async function attachTask(jobId, taskId, note = null) {
 
 /** Look one job in review up in the usage log. */
 async function checkOne(job, logs, reviewJobs) {
+  // Left in review by an older version for a refusal that never creates a task.
+  if (api.OVERLOAD_RE.test(job.error || '')) return failAndRefund(job.id, `${OVERLOADED} (${job.error.replace(/^888API вернул ошибку \d+:\s*/, '')})`);
+  if (DOWN_RE.test(job.error || '')) return failAndRefund(job.id, `${MODEL_DOWN} (${job.error})`);
   const known = knownNumbers(job.id);
   const { records, exact } = recordsFor(job, logs, known);
   // While another video of this model is still being sent, its records may already

@@ -72,6 +72,15 @@ export function isModelUnavailable(err) {
 }
 
 /**
+ * 888API's gateway sheds load before taking a request: 503 "system cpu overloaded
+ * (current: 99.3%, threshold: 90%)" (also memory / disk). Nothing was created or charged.
+ */
+export const OVERLOAD_RE = /system (cpu|memory|disk) overloaded/i;
+export function isOverloaded(err) {
+  return err instanceof ApiError && !err.network && OVERLOAD_RE.test(err.message);
+}
+
+/**
  * True when 888API definitely refused the request, so nothing was created:
  * a 4xx (except 408), or a refusal that is known to happen before acceptance.
  * Anything else (timeouts, other 5xx) leaves the outcome unknown.
@@ -79,7 +88,7 @@ export function isModelUnavailable(err) {
 export function isRejected(err) {
   if (!(err instanceof ApiError) || err.network) return false;
   if (err.status >= 400 && err.status < 500 && err.status !== 408) return true;
-  return isModelUnavailable(err) || errorCode(err) === 'video_reference_missing';
+  return isModelUnavailable(err) || isOverloaded(err) || errorCode(err) === 'video_reference_missing';
 }
 
 /** Public site status; data.quota_per_unit is how many log quota points make 1 CNY. */

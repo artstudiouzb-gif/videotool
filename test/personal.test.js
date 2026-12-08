@@ -148,6 +148,24 @@ test('models are rated by 888API success rate and the videos made here', async (
   assert.equal(none.rating.score, null, 'no data at all');
 });
 
+test('888API overloaded: refused at once, and old reviews of it are settled', async () => {
+  mock.behaviour.createStatus = 503;
+  mock.behaviour.createBody = { error: { message: 'system cpu overloaded (current: 99.3%, threshold: 90%)', type: 'new_api_error' } };
+  let r = await call('POST', '/api/jobs', { model: 'seedance2.0-903-fast', prompt: 'busy', seconds: 5 });
+  assert.equal(r.data.job.status, 'failed', 'the gateway turned it away: no task exists');
+  assert.match(r.data.job.error, /перегружен/);
+
+  // Left in review by the previous version.
+  const t = Math.floor(Date.now() / 1000) - 600;
+  db.prepare(
+    `INSERT INTO jobs(id, user_id, model, prompt, params, status, cost_uzs, cost_cny, rate, created_at, updated_at, error)
+     SELECT 'busy-review', id, 'seedance2.5-720p-mix', 'old', '{"seconds":5}', 'review', 1000, 1, 1700, ?, ?, ? FROM users LIMIT 1`,
+  ).run(t, t, '888API вернул ошибку 503: system cpu overloaded (current: 99.3%, threshold: 90%)');
+  r = await call('POST', '/api/jobs/busy-review/check');
+  assert.equal(r.data.job.status, 'failed');
+  assert.match(r.data.job.error, /^888API сейчас перегружен.*\(system cpu overloaded/);
+});
+
 test('monthly budget asks for confirmation', async () => {
   await call('PUT', '/api/admin/settings', { monthlyBudget: 5000 });
   let r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'Khiva', seconds: 5 });

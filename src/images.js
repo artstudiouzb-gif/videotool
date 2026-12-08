@@ -68,7 +68,12 @@ async function run(id, userId, fields, files) {
   } catch (err) {
     if (api.isRejected(err)) {
       // Rejected before generation: nothing charged.
-      failAndRefund(id, api.isModelUnavailable(err) ? `Модель сейчас недоступна в 888API — выберите другую (${err.message})` : err.message);
+      failAndRefund(
+        id,
+        api.isOverloaded(err) ? `888API сейчас перегружен и картинку не принял, денег не взял. Попробуйте через минуту-две (${err.message})`
+          : api.isModelUnavailable(err) ? `Модель сейчас недоступна в 888API — выберите другую (${err.message})`
+            : err.message,
+      );
     } else {
       // Timeout / 5xx: the picture may have been made and paid (docs) — never resubmit.
       markReview(id, err.message);
