@@ -221,11 +221,12 @@ test('upload reference, generate, poll, store and stream the video', async () =>
   // Hours later the 888API link has expired: repeating uploads the kept file again.
   db.prepare('UPDATE assets SET ref_url_at = ref_url_at - 6 * 3600 WHERE id = ?').run(ref.slice(2));
   const uploads = mock.calls.filter((c) => c.path === '/creative/api/reference').length;
-  r = await alice('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'again @image1', seconds: 10, refs: job.params.refs });
+  r = await alice('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'again', seconds: 10, refs: job.params.refs });
   assert.equal(r.status, 200);
   assert.equal(mock.calls.filter((c) => c.path === '/creative/api/reference').length, uploads + 1);
   const again = JSON.parse(mock.calls.filter((c) => c.path === '/v1/videos').at(-1).body.toString());
   assert.notEqual(again.images[0], imageUrl);
+  assert.equal(again.prompt, 'again\n\nReferences: @image1.', 'tags the user did not write are added');
   await drivePolling(r.data.job.id);
   r = await alice('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'x', seconds: 10, images: [imageUrl], refs: { images: [ref] } });
   assert.equal(r.data.error, 'BAD_REFS', 'links and library files are not mixed in one row');
@@ -401,4 +402,15 @@ test('admin settings change prices; admin balance adjustments', async () => {
 
   r = await admin('POST', `/api/admin/users/${aliceId}/block`, { blocked: true });
   assert.equal((await alice('GET', '/api/me')).status, 401, 'blocked user is logged out');
+});
+
+test('reference tags are tied to the prompt', async () => {
+  const { linkRefTags } = await import('../src/jobs.js');
+  assert.equal(linkRefTags('кот', { image: 2, video: 1 }), 'кот\n\nReferences: @image1, @image2, @video1.');
+  assert.equal(linkRefTags('кот как на @image2', { image: 2 }), 'кот как на @image2\n\nReferences: @image1.');
+  assert.equal(linkRefTags('@Image1 и @image2', { image: 2 }), '@Image1 и @image2', 'all written: nothing added');
+  assert.equal(linkRefTags('просто текст', {}), 'просто текст');
+  assert.equal(linkRefTags('@image10 крупно', { image: 10 }).includes('@image1,'), true, '@image10 does not count as @image1');
+  assert.throws(() => linkRefTags('как @image3', { image: 2 }), (e) => e.code === 'BAD_REF_TAG' && /@image3/.test(e.message));
+  assert.throws(() => linkRefTags('под @audio1', { image: 1 }), (e) => e.code === 'BAD_REF_TAG');
 });

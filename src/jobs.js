@@ -39,6 +39,32 @@ function cleanUrls(list, max, label) {
   return urls;
 }
 
+const TAG_KINDS = { image: ['картинок', 'картинки'], video: ['видео', 'видео'], audio: ['аудио', 'аудио'] };
+
+/**
+ * Tie the attached references to the prompt: every file gets its tag (@image1, @video1, @audio1),
+ * the ones the user did not write are added at the end. A tag with no file behind it is an error,
+ * caught before anything is paid.
+ */
+export function linkRefTags(prompt, counts) {
+  const missing = [];
+  for (const [kind, [many, one]] of Object.entries(TAG_KINDS)) {
+    const n = counts[kind] || 0;
+    for (const m of prompt.matchAll(new RegExp(`@${kind}(\\d+)`, 'gi'))) {
+      const i = Number(m[1]);
+      if (i < 1 || i > n) {
+        throw new UserError(
+          'BAD_REF_TAG',
+          n ? `В описании есть @${kind}${i}, а ${many} прикреплено: ${n}. Уберите метку или добавьте файл`
+            : `В описании есть @${kind}${i}, но ${one} не прикреплено. Уберите метку или добавьте файл`,
+        );
+      }
+    }
+    for (let i = 1; i <= n; i++) if (!new RegExp(`@${kind}${i}(?!\\d)`, 'i').test(prompt)) missing.push(`@${kind}${i}`);
+  }
+  return missing.length ? `${prompt}\n\nReferences: ${missing.join(', ')}.` : prompt;
+}
+
 /** Validate user input against the model spec and build the 888api payload. */
 export function buildRequest(input) {
   const model = findModel(String(input.model || ''));
@@ -66,10 +92,12 @@ export function buildRequest(input) {
   if (audios.length && !images.length && !videos.length) {
     throw new UserError('AUDIO_NEEDS_IMAGE', 'Аудио-референс нужно дополнить изображением или видео');
   }
+  const fullPrompt = linkRefTags(prompt, { image: images.length, video: videos.length, audio: audios.length });
+  if (fullPrompt.length > 5000) throw new UserError('PROMPT_TOO_LONG', 'Описание слишком длинное (макс. 5000 символов)');
 
   const payload = {
     model: model.id,
-    prompt,
+    prompt: fullPrompt,
     seconds, // docs: duration/seconds are both accepted and must match
     duration: seconds,
     ratio,
@@ -472,7 +500,9 @@ function moneySettled(row) {
 
 /** A stable key for one log record, so reading the log again never doubles it. */
 function ledgerKey(r) {
-  if (r?.id != null && r.id !== '') return `id:${r.id}`;
+  // The record number together with its time, type and amount: a number alone could repeat
+  // (a reset log, another key's records), and a lost record is a lost yuan.
+  if (r?.id != null && r.id !== '') return `id:${r.id}|${logTime(r)}|${Number(r?.type)}|${Number(r?.quota) || 0}`;
   const base = [logTime(r), Number(r?.type), logModel(r), Number(r?.quota) || 0, r?.request_id || '', logText(r)].join('|');
   return 'h:' + crypto.createHash('sha1').update(base).digest('hex');
 }

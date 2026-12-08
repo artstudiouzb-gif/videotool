@@ -175,6 +175,12 @@ test('«Расходы» lists every transaction: charges, refunds, start balanc
   await call('GET', '/api/admin/expenses?period=month&refresh=1');
   assert.equal(db.prepare('SELECT COUNT(*) AS c FROM ledger').get().c, db.prepare('SELECT COUNT(DISTINCT key) AS c FROM ledger').get().c);
   assert.equal((await call('GET', '/api/admin/expenses?period=month')).data.ledger.flow.charged, 4.6);
+
+  // A record whose number repeats an older one (e.g. the log was reset) is still kept.
+  mock.addLog({ id: 1, type: 2, model_name: 'sora-2', content: 'site again', quota: 500000 });
+  const again = (await call('GET', '/api/admin/expenses?period=month&refresh=1')).data.ledger;
+  assert.equal(again.counts.outside, 2);
+  assert.equal(again.flow.charged, 5.6);
 });
 
 test('start of period balance comes from the nearest wallet reading', async () => {

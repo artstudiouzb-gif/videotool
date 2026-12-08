@@ -638,3 +638,20 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 @media (min-width: 721px) {
   .form-grid > .field > .label { min-height: 3.3em; display: flex; align-items: flex-end; }
 }
+
+/* Studio: prompt tools and saved prompts */
+.prompt-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.prompt-tools-r { margin-left: auto; display: flex; gap: 6px; }
+.prompt-tools .btn { position: relative; }
+.prompt-tools .spinner-sm { margin-right: 6px; }
+.prompt-list { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; margin-top: 12px; }
+.prompt-item { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); }
+.prompt-item-text { min-width: 0; }
+.prompt-item-act { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+@media (max-width: 720px) { .prompt-tools-r { margin-left: 0; } }
+
+/* Reference tags tied to the prompt */
+.ref-tags { font-size: 12.5px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+.ref-tags.ok { color: var(--ok); }
+.ref-tags.bad { color: var(--bad); }
+.cv-autotags { margin-top: 6px; }

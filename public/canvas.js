@@ -23,10 +23,14 @@ const STR = {
     'cv.generate': 'Сгенерировать', 'cv.createVideo': 'Создать видео', 'cv.regenerate': 'Ещё вариант',
     'cv.editAi': '✨ Изменить с ИИ', 'cv.hideGen': 'Скрыть настройки',
     'cv.genImage': 'Рисуем картинку… обычно 30–120 сек', 'cv.genVideo': 'Генерируем видео…', 'cv.queued': 'В очереди…',
-    'cv.review': 'Статус неизвестен — проверьте консоль 888API. Повторно не отправляем, чтобы не списать дважды.',
-    'cv.failed': 'Не получилось', 'cv.refunded': 'деньги не списаны',
+    'cv.review': 'Ответ 888API потерялся — проверяем статус задачи автоматически. Повторно не отправляем, чтобы не списать дважды.',
+    'cv.check': 'Проверить сейчас', 'cv.checking': 'Проверяем…', 'cv.inVideos': 'Подробнее в «Мои видео»',
+    'cv.failed': 'Не получилось', 'cv.refunded': 'деньги вернулись на баланс',
+    'cv.m.back': '↩ 888API вернул ¥{n}', 'cv.m.none': '888API денег не взял', 'cv.m.noRefund': '888API взял ¥{n}, возврата пока нет',
+    'cv.modelDown': '⛔ Модель сейчас не отвечает в 888API — лучше выбрать другую.', 'cv.lowRating': 'У модели низкий рейтинг ({n}) — видео часто не получаются.',
     'cv.empty.image': 'Здесь появится картинка', 'cv.empty.video': 'Здесь появится видео', 'cv.empty.audio': 'Загрузите аудиофайл',
     'cv.inputs': 'Входы', 'cv.inputsHint': 'Нажмите на метку, чтобы вставить её в описание',
+    'cv.autoTags': '🔗 {tags} добавятся в конец описания автоматически', 'cv.badTag': 'В описании есть {tag}, а такого входа нет',
     'cv.connectHint': 'Тяните от правой точки узла к другому узлу, чтобы связать',
     'cv.needPrompt': 'Напишите описание или подключите узел «Текст»',
     'cv.inputNotReady': 'Узел «{n}» ещё пустой — сначала создайте или загрузите в нём файл',
@@ -76,10 +80,14 @@ const STR = {
     'cv.generate': 'Yaratish', 'cv.createVideo': 'Video yaratish', 'cv.regenerate': 'Yana variant',
     'cv.editAi': "✨ Sun'iy intellekt bilan o'zgartirish", 'cv.hideGen': 'Sozlamalarni yashirish',
     'cv.genImage': 'Rasm chizilmoqda… odatda 30–120 soniya', 'cv.genVideo': 'Video yaratilmoqda…', 'cv.queued': 'Navbatda…',
-    'cv.review': "Holat noma'lum — 888API konsolini tekshiring. Ikki marta yechilmasligi uchun qayta yubormaymiz.",
-    'cv.failed': 'Muvaffaqiyatsiz', 'cv.refunded': 'pul yechilmadi',
+    'cv.review': "888API javobi yo'qoldi — vazifa holatini avtomatik tekshiryapmiz. Ikki marta yechilmasligi uchun qayta yubormaymiz.",
+    'cv.check': 'Hozir tekshirish', 'cv.checking': 'Tekshirilmoqda…', 'cv.inVideos': "Batafsil «Videolarim»da",
+    'cv.failed': 'Muvaffaqiyatsiz', 'cv.refunded': 'pul balansga qaytdi',
+    'cv.m.back': '↩ 888API ¥{n} qaytardi', 'cv.m.none': '888API pul olmadi', 'cv.m.noRefund': '888API ¥{n} oldi, hali qaytmadi',
+    'cv.modelDown': "⛔ Model hozir 888API'da javob bermayapti — boshqasini tanlang.", 'cv.lowRating': "Model reytingi past ({n}) — videolar ko'pincha chiqmaydi.",
     'cv.empty.image': 'Bu yerda rasm paydo bo\'ladi', 'cv.empty.video': 'Bu yerda video paydo bo\'ladi', 'cv.empty.audio': 'Audio faylni yuklang',
     'cv.inputs': 'Kirishlar', 'cv.inputsHint': "Tavsifga qo'shish uchun belgini bosing",
+    'cv.autoTags': "🔗 {tags} tavsif oxiriga avtomatik qo'shiladi", 'cv.badTag': "Tavsifda {tag} bor, lekin bunday kirish yo'q",
     'cv.connectHint': "Bog'lash uchun tugunning o'ng nuqtasidan boshqa tugunga torting",
     'cv.needPrompt': 'Tavsif yozing yoki «Matn» tugunini ulang',
     'cv.inputNotReady': "«{n}» tuguni hali bo'sh — avval unda fayl yarating yoki yuklang",
@@ -305,7 +313,8 @@ export function mountCanvas(root, ctx) {
   }
 
   // ---------------------------------------------------------------- history & save
-  const serialize = () => JSON.stringify({ nodes: S.nodes, edges: S.edges });
+  const TRANSIENT = new Set(['busy', 'sending', 'checking']);
+  const serialize = () => JSON.stringify({ nodes: S.nodes, edges: S.edges }, (k, v) => (TRANSIENT.has(k) ? undefined : v));
 
   function changed({ typing = false } = {}) {
     const snap = serialize();
@@ -361,7 +370,7 @@ export function mountCanvas(root, ctx) {
   }
 
   function boardData() {
-    return { nodes: S.nodes, edges: S.edges, view: S.view, v: 1 };
+    return { ...JSON.parse(serialize()), view: S.view, v: 1 };
   }
 
   async function save() {
@@ -411,6 +420,13 @@ export function mountCanvas(root, ctx) {
     S.id = canvas.id;
     S.title = canvas.title;
     S.nodes = Array.isArray(canvas.data.nodes) ? canvas.data.nodes : [];
+    // Flags of a request that was running when the board was saved would block the buttons forever.
+    for (const n of S.nodes) {
+      if (!n.data) n.data = {};
+      delete n.data.busy;
+      delete n.data.sending;
+      delete n.data.checking;
+    }
     S.edges = Array.isArray(canvas.data.edges) ? canvas.data.edges : [];
     S.view = canvas.data.view && Number.isFinite(canvas.data.view.z) ? canvas.data.view : { x: 80, y: 60, z: 1 };
     S.undo = [];
@@ -638,6 +654,15 @@ export function mountCanvas(root, ctx) {
     </div>`;
   }
 
+  function moneyLine(d) {
+    if (!ctx.PM()) return t('cv.refunded');
+    const m = d.money;
+    if (!m) return '';
+    if (m.charged > 0 && m.refunded >= m.charged - 0.005) return t('cv.m.back', { n: m.refunded.toFixed(2) });
+    if (m.charged > 0) return t('cv.m.noRefund', { n: (m.charged - m.refunded).toFixed(2) });
+    return m.error ? t('cv.m.none') : '';
+  }
+
   function mediaPreview(n) {
     const d = n.data;
     const st = d.status;
@@ -646,9 +671,13 @@ export function mountCanvas(root, ctx) {
       return `<div class="cv-media cv-media-state"><div class="spinner"></div><div class="small">${msg}</div>
         ${n.type === 'video' ? `<div class="progress ${d.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, d.progress || 0)}%"></i></div>` : ''}</div>`;
     }
-    const err = st === 'failed' || st === 'review'
-      ? `<div class="cv-err">${st === 'review' ? `⏳ ${t('cv.review')}` : `⚠ ${t('cv.failed')}${d.error ? `: ${esc(String(d.error).slice(0, 160))}` : ''} · ${t('cv.refunded')}`}</div>`
-      : '';
+    const err = st === 'review'
+      ? `<div class="cv-err cv-review">⏳ ${esc(d.reviewNote || t('cv.review'))}
+          <div class="cv-row" style="margin-top:6px"><button class="btn btn-sm btn-ghost" data-act="check" ${d.checking ? 'disabled' : ''}>${d.checking ? t('cv.checking') : `↻ ${t('cv.check')}`}</button>
+          <a class="cv-link" href="#/videos">${t('cv.inVideos')}</a></div></div>`
+      : st === 'failed'
+        ? `<div class="cv-err">⚠ ${t('cv.failed')}${d.error ? `: ${esc(String(d.error).slice(0, 160))}` : ''}${moneyLine(d) ? ` · ${moneyLine(d)}` : ''}</div>`
+        : '';
     if (!d.url) return `${err}<div class="cv-media cv-media-empty">${n.type === 'image' ? '🖼' : '🎬'}<div class="small">${t(`cv.empty.${n.type}`)}</div>
       <button class="btn btn-sm btn-ghost" data-act="upload" data-kind="${n.type}">⬆ ${t('cv.upload')}</button></div>`;
     const hist = d.history || [];
@@ -667,6 +696,24 @@ export function mountCanvas(root, ctx) {
       </div>`;
   }
 
+  /** Same rule as the server: missing tags are added at the end, a tag with no input is an error. */
+  function tagState(n, ins) {
+    const prompt = composePrompt(n);
+    const counts = n.type === 'image' ? {} : { image: ins.image.length, video: ins.video.length, audio: ins.audio.length };
+    const missing = [];
+    const bad = [];
+    for (const kind of ['image', 'video', 'audio']) {
+      const c = counts[kind] || 0;
+      if (n.type === 'image') continue;
+      for (const m of prompt.matchAll(new RegExp(`@${kind}(\\d+)`, 'gi'))) {
+        const i = Number(m[1]);
+        if ((i < 1 || i > c) && !bad.includes(`@${kind}${i}`)) bad.push(`@${kind}${i}`);
+      }
+      for (let i = 1; i <= c; i++) if (!new RegExp(`@${kind}${i}(?!\\d)`, 'i').test(prompt)) missing.push(`@${kind}${i}`);
+    }
+    return { missing, bad };
+  }
+
   function refChips(n, ins) {
     const chips = [];
     ins.text.forEach((x) => chips.push(`<span class="cv-chip text" title="${esc(String(x.data.text || '').slice(0, 300))}">📝 ${esc(x.title)}</span>`));
@@ -678,7 +725,9 @@ export function mountCanvas(root, ctx) {
       });
     }
     if (!chips.length) return '';
-    return `<div class="cv-inputs"><div class="dim small">${t('cv.inputs')} · ${t('cv.inputsHint')}</div><div class="cv-chips">${chips.join('')}</div></div>`;
+    const ts = tagState(n, ins);
+    const auto = ts.missing.length ? `<div class="dim small cv-autotags">${esc(t('cv.autoTags', { tags: ts.missing.join(', ') }))}</div>` : '';
+    return `<div class="cv-inputs"><div class="dim small">${t('cv.inputs')} · ${t('cv.inputsHint')}</div><div class="cv-chips">${chips.join('')}</div>${auto}</div>`;
   }
 
   function sel(field, options, value) {
@@ -693,6 +742,8 @@ export function mountCanvas(root, ctx) {
     const out = [];
     const notReady = [...ins.image, ...ins.video, ...ins.audio].find((x) => !outputRef(x));
     if (notReady) out.push(t('cv.inputNotReady', { n: notReady.title }));
+    const bad = tagState(n, ins).bad;
+    if (bad.length) out.push(t('cv.badTag', { tag: bad.join(', ') }));
     if (n.type === 'image') {
       const m = findImageModel(n.data.model);
       if (m && ins.image.length > m.maxImages) out.push(t('cv.tooMany', { lim: `🖼 ${m.maxImages}` }));
@@ -741,9 +792,12 @@ export function mountCanvas(root, ctx) {
         if (!m.ratios.includes(d.ratio)) d.ratio = m.ratios.includes('16:9') ? '16:9' : m.ratios[0];
         if (!m.resolutions.includes(d.resolution)) d.resolution = m.resolutions[m.resolutions.length - 1] || '';
         price = videoPrice(m, Number(d.seconds));
-        const models = [...videoModels()].sort((a, b) => (b.featured - a.featured) || videoPrice(a, 5) - videoPrice(b, 5));
+        const score = (x) => (x.down ? -1 : x.rating?.score ?? -0.5);
+        const models = [...videoModels()].sort((a, b) => score(b) - score(a) || videoPrice(a, 5) - videoPrice(b, 5));
+        const label = (x) => `${x.down ? '⛔ ' : ''}${x.id} · ${sum(videoPrice(x, x.durations.includes(5) ? 5 : x.durations[0]))}${x.rating?.score != null ? ` · ★${x.rating.score}` : ''}`;
         controls = `
-          <label class="cv-field"><span>${t('cv.model')}</span>${sel('model', models.map((x) => [x.id, `${x.id} · ${sum(videoPrice(x, x.durations.includes(5) ? 5 : x.durations[0]))}`]), m.id)}</label>
+          <label class="cv-field"><span>${t('cv.model')}</span>${sel('model', models.map((x) => [x.id, label(x)]), m.id)}</label>
+          ${m.down ? `<div class="cv-warn">${t('cv.modelDown')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
           <div class="cv-tags">${[
             m.resolutions.join('/'),
             m.maxImages ? `🖼 ${m.maxImages}` : '',
@@ -892,6 +946,11 @@ export function mountCanvas(root, ctx) {
     delete data.status;
     delete data.busy;
     delete data.sending;
+    delete data.checking;
+    delete data.reviewNote;
+    delete data.money;
+    delete data.failedAt;
+    delete data.error;
     addNode(n.type, data, { x: n.x + 40, y: n.y + 40 }, `${n.title} (2)`);
   }
 
@@ -1016,7 +1075,12 @@ export function mountCanvas(root, ctx) {
       n.data.showGen = true;
       ctx.setBalance(res.balance);
       ctx.refreshMe();
-      if (res.job.status === 'failed') toast(`${t('cv.fail', { n: n.title })} ${res.job.error || ''}`, 'error', 7000);
+      n.data.reviewNote = res.job.reviewNote || null;
+      n.data.money = null;
+      if (res.job.status === 'failed') {
+        n.data.failedAt = Date.now();
+        toast(`${t('cv.fail', { n: n.title })} ${res.job.error || ''}`, 'error', 7000);
+      }
       changed();
       schedulePoll();
     } catch (err) {
@@ -1037,8 +1101,12 @@ export function mountCanvas(root, ctx) {
   function schedulePoll(delay = 3000) {
     clearTimeout(S.pollTimer);
     if (S.dead) return;
-    const ids = S.nodes.filter((n) => n.data.jobId && ACTIVE.has(n.data.status)).map((n) => n.data.jobId);
+    const watched = S.nodes.filter((n) => n.data.jobId && (ACTIVE.has(n.data.status) || n.data.status === 'review'
+      || (ctx.PM() && n.data.status === 'failed' && !n.data.money && Date.now() - (n.data.failedAt || 0) < 6 * 3600 * 1000)));
+    const ids = watched.map((n) => n.data.jobId);
     if (!ids.length) return;
+    // Running jobs every few seconds; reviews and pending refunds are settled by the server, check them slower.
+    if (!watched.some((n) => ACTIVE.has(n.data.status))) delay = Math.max(delay, 15000);
     S.pollTimer = setTimeout(async () => {
       try {
         const { jobs } = await api('GET', `/api/jobs?ids=${[...new Set(ids)].join(',')}`);
@@ -1046,10 +1114,14 @@ export function mountCanvas(root, ctx) {
         for (const job of jobs) {
           for (const n of S.nodes.filter((x) => x.data.jobId === job.id)) {
             const before = n.data.status;
-            if (before === job.status && (n.data.progress || 0) === (job.progress || 0)) continue;
+            const moneyAt = job.money?.at || null;
+            if (before === job.status && (n.data.progress || 0) === (job.progress || 0) && (n.data.reviewNote || null) === (job.reviewNote || null)
+              && (n.data.money?.at || null) === moneyAt) continue;
             n.data.status = job.status;
             n.data.progress = job.progress || 0;
             n.data.error = job.error || null;
+            n.data.reviewNote = job.reviewNote || null;
+            n.data.money = job.money || null;
             if (job.status === 'completed') {
               const item = job.kind === 'image'
                 ? { ref: `a:${job.assetId}`, url: `/api/assets/${job.assetId}/file` }
@@ -1058,6 +1130,7 @@ export function mountCanvas(root, ctx) {
               toast(`✅ ${t(job.kind === 'image' ? 'cv.done.image' : 'cv.done.video', { n: n.title })}`, 'ok');
               S.media = [];
             } else if (job.status === 'failed' && before !== 'failed') {
+              n.data.failedAt = Date.now();
               toast(t('cv.fail', { n: n.title }), 'error');
             }
             paintNode(n);
@@ -1143,6 +1216,27 @@ export function mountCanvas(root, ctx) {
     if (a === 'del') return removeNode(n.id);
     if (a === 'dup') return duplicate(n.id);
     if (a === 'generate') return generate(n);
+    if (a === 'check' && n.data.jobId) {
+      n.data.checking = true;
+      paintNode(n);
+      try {
+        const { job } = await api('POST', `/api/jobs/${n.data.jobId}/check`);
+        n.data.status = job.status;
+        n.data.progress = job.progress || 0;
+        n.data.error = job.error || null;
+        n.data.reviewNote = job.reviewNote || null;
+        n.data.money = job.money || null;
+        if (job.status === 'failed') n.data.failedAt = Date.now();
+        changed();
+        schedulePoll(1000);
+      } catch (err) {
+        toast(errText(err), 'error');
+      } finally {
+        n.data.checking = false;
+        if (node(n.id)) paintNode(n);
+      }
+      return;
+    }
     if (a === 'enhance') return enhance(n, act.dataset.mode);
     if (a === 'toggleGen') {
       n.data.showGen = n.data.showGen === false;

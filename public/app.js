@@ -27,9 +27,18 @@ const I18N = {
     'studio.topup': 'Пополнить баланс', 'studio.notEnough': 'Не хватает {n}',
     'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
     'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
+    'refs.auto': 'Метки {tags} добавятся в конец описания автоматически — так модель поймёт, какой файл чей. Можно вставить их в нужное место текста.',
+    'refs.allTagged': '✓ Все референсы упомянуты в описании',
+    'refs.badTag': 'В описании есть {tag}, а такого референса нет — уберите метку или добавьте файл.',
     'studio.perSec': '{p} / сек', 'studio.perVideo': 'за ролик',
     'studio.started': 'Задача создана. Видео появится справа, обычно это 2–10 минут.',
     'studio.examples': 'Идеи:',
+    'studio.enhance': '✨ Улучшить', 'studio.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт для видео',
+    'studio.translate': 'EN', 'studio.translateTitle': 'Перевести на английский — модели лучше понимают английский',
+    'studio.savePrompt': '💾 Сохранить', 'studio.myPrompts': '📚 Мои промпты', 'studio.undoEnhance': '↶ Вернуть',
+    'studio.enhanced': 'Готово (модель {m}{c}). Не понравилось — «↶ Вернуть».', 'studio.saved': 'Промпт сохранён в «Мои промпты»',
+    'studio.promptsTitle': 'Мои промпты', 'studio.promptsEmpty': 'Сохранённых промптов пока нет. Нажмите «💾 Сохранить» под описанием — или сохраните текст на холсте.',
+    'studio.use': 'Вставить', 'studio.needText': 'Сначала напишите описание', 'studio.promptDelete': 'Удалить промпт?',
     'models.title': 'Выбор модели', 'models.all': 'Все', 'models.withPhoto': 'С фото', 'models.sortPrice': 'Дешевле',
     'models.down': 'сейчас недоступна', 'models.failing': 'сбои за 24 ч',
     'models.sortRating': 'Надёжные', 'models.fit': 'Подходят к референсам', 'models.rating': 'рейтинг {n}', 'models.noData': 'нет данных',
@@ -150,9 +159,18 @@ const I18N = {
     'studio.topup': "Balansni to'ldirish", 'studio.notEnough': '{n} yetishmayapti',
     'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
     'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
+    'refs.auto': "{tags} belgilari tavsif oxiriga avtomatik qo'shiladi — model qaysi fayl nima ekanini tushunadi. Ularni matnning kerakli joyiga qo'yish mumkin.",
+    'refs.allTagged': '✓ Barcha referenslar tavsifda tilga olingan',
+    'refs.badTag': "Tavsifda {tag} bor, lekin bunday referens yo'q — belgini olib tashlang yoki fayl qo'shing.",
     'studio.perSec': '{p} / soniya', 'studio.perVideo': 'bitta video',
     'studio.started': "Vazifa yaratildi. Video o'ng tomonda paydo bo'ladi, odatda 2–10 daqiqa.",
     'studio.examples': "G'oyalar:",
+    'studio.enhance': '✨ Yaxshilash', 'studio.enhanceTitle': "Sun'iy intellekt g'oyani video uchun batafsil inglizcha promptga aylantiradi",
+    'studio.translate': 'EN', 'studio.translateTitle': 'Ingliz tiliga tarjima — modellar inglizchani yaxshiroq tushunadi',
+    'studio.savePrompt': '💾 Saqlash', 'studio.myPrompts': '📚 Promptlarim', 'studio.undoEnhance': '↶ Qaytarish',
+    'studio.enhanced': "Tayyor (model {m}{c}). Yoqmasa — «↶ Qaytarish».", 'studio.saved': 'Prompt «Promptlarim»ga saqlandi',
+    'studio.promptsTitle': 'Promptlarim', 'studio.promptsEmpty': "Saqlangan promptlar hali yo'q. Tavsif ostidagi «💾 Saqlash»ni bosing — yoki matnni xolstda saqlang.",
+    'studio.use': "Qo'yish", 'studio.needText': 'Avval tavsif yozing', 'studio.promptDelete': "Prompt o'chirilsinmi?",
     'models.title': 'Model tanlash', 'models.all': 'Hammasi', 'models.withPhoto': 'Rasm bilan', 'models.sortPrice': 'Arzonroq',
     'models.down': 'hozir ishlamayapti', 'models.failing': '24 soatda nosozlik',
     'models.sortRating': 'Ishonchli', 'models.fit': 'Referenslarga mos', 'models.rating': 'reyting {n}', 'models.noData': "ma'lumot yo'q",
@@ -922,6 +940,89 @@ function fitsRefs(m) {
 
 const byRating = (a, b) => (b.rating?.score ?? -1) - (a.rating?.score ?? -1);
 
+let promptUndo = null; // the text before «Улучшить», to go back
+
+/** Which reference tags the server will add, and tags that point to no file (same rule as the server). */
+function refTagState(prompt, counts) {
+  const missing = [];
+  const bad = [];
+  for (const kind of ['image', 'video', 'audio']) {
+    const n = counts[kind] || 0;
+    for (const m of String(prompt).matchAll(new RegExp(`@${kind}(\\d+)`, 'gi'))) {
+      const i = Number(m[1]);
+      if ((i < 1 || i > n) && !bad.includes(`@${kind}${i}`)) bad.push(`@${kind}${i}`);
+    }
+    for (let i = 1; i <= n; i++) if (!new RegExp(`@${kind}${i}(?!\\d)`, 'i').test(prompt)) missing.push(`@${kind}${i}`);
+  }
+  return { missing, bad, total: (counts.image || 0) + (counts.video || 0) + (counts.audio || 0) };
+}
+
+function refTagHint(prompt, counts) {
+  const st = refTagState(prompt, counts);
+  if (!st.total && !st.bad.length) return '';
+  if (st.bad.length) return `<div class="ref-tags bad">⚠ ${esc(t('refs.badTag', { tag: st.bad.join(', ') }))}</div>`;
+  if (st.missing.length) return `<div class="ref-tags">🔗 ${esc(t('refs.auto', { tags: st.missing.join(', ') }))}</div>`;
+  return `<div class="ref-tags ok">${t('refs.allTagged')}</div>`;
+}
+
+const studioRefCounts = () => ({ image: state.refs.images.length, video: state.refs.videos.length, audio: state.refs.audios.length });
+
+async function enhanceStudioPrompt(mode, btn) {
+  const text = state.form.prompt.trim();
+  if (!text) return toast(t('studio.needText'), 'error');
+  const all = $$('[data-enhance]');
+  all.forEach((b) => (b.disabled = true));
+  btn.insertAdjacentHTML('afterbegin', '<span class="spinner spinner-sm"></span>');
+  try {
+    const r = await api('POST', '/api/prompt/enhance', { text, mode });
+    promptUndo = state.form.prompt;
+    state.form.prompt = r.text.slice(0, 5000);
+    saveForm();
+    toast(t('studio.enhanced', { m: r.model, c: r.costCny != null ? ` · ¥${r.costCny}` : '' }), 'ok');
+    renderStudio();
+  } catch (err) {
+    toast(errText(err), 'error');
+    all.forEach((b) => (b.disabled = false));
+    btn.querySelector('.spinner')?.remove();
+  }
+}
+
+async function openPrompts() {
+  let list = [];
+  try {
+    ({ prompts: list } = await api('GET', '/api/prompts'));
+  } catch (err) {
+    return toast(errText(err), 'error');
+  }
+  const draw = () => `<h2>${t('studio.promptsTitle')}</h2>
+    ${list.length ? `<div class="prompt-list">${list.map((p) => `<div class="prompt-item">
+        <div class="prompt-item-text"><b>${esc(p.title)}</b><div class="dim small">${esc(p.text.slice(0, 220))}${p.text.length > 220 ? '…' : ''}</div></div>
+        <div class="prompt-item-act"><button class="btn btn-sm btn-primary" data-use-prompt="${p.id}">${t('studio.use')}</button>
+        <button class="icon-btn" data-del-prompt="${p.id}" title="✕" aria-label="✕">✕</button></div></div>`).join('')}</div>`
+      : `<p class="muted">${t('studio.promptsEmpty')}</p>`}`;
+  openModal(`<div id="promptsBox">${draw()}</div>`, { wide: true });
+  const root = document.getElementById('promptsBox');
+  root.addEventListener('click', async (e) => {
+    const use = e.target.closest('[data-use-prompt]');
+    if (use) {
+      const p = list.find((x) => String(x.id) === use.dataset.usePrompt);
+      if (!p) return;
+      promptUndo = state.form.prompt || null;
+      state.form.prompt = p.text;
+      saveForm();
+      closeModal();
+      renderStudio();
+      return;
+    }
+    const del = e.target.closest('[data-del-prompt]');
+    if (del && confirm(t('studio.promptDelete'))) {
+      await api('DELETE', `/api/prompts/${del.dataset.delPrompt}`).catch((err) => toast(errText(err), 'error'));
+      list = list.filter((x) => String(x.id) !== del.dataset.delPrompt);
+      root.innerHTML = draw();
+    }
+  });
+}
+
 function renderStudio() {
   saveRefs();
   const app = $('#app');
@@ -952,6 +1053,16 @@ function renderStudio() {
         <div class="step">
           <div class="step-title"><label for="prompt">${t('studio.prompt')}</label><span class="hint" id="promptCount">${f.prompt.length}/5000</span></div>
           <textarea class="textarea" id="prompt" maxlength="5000" placeholder="${esc(t('studio.promptPh'))}">${esc(f.prompt)}</textarea>
+          <div id="refTagHint">${refTagHint(f.prompt, studioRefCounts())}</div>
+          <div class="prompt-tools">
+            <button type="button" class="btn btn-sm" data-enhance="video" title="${esc(t('studio.enhanceTitle'))}">${t('studio.enhance')}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-enhance="translate" title="${esc(t('studio.translateTitle'))}">${t('studio.translate')}</button>
+            ${promptUndo != null ? `<button type="button" class="btn btn-sm btn-ghost" id="promptUndo">${t('studio.undoEnhance')}</button>` : ''}
+            <span class="prompt-tools-r">
+              <button type="button" class="btn btn-sm btn-ghost" id="savePrompt">${t('studio.savePrompt')}</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="myPrompts">${t('studio.myPrompts')}</button>
+            </span>
+          </div>
           <div class="examples"><span class="dim small" style="align-self:center">${t('studio.examples')}</span>
             ${EXAMPLES[lang].map(([label, text], i) => `<button type="button" class="example" data-example="${i}">${esc(label)}</button>`).join('')}
           </div>
@@ -1009,7 +1120,7 @@ function renderStudio() {
           </label>
           <button type="button" class="btn btn-sm btn-ghost" id="fromLibrary" style="margin-top:8px">📁 ${t('studio.fromLibrary')}</button>
           <div class="refs" id="refs">${renderRefs()}</div>
-          ${state.refs.images.length + state.refs.videos.length + state.refs.audios.length > 1 ? `<div class="dim small" style="margin-top:8px">${t('studio.refTagHint')}</div>` : ''}
+          ${state.refs.images.length + state.refs.videos.length + state.refs.audios.length ? `<div class="dim small" style="margin-top:8px">${t('studio.refTagHint')}</div>` : ''}
         </div>` : ''}
 
         <div class="summary">
@@ -1079,9 +1190,29 @@ function bindStudio() {
   });
   prompt.addEventListener('input', () => {
     state.form.prompt = prompt.value;
+    const hint = $('#refTagHint');
+    if (hint) hint.innerHTML = refTagHint(prompt.value, studioRefCounts());
     $('#promptCount').textContent = `${prompt.value.length}/5000`;
     saveForm();
   });
+  $$('[data-enhance]').forEach((b) => b.addEventListener('click', () => enhanceStudioPrompt(b.dataset.enhance, b)));
+  $('#promptUndo')?.addEventListener('click', () => {
+    state.form.prompt = promptUndo;
+    promptUndo = null;
+    saveForm();
+    renderStudio();
+  });
+  $('#savePrompt').addEventListener('click', async () => {
+    const text = state.form.prompt.trim();
+    if (!text) return toast(t('studio.needText'), 'error');
+    try {
+      await api('POST', '/api/prompts', { text });
+      toast(t('studio.saved'), 'ok');
+    } catch (err) {
+      toast(errText(err), 'error');
+    }
+  });
+  $('#myPrompts').addEventListener('click', openPrompts);
   $$('[data-example]').forEach((b) =>
     b.addEventListener('click', () => {
       prompt.value = EXAMPLES[lang][Number(b.dataset.example)][1];
