@@ -165,6 +165,9 @@ export function createMock() {
         fields = JSON.parse(body.toString());
       }
       images.push({ path: url.pathname, fields, files });
+      if (behaviour.logCharges && behaviour.imageMode !== 'reject') {
+        addLog({ type: 2, model_name: fields.model, request_id: requestId, content: '图片生成', quota: 100000 });
+      }
       if (behaviour.imageDelayMs) await new Promise((r) => setTimeout(r, behaviour.imageDelayMs));
       if (behaviour.imageMode === 'reject') return json(400, { error: { message: 'size not supported' } });
       if (behaviour.imageMode === 'down') return json(502, { error: { message: 'bad gateway' } });

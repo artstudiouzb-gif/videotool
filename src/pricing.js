@@ -114,11 +114,24 @@ export async function getWallet(force = false) {
     const res = await api.getWalletBalance();
     state.wallet = res?.data || null;
     state.walletError = null;
+    recordSnapshot(state.wallet);
   } catch (err) {
     state.walletError = err.message;
   }
   state.walletAt = Date.now();
   return state.wallet;
+}
+
+/** Keep the first and last wallet reading of each local day (start-of-period balances). */
+function recordSnapshot(w) {
+  const cny = Number(w?.available_balance ?? w?.wallet_balance);
+  if (!Number.isFinite(cny)) return;
+  const t = Math.floor(Date.now() / 1000);
+  const day = new Date((t + config.tzOffsetHours * 3600) * 1000).toISOString().slice(0, 10);
+  db.prepare(
+    `INSERT INTO wallet_snapshots(day, first_at, first_cny, last_at, last_cny) VALUES(?, ?, ?, ?, ?)
+     ON CONFLICT(day) DO UPDATE SET last_at = excluded.last_at, last_cny = excluded.last_cny`,
+  ).run(day, t, cny, t, cny);
 }
 
 export function walletSummary() {

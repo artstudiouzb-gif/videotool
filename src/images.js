@@ -64,8 +64,11 @@ export async function createImageJob(user, input) {
 async function run(id, userId, fields, files) {
   let res;
   try {
-    res = files.length ? await api.editImage(fields, files) : await api.generateImage(fields);
+    const r = files.length ? await api.editImage(fields, files) : await api.generateImage(fields);
+    res = r.data;
+    if (r.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(r.requestId).slice(0, 200), id);
   } catch (err) {
+    if (err?.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(err.requestId).slice(0, 200), id);
     if (api.isRejected(err)) {
       // Rejected before generation: nothing charged.
       failAndRefund(
@@ -156,7 +159,7 @@ export async function enhancePrompt(user, input) {
   const mode = SYSTEM[input.mode] ? input.mode : 'video';
   const model = textModel();
   if (!model) throw new UserError('NO_TEXT_MODEL', 'Для вашего ключа 888API нет текстовой модели (нужна группа с Gemini 4)', 503);
-  const res = await api.chatCompletion({
+  const { data: res, requestId } = await api.chatCompletion({
     model: model.id,
     messages: [
       { role: 'system', content: SYSTEM[mode] },
@@ -172,8 +175,8 @@ export async function enhancePrompt(user, input) {
   const rate = currentRate();
   const t = now();
   db.prepare(
-    `INSERT INTO jobs(id, user_id, kind, model, prompt, params, status, cost_uzs, cost_cny, rate, progress, created_at, updated_at, completed_at)
-     VALUES(?, ?, 'text', ?, ?, ?, 'completed', ?, ?, ?, 100, ?, ?, ?)`,
+    `INSERT INTO jobs(id, user_id, kind, model, prompt, params, status, cost_uzs, cost_cny, rate, progress, created_at, updated_at, completed_at, request_id)
+     VALUES(?, ?, 'text', ?, ?, ?, 'completed', ?, ?, ?, 100, ?, ?, ?, ?)`,
   ).run(
     crypto.randomUUID(),
     user.id,
@@ -186,6 +189,7 @@ export async function enhancePrompt(user, input) {
     t,
     t,
     t,
+    requestId ? String(requestId).slice(0, 200) : null,
   );
   return { text: out, model: model.id, costCny: config.personalMode ? Math.round(cny * 10000) / 10000 : undefined };
 }

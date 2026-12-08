@@ -102,6 +102,21 @@ const I18N = {
     'exp.reconcile': 'Сверка с 888API', 'exp.reconcileText': 'Пополнено ¥{f} · сейчас на балансе ¥{w} → 888API списал ¥{s}. В приложении записано ¥{t}.',
     'exp.reconcileOk': 'Сходится', 'exp.reconcileDiff': 'Разница ¥{d}: траты вне приложения, начальный баланс без записи или расчёт по тарифу отличается.',
     'exp.day': 'День', 'exp.rateShort': 'Курс', 'exp.count': 'Видео',
+    'led.title': 'Движение денег 888API', 'led.hint': 'Каждая генерация за период: сколько 888API реально списал и вернул — по его журналу (Usage Logs).',
+    'led.start': 'На начало периода', 'led.topups': 'Пополнения', 'led.charged': 'Списано', 'led.refunded': 'Возвращено', 'led.now': 'Сейчас',
+    'led.spent': 'Ушло на генерации: ¥{n}',
+    'led.src.snapshot': 'Баланс на начало — по сохранённому показу баланса 888API ({t}) с поправкой на движения.',
+    'led.src.computed': 'Баланс на начало посчитан назад от текущего: сейчас − пополнения + списано − возвращено.',
+    'led.src.none': 'Баланс 888API пока неизвестен — нажмите ↻.',
+    'led.partial': 'Журнал 888API хранит только последние записи; приложение собирает их с {t}. Списания раньше этого момента могут не попасть.',
+    'led.diffOk': '✓ Сходится с балансом 888API', 'led.diff': '⚠ Разница с балансом 888API: {d} — траты на сайте 888API, пополнение без записи или запись журнала ещё не пришла.',
+    'led.f.all': 'Все', 'led.f.ok': 'Успешные', 'led.f.failed': 'Неудачные', 'led.f.refunded': 'Возвраты', 'led.f.norecord': 'Без записи', 'led.f.outside': 'Вне приложения',
+    'led.when': 'Время', 'led.what': 'Генерация', 'led.status': 'Статус', 'led.estimate': 'Оценка', 'led.took': 'Списано', 'led.back': 'Вернули', 'led.net': 'Итог',
+    'led.s.charged': 'списано', 'led.s.refunded': '✓ возвращено', 'led.s.partial': 'вернули часть', 'led.s.none': '✓ не списано', 'led.s.norecord': 'нет записи в журнале', 'led.s.outside': 'вне приложения',
+    'led.st.completed': 'готово', 'led.st.failed': 'ошибка', 'led.st.review': 'проверка', 'led.st.active': 'в работе', 'led.st.charge': 'списание', 'led.st.refund': 'возврат',
+    'led.k.video': 'Видео', 'led.k.image': 'Картинка', 'led.k.text': 'Текст', 'led.k.outside': 'Журнал 888API',
+    'led.empty': 'За этот период генераций нет.', 'led.more': 'Показаны последние 500.',
+    'led.noRecordHint': 'Нет записи — 888API ещё не показал её в журнале, или генерация была раньше, чем приложение начало собирать журнал.',
   },
   uz: {
     'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
@@ -203,6 +218,21 @@ const I18N = {
     'exp.reconcile': '888API bilan solishtirish', 'exp.reconcileText': "To'ldirilgan ¥{f} · hozir balansda ¥{w} → 888API ¥{s} yechgan. Ilovada ¥{t} yozilgan.",
     'exp.reconcileOk': 'Mos keladi', 'exp.reconcileDiff': "Farq ¥{d}: ilovadan tashqari xarajatlar, yozilmagan boshlang'ich balans yoki tarif hisobi farqi.",
     'exp.day': 'Kun', 'exp.rateShort': 'Kurs', 'exp.count': 'Video',
+    'led.title': '888API pul harakati', 'led.hint': "Davr ichidagi har bir generatsiya: 888API jurnali (Usage Logs) bo'yicha qancha yechildi va qaytarildi.",
+    'led.start': 'Davr boshida', 'led.topups': "To'ldirishlar", 'led.charged': 'Yechildi', 'led.refunded': 'Qaytarildi', 'led.now': 'Hozir',
+    'led.spent': 'Generatsiyalarga ketdi: ¥{n}',
+    'led.src.snapshot': "Boshlang'ich balans — 888API balansining saqlangan ko'rsatkichi ({t}) bo'yicha, harakatlar hisobga olingan.",
+    'led.src.computed': "Boshlang'ich balans hozirgidan orqaga hisoblangan: hozir − to'ldirishlar + yechilgan − qaytarilgan.",
+    'led.src.none': "888API balansi hali noma'lum — ↻ ni bosing.",
+    'led.partial': "888API jurnali faqat so'nggi yozuvlarni saqlaydi; ilova ularni {t} dan beri yig'moqda. Undan oldingi yechimlar tushmasligi mumkin.",
+    'led.diffOk': '✓ 888API balansi bilan mos', 'led.diff': "⚠ 888API balansi bilan farq: {d} — 888API saytidagi xarajatlar, yozilmagan to'ldirish yoki jurnal yozuvi hali kelmagan.",
+    'led.f.all': 'Hammasi', 'led.f.ok': 'Muvaffaqiyatli', 'led.f.failed': 'Muvaffaqiyatsiz', 'led.f.refunded': 'Qaytarilgan', 'led.f.norecord': "Yozuvsiz", 'led.f.outside': 'Ilovadan tashqari',
+    'led.when': 'Vaqt', 'led.what': 'Generatsiya', 'led.status': 'Holat', 'led.estimate': 'Taxmin', 'led.took': 'Yechildi', 'led.back': 'Qaytdi', 'led.net': 'Natija',
+    'led.s.charged': 'yechildi', 'led.s.refunded': '✓ qaytarildi', 'led.s.partial': 'qisman qaytdi', 'led.s.none': '✓ yechilmadi', 'led.s.norecord': "jurnalda yozuv yo'q", 'led.s.outside': 'ilovadan tashqari',
+    'led.st.completed': 'tayyor', 'led.st.failed': 'xato', 'led.st.review': 'tekshiruv', 'led.st.active': 'jarayonda', 'led.st.charge': 'yechim', 'led.st.refund': 'qaytarish',
+    'led.k.video': 'Video', 'led.k.image': 'Rasm', 'led.k.text': 'Matn', 'led.k.outside': '888API jurnali',
+    'led.empty': "Bu davrda generatsiya yo'q.", 'led.more': "Oxirgi 500 tasi ko'rsatilgan.",
+    'led.noRecordHint': "Yozuv yo'q — 888API uni jurnalda hali ko'rsatmagan yoki generatsiya ilova jurnalni yig'ishni boshlashidan oldin bo'lgan.",
   },
 };
 
@@ -1922,6 +1952,67 @@ async function adminSecurity(body) {
 
 // ------------------------------------------------------------------ expenses (personal mode)
 let expPeriod = 'month';
+let ledFilter = 'all';
+
+const LED_FILTERS = {
+  all: () => true,
+  ok: (e) => e.status === 'completed',
+  failed: (e) => e.status === 'failed',
+  refunded: (e) => e.state === 'refunded' || e.state === 'partial',
+  norecord: (e) => e.state === 'norecord',
+  outside: (e) => e.state === 'outside',
+};
+const LED_ICON = { video: '🎬', image: '🖼', text: '✍️', outside: '🧾' };
+
+function ledgerStatus(s) {
+  if (['queued', 'in_progress', 'submitting'].includes(s)) return t('led.st.active');
+  return I18N[lang][`led.st.${s}`] ? t(`led.st.${s}`) : esc(s);
+}
+
+function ledgerRows(L) {
+  const list = L.entries.filter(LED_FILTERS[ledFilter] || LED_FILTERS.all);
+  if (!list.length) return `<tr><td colspan="7" class="muted">${t('led.empty')}</td></tr>`;
+  const money = (n, cls = '') => (n > 0 ? `<span class="${cls}">${yuan(n)}</span>` : '<span class="dim">—</span>');
+  const when = (ts) => new Date(ts * 1000).toLocaleString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return list.map((e) => `<tr class="led-${e.state}">
+    <td class="nowrap dim small">${when(e.at)}</td>
+    <td><div class="led-what"><span title="${t(`led.k.${e.kind}`)}">${LED_ICON[e.kind] || '•'}</span>
+      <div><div class="led-prompt" title="${esc(e.prompt)}">${esc(e.prompt) || '<span class="dim">—</span>'}</div><div class="dim small">${esc(e.model)}</div></div></div></td>
+    <td><div class="small">${ledgerStatus(e.status)}</div>
+      <span class="pill led-pill led-pill-${e.state}" ${e.state === 'norecord' ? `title="${esc(t('led.noRecordHint'))}"` : e.error ? `title="${esc(e.error)}"` : ''}>${t(`led.s.${e.state}`)}</span></td>
+    <td class="num dim">${e.estimate != null ? yuan(e.estimate) : '—'}</td>
+    <td class="num">${money(e.charged)}</td>
+    <td class="num">${money(e.refunded, 'led-back')}</td>
+    <td class="num"><strong>${e.state === 'norecord' ? '<span class="dim">?</span>' : e.net < 0 ? `+${yuan(-e.net)}` : yuan(e.net)}</strong></td>
+  </tr>`).join('');
+}
+
+function ledgerCard(L) {
+  const f = L.flow;
+  const time = (ts) => new Date(ts * 1000).toLocaleString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const box = (k, v, sign = '', cls = '') => `<div class="led-box ${cls}"><div class="k">${k}</div><div class="v">${v == null ? '—' : sign + yuan(v)}</div></div>`;
+  const op = (c) => `<div class="led-op">${c}</div>`;
+  return `
+    <div class="card" style="margin-top:20px" id="ledCard">
+      <div class="section-title"><h3>${t('led.title')}</h3>
+        <div class="chips">${['today', 'week', 'month', 'all'].map((p) => `<button class="chip ${p === expPeriod ? 'active' : ''}" data-period="${p}">${t(`exp.${p}`)}</button>`).join('')}</div>
+      </div>
+      <p class="dim small" style="margin:4px 0 14px">${t('led.hint')}</p>
+      <div class="led-flow">
+        ${box(t('led.start'), f.start)}${op('+')}${box(t('led.topups'), f.topups)}${op('−')}${box(t('led.charged'), f.charged, '', 'bad')}${op('+')}${box(t('led.refunded'), f.refunded, '', 'good')}${op('=')}${box(t('led.now'), f.now, '', 'strong')}
+      </div>
+      <div class="small" style="margin-top:10px"><strong>${t('led.spent', { n: f.spent.toFixed(2) })}</strong></div>
+      <div class="dim small" style="margin-top:6px">${f.source === 'snapshot' ? t('led.src.snapshot', { t: time(f.snapshotAt) }) : f.source === 'computed' ? t('led.src.computed') : t('led.src.none')}</div>
+      ${f.diff != null ? `<div class="notice ${Math.abs(f.diff) < 0.05 ? '' : 'warn'}" style="margin-top:10px">${Math.abs(f.diff) < 0.05 ? t('led.diffOk') : t('led.diff', { d: (f.diff > 0 ? '+' : '−') + yuan(Math.abs(f.diff)) })}</div>` : ''}
+      ${!f.complete && f.ledgerSince ? `<div class="dim small" style="margin-top:6px">ℹ ${t('led.partial', { t: time(f.ledgerSince) })}</div>` : ''}
+      <div class="chips" style="margin:16px 0 10px">${Object.keys(LED_FILTERS).map((k) => `<button class="chip ${k === ledFilter ? 'active' : ''}" data-led="${k}">${t(`led.f.${k}`)} <span class="dim">${L.counts[k] ?? 0}</span></button>`).join('')}</div>
+      <div class="table-wrap"><table class="led-table">
+        <thead><tr><th>${t('led.when')}</th><th>${t('led.what')}</th><th>${t('led.status')}</th><th class="num">${t('led.estimate')}</th><th class="num">${t('led.took')}</th><th class="num">${t('led.back')}</th><th class="num">${t('led.net')}</th></tr></thead>
+        <tbody id="ledRows">${ledgerRows(L)}</tbody>
+      </table></div>
+      ${L.truncated ? `<div class="dim small" style="margin-top:8px">${t('led.more')}</div>` : ''}
+    </div>`;
+}
 
 function niceMax(v) {
   if (!(v > 0)) return 1;
@@ -2062,9 +2153,15 @@ async function renderExpenses() {
           </div>` : ''}
       </div>
     </div>
+    ${e.ledger ? ledgerCard(e.ledger) : ''}
     </div>`;
 
   bindDailyChart(e.daily);
+  $$('[data-led]').forEach((btn) => btn.addEventListener('click', () => {
+    ledFilter = btn.dataset.led;
+    $$('[data-led]').forEach((b) => b.classList.toggle('active', b === btn));
+    $('#ledRows').innerHTML = ledgerRows(e.ledger);
+  }));
   $('#expRefresh').addEventListener('click', async () => {
     await api('GET', '/api/admin/expenses?refresh=1').catch(() => {});
     renderExpenses();

@@ -45,6 +45,158 @@ export function fundingList() {
     .map((f) => ({ ...f, rate: f.cny > 0 ? Math.round((f.uzs / f.cny) * 100) / 100 : null }));
 }
 
+const LOG_CHARGE = 2;
+const LOG_ERROR = 5;
+const LOG_REFUND = 6;
+
+/** Money moved between two moments, from the ledger and the top-ups list. */
+function movement(a, b) {
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  const l = db
+    .prepare(`SELECT COALESCE(SUM(CASE WHEN type = ${LOG_CHARGE} THEN cny END), 0) AS charged,
+                     COALESCE(SUM(CASE WHEN type = ${LOG_REFUND} THEN cny END), 0) AS refunded
+                FROM ledger WHERE at >= ? AND at < ?`)
+    .get(lo, hi);
+  const f = db.prepare('SELECT COALESCE(SUM(cny), 0) AS cny FROM funding WHERE created_at >= ? AND created_at < ?').get(lo, hi);
+  // Balance change over [lo, hi).
+  return f.cny - l.charged + l.refunded;
+}
+
+/** The 888API balance at moment `at`: from the nearest saved wallet reading, corrected by the money moved since. */
+function balanceAt(at) {
+  const before = db.prepare('SELECT last_at AS t, last_cny AS cny FROM wallet_snapshots WHERE last_at <= ? ORDER BY last_at DESC LIMIT 1').get(at);
+  const after = db.prepare('SELECT first_at AS t, first_cny AS cny FROM wallet_snapshots WHERE first_at >= ? ORDER BY first_at LIMIT 1').get(at);
+  const snap = [before, after].filter(Boolean).sort((x, y) => Math.abs(x.t - at) - Math.abs(y.t - at))[0];
+  if (!snap) return null;
+  const cny = snap.t <= at ? snap.cny + movement(snap.t, at) : snap.cny - movement(at, snap.t);
+  return { cny: round2(cny), snapshotAt: snap.t, gap: Math.abs(snap.t - at) };
+}
+
+function moneyState(e) {
+  if (!e.records && !e.moneyAt) return 'norecord';
+  if (e.charged > 0 && e.refunded >= e.charged - 0.005) return 'refunded';
+  if (e.charged > 0 && e.refunded > 0) return 'partial';
+  if (e.charged > 0) return 'charged';
+  if (e.refunded > 0) return 'refunded';
+  return 'none';
+}
+
+/**
+ * Every generation of the period with what 888API really took and returned,
+ * plus the start-of-period balance and the money flow up to now.
+ */
+export function ledgerReport(from, to, wallet) {
+  const sums = db
+    .prepare(`SELECT COALESCE(SUM(CASE WHEN type = ${LOG_CHARGE} THEN cny END), 0) AS charged,
+                     COALESCE(SUM(CASE WHEN type = ${LOG_REFUND} THEN cny END), 0) AS refunded
+                FROM ledger WHERE at >= ? AND at < ?`)
+    .get(from, to);
+  const topups = db.prepare('SELECT COALESCE(SUM(cny), 0) AS cny FROM funding WHERE created_at >= ? AND created_at < ?').get(from, to).cny;
+  const first = db.prepare('SELECT MIN(at) AS at FROM ledger').get().at;
+  const walletCny = wallet?.cny != null ? round2(wallet.cny) : null;
+
+  let start = null;
+  let source = null;
+  const snap = from > 0 ? balanceAt(from) : null;
+  if (snap) {
+    start = snap.cny;
+    source = 'snapshot';
+  } else if (walletCny != null) {
+    // No reading near the period start: count back from the balance now.
+    start = round2(walletCny - topups + sums.charged - sums.refunded);
+    source = 'computed';
+  }
+  const expected = start != null ? round2(start + topups - sums.charged + sums.refunded) : null;
+  const flow = {
+    start,
+    source,
+    snapshotAt: source === 'snapshot' ? snap.snapshotAt : null,
+    topups: round2(topups),
+    charged: round2(sums.charged),
+    refunded: round2(sums.refunded),
+    spent: round2(sums.charged - sums.refunded),
+    now: walletCny,
+    expected,
+    diff: source === 'snapshot' && walletCny != null && to >= now() - 60 ? round2(walletCny - expected) : null,
+    ledgerSince: first ?? null,
+    // false: the ledger starts after the period start, older charges are unknown
+    complete: first != null && from > 0 && first <= from,
+  };
+
+  const jobs = db
+    .prepare(
+      `SELECT j.id, j.kind, j.model, j.prompt, j.status, j.cost_cny, j.created_at, j.completed_at, j.error, j.task_id,
+              j.money_charged, j.money_refunded, j.money_error, j.money_at,
+              COALESCE(SUM(CASE WHEN l.type = ${LOG_CHARGE} THEN l.cny END), 0) AS l_charged,
+              COALESCE(SUM(CASE WHEN l.type = ${LOG_REFUND} THEN l.cny END), 0) AS l_refunded,
+              MAX(l.type = ${LOG_ERROR}) AS l_error, COUNT(l.id) AS records
+         FROM jobs j LEFT JOIN ledger l ON l.job_id = j.id
+        WHERE j.created_at >= ? AND j.created_at < ? GROUP BY j.id`,
+    )
+    .all(from, to)
+    .map((j) => {
+      const charged = round2(Math.max(j.money_charged || 0, j.l_charged));
+      const refunded = round2(Math.max(j.money_refunded || 0, j.l_refunded));
+      const e = {
+        id: j.id,
+        at: j.created_at,
+        kind: j.kind || 'video',
+        model: j.model,
+        prompt: String(j.prompt || '').slice(0, 160),
+        status: j.status,
+        error: j.status === 'failed' ? String(j.error || '').slice(0, 200) : null,
+        estimate: round2(j.cost_cny),
+        charged,
+        refunded,
+        net: round2(charged - refunded),
+        noCharge: Boolean(j.money_error || j.l_error) && !charged,
+        records: j.records,
+        moneyAt: j.money_at,
+      };
+      e.state = moneyState(e);
+      return e;
+    });
+
+  // Records of the log no generation of this app matches (made on the 888API site, or before the app knew).
+  const outside = db
+    .prepare(
+      `SELECT id, at, type, model, cny, content FROM ledger
+        WHERE job_id IS NULL AND type IN (${LOG_CHARGE}, ${LOG_REFUND}) AND at >= ? AND at < ?`,
+    )
+    .all(from, to)
+    .map((l) => ({
+      id: 'l' + l.id,
+      at: l.at,
+      kind: 'outside',
+      model: l.model,
+      prompt: String(l.content || '').slice(0, 160),
+      status: l.type === LOG_CHARGE ? 'charge' : 'refund',
+      estimate: null,
+      charged: l.type === LOG_CHARGE ? round2(l.cny) : 0,
+      refunded: l.type === LOG_REFUND ? round2(l.cny) : 0,
+      net: round2(l.type === LOG_CHARGE ? l.cny : -l.cny),
+      state: 'outside',
+      records: 1,
+    }));
+
+  const all = [...jobs, ...outside].sort((a, b) => b.at - a.at);
+  const count = (f) => all.filter(f).length;
+  return {
+    flow,
+    counts: {
+      all: all.length,
+      ok: count((e) => e.status === 'completed'),
+      failed: count((e) => e.status === 'failed'),
+      refunded: count((e) => e.state === 'refunded' || e.state === 'partial'),
+      norecord: count((e) => e.state === 'norecord'),
+      outside: outside.length,
+    },
+    entries: all.slice(0, 500),
+    truncated: all.length > 500,
+  };
+}
+
 export function report({ period = 'month' } = {}) {
   const t = now();
   const from = periodStart(['today', 'week', 'month', '30d', 'all'].includes(period) ? period : 'month', t);
@@ -134,5 +286,6 @@ export function report({ period = 'month' } = {}) {
     forecast,
     funding: { list: funding, totalCny: fundedCny, totalUzs: fundedUzs },
     reconcile,
+    ledger: ledgerReport(from, t + 1, wallet),
   };
 }

@@ -584,6 +584,8 @@ admin.post('/jobs/:id/resume', wrap(async (req, res) => {
 // ---- personal mode: spending and Alipay top-ups of the 888API account
 admin.get('/expenses', wrap(async (req, res) => {
   await pricing.getWallet(Boolean(req.query.refresh));
+  // Read new records of the 888API log into the ledger (every 5 min, or now on «Обновить»).
+  await jobs.syncMoney({ force: Boolean(req.query.refresh) }).catch((e) => console.warn('[money]', e.message));
   res.json(expenses.report({ period: String(req.query.period || 'month') }));
 }));
 

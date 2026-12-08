@@ -470,33 +470,81 @@ function moneySettled(row) {
   return false;
 }
 
+/** A stable key for one log record, so reading the log again never doubles it. */
+function ledgerKey(r) {
+  if (r?.id != null && r.id !== '') return `id:${r.id}`;
+  const base = [logTime(r), Number(r?.type), logModel(r), Number(r?.quota) || 0, r?.request_id || '', logText(r)].join('|');
+  return 'h:' + crypto.createHash('sha1').update(base).digest('hex');
+}
+
+/** Store charges, errors and refunds of the 888API log; link them to our jobs. */
+function storeLedger(logs, unit) {
+  const ins = db.prepare(
+    `INSERT OR IGNORE INTO ledger(key, at, type, model, quota, cny, request_id, task_id, content, seen_at)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const t = now();
+  for (const r of Array.isArray(logs) ? logs : []) {
+    const type = Number(r?.type);
+    if (![LOG_CHARGE, LOG_ERROR, LOG_REFUND].includes(type)) continue;
+    const quota = Math.abs(Number(r.quota) || 0);
+    ins.run(
+      ledgerKey(r),
+      logTime(r) || t,
+      type,
+      logModel(r).slice(0, 200),
+      quota,
+      quota / unit,
+      r.request_id ? String(r.request_id).slice(0, 200) : null,
+      taskIdsIn([r])[0] || null,
+      logText(r).slice(0, 1000),
+      t,
+    );
+  }
+  // Link records to jobs: by our request id first, then by the task number.
+  const open = db.prepare(`SELECT id, request_id, task_id FROM ledger WHERE job_id IS NULL AND at > ?`).all(t - 14 * 86400);
+  const byReq = db.prepare('SELECT id FROM jobs WHERE request_id = ?');
+  const byTask = db.prepare('SELECT id FROM jobs WHERE task_id = ?');
+  const link = db.prepare('UPDATE ledger SET job_id = ? WHERE id = ?');
+  for (const l of open) {
+    const job = (l.request_id && byReq.get(l.request_id)) || (l.task_id && byTask.get(l.task_id));
+    if (job) link.run(job.id, l.id);
+  }
+}
+
+let ledgerAt = 0;
+const LEDGER_EVERY = 300; // read the log for the ledger at least every 5 minutes
+
 export async function syncMoney({ force = false, jobId = null } = {}) {
   if (!config.personalMode || !config.apiKey) return;
-  // Finished videos only (the log is read again right after one ends); give up
+  // Finished generations (the log is read again right after one ends); give up
   // looking 6 hours after the end, records may never come for some.
   const rows = jobId
-    ? db.prepare(`SELECT * FROM jobs WHERE id = ? AND kind = 'video'`).all(jobId)
+    ? db.prepare(`SELECT * FROM jobs WHERE id = ?`).all(jobId)
     : db
         .prepare(
-          `SELECT * FROM jobs WHERE kind = 'video' AND status IN ('completed','failed') AND completed_at > ?
+          `SELECT * FROM jobs WHERE kind IN ('video','image') AND status IN ('completed','failed') AND completed_at > ?
              AND (task_id IS NOT NULL OR request_id IS NOT NULL)`,
         )
         .all(now() - 6 * 3600)
         .filter((r) => !moneySettled(r));
-  if (!rows.length) return;
+  if (!rows.length && !force && now() - ledgerAt < LEDGER_EVERY) return;
   const logs = await tokenLog(force ? 0 : 120, Math.max(0, ...rows.map((r) => r.completed_at || 0)));
-  const unit = await quotaPerUnit();
+  ledgerAt = now();
+  storeLedger(logs, await quotaPerUnit());
+  const agg = db.prepare(
+    `SELECT COALESCE(SUM(CASE WHEN type = ${LOG_CHARGE} THEN cny END), 0) AS charged,
+            COALESCE(SUM(CASE WHEN type = ${LOG_REFUND} THEN cny END), 0) AS refunded,
+            MAX(type = ${LOG_ERROR}) AS error, COUNT(*) AS n
+       FROM ledger WHERE job_id = ?`,
+  );
   for (const job of rows) {
-    const recs = logs.filter(
-      (r) =>
-        (job.request_id && r?.request_id && String(r.request_id) === job.request_id) ||
-        (job.task_id && taskIdsIn([r]).includes(job.task_id)),
-    );
-    if (!recs.length) continue;
-    const sum = (type) => recs.filter((r) => Number(r.type) === type).reduce((a, r) => a + Math.abs(Number(r.quota) || 0), 0) / unit;
-    const charged = Math.max(job.money_charged || 0, sum(LOG_CHARGE));
-    const refunded = Math.max(job.money_refunded || 0, sum(LOG_REFUND));
-    const error = job.money_error || recs.some((r) => Number(r.type) === LOG_ERROR) ? 1 : 0;
+    const a = agg.get(job.id);
+    if (!a.n) continue;
+    // The log only holds recent records: values are kept once seen, never lowered.
+    const charged = Math.max(job.money_charged || 0, a.charged);
+    const refunded = Math.max(job.money_refunded || 0, a.refunded);
+    const error = job.money_error || a.error ? 1 : 0;
     if (charged === (job.money_charged || 0) && refunded === (job.money_refunded || 0) && error === (job.money_error || 0) && job.money_at) continue;
     db.prepare('UPDATE jobs SET money_charged = ?, money_refunded = ?, money_error = ?, money_at = ? WHERE id = ?').run(
       charged,

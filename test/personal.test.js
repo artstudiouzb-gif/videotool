@@ -134,6 +134,63 @@ test('each video shows what 888API really charged and returned', async () => {
   assert.equal((await call('GET', `/api/jobs/${ok}`)).data.job.money.charged, 1.2);
 });
 
+test('«Расходы» lists every transaction: charges, refunds, start balance', async () => {
+  // A picture, paid by request id, and a charge made on the 888API site.
+  mock.behaviour.logCharges = true;
+  const r = await call('POST', '/api/images', { model: 'gpt-image-2', prompt: 'Registan', ratio: '1:1' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  for (let i = 0; i < 50 && db.prepare('SELECT status FROM jobs WHERE id = ?').get(r.data.job.id).status !== 'completed'; i++) {
+    await new Promise((ok) => setTimeout(ok, 20));
+  }
+  mock.behaviour.logCharges = false;
+  const img = r.data.job.id;
+  assert.ok(db.prepare('SELECT request_id FROM jobs WHERE id = ?').get(img).request_id, 'image request id is kept');
+  mock.addLog({ type: 2, model_name: 'sora-2', content: 'site', quota: 1000000 });
+
+  const e = (await call('GET', '/api/admin/expenses?period=month&refresh=1')).data;
+  const L = e.ledger;
+  const by = (p) => L.entries.find((x) => x.prompt === p);
+  assert.equal(by('Khiva').state, 'charged');
+  assert.equal(by('Khiva').charged, 1.2);
+  assert.equal(by('Termez').state, 'refunded', 'the refund is kept although the log was cleared');
+  assert.equal(by('Termez').net, 0);
+  assert.equal(by('Registan').kind, 'image');
+  assert.equal(by('Registan').charged, 0.2);
+  assert.equal(by('Samarkand').state, 'norecord');
+  const site = L.entries.find((x) => x.state === 'outside');
+  assert.equal(site.charged, 2);
+  assert.equal(L.counts.outside, 1);
+  assert.ok(L.counts.refunded >= 1);
+
+  const f = L.flow;
+  assert.equal(f.charged, 4.6);
+  assert.equal(f.refunded, 1.2);
+  assert.equal(f.spent, 3.4);
+  assert.equal(f.now, 123.45);
+  assert.equal(f.source, 'snapshot', 'the wallet was read today');
+  assert.equal(f.expected, Math.round((f.start + f.topups - f.charged + f.refunded) * 100) / 100);
+  assert.equal(f.diff, Math.round((f.now - f.expected) * 100) / 100);
+
+  // Reading the log again does not count records twice.
+  await call('GET', '/api/admin/expenses?period=month&refresh=1');
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM ledger').get().c, db.prepare('SELECT COUNT(DISTINCT key) AS c FROM ledger').get().c);
+  assert.equal((await call('GET', '/api/admin/expenses?period=month')).data.ledger.flow.charged, 4.6);
+});
+
+test('start of period balance comes from the nearest wallet reading', async () => {
+  const { periodStart } = await import('../src/expenses.js');
+  const from = periodStart('week');
+  // The wallet showed ¥50 an hour before the period; after that ¥5 was charged and ¥2 returned.
+  db.prepare(`INSERT OR REPLACE INTO wallet_snapshots(day, first_at, first_cny, last_at, last_cny) VALUES('2000-01-01', ?, 50, ?, 50)`).run(from - 7200, from - 3600);
+  db.prepare(`INSERT INTO ledger(key, at, type, model, quota, cny, seen_at) VALUES('t1', ?, 2, 'm', 0, 5, 0), ('t2', ?, 6, 'm', 0, 2, 0)`).run(from - 1800, from - 900);
+  const f = (await call('GET', '/api/admin/expenses?period=week')).data.ledger.flow;
+  assert.equal(f.source, 'snapshot');
+  assert.equal(f.start, 47);
+  assert.equal(f.complete, true, 'the ledger reaches back before the period');
+  db.prepare(`DELETE FROM wallet_snapshots WHERE day = '2000-01-01'`).run();
+  db.prepare(`DELETE FROM ledger WHERE key IN ('t1','t2')`).run();
+});
+
 test('models are rated by 888API success rate and the videos made here', async () => {
   const { models } = (await call('GET', '/api/models')).data;
   const mix = models.find((m) => m.id === 'seedance2.5-720p-mix');

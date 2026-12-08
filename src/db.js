@@ -156,6 +156,34 @@ CREATE TABLE IF NOT EXISTS prompts (
   text       TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+-- Records of the 888API usage log (personal mode), kept here because 888API
+-- only returns recent ones: type 2 charge, 5 error (nothing charged), 6 refund.
+CREATE TABLE IF NOT EXISTS ledger (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  key        TEXT NOT NULL UNIQUE,
+  at         INTEGER NOT NULL,
+  type       INTEGER NOT NULL,
+  model      TEXT NOT NULL DEFAULT '',
+  quota      INTEGER NOT NULL DEFAULT 0,
+  cny        REAL NOT NULL DEFAULT 0,
+  request_id TEXT,
+  task_id    TEXT,
+  content    TEXT NOT NULL DEFAULT '',
+  job_id     TEXT,
+  seen_at    INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ledger_at ON ledger(at);
+CREATE INDEX IF NOT EXISTS ledger_job ON ledger(job_id);
+
+-- 888API wallet balance, first and last reading of each local day.
+CREATE TABLE IF NOT EXISTS wallet_snapshots (
+  day       TEXT PRIMARY KEY,
+  first_at  INTEGER NOT NULL,
+  first_cny REAL NOT NULL,
+  last_at   INTEGER NOT NULL,
+  last_cny  REAL NOT NULL
+);
 `);
 
 // Columns added after the first release.

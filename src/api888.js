@@ -171,11 +171,13 @@ export async function openVideoStream(url, { range } = {}) {
  * Text-to-image (or image with reference URLs). Synchronous: the response carries
  * the picture. NOT idempotent: never retry automatically (docs).
  */
+/** Returns { data, requestId }. */
 export const generateImage = (payload) =>
   request('POST', '/v1/images/generations', {
     body: JSON.stringify(payload),
     headers: { 'Content-Type': 'application/json' },
     timeoutMs: 2400000, // 4K pictures can take a long time (docs: 2400 s)
+    meta: true,
   });
 
 /**
@@ -187,7 +189,7 @@ export function editImage(fields, files) {
   for (const [k, v] of Object.entries(fields)) if (v !== undefined && v !== null) form.append(k, String(v));
   const field = files.length > 1 ? 'image[]' : 'image';
   for (const f of files) form.append(field, new Blob([f.buffer], { type: f.mime }), f.name);
-  return request('POST', '/v1/images/edits', { body: form, timeoutMs: 2400000 });
+  return request('POST', '/v1/images/edits', { body: form, timeoutMs: 2400000, meta: true });
 }
 
 /** OpenAI-compatible chat completion (Gemini 4 text models in the default group). */
@@ -196,6 +198,7 @@ export const chatCompletion = (payload) =>
     body: JSON.stringify({ ...payload, stream: false }),
     headers: { 'Content-Type': 'application/json' },
     timeoutMs: 120000,
+    meta: true,
   });
 
 /**

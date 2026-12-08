@@ -540,3 +540,22 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .model-best { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; width: 100%; margin: 12px 0 2px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(47, 209, 139, .35); background: rgba(47, 209, 139, .08); color: var(--text); text-align: left; cursor: pointer; font-size: 14px; }
 .model-best:hover { border-color: rgba(47, 209, 139, .7); }
 .model-best .lbl { color: var(--ok); font-weight: 600; }
+
+/* «Расходы»: movement of 888API money */
+.led-flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.led-box { flex: 1 1 110px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; min-width: 100px; }
+.led-box .k { font-size: 12px; color: var(--muted); }
+.led-box .v { font-size: 18px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
+.led-box.bad .v { color: var(--bad); }
+.led-box.good .v { color: var(--ok); }
+.led-box.strong { outline: 1px solid var(--line, rgba(127,127,127,.25)); }
+.led-op { align-self: center; font-size: 18px; color: var(--muted); }
+.led-table td { vertical-align: top; }
+.led-what { display: flex; gap: 8px; align-items: flex-start; min-width: 200px; max-width: 420px; }
+.led-prompt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 380px; }
+.led-pill { margin-top: 3px; }
+.led-pill-charged { color: var(--bad); }
+.led-pill-refunded, .led-pill-none { color: var(--ok); }
+.led-pill-partial, .led-pill-norecord { color: var(--warn); }
+.led-back { color: var(--ok); }
+@media (max-width: 720px) { .led-op { display: none; } .led-prompt { max-width: 180px; } }
