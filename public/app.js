@@ -42,7 +42,7 @@ const I18N = {
     'studio.libraryHint': 'Все загруженные файлы хранятся на вашем сервере. Нажмите, чтобы добавить.',
     'studio.refsExpired': 'Референсов не вернуть: {n}. Это видео создано до того, как файлы стали храниться на сервере, а ссылки 888API живут 6 часов. Загрузите их заново.',
     'studio.refsMixed': 'Старые ссылки 888API нельзя смешивать с новыми файлами в одном ряду — уберите их и загрузите файлы заново.',
-    'money.charged': 'списано ¥{n}', 'money.refunded': 'возвращено ¥{n}', 'money.back': '↩ ¥{n} вернули', 'money.none': 'не списано',
+    'money.charged': 'списано ¥{n}', 'money.refunded': 'возвращено ¥{n}', 'money.back': '↩ ¥{n} вернули', 'money.none': 'не списано', 'money.noRefund': 'возврата пока нет',
     'money.hint': 'По журналу 888API (Usage Logs), обновлено в {t}',
     'models.sortQuality': 'Качество', 'models.featured': 'Рекомендуем', 'models.success': 'успех {n}%', 'models.avg': '~{n} мин',
     'models.forDur': 'за {n} сек', 'models.photo': 'фото до {n}', 'models.video': 'видео-реф', 'models.audio': 'аудио-реф',
@@ -112,7 +112,7 @@ const I18N = {
     'led.diffOk': '✓ Сходится с балансом 888API', 'led.diff': '⚠ Разница с балансом 888API: {d} — траты на сайте 888API, пополнение без записи или запись журнала ещё не пришла.',
     'led.f.all': 'Все', 'led.f.ok': 'Успешные', 'led.f.failed': 'Неудачные', 'led.f.refunded': 'Возвраты', 'led.f.norecord': 'Без записи', 'led.f.outside': 'Вне приложения',
     'led.when': 'Время', 'led.what': 'Генерация', 'led.status': 'Статус', 'led.estimate': 'Оценка', 'led.took': 'Списано', 'led.back': 'Вернули', 'led.net': 'Итог',
-    'led.s.charged': 'списано', 'led.s.refunded': '✓ возвращено', 'led.s.partial': 'вернули часть', 'led.s.none': '✓ не списано', 'led.s.norecord': 'нет записи в журнале', 'led.s.outside': 'вне приложения',
+    'led.s.charged': 'оплачено', 'led.s.unrefunded': '⚠ списано, возврата нет', 'led.s.refunded': '↩ вернули', 'led.s.partial': '⚠ вернули часть', 'led.s.none': 'не списано', 'led.s.norecord': 'нет записи в журнале', 'led.s.outside': 'вне приложения',
     'led.st.completed': 'готово', 'led.st.failed': 'ошибка', 'led.st.review': 'проверка', 'led.st.active': 'в работе', 'led.st.charge': 'списание', 'led.st.refund': 'возврат',
     'led.k.video': 'Видео', 'led.k.image': 'Картинка', 'led.k.text': 'Текст', 'led.k.outside': 'Журнал 888API',
     'led.empty': 'За этот период генераций нет.', 'led.more': 'Показаны последние 500.',
@@ -158,7 +158,7 @@ const I18N = {
     'studio.libraryHint': "Barcha yuklangan fayllar serveringizda saqlanadi. Qo'shish uchun bosing.",
     'studio.refsExpired': "{n} ta referensni qaytarib bo'lmaydi: bu video fayllar serverda saqlanishidan oldin yaratilgan, 888API havolalari esa 6 soat yashaydi. Ularni qayta yuklang.",
     'studio.refsMixed': "Eski 888API havolalarini bir qatorda yangi fayllar bilan aralashtirib bo'lmaydi — ularni olib tashlab, fayllarni qayta yuklang.",
-    'money.charged': '¥{n} yechildi', 'money.refunded': '¥{n} qaytarildi', 'money.back': '↩ ¥{n} qaytdi', 'money.none': 'yechilmadi',
+    'money.charged': '¥{n} yechildi', 'money.refunded': '¥{n} qaytarildi', 'money.back': '↩ ¥{n} qaytdi', 'money.none': 'yechilmadi', 'money.noRefund': "hali qaytmadi",
     'money.hint': "888API jurnali (Usage Logs) bo'yicha, yangilangan: {t}",
     'models.sortQuality': 'Sifat', 'models.featured': 'Tavsiya', 'models.success': 'muvaffaqiyat {n}%', 'models.avg': '~{n} daq',
     'models.forDur': '{n} soniya', 'models.photo': '{n} tagacha rasm', 'models.video': 'video-ref', 'models.audio': 'audio-ref',
@@ -228,7 +228,7 @@ const I18N = {
     'led.diffOk': '✓ 888API balansi bilan mos', 'led.diff': "⚠ 888API balansi bilan farq: {d} — 888API saytidagi xarajatlar, yozilmagan to'ldirish yoki jurnal yozuvi hali kelmagan.",
     'led.f.all': 'Hammasi', 'led.f.ok': 'Muvaffaqiyatli', 'led.f.failed': 'Muvaffaqiyatsiz', 'led.f.refunded': 'Qaytarilgan', 'led.f.norecord': "Yozuvsiz", 'led.f.outside': 'Ilovadan tashqari',
     'led.when': 'Vaqt', 'led.what': 'Generatsiya', 'led.status': 'Holat', 'led.estimate': 'Taxmin', 'led.took': 'Yechildi', 'led.back': 'Qaytdi', 'led.net': 'Natija',
-    'led.s.charged': 'yechildi', 'led.s.refunded': '✓ qaytarildi', 'led.s.partial': 'qisman qaytdi', 'led.s.none': '✓ yechilmadi', 'led.s.norecord': "jurnalda yozuv yo'q", 'led.s.outside': 'ilovadan tashqari',
+    'led.s.charged': "to'langan", 'led.s.unrefunded': '⚠ yechildi, qaytmadi', 'led.s.refunded': '↩ qaytarildi', 'led.s.partial': '⚠ qisman qaytdi', 'led.s.none': 'yechilmadi', 'led.s.norecord': "jurnalda yozuv yo'q", 'led.s.outside': 'ilovadan tashqari',
     'led.st.completed': 'tayyor', 'led.st.failed': 'xato', 'led.st.review': 'tekshiruv', 'led.st.active': 'jarayonda', 'led.st.charge': 'yechim', 'led.st.refund': 'qaytarish',
     'led.k.video': 'Video', 'led.k.image': 'Rasm', 'led.k.text': 'Matn', 'led.k.outside': '888API jurnali',
     'led.empty': "Bu davrda generatsiya yo'q.", 'led.more': "Oxirgi 500 tasi ko'rsatilgan.",
@@ -687,16 +687,20 @@ function moneyTag(j) {
   const hint = esc(t('money.hint', { t: new Date(m.at * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) }));
   let text;
   let cls = '';
+  // Colour only when something is wrong with the money; the result itself is shown by the status.
   if (m.charged > 0 && m.refunded >= m.charged - 0.005) {
     text = t('money.back', { n: n(m.refunded) });
-    cls = 'good';
   } else if (m.charged > 0 && m.refunded > 0) {
     text = `💸 ${t('money.charged', { n: n(m.charged) })} · ${t('money.refunded', { n: n(m.refunded) })}`;
+    cls = 'mid';
   } else if (m.charged > 0) {
     text = `💸 ${t('money.charged', { n: n(m.charged) })}`;
+    if (j.status === 'failed') {
+      text += ` · ${t('money.noRefund')}`;
+      cls = 'mid';
+    }
   } else if (m.error) {
-    text = `✓ ${t('money.none')}`;
-    cls = 'good';
+    text = t('money.none');
   } else return '';
   return `<span class="tag-s ${cls}" title="${hint}">${text}</span>`;
 }
@@ -1966,7 +1970,9 @@ const LED_ICON = { video: '🎬', image: '🖼', text: '✍️', outside: '🧾'
 
 function ledgerStatus(s) {
   if (['queued', 'in_progress', 'submitting'].includes(s)) return t('led.st.active');
-  return I18N[lang][`led.st.${s}`] ? t(`led.st.${s}`) : esc(s);
+  const text = I18N[lang][`led.st.${s}`] ? t(`led.st.${s}`) : esc(s);
+  const cls = s === 'completed' ? 'led-ok' : s === 'failed' ? 'led-fail' : '';
+  return `<span class="${cls}">${s === 'completed' ? '✓ ' : s === 'failed' ? '✕ ' : ''}${text}</span>`;
 }
 
 function ledgerRows(L) {
@@ -1982,7 +1988,7 @@ function ledgerRows(L) {
       <span class="pill led-pill led-pill-${e.state}" ${e.state === 'norecord' ? `title="${esc(t('led.noRecordHint'))}"` : e.error ? `title="${esc(e.error)}"` : ''}>${t(`led.s.${e.state}`)}</span></td>
     <td class="num dim">${e.estimate != null ? yuan(e.estimate) : '—'}</td>
     <td class="num">${money(e.charged)}</td>
-    <td class="num">${money(e.refunded, 'led-back')}</td>
+    <td class="num">${money(e.refunded)}</td>
     <td class="num"><strong>${e.state === 'norecord' ? '<span class="dim">?</span>' : e.net < 0 ? `+${yuan(-e.net)}` : yuan(e.net)}</strong></td>
   </tr>`).join('');
 }
@@ -1999,7 +2005,7 @@ function ledgerCard(L) {
       </div>
       <p class="dim small" style="margin:4px 0 14px">${t('led.hint')}</p>
       <div class="led-flow">
-        ${box(t('led.start'), f.start)}${op('+')}${box(t('led.topups'), f.topups)}${op('−')}${box(t('led.charged'), f.charged, '', 'bad')}${op('+')}${box(t('led.refunded'), f.refunded, '', 'good')}${op('=')}${box(t('led.now'), f.now, '', 'strong')}
+        ${box(t('led.start'), f.start)}${op('+')}${box(t('led.topups'), f.topups)}${op('−')}${box(t('led.charged'), f.charged)}${op('+')}${box(t('led.refunded'), f.refunded)}${op('=')}${box(t('led.now'), f.now, '', 'strong')}
       </div>
       <div class="small" style="margin-top:10px"><strong>${t('led.spent', { n: f.spent.toFixed(2) })}</strong></div>
       <div class="dim small" style="margin-top:6px">${f.source === 'snapshot' ? t('led.src.snapshot', { t: time(f.snapshotAt) }) : f.source === 'computed' ? t('led.src.computed') : t('led.src.none')}</div>

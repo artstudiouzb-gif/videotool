@@ -77,7 +77,8 @@ function moneyState(e) {
   if (!e.records && !e.moneyAt) return 'norecord';
   if (e.charged > 0 && e.refunded >= e.charged - 0.005) return 'refunded';
   if (e.charged > 0 && e.refunded > 0) return 'partial';
-  if (e.charged > 0) return 'charged';
+  // A failed generation that was paid and not (yet) refunded is the case to look at.
+  if (e.charged > 0) return e.status === 'failed' ? 'unrefunded' : 'charged';
   if (e.refunded > 0) return 'refunded';
   return 'none';
 }
