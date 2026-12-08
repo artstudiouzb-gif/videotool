@@ -267,10 +267,11 @@ test('«Расходы»: kie.ai top-ups set its own rate; spending in credits n
   assert.ok(e.kie.period.credits > 0);
   assert.equal(e.totals.today.cny, 2.4, 'yuan count 888API only');
   assert.ok(e.totals.today.credits > 0);
-  const kieEntry = e.ledger.entries.find((x) => x.provider === 'kie' && x.status === 'completed' && x.kind === 'video');
+  assert.ok(e.ledger.entries.every((x) => x.provider === '888'), 'the 888API money flow keeps to 888API');
+  const kieEntry = e.kie.entries.find((x) => x.status === 'completed' && x.kind === 'video');
   assert.equal(kieEntry.currency, 'credits');
   assert.equal(kieEntry.state, 'charged');
-  const failedKie = e.ledger.entries.find((x) => x.provider === 'kie' && x.status === 'failed' && x.noCharge);
+  const failedKie = e.kie.entries.find((x) => x.status === 'failed' && x.noCharge);
   assert.ok(failedKie, 'a failed task shows «не списано»');
   assert.ok(e.byModel.some((m) => m.provider === 'kie' && m.credits > 0));
   const d = await call('DELETE', `/api/admin/kie-funding/${e.kie.funding.list[0].id}`);

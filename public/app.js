@@ -94,7 +94,7 @@ const I18N = {
     'col.date': 'Дата', 'col.type': 'Операция', 'col.amount': 'Сумма', 'col.balance': 'Баланс', 'col.status': 'Статус', 'col.method': 'Способ',
     'prices.title': 'Цены', 'prices.subtitle': 'Стоимость одного ролика в сумах. Если генерация не удалась — деньги возвращаются автоматически.',
     'prices.model': 'Модель', 'prices.quality': 'Качество', 'prices.length': 'Длина', 'prices.refs': 'Референсы',
-    'prices.search': 'Поиск модели…',
+    'prices.search': 'Поиск модели…', 'prices.forRes': 'цены за {r}',
     'common.cancel': 'Отмена', 'common.save': 'Сохранить', 'common.error': 'Ошибка', 'common.loading': 'Загрузка…', 'common.sec': 'сек',
     'common.notConfigured': 'Сервис ещё не настроен администратором (нет API-ключа).',
     'err.INSUFFICIENT_FUNDS': 'Недостаточно средств на балансе', 'err.AUTH_REQUIRED': 'Войдите в аккаунт',
@@ -102,11 +102,25 @@ const I18N = {
     'err.INSUFFICIENT_888': 'Недостаточно средств на балансе 888API',
     'nav.expenses': 'Расходы', 'nav.settings': 'Настройки',
     'pm.wallet': '888API', 'pm.lowBalance': 'На балансе 888API мало денег — пополните через Alipay и внесите пополнение в «Расходы».',
+    'pm.walletKie': 'kie.ai', 'cr': 'кр.',
+    'pm.lowKie': 'На балансе kie.ai мало кредитов — пополните kie.ai и внесите пополнение в «Расходы».',
+    'pm.notEnoughKie': 'На kie.ai {have} кр., а нужно {need} кр.',
+    'pm.costKie': 'себестоимость {c} кр. (${usd}) · {rate} сум за кредит',
+    'err.INSUFFICIENT_KIE': 'Недостаточно кредитов на kie.ai',
+    'models.via': 'через {p}', 'models.allProviders': 'Все сервисы',
+    'money.credits': 'списано {n} кр.', 'money.hintKie': 'По данным задачи kie.ai, обновлено в {t}',
+    'job.checkKie': '🔎 Номер на kie.ai → Logs',
+    'kie.title': 'kie.ai', 'kie.balance': 'Баланс kie.ai', 'kie.spent': 'Потрачено за период',
+    'kie.rate': 'Курс кредита', 'kie.rateLine': '{r} сум за кредит · ${u} = {usd} сум',
+    'kie.rate.funding': 'по вашим пополнениям kie.ai', 'kie.rate.cbu': 'по курсу доллара ЦБ ($0.005 за кредит)', 'kie.rate.manual': 'по курсу доллара из настроек',
+    'kie.funding': 'Пополнения kie.ai', 'kie.fundingHint': 'Записывайте каждое пополнение kie.ai: сколько кредитов пришло (с бонусом) и сколько сумов вы отдали.',
+    'kie.credits': 'Пришло, кредитов', 'kie.usd': 'Оплачено, $', 'kie.total': 'Итого: {c} кр. за {u}', 'kie.noFunding': 'Пополнений kie.ai пока нет.',
+    'kie.rateCalc': '{r} сум/кр.',
     'pm.notEnough888': 'На 888API ¥{have}, а нужно ¥{need}', 'pm.addFunding': 'Внести пополнение',
     'pm.overBudget': 'Это видео превысит бюджет месяца ({spent} из {budget}). Всё равно создать?',
     'pm.monthBudget': 'Месяц: {spent} из {budget}', 'pm.monthSpent': 'За месяц: {spent}',
     'pm.cost': 'себестоимость ¥{cny} · курс {rate}', 'pm.loginText': 'Войдите в свой аккаунт.',
-    'exp.title': 'Расходы', 'exp.subtitle': 'Сколько стоят ваши видео — в юанях 888API и в сумах по вашему курсу.',
+    'exp.title': 'Расходы', 'exp.subtitle': 'Сколько стоят ваши видео — в юанях 888API, кредитах kie.ai и в сумах по вашему курсу.',
     'exp.today': 'Сегодня', 'exp.week': '7 дней', 'exp.month': 'Этот месяц', 'exp.all': 'Всё время',
     'exp.balance': 'Баланс 888API', 'exp.enough': 'хватит на ~{v} видео · ~{d} дн.', 'exp.enoughV': 'хватит на ~{v} видео',
     'exp.low': 'мало', 'exp.videos': 'генераций: {n}', 'exp.avg': 'Средняя цена видео', 'exp.rate': 'Курс ¥ → сум',
@@ -236,7 +250,7 @@ const I18N = {
     'col.date': 'Sana', 'col.type': 'Operatsiya', 'col.amount': 'Summa', 'col.balance': 'Balans', 'col.status': 'Holat', 'col.method': 'Usul',
     'prices.title': 'Narxlar', 'prices.subtitle': "Bitta video narxi so'mda. Generatsiya amalga oshmasa — pul avtomatik qaytariladi.",
     'prices.model': 'Model', 'prices.quality': 'Sifat', 'prices.length': 'Uzunlik', 'prices.refs': 'Referenslar',
-    'prices.search': 'Model qidirish…',
+    'prices.search': 'Model qidirish…', 'prices.forRes': '{r} narxlari',
     'common.cancel': 'Bekor qilish', 'common.save': 'Saqlash', 'common.error': 'Xato', 'common.loading': 'Yuklanmoqda…', 'common.sec': 'son',
     'common.notConfigured': "Xizmat hali administrator tomonidan sozlanmagan (API kalit yo'q).",
     'err.INSUFFICIENT_FUNDS': "Balansda mablag' yetarli emas", 'err.AUTH_REQUIRED': 'Akkauntga kiring',
@@ -244,6 +258,20 @@ const I18N = {
     'err.INSUFFICIENT_888': "888API balansida mablag' yetarli emas",
     'nav.expenses': 'Xarajatlar', 'nav.settings': 'Sozlamalar',
     'pm.wallet': '888API', 'pm.lowBalance': "888API balansida mablag' kam — Alipay orqali to'ldiring va «Xarajatlar»ga yozib qo'ying.",
+    'pm.walletKie': 'kie.ai', 'cr': 'kr.',
+    'pm.lowKie': "kie.ai balansida kredit kam — kie.ai ni to'ldiring va «Xarajatlar»ga yozib qo'ying.",
+    'pm.notEnoughKie': 'kie.ai da {have} kr., kerak {need} kr.',
+    'pm.costKie': "tannarx {c} kr. (${usd}) · kredit uchun {rate} so'm",
+    'err.INSUFFICIENT_KIE': 'kie.ai da kredit yetarli emas',
+    'models.via': '{p} orqali', 'models.allProviders': 'Barcha servislar',
+    'money.credits': '{n} kr. yechildi', 'money.hintKie': "kie.ai vazifasi ma'lumoti, yangilangan: {t}",
+    'job.checkKie': '🔎 Raqam: kie.ai → Logs',
+    'kie.title': 'kie.ai', 'kie.balance': 'kie.ai balansi', 'kie.spent': 'Davr uchun sarflangan',
+    'kie.rate': 'Kredit kursi', 'kie.rateLine': "kredit uchun {r} so'm · ${u} = {usd} so'm",
+    'kie.rate.funding': "kie.ai to'ldirishlaringiz bo'yicha", 'kie.rate.cbu': "MB dollar kursi bo'yicha (kredit $0.005)", 'kie.rate.manual': "sozlamalardagi dollar kursi bo'yicha",
+    'kie.funding': "kie.ai to'ldirishlari", 'kie.fundingHint': "kie.ai ning har bir to'ldirishini yozing: necha kredit keldi (bonus bilan) va necha so'm berdingiz.",
+    'kie.credits': 'Kelgan kredit', 'kie.usd': "To'langan, $", 'kie.total': 'Jami: {c} kr. — {u}', 'kie.noFunding': "kie.ai to'ldirishlari hozircha yo'q.",
+    'kie.rateCalc': "{r} so'm/kr.",
     'pm.notEnough888': "888API'da ¥{have}, kerak ¥{need}", 'pm.addFunding': "To'ldirishni yozish",
     'pm.overBudget': "Bu video oylik byudjetdan oshadi ({spent} / {budget}). Baribir yaratilsinmi?",
     'pm.monthBudget': 'Oy: {spent} / {budget}', 'pm.monthSpent': 'Oy davomida: {spent}',
@@ -303,6 +331,15 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fmt = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const sum = (n) => `${fmt(n)} ${t('sum')}`;
 const yuan = (n) => `¥${(Number(n) || 0).toFixed(2)}`;
+/** kie.ai credits: whole numbers stay whole, otherwise one decimal. */
+const credits = (n) => {
+  const v = Math.round((Number(n) || 0) * 10) / 10;
+  return `${String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${t('cr')}`;
+};
+const isKie = (x) => x?.provider === 'kie';
+/** Display name: kie.ai models have a readable one, 888API ones show their id. */
+const modelName = (m) => m?.name || m?.id || '';
+const PROVIDER_NAMES = { '888': '888API', kie: 'kie.ai' };
 const compact = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)} ${lang === 'uz' ? 'mln' : 'млн'}` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)} ${lang === 'uz' ? 'ming' : 'тыс'}` : fmt(n));
 const PM = () => Boolean(state.config?.personalMode);
 const signed = (n) => (n > 0 ? `+${fmt(n)}` : `−${fmt(-n)}`);
@@ -366,6 +403,7 @@ document.addEventListener('keydown', (e) => e.key === 'Escape' && !$('#modal').h
 const FAMILY_COLORS = {
   'Seedance 2.5': ['#7c5cff', 'S2.5'], 'Seedance 2.0': ['#5b7cff', 'S2'], Wan: ['#ff7a45', 'W'], MiniMax: ['#e0457b', 'MM'],
   'Sora 2': ['#10a37f', 'So'], Magi: ['#c39b1d', 'Mg'],
+  'Google Veo': ['#4285f4', 'Veo'], Kling: ['#00b39b', 'K'], 'Google Nano Banana': ['#e8a700', 'NB'],
 };
 function familyBadge(family) {
   const [color, label] = FAMILY_COLORS[family] || ['#4a4a66', (family || '?').slice(0, 2)];
@@ -415,6 +453,7 @@ function setUser(user) {
   $('#loginBtn').hidden = Boolean(user);
   $('#logoutBtn').hidden = !user;
   $('#balancePill').hidden = !user;
+  $('#kiePill').hidden = true; // shown by paintBalance when kie.ai is on
   $$('.admin-only').forEach((el) => (el.hidden = !user?.isAdmin));
   $$('.pm-only').forEach((el) => (el.hidden = !PM() || !user));
   $$('.rs-only').forEach((el) => (el.hidden = PM()));
@@ -425,26 +464,46 @@ function setBalance(balance) {
   state.user.balance = balance;
   paintBalance();
 }
-/** Personal mode: the 888API wallet is the balance. */
-function setWallet(wallet, monthSpent) {
+/**
+ * Personal mode: each provider's own wallet is a balance (888API in yuan, kie.ai in credits).
+ * `kie` is the kie.ai wallet when the caller has it (/api/me, «Расходы»).
+ */
+function setWallet(wallet, monthSpent, kie) {
   if (!state.config) return;
   if (wallet !== undefined) state.config.wallet = wallet;
   if (monthSpent !== undefined) state.config.monthSpent = monthSpent;
+  if (kie !== undefined) state.config.wallets = { ...(state.config.wallets || {}), kie };
   paintBalance();
 }
+/** The wallets from /api/me in one call. */
+const setWalletsFrom = (me) => setWallet(me.wallet, me.monthSpent, me.wallets ? me.wallets.kie : undefined);
+const kieOn = () => Boolean(state.config?.providers?.kie);
+const on888 = () => state.config?.providers?.['888'] !== false;
 function paintBalance() {
   const pill = $('#balancePill');
+  const kp = $('#kiePill');
   if (!state.user) return;
   if (PM()) {
     const w = state.config.wallet;
     pill.href = '#/expenses';
+    pill.hidden = !on888();
     $('.balance-label', pill).textContent = t('pm.wallet');
     const known = w?.cny != null;
     $('#balanceValue').textContent = known ? yuan(w.cny) : '—';
     $('#balanceSub').textContent = known ? `≈ ${sum(w.uzs)}` : '';
     $('#balanceSub').hidden = !known;
-    pill.title = known ? `${yuan(w.cny)} ≈ ${sum(w.uzs)}${w.stale ? ' (888API не ответил, баланс может быть устаревшим)' : ''}` : w?.error || '';
+    pill.title = known ? `888API: ${yuan(w.cny)} ≈ ${sum(w.uzs)}${w.stale ? ' (888API не ответил, баланс может быть устаревшим)' : ''}` : w?.error || '';
     pill.classList.toggle('low', Boolean(w?.low));
+    // kie.ai has its own balance, in credits.
+    const k = state.config.wallets?.kie;
+    kp.hidden = !kieOn();
+    document.body.classList.toggle('two-wallets', kieOn() && on888());
+    const kKnown = k?.credits != null;
+    $('#kieValue').textContent = kKnown ? credits(k.credits) : '—';
+    $('#kieSub').textContent = kKnown ? `≈ ${sum(k.uzs)}` : '';
+    $('#kieSub').hidden = !kKnown;
+    kp.title = kKnown ? `kie.ai: ${credits(k.credits)} ($${k.usd.toFixed(2)}) ≈ ${sum(k.uzs)}${k.stale ? ' (kie.ai не ответил, баланс может быть устаревшим)' : ''}` : k?.error || '';
+    kp.classList.toggle('low', Boolean(k?.low));
   } else {
     $('#balanceValue').textContent = sum(state.user.balance);
     $('#balanceSub').hidden = true;
@@ -642,11 +701,21 @@ function currentModel() {
   return state.models.find((m) => m.id === state.form.model) || null;
 }
 
-function priceFor(m, seconds) {
-  if (m.prices[seconds] !== undefined) return m.prices[seconds];
+/** Price in UZS; kie.ai prices also depend on the resolution (the studio's one by default). */
+function priceFor(m, seconds, res = state.form.resolution) {
+  const table = m.pricesByRes?.[res] || m.prices;
+  if (table[seconds] !== undefined) return table[seconds];
   const d = m.durations.reduce((best, x) => (Math.abs(x - seconds) < Math.abs(best - seconds) ? x : best), m.durations[0]);
-  return m.prices[d];
+  return table[d];
 }
+
+/** Cost in the provider's money: {value, unit: 'cny' | 'credits'}. */
+function costFor(m, seconds, res = state.form.resolution) {
+  const table = m.costsByRes?.[res] || m.costs || {};
+  const d = table[seconds] !== undefined ? seconds : m.durations[0];
+  return { value: table[d] ?? 0, unit: m.costUnit === 'credits' ? 'credits' : 'cny' };
+}
+const costText = (c) => (c.unit === 'credits' ? credits(c.value) : yuan(c.value));
 
 /** Clamp the form to what the selected model supports. */
 function normalizeForm() {
@@ -658,7 +727,8 @@ function normalizeForm() {
     f.seconds = m.durations.reduce((best, x) => (Math.abs(x - target) < Math.abs(best - target) ? x : best), m.durations[0]);
   }
   if (!m.ratios.includes(f.ratio)) f.ratio = m.ratios.includes('16:9') ? '16:9' : m.ratios[0];
-  if (!m.resolutions.includes(f.resolution)) f.resolution = m.resolutions[m.resolutions.length - 1] || null;
+  // 888API prices do not depend on the resolution (take the best); kie.ai ones do (start with the cheapest).
+  if (!m.resolutions.includes(f.resolution)) f.resolution = (m.pricesByRes ? m.resolutions[0] : m.resolutions[m.resolutions.length - 1]) || null;
   for (const [kind, max] of [['images', m.maxImages], ['videos', m.maxVideos], ['audios', m.maxAudios]]) {
     if (state.refs[kind].length > max) state.refs[kind] = state.refs[kind].slice(0, max);
   }
@@ -690,7 +760,7 @@ function schedulePoll() {
       await loadJobs();
       const me = await api('GET', '/api/me');
       setBalance(me.user.balance);
-      if (PM()) setWallet(me.wallet, me.monthSpent);
+      if (PM()) setWalletsFrom(me);
     } catch {
       /* try again later */
     }
@@ -742,6 +812,12 @@ const refundedText = () => t(PM() ? 'job.refundedPM' : 'job.refunded');
 function moneyTag(j) {
   const m = j.money;
   if (!m) return '';
+  const when = new Date(m.at * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
+  if (isKie(j)) {
+    // kie.ai reports what the task cost; failed tasks are not charged.
+    if (!(m.credits > 0)) return j.status === 'failed' ? `<span class="tag-s" title="${esc(t('money.hintKie', { t: when }))}">${t('money.none')}</span>` : '';
+    return `<span class="tag-s" title="${esc(t('money.hintKie', { t: when }))}">💸 ${t('money.credits', { n: Math.round(m.credits * 10) / 10 })}</span>`;
+  }
   const n = (v) => v.toFixed(2);
   const hint = esc(t('money.hint', { t: new Date(m.at * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) }));
   let text;
@@ -787,7 +863,7 @@ function jobCard(j) {
       </div>
       <div class="job-prompt" title="${esc(j.prompt)}">${esc(j.prompt)}</div>
       <div class="job-meta">
-        <span class="tag-s">${esc(j.model)}</span>
+        <span class="tag-s">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)}</span>
         <span class="tag-s">${esc(p.seconds)} ${t('common.sec')}</span>
         <span class="tag-s">${esc(p.ratio)}</span>
         <span class="tag-s">${PM() ? '≈ ' : ''}${sum(j.costUzs)}</span>
@@ -795,7 +871,8 @@ function jobCard(j) {
       </div>
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1">${t('job.download')}</a>` : ''}
-        ${j.status === 'review' ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${t('job.check')}</button>` : ''}
+        ${j.status === 'review' && !isKie(j) ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${t('job.check')}</button>` : ''}
+        ${j.status === 'review' && isKie(j) ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${t('job.checkKie')}</a>` : ''}
         ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>
           <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
         <button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>
@@ -870,7 +947,7 @@ function nowItem(j) {
   const p = j.params || {};
   return `<div class="now-item" data-now="${j.id}">
     <div class="now-head"><span class="now-prompt" title="${esc(cleanPrompt(j.prompt))}">${esc(cleanPrompt(j.prompt).slice(0, 90))}</span>
-      <span class="dim small nowrap">${esc(j.model)} · ${esc(p.seconds)} ${t('common.sec')}</span></div>
+      <span class="dim small nowrap">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)} · ${esc(p.seconds)} ${t('common.sec')}</span></div>
     <ol class="now-steps">${steps}</ol>
     ${j.retryAt || j.status === 'review' ? '' : `<div class="progress ${pct ? '' : 'indeterminate'}"><i style="width:${Math.max(4, pct)}%"></i></div>`}
     <div class="dim small now-note">${note}</div>
@@ -1023,14 +1100,15 @@ document.addEventListener('click', async (e) => {
         toast(t('job.found'), 'ok');
       } else {
         if (!confirm(t('job.dismissConfirm'))) return;
-        await api('POST', `/api/admin/jobs/${id}/refund`, { note: 'Видео не создано (проверено в консоли 888API)' });
+        const kieJob = isKie(state.jobs.find((x) => x.id === id));
+        await api('POST', `/api/admin/jobs/${id}/refund`, { note: `Видео не создано (проверено в консоли ${kieJob ? 'kie.ai' : '888API'})` });
         ({ job } = await api('GET', `/api/jobs/${id}`));
       }
       const i = state.jobs.findIndex((x) => x.id === id);
       if (i >= 0 && job) state.jobs[i] = job;
       updateJobCards();
       schedulePoll();
-      if (PM()) api('GET', '/api/me').then((me) => setWallet(me.wallet, me.monthSpent)).catch(() => {});
+      if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
     } catch (err) {
       toast(errText(err), 'error');
     } finally {
@@ -1077,6 +1155,8 @@ function ratioShape(r) {
 function modelTags(m) {
   const tags = [];
   if (m.featured) tags.push(`<span class="tag-s star">★ ${t('models.featured')}</span>`);
+  // Who makes it: a quiet note, kie.ai models sit in the same list.
+  if (isKie(m)) tags.push(`<span class="tag-s via" title="${esc(t('models.via', { p: 'kie.ai' }))}">kie.ai</span>`);
   tags.push(`<span class="tag-s">${esc(m.resolutions.join('/'))}</span>`);
   tags.push(`<span class="tag-s">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</span>`);
   if (!m.textToVideo) tags.push(`<span class="tag-s mid">${t('models.i2vOnly')}</span>`);
@@ -1099,7 +1179,8 @@ function ratingTag(m) {
   const r = m.rating;
   if (!r || r.score == null) return `<span class="tag-s">★ ${t('models.noData')}</span>`;
   const own = r.own.ok + r.own.failed ? `${r.own.ok}/${r.own.ok + r.own.failed}` : '—';
-  const hint = t('models.ratingHint', { api: r.rate888 != null ? `${Math.round(r.rate888)}%` : '—', own });
+  const hint = isKie(m) ? t('models.own', { ok: r.own.ok, n: r.own.ok + r.own.failed })
+    : t('models.ratingHint', { api: r.rate888 != null ? `${Math.round(r.rate888)}%` : '—', own });
   const cls = r.score >= 85 ? 'good' : r.score >= 60 ? 'mid' : 'badtag';
   return `<span class="tag-s ${cls}" title="${esc(hint)}">★ ${t('models.rating', { n: r.score })}</span>`;
 }
@@ -1204,10 +1285,15 @@ function renderStudio() {
   const loggedIn = Boolean(state.user);
   if (PM() && !loggedIn) return renderNeedLogin();
   const price = m ? priceFor(m, f.seconds) : 0;
-  const cost = m && PM() ? m.costs[f.seconds] ?? m.costs[m.durations[0]] : 0;
-  const wallet = state.config?.wallet;
+  const costInfo = m && PM() ? costFor(m, f.seconds) : { value: 0, unit: 'cny' };
+  const cost = costInfo.value;
+  // The balance of the provider that makes this model: 888API (¥) or kie.ai (credits).
+  const onKie = isKie(m);
+  const wallet = onKie ? state.config?.wallets?.kie : state.config?.wallet;
+  const have = onKie ? wallet?.credits : wallet?.cny;
   const lack = !loggedIn || !m ? 0 : PM() ? 0 : Math.max(0, price - state.user.balance);
-  const lack888 = PM() && m && wallet?.cny != null && wallet.cny < cost;
+  const lack888 = PM() && m && have != null && have < cost;
+  const kieRate = state.config?.kieRate;
   const budget = state.config?.monthlyBudget || 0;
   const monthSpent = state.config?.monthSpent?.uzs || 0;
   const refsAllowed = m && (m.maxImages || m.maxVideos || m.maxAudios);
@@ -1215,7 +1301,7 @@ function renderStudio() {
 
   app.innerHTML = `
     ${PM()
-      ? (wallet?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowBalance')} <a href="#/expenses" style="text-decoration:underline">${t('pm.addFunding')} →</a></div>` : '')
+      ? (wallet?.low ? `<div class="notice warn" style="margin-bottom:16px">${t(onKie ? 'pm.lowKie' : 'pm.lowBalance')} <a href="#/expenses" style="text-decoration:underline">${t('pm.addFunding')} →</a></div>` : '')
       : `<section class="hero">
       <h1>${t('hero.title')}</h1>
       <p>${t('hero.text')}</p>
@@ -1246,8 +1332,8 @@ function renderStudio() {
           <button type="button" class="model-btn" id="pickModel">
             ${m ? familyBadge(m.family) : ''}
             <span style="min-width:0">
-              <div class="name">${m ? esc(m.id) : state.models.length ? t('studio.choose') : t('models.loading')}</div>
-              ${m ? `<div class="meta">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}</div>
+              <div class="name">${m ? esc(modelName(m)) : state.models.length ? t('studio.choose') : t('models.loading')}</div>
+              ${m ? `<div class="meta">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}${onKie ? ` · ${t('models.via', { p: 'kie.ai' })}` : ''}</div>
               <div class="tags" style="margin-top:4px">${ratingTag(m)}</div>` : ''}
             </span>
             <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
@@ -1301,10 +1387,14 @@ function renderStudio() {
             <span class="muted">${t('studio.total')}</span>
             <span class="price-big">${PM() ? '≈ ' : ''}${fmt(price)} <small>${t('sum')}</small></span>
           </div>
-          ${PM() ? `<div class="dim small" style="text-align:right">${t('pm.cost', { cny: cost.toFixed(2), rate: fmt(state.config.rate?.rate) })}</div>
+          ${PM() ? `<div class="dim small" style="text-align:right">${onKie
+            ? t('pm.costKie', { c: Math.round(cost * 10) / 10, usd: (cost * (kieRate?.usdPerCredit || 0.005)).toFixed(2), rate: (kieRate?.rate || 0).toFixed(1) })
+            : t('pm.cost', { cny: cost.toFixed(2), rate: fmt(state.config.rate?.rate) })}</div>
             <div class="dim small summary-month" style="margin-top:8px">${budget ? t('pm.monthBudget', { spent: sum(monthSpent), budget: sum(budget) }) : t('pm.monthSpent', { spent: sum(monthSpent) })}</div>
             ${budget ? `<div class="meter" style="margin-top:8px"><i class="${monthSpent + price > budget ? 'over' : monthSpent + price > budget * 0.8 ? 'near' : ''}" style="width:${Math.min(100, ((monthSpent + price) / budget) * 100)}%"></i></div>` : ''}
-            ${lack888 ? `<div class="small" style="color:var(--warn);margin-top:8px">⚠ ${t('pm.notEnough888', { have: wallet.cny.toFixed(2), need: cost.toFixed(2) })}</div>` : ''}` : ''}
+            ${lack888 ? `<div class="small" style="color:var(--warn);margin-top:8px">⚠ ${onKie
+              ? t('pm.notEnoughKie', { have: Math.round(have * 10) / 10, need: Math.round(cost * 10) / 10 })
+              : t('pm.notEnough888', { have: have.toFixed(2), need: cost.toFixed(2) })}</div>` : ''}` : ''}
           ${lack > 0 ? `<div class="small" style="color:var(--warn);text-align:right">${t('studio.notEnough', { n: sum(lack) })}</div>` : ''}
         </div>
         <div class="create-bar">
@@ -1535,7 +1625,7 @@ async function submitJob(e, confirmOverBudget = false) {
     });
     state.jobs.unshift(job);
     setBalance(balance);
-    if (PM()) api('GET', '/api/me').then((me) => { setWallet(me.wallet, me.monthSpent); }).catch(() => {});
+    if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
     if (job.status === 'failed') {
       toast(`${t('job.failed')}: ${job.error || ''}. ${refundedText()}`, 'error', 9000);
       await loadModels().catch(() => {}); // 888API may have just refused this model
@@ -1560,8 +1650,10 @@ async function submitJob(e, confirmOverBudget = false) {
 // ------------------------------------------------------------------ model picker
 function openModelPicker() {
   const hasRefs = state.refs.images.length + state.refs.videos.length + state.refs.audios.length > 0;
-  const filters = { family: 'all', photo: false, fit: hasRefs, sort: 'rating', q: '' };
+  const filters = { family: 'all', photo: false, fit: hasRefs, sort: 'rating', q: '', provider: 'all' };
   const families = [...new Set(state.models.map((m) => m.family))];
+  // Only when both services are on: filter by who makes the model.
+  const providers = [...new Set(state.models.map((m) => m.provider || '888'))];
   const body = openModal(
     `<h2>${t('models.title')}</h2>
     <div class="row wrap" style="margin-top:14px">
@@ -1574,6 +1666,10 @@ function openModelPicker() {
       <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
       ${hasRefs ? `<button type="button" class="chip" data-fit>📎 ${t('models.fit')}</button>` : ''}
     </div>
+    ${providers.length > 1 ? `<div class="chips" style="margin-top:8px">
+      <button type="button" class="chip" data-prov="all">${t('models.allProviders')}</button>
+      ${providers.map((p) => `<button type="button" class="chip" data-prov="${esc(p)}">${esc(PROVIDER_NAMES[p] || p)}</button>`).join('')}
+    </div>` : ''}
     <div id="mbest"></div>
     <div class="model-list" id="mlist"></div>`,
     { wide: true },
@@ -1584,13 +1680,15 @@ function openModelPicker() {
     $$('[data-sort]', body).forEach((b) => b.classList.toggle('active', b.dataset.sort === filters.sort));
     $('[data-photo]', body).classList.toggle('active', filters.photo);
     $('[data-fit]', body)?.classList.toggle('active', filters.fit);
+    $$('[data-prov]', body).forEach((b) => b.classList.toggle('active', b.dataset.prov === filters.provider));
     const q = filters.q.toLowerCase();
     const price = (m) => priceFor(m, m.durations.includes(seconds) ? seconds : m.durations[0]);
     const list = state.models
       .filter((m) => filters.family === 'all' || m.family === filters.family)
+      .filter((m) => filters.provider === 'all' || (m.provider || '888') === filters.provider)
       .filter((m) => !filters.photo || m.maxImages > 0)
       .filter((m) => !filters.fit || fitsRefs(m))
-      .filter((m) => !q || m.id.toLowerCase().includes(q) || m.description.toLowerCase().includes(q))
+      .filter((m) => !q || `${m.id} ${m.name || ''} ${m.description}`.toLowerCase().includes(q))
       .sort((a, b) =>
         filters.sort === 'rating' ? byRating(a, b) || price(a) - price(b)
           : (b.featured - a.featured) ||
@@ -1602,7 +1700,7 @@ function openModelPicker() {
     const best = pool.sort((a, b) => price(a) - price(b))[0];
     $('#mbest', body).innerHTML = best
       ? `<button type="button" class="model-best" data-pick="${esc(best.id)}"><span class="lbl">${t('models.best')}</span>
-          <strong>${esc(best.id)}</strong><span class="dim">${t('models.bestText', { r: best.rating.score, p: sum(price(best)) })}</span></button>`
+          <strong>${esc(modelName(best))}</strong><span class="dim">${t('models.bestText', { r: best.rating.score, p: sum(price(best)) })}</span></button>`
       : '';
     $('#mlist', body).innerHTML = list.length
       ? list
@@ -1610,7 +1708,7 @@ function openModelPicker() {
           const d = m.durations.includes(seconds) ? seconds : m.durations.reduce((best, x) => (Math.abs(x - seconds) < Math.abs(best - seconds) ? x : best), m.durations[0]);
           return `<button type="button" class="model-row ${m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
             ${familyBadge(m.family)}
-            <div class="info"><div class="title">${esc(m.id)}</div>${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}<div class="tags">${modelTags(m)}</div></div>
+            <div class="info"><div class="title">${esc(modelName(m))}</div>${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}<div class="tags">${modelTags(m)}</div></div>
             <div class="price">${sum(priceFor(m, d))}<small>${t('models.forDur', { n: d })}</small></div>
           </button>`;
         })
@@ -1624,6 +1722,8 @@ function openModelPicker() {
     if (sort) { filters.sort = sort.dataset.sort; draw(); return; }
     if (e.target.closest('[data-photo]')) { filters.photo = !filters.photo; draw(); return; }
     if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
+    const prov = e.target.closest('[data-prov]');
+    if (prov) { filters.provider = prov.dataset.prov; draw(); return; }
     const pick = e.target.closest('[data-pick]');
     if (pick) {
       state.form.model = pick.dataset.pick;
@@ -1817,17 +1917,25 @@ function renderPrices() {
   const draw = () => {
     const ql = q.toLowerCase();
     const list = state.models
-      .filter((m) => !ql || m.id.toLowerCase().includes(ql) || m.family.toLowerCase().includes(ql))
+      .filter((m) => !ql || m.id.toLowerCase().includes(ql) || modelName(m).toLowerCase().includes(ql) || m.family.toLowerCase().includes(ql))
       .sort(sorts[pricesSort] || sorts.rating);
+    // Durations differ by model (Veo: 4/6/8 s): a column shows the closest length within 2 s.
+    const near = (m, c) => m.durations.reduce((best, x) => (Math.abs(x - c) < Math.abs(best - c) ? x : best), m.durations[0]);
+    const cell = (m, c) => {
+      const d = near(m, c);
+      if (Math.abs(d - c) > 2) return '<span class="dim">—</span>';
+      const cost = m.costs ? `<div class="dim small">${costText({ value: m.costs[d], unit: m.costUnit === 'credits' ? 'credits' : 'cny' })}</div>` : '';
+      return `${fmt(m.prices[d])}${d !== c ? ` <span class="dim small">· ${d}${t('common.sec')}</span>` : ''}${cost}`;
+    };
     $$('[data-psort]').forEach((b) => b.classList.toggle('active', b.dataset.psort === pricesSort));
     $('#ptable').innerHTML = list
       .map((m) => `<tr>
-        <td><div class="row">${familyBadge(m.family)}<div><div style="font-weight:600">${esc(m.id)}</div><div class="dim small">${esc(m.family)}${m.perSecond ? ` · ${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
+        <td><div class="row">${familyBadge(m.family)}<div><div style="font-weight:600">${esc(modelName(m))}</div><div class="dim small">${esc(m.family)}${m.provider === 'kie' ? ` · ${t('models.via', { p: 'kie.ai' })}` : ''}${m.perSecond ? ` · ${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
           <div class="tags" style="margin-top:4px">${ratingTag(m)}</div></div></div></td>
-        <td>${esc(m.resolutions.join('/'))}</td>
+        <td>${esc(m.resolutions.join('/'))}${m.pricesByRes ? `<div class="dim small">${t('prices.forRes', { r: esc(m.resolutions[0]) })}</div>` : ''}</td>
         <td class="nowrap">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</td>
         <td class="nowrap small">${[m.maxImages ? `🖼${m.maxImages}` : '', m.maxVideos ? `🎬${m.maxVideos}` : '', m.maxAudios ? `🎵${m.maxAudios}` : ''].filter(Boolean).join(' ') || '—'}</td>
-        ${cols.map((c) => `<td class="num">${m.durations.includes(c) ? `${fmt(m.prices[c])}${m.costs ? `<div class="dim small">${yuan(m.costs[c])}</div>` : ''}` : '<span class="dim">—</span>'}</td>`).join('')}
+        ${cols.map((c) => `<td class="num">${cell(m, c)}</td>`).join('')}
         <td><a class="btn btn-sm btn-ghost" href="#/studio" data-use="${esc(m.id)}">→</a></td>
       </tr>`)
       .join('');
@@ -2029,7 +2137,7 @@ async function adminUsers(body) {
 }
 
 async function adminModels(body, ov, refresh = false) {
-  const [{ models, rate }, { settings }] = await Promise.all([
+  const [{ models, rate, kieRate }, { settings }] = await Promise.all([
     api('GET', `/api/admin/models${refresh ? '?refresh=1' : ''}`),
     api('GET', '/api/admin/settings'),
   ]);
@@ -2041,15 +2149,16 @@ async function adminModels(body, ov, refresh = false) {
     <div class="card" style="padding:6px 8px"><div class="table-wrap"><table>
       <thead><tr><th>Показ</th><th>★</th><th>Модель</th><th>Тариф</th><th class="num">Пример</th><th class="num">Себест.</th><th class="num">Цена</th><th class="num">Маржа</th><th>Статистика</th></tr></thead>
       <tbody>${models.sort((a, b) => a.family.localeCompare(b.family) || a.samplePriceUzs - b.samplePriceUzs).map((m) => {
-        const cost = m.sampleCostCny * rate.rate;
+        const kieM = m.provider === 'kie';
+        const cost = kieM ? (m.sampleCostCredits || 0) * (kieRate?.rate || 0) : m.sampleCostCny * rate.rate;
         return `<tr>
         <td><label class="switch"><input type="checkbox" data-show="${esc(m.id)}" ${m.hidden ? '' : 'checked'} /><span></span></label></td>
         <td><label class="switch"><input type="checkbox" data-feat="${esc(m.id)}" ${settings.featuredModels.includes(m.id) ? 'checked' : ''} /><span></span></label></td>
-        <td style="max-width:360px"><div style="font-weight:600">${esc(m.id)} <button class="icon-btn" style="display:inline-grid;padding:2px" title="Описание для пользователей" data-desc="${esc(m.id)}" data-text="${esc(m.description)}">✎</button></div>
+        <td style="max-width:360px"><div style="font-weight:600">${esc(modelName(m))}${kieM ? ' <span class="tag-s via">kie.ai</span>' : ''} <button class="icon-btn" style="display:inline-grid;padding:2px" title="Описание для пользователей" data-desc="${esc(m.id)}" data-text="${esc(m.description)}">✎</button></div>
           <div class="dim small">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.durations[0]}–${m.durations[m.durations.length - 1]}с</div>
           ${m.description ? `<div class="small">${esc(m.description)}</div>` : ''}
-          <details class="dim small"><summary>Описание 888API</summary>${esc(m.sourceDescription)}</details></td>
-        <td class="small nowrap">¥${m.priceCny} ${m.perSecond ? '/ сек' : '/ ролик'}</td>
+          ${m.sourceDescription ? `<details class="dim small"><summary>Описание ${kieM ? 'kie.ai' : '888API'}</summary>${esc(m.sourceDescription)}</details>` : ''}</td>
+        <td class="small nowrap">${kieM ? `${credits(m.sampleCostCredits)}` : `¥${m.priceCny} ${m.perSecond ? '/ сек' : '/ ролик'}`}</td>
         <td class="num">${m.sampleSeconds}с</td>
         <td class="num dim">${fmt(cost)}</td>
         <td class="num">${fmt(m.samplePriceUzs)}</td>
@@ -2088,7 +2197,21 @@ async function adminModels(body, ov, refresh = false) {
 }
 
 async function adminSettings(body) {
-  const { settings: s, rate } = await api('GET', '/api/admin/settings');
+  const { settings: s, rate, kieRate: kr, kieEnabled } = await api('GET', '/api/admin/settings');
+  const kieBlock = kieEnabled && kr ? `
+      <h3 style="margin-top:22px">kie.ai</h3>
+      <div class="spacer"></div>
+      <div class="form-grid">
+        <div class="field"><label class="label">Курс кредита kie.ai для расчёта в сумах</label>
+          <select class="select" name="kieRateSource">
+            <option value="funding" ${s.kieRateSource === 'funding' ? 'selected' : ''}>По моим пополнениям kie.ai</option>
+            <option value="cbu" ${s.kieRateSource === 'cbu' ? 'selected' : ''}>Доллар ЦБ × $0.005 (авто)</option>
+            <option value="manual" ${s.kieRateSource === 'manual' ? 'selected' : ''}>Доллар вручную × $0.005</option></select>
+          <div class="dim small" style="margin-top:4px">Сейчас ${kr.rate.toFixed(1)} сум за кредит (${t(`kie.rate.${kr.source}`)}).
+            Пополнения: ${kr.fundingRate ? kr.fundingRate.toFixed(1) : 'нет'} · ЦБ $: ${kr.cbuUsd ? `${kr.cbuUsd} (${esc(kr.cbuUsdDate || '')})` : 'недоступен'}</div></div>
+        <div class="field"><label class="label">Ручной (и запасной) курс доллара, сум за $</label><input class="input" name="manualUsdRate" type="number" step="1" min="1" value="${s.manualUsdRate}" /></div>
+        <div class="field"><label class="label">Предупреждать, когда на kie.ai меньше, кредитов</label><input class="input" name="lowBalanceKie" type="number" step="10" min="0" value="${s.lowBalanceKie}" /></div>
+      </div>` : '';
   const rateNote = `<div class="dim small" style="margin-top:4px">Сейчас ${fmt(rate.rate)} сум/¥ (${t(`exp.rate.${rate.source}`)}).
     Alipay: ${rate.fundingRate ? fmt(rate.fundingRate) : 'нет пополнений'} · ЦБ: ${rate.cbuRate ? `${rate.cbuRate} (${esc(rate.cbuRateDate || '')})` : 'недоступен'}</div>`;
   const rateSelect = `<select class="select" name="rateSource">
@@ -2108,6 +2231,7 @@ async function adminSettings(body) {
         <div class="field"><label class="label">Предупреждать, когда на 888API меньше, ¥</label><input class="input" name="lowBalanceCny" type="number" step="1" min="0" value="${s.lowBalanceCny}" /></div>
         <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" min="1" value="${s.roundTo}" /></div>
       </div>
+      ${kieBlock}
       <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn btn-primary" type="submit">Сохранить</button>
         <button class="btn btn-ghost" type="button" id="rateRefresh">↻ Обновить курс ЦБ</button></div>
     </form>`
@@ -2562,6 +2686,100 @@ function bindDailyChart(daily) {
   chart.addEventListener('mouseleave', () => (tip.hidden = true));
 }
 
+/** «Расходы» → kie.ai: its own balance, spending in credits, rate, top-ups and generations. */
+function kieSection(k, today) {
+  const w = k.wallet;
+  const r = k.rate;
+  const open = !k.funding.list.length;
+  const day = (ts) => new Date(ts * 1000).toLocaleDateString(lang === 'uz' ? 'uz-UZ' : 'ru-RU');
+  const pill = (e) => `<span class="pill led-pill led-pill-${e.state}" ${e.error ? `title="${esc(e.error)}"` : ''}>${t(`led.s.${e.state}`)}</span>`;
+  return `
+    <section class="kie-section" id="kieSection">
+      <div class="section-title" style="margin-top:28px"><h2>kie.ai</h2><a class="btn btn-sm btn-ghost" href="https://kie.ai/logs" target="_blank" rel="noopener">kie.ai → Logs ↗</a></div>
+      ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowKie')}</div>` : ''}
+      <div class="stats exp-stats">
+        <div class="stat stat-main ${w?.low ? 'stat-warn' : ''}">
+          <div class="k">${t('kie.balance')}${w?.low ? ` <span class="pill pending">⚠ ${t('exp.low')}</span>` : ''}</div>
+          <div class="v">${w?.credits != null ? credits(w.credits) : '—'}</div>
+          <div class="dim small">${w?.credits != null ? `$${w.usd.toFixed(2)} ≈ ${sum(w.uzs)}` : esc(w?.error || '')}${k.forecast?.videosLeft != null ? `<br>${k.forecast.daysLeft != null ? t('exp.enough', { v: k.forecast.videosLeft, d: k.forecast.daysLeft }) : t('exp.enoughV', { v: k.forecast.videosLeft })}` : ''}</div>
+        </div>
+        <div class="stat"><div class="k">${t('kie.spent')} · ${t(`exp.${expPeriod}`).toLowerCase()}</div><div class="v">${sum(k.period.uzs)}</div>
+          <div class="dim small">${credits(k.period.credits)} · ${t('exp.videos', { n: k.period.count })}</div></div>
+        <div class="stat"><div class="k">${t('kie.rate')}</div><div class="v">${r.rate.toFixed(1)}</div>
+          <div class="dim small">${t('kie.rateLine', { r: r.rate.toFixed(1), u: 1, usd: fmt(r.usdRate) })}<br>${t(`kie.rate.${r.source}`)}</div></div>
+      </div>
+
+      <div class="exp-grid">
+        <div class="card">
+          <div class="section-title"><h3>${t('led.title').replace('888API', 'kie.ai')}</h3></div>
+          ${k.entries.length ? `<div class="table-wrap"><table class="kie-table">
+            <thead><tr><th>${t('led.when')}</th><th>${t('led.what')}</th><th>${t('led.status')}</th><th class="num">${t('led.estimate')}</th><th class="num">${t('led.took')}</th></tr></thead>
+            <tbody>${k.entries.slice(0, 50).map((e) => `<tr>
+              <td class="nowrap dim small">${ledTime(e.at)}</td>
+              <td><div class="led-prompt" title="${esc(e.prompt)}">${LED_ICON[e.kind] || '•'} ${esc(e.prompt) || '—'}</div><div class="dim small">${esc(modelName(state.models.find((x) => x.id === e.model)) || e.model)}</div></td>
+              <td><div class="small">${ledgerStatus(e.status)}</div>${pill(e)}</td>
+              <td class="num dim">${e.estimate != null ? credits(e.estimate) : '—'}</td>
+              <td class="num"><strong>${e.charged > 0 ? credits(e.charged) : '<span class="dim">—</span>'}</strong></td></tr>`).join('')}</tbody>
+          </table></div>` : `<p class="muted">${t('exp.noData')}</p>`}
+        </div>
+
+        <div class="card">
+          <div class="section-title"><h3>${t('kie.funding')}</h3>
+            <button class="btn btn-sm ${open ? 'btn-ghost' : 'btn-primary'}" id="kieFundToggle" aria-expanded="${open}" aria-controls="kieFundForm">${t('exp.addFunding')}</button></div>
+          <p class="dim small" style="margin:0 0 12px">${t('kie.fundingHint')}</p>
+          <form id="kieFundForm" class="fund-form" ${open ? '' : 'hidden'}>
+            <div class="field"><label class="label">${t('kie.credits')}</label><input class="input" name="credits" type="number" step="0.1" min="0.1" required placeholder="1000" inputmode="decimal" /></div>
+            <div class="field"><label class="label">${t('kie.usd')}</label><input class="input" name="usd" type="number" step="0.01" min="0" placeholder="5" inputmode="decimal" /></div>
+            <div class="field"><label class="label">${t('exp.uzs')}</label><input class="input" name="uzs" type="number" step="1" min="0" required placeholder="64000" inputmode="numeric" /></div>
+            <div class="field"><label class="label">${t('exp.date')}</label><input class="input" name="date" type="date" value="${today}" /></div>
+            <div class="field"><label class="label">${t('exp.note')}</label><input class="input" name="note" maxlength="200" placeholder="Visa" /></div>
+            <div class="fund-foot"><span class="dim small" id="kieFundRate"></span><button class="btn btn-primary" type="submit">${t('exp.add')}</button></div>
+          </form>
+          ${k.funding.list.length ? `
+            <div class="table-wrap" style="margin-top:14px"><table>
+              <thead><tr><th>${t('exp.date')}</th><th class="num">${t('cr')}</th><th class="num">$</th><th class="num">${t('sum')}</th><th class="num">${t('exp.rateShort')}</th><th></th></tr></thead>
+              <tbody>${k.funding.list.map((f) => `<tr><td class="nowrap">${day(f.created_at)}${f.note ? `<div class="dim small">${esc(f.note)}</div>` : ''}</td>
+                <td class="num">${fmt(f.credits)}</td><td class="num">${f.usd ? f.usd.toFixed(2) : '—'}</td><td class="num">${fmt(f.uzs)}</td><td class="num dim">${f.rate ?? '—'}</td>
+                <td><button class="icon-btn" data-del-kie-fund="${f.id}" title="✕" aria-label="✕">✕</button></td></tr>`).join('')}</tbody>
+            </table></div>
+            <div class="dim small" style="margin-top:8px">${t('kie.total', { c: fmt(k.funding.totalCredits), u: sum(k.funding.totalUzs) })}</div>`
+            : `<p class="muted small" style="margin-top:12px">${t('kie.noFunding')}</p>`}
+        </div>
+      </div>
+    </section>`;
+}
+
+function bindKieSection() {
+  const form = $('#kieFundForm');
+  if (!form) return;
+  $('#kieFundToggle').addEventListener('click', (ev) => {
+    form.hidden = !form.hidden;
+    ev.currentTarget.setAttribute('aria-expanded', String(!form.hidden));
+    if (!form.hidden) form.credits.focus();
+  });
+  form.addEventListener('input', () => {
+    const c = Number(form.credits.value);
+    const u = Number(form.uzs.value);
+    $('#kieFundRate').textContent = c > 0 && u > 0 ? t('kie.rateCalc', { r: (u / c).toFixed(1) }) : '';
+  });
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try {
+      await api('POST', '/api/admin/kie-funding', Object.fromEntries(new FormData(form)));
+      await Promise.all([loadConfig(), loadModels()]);
+      renderExpenses();
+    } catch (err) {
+      toast(errText(err), 'error');
+    }
+  });
+  $$('[data-del-kie-fund]').forEach((btn) => btn.addEventListener('click', async () => {
+    if (!confirm(t('exp.deleteConfirm'))) return;
+    await api('DELETE', `/api/admin/kie-funding/${btn.dataset.delKieFund}`).catch((err) => toast(errText(err), 'error'));
+    await Promise.all([loadConfig(), loadModels()]);
+    renderExpenses();
+  }));
+}
+
 async function renderExpenses() {
   const app = $('#app');
   if (!state.user?.isAdmin) return renderNeedLogin();
@@ -2573,8 +2791,9 @@ async function renderExpenses() {
     app.innerHTML = `<div class="empty">${esc(errText(err))}</div>`;
     return;
   }
-  setWallet(e.wallet, e.totals.month);
+  setWallet(e.wallet, e.totals.month, e.kie ? e.kie.wallet : undefined);
   const w = e.wallet;
+  const withCredits = (v) => (v.credits > 0 ? ` · ${credits(v.credits)}` : '');
   const periodTotal = { today: e.totals.today, week: e.totals.week, month: e.totals.month, all: e.totals.all }[expPeriod];
   const maxModel = Math.max(1, ...e.byModel.map((m) => m.uzs));
   const b = e.budget;
@@ -2603,10 +2822,10 @@ async function renderExpenses() {
         <div class="dim small">${w?.cny != null ? `≈ ${sum(w.uzs)}` : esc(w?.error || '')}${e.forecast?.videosLeft != null ? `<br>${e.forecast.daysLeft != null ? t('exp.enough', { v: e.forecast.videosLeft, d: e.forecast.daysLeft }) : t('exp.enoughV', { v: e.forecast.videosLeft })}` : ''}</div>
       </div>
       ${[['today', e.totals.today], ['week', e.totals.week]].map(([k, v]) => `
-      <div class="stat"><div class="k">${t(`exp.${k}`)}</div><div class="v">${sum(v.uzs)}</div><div class="dim small">${yuan(v.cny)} · ${t('exp.videos', { n: v.count })}</div></div>`).join('')}
+      <div class="stat"><div class="k">${t(`exp.${k}`)}</div><div class="v">${sum(v.uzs)}</div><div class="dim small">${yuan(v.cny)}${withCredits(v)} · ${t('exp.videos', { n: v.count })}</div></div>`).join('')}
       <div class="stat">
         <div class="k">${t('exp.month')}</div><div class="v">${sum(e.totals.month.uzs)}</div>
-        <div class="dim small">${yuan(e.totals.month.cny)} · ${t('exp.videos', { n: e.totals.month.count })}</div>
+        <div class="dim small">${yuan(e.totals.month.cny)}${withCredits(e.totals.month)} · ${t('exp.videos', { n: e.totals.month.count })}</div>
         ${b ? `<div class="meter" style="margin-top:10px" title="${t('exp.budget')}"><i class="${budgetPct > 100 ? 'over' : budgetPct > 80 ? 'near' : ''}" style="width:${Math.min(100, budgetPct)}%"></i></div>
           <div class="small" style="margin-top:4px">${t('exp.budget')}: ${sum(b.monthly)} · ${b.left >= 0 ? t('exp.budgetLeft', { n: sum(b.left) }) : `<span style="color:var(--bad)">⚠ ${t('exp.budgetOver', { n: sum(-b.left) })}</span>`}</div>`
           : `<div class="dim small" style="margin-top:6px"><a href="#/admin" style="text-decoration:underline">${t('exp.noBudget')}</a></div>`}
@@ -2625,9 +2844,9 @@ async function renderExpenses() {
     <div class="exp-grid">
       <div class="card">
         <div class="section-title"><h3>${t('exp.byModel')}</h3><span class="pill">${t(`exp.${expPeriod}`)}</span></div>
-        <div class="dim small" style="margin-bottom:12px">${sum(periodTotal.uzs)} · ${yuan(periodTotal.cny)} · ${t('exp.status', { ok: e.counts.completed, fail: e.counts.failed, act: e.counts.active + e.counts.review })}${e.avgCompleted ? ` · ${t('exp.avg').toLowerCase()} ${sum(e.avgCompleted.uzs)}` : ''}</div>
+        <div class="dim small" style="margin-bottom:12px">${sum(periodTotal.uzs)} · ${yuan(periodTotal.cny)}${withCredits(periodTotal)} · ${t('exp.status', { ok: e.counts.completed, fail: e.counts.failed, act: e.counts.active + e.counts.review })}${e.avgCompleted ? ` · ${t('exp.avg').toLowerCase()} ${sum(e.avgCompleted.uzs)}` : ''}</div>
         ${e.byModel.length ? `<div class="hbars">${e.byModel.map((m) => `
-          <div class="hbar"><div class="hbar-name" title="${esc(m.model)}">${esc(m.model)}</div>
+          <div class="hbar"><div class="hbar-name" title="${esc(m.model)}${m.provider === 'kie' ? ' · kie.ai' : ''}">${esc(modelName(state.models.find((x) => x.id === m.model)) || m.model)}</div>
             <div class="hbar-track"><i style="width:calc((100% - 110px) * ${(m.uzs / maxModel).toFixed(4)})"></i><span>${sum(m.uzs)} <span class="dim">· ${m.count}</span></span></div></div>`).join('')}</div>`
           : `<p class="muted">${t('exp.noData')}</p>`}
       </div>
@@ -2654,9 +2873,11 @@ async function renderExpenses() {
           : `<p class="muted small" style="margin-top:12px">${t('exp.noFunding')}</p>`}
       </div>
     </div>
+    ${e.kie ? kieSection(e.kie, today) : ''}
     </div>`;
 
   bindDailyChart(e.daily);
+  if (e.kie) bindKieSection();
   if (e.ledger) bindLedger(e.ledger);
   $('#expRefresh').addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
@@ -2720,7 +2941,7 @@ async function renderCanvas() {
       api('GET', '/api/me')
         .then((me) => {
           setBalance(me.user.balance);
-          if (PM()) setWallet(me.wallet, me.monthSpent);
+          if (PM()) setWalletsFrom(me);
         })
         .catch(() => {}),
   });

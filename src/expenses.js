@@ -146,33 +146,10 @@ export function ledgerReport(from, to, wallet) {
               COALESCE(SUM(CASE WHEN l.type = ${LOG_REFUND} THEN l.cny END), 0) AS l_refunded,
               MAX(l.type = ${LOG_ERROR}) AS l_error, COUNT(l.id) AS records
          FROM jobs j LEFT JOIN ledger l ON l.job_id = j.id
-        WHERE j.created_at >= ? AND j.created_at < ? GROUP BY j.id`,
+        WHERE j.created_at >= ? AND j.created_at < ? AND j.provider = '888' GROUP BY j.id`,
     )
     .all(from, to)
     .map((j) => {
-      if (j.provider === 'kie') {
-        const charged = round2(j.money_credits || 0);
-        const e = {
-          id: j.id,
-          at: j.created_at,
-          kind: j.kind || 'video',
-          provider: 'kie',
-          currency: 'credits',
-          model: j.model,
-          prompt: String(j.prompt || '').slice(0, 160),
-          status: j.status,
-          error: j.status === 'failed' ? String(j.error || '').slice(0, 200) : null,
-          estimate: round2(j.cost_credits),
-          charged,
-          refunded: 0,
-          net: charged,
-          noCharge: Boolean(j.money_at) && !charged,
-          records: j.money_at ? 1 : 0,
-          moneyAt: j.money_at,
-        };
-        e.state = moneyState(e);
-        return e;
-      }
       const charged = round2(Math.max(j.money_charged || 0, j.l_charged));
       const refunded = round2(Math.max(j.money_refunded || 0, j.l_refunded));
       const e = {
@@ -354,7 +331,38 @@ function kieReport(from, t, settings) {
   const avg = videos.c ? videos.credits / videos.c : null;
   const perDay = week.credits / 7;
   const funding = kieFundingList();
+  // Every kie.ai generation of the period with what kie.ai reported it cost.
+  const entries = db
+    .prepare(
+      `SELECT id, kind, model, prompt, status, error, created_at, cost_credits, money_credits, money_at FROM jobs
+        WHERE provider = 'kie' AND created_at >= ? AND created_at < ? ORDER BY created_at DESC LIMIT 300`,
+    )
+    .all(from, t + 1)
+    .map((j) => {
+      const charged = round2(j.money_credits || 0);
+      const e = {
+        id: j.id,
+        at: j.created_at,
+        kind: j.kind || 'video',
+        provider: 'kie',
+        currency: 'credits',
+        model: j.model,
+        prompt: String(j.prompt || '').slice(0, 160),
+        status: j.status,
+        error: j.status === 'failed' ? String(j.error || '').slice(0, 200) : null,
+        estimate: round2(j.cost_credits),
+        charged,
+        refunded: 0,
+        net: charged,
+        noCharge: Boolean(j.money_at) && !charged,
+        records: j.money_at ? 1 : 0,
+        moneyAt: j.money_at,
+      };
+      e.state = moneyState(e);
+      return e;
+    });
   return {
+    entries,
     wallet,
     rate: kieRateInfo(),
     lowBalance: settings.lowBalanceKie,

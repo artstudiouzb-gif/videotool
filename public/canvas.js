@@ -276,11 +276,16 @@ export function mountCanvas(root, ctx) {
   const findVideoModel = (id) => videoModels().find((m) => m.id === id);
   const findImageModel = (id) => S.imageModels.find((m) => m.id === id);
 
-  function videoPrice(m, seconds) {
+  // kie.ai models are priced per resolution; without one, the cheapest (m.prices) applies.
+  function videoPrice(m, seconds, res) {
     if (!m) return 0;
-    if (m.prices[seconds] !== undefined) return m.prices[seconds];
-    return m.prices[m.durations[0]];
+    const table = (res && m.pricesByRes?.[res]) || m.prices;
+    if (table[seconds] !== undefined) return table[seconds];
+    return table[m.durations[0]];
   }
+  const imagePrice = (m, res) => (res && m.pricesByRes?.[res]) ?? m.priceUzs;
+  const nameOf = (m) => m.name || m.id;
+  const via = (m) => (m.provider === 'kie' ? ' · kie.ai' : '');
 
   function defaultImageModel() {
     const ms = S.imageModels;
@@ -779,12 +784,12 @@ export function mountCanvas(root, ctx) {
         if (!m.sizes[d.ratio]) d.ratio = m.sizes['16:9'] ? '16:9' : m.ratios[0];
         const tiers = Object.keys(m.sizes[d.ratio]);
         if (!tiers.includes(d.resolution)) d.resolution = tiers.includes('2K') ? '2K' : tiers[0];
-        price = m.priceUzs;
+        price = imagePrice(m, d.resolution);
         controls = `
-          <label class="cv-field"><span>${t('cv.model')}</span>${sel('model', [...S.imageModels].sort((a, b) => a.priceUzs - b.priceUzs).map((x) => [x.id, `${x.id} · ${sum(x.priceUzs)}`]), m.id)}</label>
+          <label class="cv-field"><span>${t('cv.model')}</span>${sel('model', [...S.imageModels].sort((a, b) => a.priceUzs - b.priceUzs).map((x) => [x.id, `${nameOf(x)}${via(x)} · ${sum(x.priceUzs)}`]), m.id)}</label>
           <div class="cv-grid2">
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r]), d.ratio)}</label>
-            <label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', tiers.map((r) => [r, `${r} · ${m.sizes[d.ratio][r]}`]), d.resolution)}</label>
+            <label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', tiers.map((r) => [r, m.pricesByRes ? `${r} · ${sum(imagePrice(m, r))}` : `${r} · ${m.sizes[d.ratio][r]}`]), d.resolution)}</label>
           </div>`;
       }
     } else {
@@ -793,11 +798,12 @@ export function mountCanvas(root, ctx) {
       if (m) {
         if (!m.durations.includes(Number(d.seconds))) d.seconds = m.durations.includes(5) ? 5 : m.durations[0];
         if (!m.ratios.includes(d.ratio)) d.ratio = m.ratios.includes('16:9') ? '16:9' : m.ratios[0];
-        if (!m.resolutions.includes(d.resolution)) d.resolution = m.resolutions[m.resolutions.length - 1] || '';
-        price = videoPrice(m, Number(d.seconds));
+        // Per-resolution prices (kie.ai): start from the cheapest instead of the best.
+        if (!m.resolutions.includes(d.resolution)) d.resolution = (m.pricesByRes ? m.resolutions[0] : m.resolutions[m.resolutions.length - 1]) || '';
+        price = videoPrice(m, Number(d.seconds), d.resolution);
         const score = (x) => (x.down ? -1 : x.rating?.score ?? -0.5);
         const models = [...videoModels()].sort((a, b) => score(b) - score(a) || videoPrice(a, 5) - videoPrice(b, 5));
-        const label = (x) => `${x.down ? '⛔ ' : ''}${x.id} · ${sum(videoPrice(x, x.durations.includes(5) ? 5 : x.durations[0]))}${x.rating?.score != null ? ` · ★${x.rating.score}` : ''}`;
+        const label = (x) => `${x.down ? '⛔ ' : ''}${nameOf(x)}${via(x)} · ${sum(videoPrice(x, x.durations.includes(5) ? 5 : x.durations[0]))}${x.rating?.score != null ? ` · ★${x.rating.score}` : ''}`;
         controls = `
           <label class="cv-field"><span>${t('cv.model')}</span>${sel('model', models.map((x) => [x.id, label(x)]), m.id)}</label>
           ${m.down ? `<div class="cv-warn">${t('cv.modelDown')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
@@ -811,7 +817,7 @@ export function mountCanvas(root, ctx) {
           <div class="cv-grid3">
             <label class="cv-field"><span>${t('cv.duration')}</span>${sel('seconds', m.durations.map((s) => [s, `${s} ${t('common.sec')}`]), d.seconds)}</label>
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r === 'adaptive' ? 'auto' : r]), d.ratio)}</label>
-            ${m.resolutions.length > 1 ? `<label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', m.resolutions.map((r) => [r, r]), d.resolution)}</label>` : '<span></span>'}
+            ${m.resolutions.length > 1 ? `<label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', m.resolutions.map((r) => [r, m.pricesByRes ? `${r} · ${sum(videoPrice(m, Number(d.seconds), r))}` : r]), d.resolution)}</label>` : '<span></span>'}
           </div>`;
       }
     }

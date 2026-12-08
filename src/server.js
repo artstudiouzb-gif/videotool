@@ -505,7 +505,7 @@ admin.get('/models', wrap(async (req, res) => {
       samplePriceUzs: pricing.priceUzs(m, d),
     };
   });
-  res.json({ models, rate: pricing.rateInfo() });
+  res.json({ models, rate: pricing.rateInfo(), kieRate: kie.enabled() ? pricing.kieRateInfo() : null });
 }));
 
 admin.get('/users', (req, res) => {

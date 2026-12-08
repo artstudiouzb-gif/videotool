@@ -79,7 +79,7 @@ h3 { font-size: 16px; }
 .balance-pill:hover { border-color: var(--accent); }
 .balance-label { color: var(--muted); font-size: 13px; }
 .balance-pill strong { font-variant-numeric: tabular-nums; }
-.balance-val { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.balance-val { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; white-space: nowrap; }
 .balance-val small { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .balance-pill .plus { width: 26px; height: 26px; border-radius: 50%; background: var(--grad); display: grid; place-items: center; font-weight: 700; }
 
@@ -323,6 +323,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 
 /* ---------- personal mode: wallet pill, meter, charts ---------- */
 .balance-pill.low { border-color: rgba(255, 181, 71, .6); }
+/* kie.ai has its own balance next to 888API's; it has no "+" button */
+.kie-pill { padding-right: 14px; }
+.tag-s.via { color: var(--dim); border-style: dashed; }
+.dim-dot::before { content: "·"; margin: 0 6px; color: var(--dim); }
 .balance-pill.low strong { color: var(--warn); }
 .stat-warn { border-color: rgba(255, 181, 71, .45); }
 .meter { height: 8px; border-radius: 99px; background: rgba(124, 92, 255, .18); overflow: hidden; }
@@ -364,6 +368,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .spinner-sm { display: inline-block; width: 14px; height: 14px; border-width: 2px; margin: 0 6px 0 0; vertical-align: -2px; }
 .tfa-foot { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .tfa-foot .btn { white-space: normal; }
+@media (max-width: 560px) {
+  /* Two balances side by side: keep just the amount */
+  .balance-val small { display: none; }
+  /* Both wallets shown: the logo alone is enough for the brand */
+  body.two-wallets .brand > span:last-child { display: none; }
+}
 @media (max-width: 400px) {
   .balance-pill { padding: 5px 12px; }
   .balance-pill .plus { display: none; }
