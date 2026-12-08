@@ -102,10 +102,15 @@ export function createMock() {
     if (bot) {
       if (telegram.down) return json(502, { ok: false, error_code: 502, description: 'Bad Gateway' });
       if (bot[1] !== MOCK_BOT_TOKEN) return json(401, { ok: false, error_code: 401, description: 'Unauthorized' });
-      const p = body.length ? JSON.parse(body.toString()) : {};
+      const p = body.length && !/multipart/.test(req.headers['content-type'] || '') ? JSON.parse(body.toString()) : {};
       if (bot[2] === 'getMe') return json(200, { ok: true, result: { id: 123456789, is_bot: true, first_name: 'My VideoTool', username: 'my_videotool_bot' } });
       if (bot[2] === 'sendMessage') {
         telegram.sent.push({ chatId: String(p.chat_id), text: p.text });
+        return json(200, { ok: true, result: { message_id: telegram.sent.length } });
+      }
+      if (bot[2] === 'sendVideo') {
+        const caption = /name="caption"\r\n\r\n([\s\S]*?)\r\n--/.exec(body.toString('latin1'))?.[1] || '';
+        telegram.sent.push({ chatId: /name="chat_id"\r\n\r\n(\S+)/.exec(body.toString('latin1'))?.[1], text: Buffer.from(caption, 'latin1').toString('utf8'), video: body.length });
         return json(200, { ok: true, result: { message_id: telegram.sent.length } });
       }
       if (bot[2] === 'getUpdates') {
@@ -126,6 +131,10 @@ export function createMock() {
       else if (mode === 'nochannel') {
         behaviour.createStatus = 503;
         behaviour.createBody = { error: { message: 'No available channel for model DM-sd2.5 under group vip (distributor)', type: 'new_api_error', code: 'model_not_found' } };
+      }
+      else if (mode === 'busy') {
+        behaviour.createStatus = 503;
+        behaviour.createBody = { error: { message: 'system cpu overloaded (current: 99.3%, threshold: 90%)', type: 'new_api_error' } };
       }
       else behaviour.createLost = mode;
       return json(200, { ok: true });

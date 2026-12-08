@@ -256,6 +256,7 @@ export async function security(req, user) {
     enabled: Boolean(user.twofa && user.tg_chat_id),
     switchedOff: config.twoFactorOff,
     chatName: user.tg_name || '',
+    notify: Boolean(user.tg_notify),
     backupLeft: db.prepare('SELECT COUNT(*) AS c FROM backup_codes WHERE user_id = ? AND used_at IS NULL').get(user.id).c,
     devices: db
       .prepare('SELECT id, label, ip, created_at, last_used_at, expires_at FROM trusted_devices WHERE user_id = ? AND expires_at > ? ORDER BY last_used_at DESC')

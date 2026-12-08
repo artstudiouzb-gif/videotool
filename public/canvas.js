@@ -23,6 +23,7 @@ const STR = {
     'cv.generate': 'Сгенерировать', 'cv.createVideo': 'Создать видео', 'cv.regenerate': 'Ещё вариант',
     'cv.editAi': '✨ Изменить с ИИ', 'cv.hideGen': 'Скрыть настройки',
     'cv.genImage': 'Рисуем картинку… обычно 30–120 сек', 'cv.genVideo': 'Генерируем видео…', 'cv.queued': 'В очереди…',
+    'cv.retry': '888API перегружен, денег не взял — отправим ещё раз сами в {t}',
     'cv.review': 'Ответ 888API потерялся — проверяем статус задачи автоматически. Повторно не отправляем, чтобы не списать дважды.',
     'cv.check': 'Проверить сейчас', 'cv.checking': 'Проверяем…', 'cv.inVideos': 'Подробнее в «Мои видео»',
     'cv.failed': 'Не получилось', 'cv.refunded': 'деньги вернулись на баланс',
@@ -80,6 +81,7 @@ const STR = {
     'cv.generate': 'Yaratish', 'cv.createVideo': 'Video yaratish', 'cv.regenerate': 'Yana variant',
     'cv.editAi': "✨ Sun'iy intellekt bilan o'zgartirish", 'cv.hideGen': 'Sozlamalarni yashirish',
     'cv.genImage': 'Rasm chizilmoqda… odatda 30–120 soniya', 'cv.genVideo': 'Video yaratilmoqda…', 'cv.queued': 'Navbatda…',
+    'cv.retry': "888API ortiqcha yuklangan, pul olmadi — {t} da o'zimiz qayta yuboramiz",
     'cv.review': "888API javobi yo'qoldi — vazifa holatini avtomatik tekshiryapmiz. Ikki marta yechilmasligi uchun qayta yubormaymiz.",
     'cv.check': 'Hozir tekshirish', 'cv.checking': 'Tekshirilmoqda…', 'cv.inVideos': "Batafsil «Videolarim»da",
     'cv.failed': 'Muvaffaqiyatsiz', 'cv.refunded': 'pul balansga qaytdi',
@@ -667,7 +669,8 @@ export function mountCanvas(root, ctx) {
     const d = n.data;
     const st = d.status;
     if (ACTIVE.has(st)) {
-      const msg = n.type === 'image' ? t('cv.genImage') : st === 'in_progress' ? t('cv.genVideo') : t('cv.queued');
+      const at = d.retryAt ? new Date(d.retryAt * 1000).toLocaleTimeString(ctx.lang() === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+      const msg = n.type === 'image' ? t('cv.genImage') : st === 'in_progress' ? t('cv.genVideo') : d.retryAt ? `⏳ ${t('cv.retry', { t: at })}` : t('cv.queued');
       return `<div class="cv-media cv-media-state"><div class="spinner"></div><div class="small">${msg}</div>
         ${n.type === 'video' ? `<div class="progress ${d.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, d.progress || 0)}%"></i></div>` : ''}</div>`;
     }
@@ -950,6 +953,7 @@ export function mountCanvas(root, ctx) {
     delete data.reviewNote;
     delete data.money;
     delete data.failedAt;
+    delete data.retryAt;
     delete data.error;
     addNode(n.type, data, { x: n.x + 40, y: n.y + 40 }, `${n.title} (2)`);
   }
@@ -1076,6 +1080,7 @@ export function mountCanvas(root, ctx) {
       ctx.setBalance(res.balance);
       ctx.refreshMe();
       n.data.reviewNote = res.job.reviewNote || null;
+      n.data.retryAt = res.job.retryAt || null;
       n.data.money = null;
       if (res.job.status === 'failed') {
         n.data.failedAt = Date.now();
@@ -1116,22 +1121,25 @@ export function mountCanvas(root, ctx) {
             const before = n.data.status;
             const moneyAt = job.money?.at || null;
             if (before === job.status && (n.data.progress || 0) === (job.progress || 0) && (n.data.reviewNote || null) === (job.reviewNote || null)
-              && (n.data.money?.at || null) === moneyAt) continue;
+              && (n.data.money?.at || null) === moneyAt && (n.data.retryAt || null) === (job.retryAt || null)) continue;
             n.data.status = job.status;
             n.data.progress = job.progress || 0;
             n.data.error = job.error || null;
             n.data.reviewNote = job.reviewNote || null;
             n.data.money = job.money || null;
+            n.data.retryAt = job.retryAt || null;
             if (job.status === 'completed') {
               const item = job.kind === 'image'
                 ? { ref: `a:${job.assetId}`, url: `/api/assets/${job.assetId}/file` }
                 : { ref: `j:${job.id}`, url: `/api/jobs/${job.id}/video` };
               if (job.kind === 'image' ? job.assetId : job.hasVideo) setMedia(n, item, { fromJob: job.id });
               toast(`✅ ${t(job.kind === 'image' ? 'cv.done.image' : 'cv.done.video', { n: n.title })}`, 'ok');
+              ctx.notifyDone?.(job.id, true, n.title);
               S.media = [];
             } else if (job.status === 'failed' && before !== 'failed') {
               n.data.failedAt = Date.now();
               toast(t('cv.fail', { n: n.title }), 'error');
+              ctx.notifyDone?.(job.id, false, n.title);
             }
             paintNode(n);
             for (const e of S.edges) if (e.from === n.id && node(e.to)) paintNode(node(e.to));

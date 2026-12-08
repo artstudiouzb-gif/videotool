@@ -109,6 +109,48 @@ test('links the bot and turns two-factor on', async () => {
   assert.equal((await me('PUT', '/api/admin/telegram', { token: '' })).status, 409);
 });
 
+test('video results go to the same Telegram chat, once, and can be switched off', async () => {
+  const { notifyJob } = await import('../src/notify.js');
+  const b = browser();
+  const ch = (await login(b)).data.twoFactor;
+  assert.equal((await b('POST', '/api/auth/2fa', { challenge: ch.challenge, code: tgm.lastCode() })).status, 200);
+  assert.equal((await b('GET', '/api/account/security')).data.notify, true, 'on by default');
+
+  const t = Math.floor(Date.now() / 1000);
+  const add = (id, status, ago, extra = {}) =>
+    db.prepare(
+      `INSERT INTO jobs(id, user_id, model, prompt, params, status, cost_uzs, cost_cny, rate, created_at, updated_at, completed_at, error, local_file)
+       SELECT ?, id, 'seedance2.0-903-fast', ?, '{"seconds":5}', ?, 0, 1, 1700, ?, ?, ?, ?, ? FROM users LIMIT 1`,
+    ).run(id, extra.prompt || 'cat <b>on</b> a roof\n\nReferences: @image1.', status, t - ago, t, t, extra.error || null, extra.file || null);
+  fs.mkdirSync(path.join(process.env.DATA_DIR, 'videos'), { recursive: true });
+  fs.writeFileSync(path.join(process.env.DATA_DIR, 'videos', 'n1.mp4'), Buffer.alloc(2048, 1));
+
+  const before = tgm.sent.length;
+  add('n1', 'completed', 300, { file: 'n1.mp4' });
+  await notifyJob('n1');
+  await notifyJob('n1');
+  assert.equal(tgm.sent.length, before + 1, 'once per video');
+  const v = tgm.sent.at(-1);
+  assert.equal(v.chatId, '555001');
+  assert.ok(v.video > 2048, 'the video itself is attached');
+  assert.match(v.text, /Видео готово/);
+  assert.match(v.text, /cat &lt;b&gt;on&lt;\/b&gt; a roof/);
+  assert.doesNotMatch(v.text, /References/);
+
+  add('n2', 'failed', 600, { error: 'content policy' });
+  await notifyJob('n2');
+  assert.match(tgm.sent.at(-1).text, /Видео не получилось[\s\S]*content policy/);
+  add('n3', 'failed', 5); // turned away at once: the page shows it already
+  await notifyJob('n3');
+  assert.equal(tgm.sent.length, before + 2);
+
+  assert.deepEqual((await b('PUT', '/api/account/notify', { telegram: false })).data, { notify: false });
+  add('n4', 'completed', 300);
+  await notifyJob('n4');
+  assert.equal(tgm.sent.length, before + 2, 'switched off');
+  await b('PUT', '/api/account/notify', { telegram: true });
+});
+
 test('login needs the Telegram code; wrong codes are limited', async () => {
   const b = browser();
   const r = await login(b);

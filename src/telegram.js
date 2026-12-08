@@ -1,4 +1,5 @@
 // Minimal Telegram Bot API client: the owner's own bot delivers login codes.
+import fs from 'node:fs';
 import { config } from './config.js';
 import { getSetting } from './db.js';
 
@@ -58,6 +59,27 @@ export const escapeHtml = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&'
 
 export function sendMessage(chatId, html) {
   return call('sendMessage', { chat_id: chatId, text: html, parse_mode: 'HTML', disable_web_page_preview: true });
+}
+
+/** A finished video, playable right in the chat. */
+export async function sendVideo(chatId, file, caption) {
+  const token = botToken();
+  if (!token) throw new TelegramError('Бот Telegram не настроен');
+  const form = new FormData();
+  form.set('chat_id', String(chatId));
+  form.set('caption', caption.slice(0, 1024));
+  form.set('parse_mode', 'HTML');
+  form.set('supports_streaming', 'true');
+  form.set('video', await fs.openAsBlob(file, { type: 'video/mp4' }), 'video.mp4');
+  let res;
+  try {
+    res = await fetch(`${config.telegramApiBase}/bot${token}/sendVideo`, { method: 'POST', body: form, signal: AbortSignal.timeout(120000) });
+  } catch {
+    throw new TelegramError('Telegram недоступен');
+  }
+  const data = await res.json().catch(() => null);
+  if (!data?.ok) throw new TelegramError(`Telegram: ${String(data?.description || `HTTP ${res.status}`).slice(0, 200)}`, data?.error_code || res.status);
+  return data.result;
 }
 
 let offset = 0;

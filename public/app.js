@@ -32,6 +32,16 @@ const I18N = {
     'refs.badTag': 'В описании есть {tag}, а такого референса нет — уберите метку или добавьте файл.',
     'studio.perSec': '{p} / сек', 'studio.perVideo': 'за ролик',
     'studio.started': 'Задача создана. Видео появится справа, обычно это 2–10 минут.',
+    'now.title': 'Сейчас создаётся', 'now.sent': 'Отправлено', 'now.queue': 'В очереди', 'now.gen': 'Генерация', 'now.done': 'Готово',
+    'now.typical': 'обычно ~{n} мин', 'now.slow': 'дольше обычного — у 888API очередь, ждём',
+    'now.retry': '888API перегружен и задачу не принял (денег не взял). Отправим ещё раз сами через {t}.',
+    'now.retryNow': '888API перегружен — отправляем ещё раз…',
+    'now.review': 'Ответ 888API потерялся — ищем задачу в журнале 888API',
+    'now.notify': '🔔 Сообщить, когда будет готово', 'now.notifyTitle': 'Уведомление и звук, даже если вкладка свёрнута',
+    'now.notifyOn': '🔔 Сообщим, когда будет готово', 'now.notifyDenied': 'Браузер запретил уведомления — разрешите их в настройках сайта (значок замка в адресной строке)',
+    'now.open': 'Показать',
+    'notify.done': '✅ Видео готово', 'notify.failed': '⚠️ Видео не получилось',
+    'studio.retryLater': '888API сейчас перегружен и задачу не принял, денег не взял. Через 2 минуты отправим ещё раз автоматически.',
     'studio.examples': 'Идеи:',
     'studio.enhance': '✨ Улучшить', 'studio.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт для видео',
     'studio.translate': 'EN', 'studio.translateTitle': 'Перевести на английский — модели лучше понимают английский',
@@ -164,6 +174,16 @@ const I18N = {
     'refs.badTag': "Tavsifda {tag} bor, lekin bunday referens yo'q — belgini olib tashlang yoki fayl qo'shing.",
     'studio.perSec': '{p} / soniya', 'studio.perVideo': 'bitta video',
     'studio.started': "Vazifa yaratildi. Video o'ng tomonda paydo bo'ladi, odatda 2–10 daqiqa.",
+    'now.title': 'Hozir yaratilmoqda', 'now.sent': 'Yuborildi', 'now.queue': 'Navbatda', 'now.gen': 'Generatsiya', 'now.done': 'Tayyor',
+    'now.typical': 'odatda ~{n} daq', 'now.slow': "odatdagidan uzoqroq — 888API'da navbat, kutamiz",
+    'now.retry': "888API ortiqcha yuklangan va vazifani qabul qilmadi (pul olmadi). {t} dan keyin o'zimiz qayta yuboramiz.",
+    'now.retryNow': '888API ortiqcha yuklangan — qayta yuboryapmiz…',
+    'now.review': "888API javobi yo'qoldi — vazifani 888API jurnalidan qidiryapmiz",
+    'now.notify': '🔔 Tayyor bo\'lganda xabar berish', 'now.notifyTitle': "Bildirishnoma va ovoz, hatto tab yig'ilgan bo'lsa ham",
+    'now.notifyOn': '🔔 Tayyor bo\'lganda xabar beramiz', 'now.notifyDenied': "Brauzer bildirishnomalarni taqiqladi — sayt sozlamalarida ruxsat bering (manzil qatoridagi qulf belgisi)",
+    'now.open': "Ko'rsatish",
+    'notify.done': '✅ Video tayyor', 'notify.failed': '⚠️ Video chiqmadi',
+    'studio.retryLater': "888API hozir ortiqcha yuklangan va vazifani qabul qilmadi, pul olmadi. 2 daqiqadan keyin avtomatik qayta yuboramiz.",
     'studio.examples': "G'oyalar:",
     'studio.enhance': '✨ Yaxshilash', 'studio.enhanceTitle': "Sun'iy intellekt g'oyani video uchun batafsil inglizcha promptga aylantiradi",
     'studio.translate': 'EN', 'studio.translateTitle': 'Ingliz tiliga tarjima — modellar inglizchani yaxshiroq tushunadi',
@@ -676,8 +696,14 @@ function schedulePoll() {
     }
     for (const j of state.jobs) {
       const prev = before.get(j.id);
-      if (prev && prev !== j.status && j.status === 'completed') toast(`✅ ${t('status.completed')}: ${j.prompt.slice(0, 60)}`, 'ok');
-      if (prev && prev !== j.status && j.status === 'failed') toast(`${t('job.failed')}. ${j.refunded ? refundedText() : ''}`, 'error');
+      if (prev && prev !== j.status && j.status === 'completed') {
+        toast(`✅ ${t('status.completed')}: ${cleanPrompt(j.prompt).slice(0, 60)}`, 'ok');
+        notifyDone(j.id, true, cleanPrompt(j.prompt));
+      }
+      if (prev && prev !== j.status && j.status === 'failed') {
+        toast(`${t('job.failed')}. ${j.refunded ? refundedText() : ''}`, 'error');
+        notifyDone(j.id, false, cleanPrompt(j.prompt));
+      }
     }
     updateJobCards();
     schedulePoll();
@@ -703,6 +729,7 @@ function jobMedia(j) {
       ${j.reviewNote ? `<div class="small review-note">${esc(j.reviewNote)}${j.checkedAt ? ` <span class="dim">· ${t('job.checkedAt', { t: time(j.checkedAt) })}</span>` : ''}</div>` : ''}</div>`;
   }
   const generating = j.status === 'in_progress';
+  if (j.retryAt) return `<div class="state"><div style="font-size:28px">⏳</div><div class="small">${esc(retryText(j))}</div></div>`;
   return `<div class="state"><div class="spinner"></div><div>${generating ? t('job.generating') : t('job.waiting')}</div>
     <div class="progress ${j.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, j.progress)}%"></i></div>
     <div class="dim small" style="margin-top:6px"><span data-pct>${j.progress > 0 ? `${j.progress}% · ` : ''}</span><span data-elapsed>${elapsed(j)}</span></div>
@@ -751,7 +778,7 @@ function aspectStyle(j) {
 
 function jobCard(j) {
   const p = j.params || {};
-  return `<article class="job" data-job="${j.id}" data-status="${j.status}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
+  return `<article class="job" data-job="${j.id}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
     <div class="job-media" style="${aspectStyle(j)}">${jobMedia(j)}</div>
     <div class="job-body">
       <div class="row" style="justify-content:space-between">
@@ -780,6 +807,7 @@ function jobCard(j) {
 
 /** Re-render only the cards whose status/progress changed, so playing videos are not interrupted. */
 function updateJobCards() {
+  updateNowPanel();
   const grid = $('[data-jobs-grid]');
   if (!grid) return;
   const limit = Number(grid.dataset.limit) || Infinity;
@@ -793,7 +821,7 @@ function updateJobCards() {
   for (const j of jobs) {
     const el = existing.get(j.id);
     const progressEl = $('.progress > i', el);
-    if (el.dataset.status !== j.status || el.dataset.money !== String(j.money?.at || '') || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
+    if (el.dataset.status !== `${j.status}${j.retryAt ? '-retry' : ''}` || el.dataset.money !== String(j.money?.at || '') || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
       el.outerHTML = jobCard(j);
       continue;
     }
@@ -808,7 +836,152 @@ function updateJobCards() {
   }
 }
 
+// ------------------------------------------------------------------ «Сейчас создаётся»
+/** The prompt as typed: without the reference line the server adds. */
+const cleanPrompt = (p) => String(p || '').replace(/\n\nReferences: [^\n]*$/, '');
+
+function retryText(j) {
+  const left = j.retryAt - Math.floor(Date.now() / 1000);
+  if (left <= 0) return t('now.retryNow');
+  return t('now.retry', { t: left < 60 ? `${left} ${t('common.sec')}` : `${Math.ceil(left / 60)} ${t('job.min')}` });
+}
+
+/** Typical minutes of a model, from the finished videos 888API reports. */
+function typicalMin(modelId) {
+  const ms = state.models.find((m) => m.id === modelId)?.stats?.avgDurationMs;
+  return ms ? Math.max(1, Math.round(ms / 60000)) : null;
+}
+
+function nowItem(j) {
+  const stage = j.status === 'in_progress' ? 2 : j.status === 'queued' && !j.retryAt ? 1 : 0;
+  const steps = [t('now.sent'), t('now.queue'), t('now.gen'), t('now.done')]
+    .map((s, i) => `<li class="${i < stage ? 'done' : i === stage ? 'cur' : ''}">${s}</li>`).join('');
+  const typ = typicalMin(j.model);
+  const mins = (Date.now() / 1000 - j.createdAt) / 60;
+  let note;
+  if (j.retryAt) note = `<span class="now-warn">${esc(retryText(j))}</span>`;
+  else if (j.status === 'review') note = `<span class="now-warn">⏳ ${t('now.review')}</span>`;
+  else {
+    note = `${j.progress > 0 ? `${j.progress}% · ` : ''}${elapsed(j)}${typ ? ` · ${t('now.typical', { n: typ })}` : ''}`;
+    if (typ && mins > typ * 1.5 + 2) note += ` · <span class="now-warn">${t('now.slow')}</span>`;
+  }
+  const pct = j.status === 'in_progress' && j.progress > 0 ? j.progress
+    : typ && !j.retryAt && j.status !== 'review' ? Math.min(90, Math.round((mins / typ) * 100)) : 0;
+  const p = j.params || {};
+  return `<div class="now-item" data-now="${j.id}">
+    <div class="now-head"><span class="now-prompt" title="${esc(cleanPrompt(j.prompt))}">${esc(cleanPrompt(j.prompt).slice(0, 90))}</span>
+      <span class="dim small nowrap">${esc(j.model)} · ${esc(p.seconds)} ${t('common.sec')}</span></div>
+    <ol class="now-steps">${steps}</ol>
+    ${j.retryAt || j.status === 'review' ? '' : `<div class="progress ${pct ? '' : 'indeterminate'}"><i style="width:${Math.max(4, pct)}%"></i></div>`}
+    <div class="dim small now-note">${note}</div>
+  </div>`;
+}
+
+function nowPanel() {
+  const list = state.jobs.filter((j) => j.kind !== 'image' && (ACTIVE.has(j.status) || j.status === 'review'));
+  if (!list.length) return '';
+  const canAsk = 'Notification' in window && Notification.permission === 'default';
+  const denied = 'Notification' in window && Notification.permission === 'denied';
+  const bell = canAsk
+    ? `<button type="button" class="btn btn-sm btn-ghost" id="notifyAsk" title="${esc(t('now.notifyTitle'))}">${t('now.notify')}</button>`
+    : denied ? `<span class="dim small" title="${esc(t('now.notifyDenied'))}">🔕</span>`
+      : 'Notification' in window ? `<span class="dim small">${t('now.notifyOn')}</span>` : '';
+  return `<div class="card now-panel" id="nowPanel">
+    <div class="now-top"><h3>⚡ ${t('now.title')} <span class="chip-n">${list.length}</span></h3>${bell}</div>
+    ${list.map(nowItem).join('')}
+  </div>`;
+}
+
+function updateNowPanel() {
+  const slot = $('#nowSlot');
+  if (slot) slot.innerHTML = nowPanel();
+}
+
+// ------------------------------------------------------------------ result notifications
+const BASE_TITLE = document.title;
+const notified = new Set();
+let unseen = 0;
+let audio = null;
+
+/** A short chime made on the spot (no file to load). */
+function chime(ok) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const notes = ok ? [660, 880] : [440, 330];
+    notes.forEach((f, i) => {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      const at = audio.currentTime + i * 0.16;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.18, at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
+      o.connect(g).connect(audio.destination);
+      o.start(at);
+      o.stop(at + 0.32);
+    });
+  } catch {
+    /* no sound: fine */
+  }
+}
+
+/** Video (or picture) finished: sound, tab title and a system notification when the page is not in view. */
+function notifyDone(id, ok, text) {
+  if (notified.has(id)) return;
+  notified.add(id);
+  const away = document.hidden || !document.hasFocus();
+  if (!away) return; // the toast on the page is enough
+  chime(ok);
+  unseen += 1;
+  document.title = `${ok ? '✅' : '⚠️'} (${unseen}) ${BASE_TITLE}`;
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      const n = new Notification(t(ok ? 'notify.done' : 'notify.failed'), { body: String(text || '').slice(0, 120), tag: id });
+      n.onclick = () => {
+        window.focus();
+        if (!/^#\/(studio|videos|canvas)/.test(location.hash)) location.hash = '#/videos';
+        n.close();
+      };
+    } catch {
+      /* some phones only allow notifications from a service worker */
+    }
+  }
+}
+
+function seen() {
+  if (document.hidden) return;
+  unseen = 0;
+  document.title = BASE_TITLE;
+}
+document.addEventListener('visibilitychange', seen);
+window.addEventListener('focus', seen);
+// Browsers start sound only after a click on the page: get it ready on the first one.
+document.addEventListener('pointerdown', () => {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  } catch {
+    /* no sound */
+  }
+}, { once: true });
+
 document.addEventListener('click', async (e) => {
+  if (e.target.closest('#notifyAsk')) {
+    const r = await Notification.requestPermission().catch(() => 'default');
+    if (r === 'denied') toast(t('now.notifyDenied'), 'error', 8000);
+    updateNowPanel();
+    return;
+  }
+  const nowEl = e.target.closest('[data-now]');
+  if (nowEl) {
+    const card = $(`[data-job="${nowEl.dataset.now}"]`);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('flash');
+      setTimeout(() => card.classList.remove('flash'), 1400);
+    }
+    return;
+  }
   const rep = e.target.closest('[data-repeat]');
   if (rep) {
     const j = state.jobs.find((x) => x.id === rep.dataset.repeat);
@@ -1146,6 +1319,7 @@ function renderStudio() {
       </form>
 
       <section>
+        <div id="nowSlot">${nowPanel()}</div>
         <div class="section-title">
           <h2>${t('studio.recent')}</h2>
           ${state.jobs.length > 6 ? `<a class="btn btn-sm btn-ghost" href="#/videos">${t('studio.all')} →</a>` : ''}
@@ -1365,7 +1539,8 @@ async function submitJob(e, confirmOverBudget = false) {
     if (job.status === 'failed') {
       toast(`${t('job.failed')}: ${job.error || ''}. ${refundedText()}`, 'error', 9000);
       await loadModels().catch(() => {}); // 888API may have just refused this model
-    } else toast(t('studio.started'), 'ok');
+    } else if (job.retryAt) toast(t('studio.retryLater'), 'info', 9000);
+    else toast(t('studio.started'), 'ok');
     renderStudio();
     schedulePoll();
   } catch (err) {
@@ -2103,7 +2278,8 @@ async function adminSecurity(body) {
       </div>
       <div class="spacer"></div>
       <p class="muted" style="margin:0 0 14px">Вход через Telegram выключен: сейчас достаточно пароля.</p>
-      <button class="btn btn-primary" type="button" id="tfaOn" ${tgc.bot ? '' : 'disabled'}>Включить вход через Telegram</button>`;
+      <button class="btn btn-primary" type="button" id="tfaOn" ${tgc.bot ? '' : 'disabled'}>Включить вход через Telegram</button>
+      <div class="dim small" style="margin-top:10px">Когда вход через Telegram включён, бот также присылает готовые видео и сообщает о неудачах.</div>`;
   } else {
     main = `
       <div class="tfa-status"><span class="status completed">Включён</span>
@@ -2111,6 +2287,8 @@ async function adminSecurity(body) {
       <div class="dim small" style="margin-top:8px">${botLine}</div>
       <div class="spacer"></div>
       <div class="${sec.backupLeft <= 2 ? 'notice warn' : 'muted small'}">Резервных кодов осталось: <strong>${sec.backupLeft}</strong> из 8${sec.backupLeft <= 2 ? '. Создайте новые, пока есть доступ.' : ''}</div>
+      <label class="row" style="gap:10px;cursor:pointer;margin-top:14px"><span class="switch"><input type="checkbox" id="tgNotify" ${sec.notify ? 'checked' : ''} /><span></span></span>
+        <span>Присылать сюда готовые видео (файлом) и сообщения, если видео не получилось</span></label>
       <div class="row" style="margin-top:14px;flex-wrap:wrap">
         <button class="btn btn-ghost" type="button" id="tfaTest">Проверить связь</button>
         <button class="btn btn-ghost" type="button" id="tfaCodes">Новые резервные коды</button>
@@ -2154,6 +2332,15 @@ async function adminSecurity(body) {
   });
   $('#tokRemove', body)?.addEventListener('click', () => act(() => api('PUT', '/api/admin/telegram', { token: '' }), 'Бот отключён'));
   $('#tfaOn', body)?.addEventListener('click', () => linkTelegram(reload));
+  $('#tgNotify', body)?.addEventListener('change', async (e) => {
+    try {
+      await api('PUT', '/api/account/notify', { telegram: e.target.checked });
+      toast(e.target.checked ? 'Готовые видео будут приходить в Telegram' : 'Сообщения о видео в Telegram выключены', 'ok');
+    } catch (err) {
+      e.target.checked = !e.target.checked;
+      toast(errText(err), 'error');
+    }
+  });
   $('#tfaTest', body)?.addEventListener('click', () => act(() => api('POST', '/api/account/2fa/test'), 'Сообщение отправлено — проверьте Telegram'));
   $('#tfaCodes', body)?.addEventListener('click', async () => {
     const password = await askPassword('Новые резервные коды', 'Старые коды перестанут работать.', 'Создать коды');
@@ -2524,7 +2711,7 @@ async function renderCanvas() {
   const { mountCanvas } = await import('./canvas.js');
   if (state.route !== 'canvas') return;
   routeCleanup = mountCanvas(app, {
-    api, t, esc, sum, fmt, toast, errText, openModal, closeModal, I18N, state, PM,
+    api, t, esc, sum, fmt, toast, errText, openModal, closeModal, I18N, state, PM, notifyDone,
     lang: () => lang,
     setBalance,
     defaultVideoModel: defaultModel,

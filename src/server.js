@@ -11,6 +11,7 @@ import * as pricing from './pricing.js';
 import * as jobs from './jobs.js';
 import * as expenses from './expenses.js';
 import * as twofa from './twofa.js';
+import * as notify from './notify.js';
 import * as tg from './telegram.js';
 import * as media from './media.js';
 import * as images from './images.js';
@@ -174,6 +175,7 @@ app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
     }
     delete input.refs;
   }
+  notify.rememberOrigin(req.get('origin'));
   const job = await jobs.createJob(req.user.id, input);
   const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
   res.json({ job, balance });
@@ -339,6 +341,11 @@ function checkPassword(req) {
 
 account.get('/security', wrap(async (req, res) => res.json(await twofa.security(req, req.user))));
 
+// Telegram message when a video is ready or failed (to the chat linked for login codes).
+account.put('/notify', (req, res) => {
+  db.prepare('UPDATE users SET tg_notify = ? WHERE id = ?').run(req.body.telegram ? 1 : 0, req.user.id);
+  res.json({ notify: Boolean(req.body.telegram) });
+});
 account.post('/2fa/link', wrap(async (req, res) => res.json(await twofa.startLink(req.user.id))));
 account.post('/2fa/link/check', wrap(async (req, res) => res.json(await twofa.checkLink(req.body.nonce, req.user.id))));
 account.post('/2fa/enable', (req, res) => {

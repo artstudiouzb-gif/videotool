@@ -191,6 +191,7 @@ const userCols = new Set(db.prepare('PRAGMA table_info(users)').all().map((c) =>
 for (const [col, def] of [
   ['tg_chat_id', 'TEXT'],
   ['tg_name', "TEXT NOT NULL DEFAULT ''"],
+  ['tg_notify', 'INTEGER NOT NULL DEFAULT 1'], // Telegram message when a video is ready or failed
   ['twofa', 'INTEGER NOT NULL DEFAULT 0'],
 ]) {
   if (!userCols.has(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
@@ -209,6 +210,12 @@ for (const [col, def] of [
   ['money_refunded', 'REAL'],
   ['money_error', 'INTEGER'], // the call is logged as an error with no charge
   ['money_at', 'INTEGER'], // when the log last told us something
+  // One automatic resend after 888API turned the video away as overloaded.
+  ['retries', 'INTEGER NOT NULL DEFAULT 0'],
+  ['retry_at', 'INTEGER'],
+  ['retry_payload', 'TEXT'],
+  ['prev_request_id', 'TEXT'],
+  ['notified_at', 'INTEGER'], // Telegram message about the result sent // 888API request number of the call that was turned away
 ]) {
   if (!jobCols.has(col)) db.exec(`ALTER TABLE jobs ADD COLUMN ${col} ${def}`);
 }

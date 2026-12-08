@@ -9,6 +9,7 @@ import { db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
 import { findModel, priceUzs, costCny, currentRate, getWallet, moneySettings, markModelDown, markModelUp, invalidateRatings } from './pricing.js';
 import { spentSince, periodStart } from './expenses.js';
+import { notifyJob } from './notify.js';
 
 export class UserError extends Error {
   constructor(code, message, status = 400) {
@@ -174,6 +175,16 @@ export async function createJob(userId, input) {
     }
   });
 
+  await submit(id, model, payload);
+  return getJob(id);
+}
+
+/** Seconds to wait before the one automatic resend of a video 888API turned away as overloaded. */
+export const RETRY_AFTER = Number(process.env.OVERLOAD_RETRY_SEC) || 120;
+
+/** Send a job that is in 'submitting' to 888API and record the outcome. */
+async function submit(id, model, payload) {
+  const retried = db.prepare('SELECT retries FROM jobs WHERE id = ?').get(id)?.retries || 0;
   try {
     const { data: res, requestId } = await api.createVideo(payload);
     if (requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(requestId).slice(0, 200), id);
@@ -190,9 +201,15 @@ export async function createJob(userId, input) {
     if (config.personalMode) getWallet(true).catch(() => {});
   } catch (err) {
     if (err?.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(err.requestId).slice(0, 200), id);
-    if (api.isOverloaded(err)) {
-      // The gateway turned the request away before taking it: nothing was created.
-      failAndRefund(id, `${OVERLOADED} (${err.message})`);
+    if (api.isOverloaded(err) && !retried) {
+      // The gateway turned the request away before taking it: nothing was created and
+      // nothing was charged, so sending it once more later is safe. The poller does it.
+      db.prepare(
+        `UPDATE jobs SET status = 'queued', task_id = NULL, retries = 1, retry_at = ?, retry_payload = ?, error = ?, updated_at = ?,
+           prev_request_id = request_id, request_id = NULL WHERE id = ?`,
+      ).run(now() + RETRY_AFTER, JSON.stringify(payload), String(err.message).slice(0, 500), now(), id);
+    } else if (api.isOverloaded(err)) {
+      failAndRefund(id, `${OVERLOADED_TWICE} (${err.message})`);
     } else if (api.isModelUnavailable(err)) {
       // No working channel at 888API right now: nothing was created.
       markModelDown(model.id, err.message);
@@ -204,12 +221,36 @@ export async function createJob(userId, input) {
       markReview(id, reviewReason(err));
     }
   }
-  return getJob(id);
+  // The resend was the last try: forget the stored request, keep only its overload note if it worked.
+  if (retried) {
+    db.prepare(`UPDATE jobs SET retry_payload = NULL, retry_at = NULL, error = CASE WHEN status IN ('failed','review') THEN error END WHERE id = ?`).run(id);
+  }
+}
+
+/** Resend the videos that waited out an overload (once each). Survives restarts: the payload is stored. */
+async function resendDue() {
+  const due = db
+    .prepare(`SELECT * FROM jobs WHERE kind = 'video' AND status = 'queued' AND task_id IS NULL AND retry_at IS NOT NULL AND retry_at <= ? LIMIT 5`)
+    .all(now());
+  for (const job of due) {
+    // Claim it first, so two ticks never send the same video twice.
+    const r = db.prepare(`UPDATE jobs SET status = 'submitting', updated_at = ? WHERE id = ? AND status = 'queued' AND task_id IS NULL`).run(now(), job.id);
+    if (!r.changes) continue;
+    let payload;
+    try {
+      payload = JSON.parse(job.retry_payload);
+    } catch {
+      failAndRefund(job.id, OVERLOADED);
+      continue;
+    }
+    await submit(job.id, { id: job.model }, payload);
+  }
 }
 
 export const MODEL_DOWN = 'Модель сейчас недоступна в 888API — у сервиса нет рабочего канала. Выберите другую модель';
 const DOWN_RE = /model_not_found|no available channel|get_channel_failed/i;
 export const OVERLOADED = '888API сейчас перегружен и задачу не принял, денег не взял. Нажмите «Повторить» через минуту-две';
+const OVERLOADED_TWICE = '888API перегружен: задачу не принял ни сразу, ни при автоповторе через 2 минуты. Денег не взял. Нажмите «Повторить» позже';
 
 /** Plain-language reason why the outcome of a create call is unknown. */
 function reviewReason(err) {
@@ -232,9 +273,11 @@ function markReview(id, message) {
 
 /** Mark failed and refund once (idempotent). */
 export function failAndRefund(id, message, adminId = null) {
+  let ended = false;
   tx(() => {
     const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(id);
     if (!job) return;
+    ended = job.status !== 'failed';
     db.prepare(`UPDATE jobs SET status = 'failed', error = ?, updated_at = ?, completed_at = ? WHERE id = ?`).run(
       String(message || 'Ошибка генерации').slice(0, 1000),
       now(),
@@ -248,6 +291,7 @@ export function failAndRefund(id, message, adminId = null) {
       db.prepare('UPDATE jobs SET refunded = 1 WHERE id = ?').run(id);
     }
   });
+  if (ended) notifyJob(id);
 }
 
 function normalizeStatus(s) {
@@ -277,6 +321,8 @@ export function publicJob(row) {
     refunded: Boolean(row.refunded),
     error: row.status === 'failed' || row.status === 'review' ? row.error : null,
     reviewNote: row.status === 'review' ? row.review_note || null : null,
+    // Turned away by an overloaded 888API: sent once more by itself at this time.
+    retryAt: row.status === 'queued' && !row.task_id && row.retry_at ? row.retry_at : null,
     // Personal mode: what 888API really charged and returned, from its usage log.
     money: config.personalMode ? publicMoney(row) : undefined,
     checkedAt: row.status === 'review' ? row.checked_at || null : null,
@@ -349,11 +395,13 @@ function recordsFor(job, logs, known) {
 }
 
 function knownNumbers(exceptId) {
-  const rows = db.prepare('SELECT id, task_id, request_id FROM jobs WHERE task_id IS NOT NULL OR request_id IS NOT NULL').all();
+  const rows = db
+    .prepare('SELECT id, task_id, request_id, prev_request_id FROM jobs WHERE task_id IS NOT NULL OR request_id IS NOT NULL OR prev_request_id IS NOT NULL')
+    .all();
   const others = rows.filter((r) => r.id !== exceptId);
   return {
     taskIds: new Set(rows.filter((r) => r.task_id).map((r) => r.task_id)),
-    requestIds: new Set(others.filter((r) => r.request_id).map((r) => r.request_id)),
+    requestIds: new Set(others.flatMap((r) => [r.request_id, r.prev_request_id]).filter(Boolean)),
   };
 }
 
@@ -533,7 +581,7 @@ function storeLedger(logs, unit) {
   }
   // Link records to jobs: by our request id first, then by the task number.
   const open = db.prepare(`SELECT id, request_id, task_id FROM ledger WHERE job_id IS NULL AND at > ?`).all(t - 14 * 86400);
-  const byReq = db.prepare('SELECT id FROM jobs WHERE request_id = ?');
+  const byReq = db.prepare('SELECT id FROM jobs WHERE request_id = ?1 OR prev_request_id = ?1');
   const byTask = db.prepare('SELECT id FROM jobs WHERE task_id = ?');
   const link = db.prepare('UPDATE ledger SET job_id = ? WHERE id = ?');
   for (const l of open) {
@@ -610,7 +658,12 @@ async function pollOne(job) {
       `UPDATE jobs SET status = 'completed', progress = 100, remote_url = ?, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
     ).run(url, now(), now(), job.id);
     invalidateRatings();
-    if (config.storeVideos) storeVideo(job.id).catch((e) => console.warn('[store]', job.id, e.message));
+    // The message carries the video itself when it is already stored here.
+    if (config.storeVideos) {
+      storeVideo(job.id)
+        .catch((e) => console.warn('[store]', job.id, e.message))
+        .finally(() => notifyJob(job.id));
+    } else notifyJob(job.id);
   } else if (status === 'failed') {
     const msg = task.error?.message || (typeof task.error === 'string' ? task.error : '') || task.message || 'Генерация не удалась';
     failAndRefund(job.id, msg);
@@ -636,6 +689,7 @@ export async function pollTick() {
       )
       .all(now());
     await Promise.all(due.map(pollOne));
+    await resendDue().catch((e) => console.warn('[resend]', e.message));
     await checkReview().catch((e) => console.warn('[review]', e.message));
     await syncMoney().catch((e) => console.warn('[money]', e.message));
     // Retry downloads that did not finish (e.g. after a restart).

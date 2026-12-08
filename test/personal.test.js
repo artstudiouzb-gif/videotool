@@ -211,12 +211,47 @@ test('models are rated by 888API success rate and the videos made here', async (
   assert.equal(none.rating.score, null, 'no data at all');
 });
 
-test('888API overloaded: refused at once, and old reviews of it are settled', async () => {
+const overload = () => {
   mock.behaviour.createStatus = 503;
   mock.behaviour.createBody = { error: { message: 'system cpu overloaded (current: 99.3%, threshold: 90%)', type: 'new_api_error' } };
-  let r = await call('POST', '/api/jobs', { model: 'seedance2.0-903-fast', prompt: 'busy', seconds: 5 });
-  assert.equal(r.data.job.status, 'failed', 'the gateway turned it away: no task exists');
-  assert.match(r.data.job.error, /перегружен/);
+};
+
+test('888API overloaded: sent once more by itself 2 minutes later', async () => {
+  overload();
+  let r = await call('POST', '/api/jobs', { model: 'seedance2.0-903-fast', prompt: 'busy once', seconds: 5 });
+  const id = r.data.job.id;
+  assert.equal(r.data.job.status, 'queued', 'waits for the resend instead of failing');
+  assert.equal(r.data.job.taskId, null);
+  assert.ok(r.data.job.retryAt >= Math.floor(Date.now() / 1000) + 100, 'about 2 minutes later');
+  await jobs.pollTick();
+  assert.equal(db.prepare('SELECT task_id FROM jobs WHERE id = ?').get(id).task_id, null, 'not before its time');
+
+  db.prepare('UPDATE jobs SET retry_at = 0 WHERE id = ?').run(id);
+  await jobs.pollTick();
+  const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(id);
+  assert.ok(row.task_id, 'the resend was accepted');
+  assert.equal(row.error, null);
+  assert.equal(row.retry_payload, null);
+  assert.equal(await finish(id), 'completed');
+  r = await call('GET', `/api/jobs/${id}`);
+  assert.equal(r.data.job.retryAt, null);
+
+  // Turned away again: only one resend, then it fails with nothing charged.
+  overload();
+  r = await call('POST', '/api/jobs', { model: 'seedance2.0-903-fast', prompt: 'busy twice', seconds: 5 });
+  const id2 = r.data.job.id;
+  db.prepare('UPDATE jobs SET retry_at = 0 WHERE id = ?').run(id2);
+  overload();
+  await jobs.pollTick();
+  r = await call('GET', `/api/jobs/${id2}`);
+  assert.equal(r.data.job.status, 'failed');
+  assert.match(r.data.job.error, /ни сразу, ни при автоповторе/);
+  await jobs.pollTick();
+  assert.equal(db.prepare('SELECT retries FROM jobs WHERE id = ?').get(id2).retries, 1);
+});
+
+test('888API overloaded: old reviews of it are settled', async () => {
+  let r;
 
   // Left in review by the previous version.
   const t = Math.floor(Date.now() / 1000) - 600;
