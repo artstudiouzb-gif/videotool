@@ -59,6 +59,8 @@ const I18N = {
     'job.elapsed': 'идёт {t}', 'job.min': 'мин', 'job.reviewHeld': 'Деньги заморожены и вернутся, если видео не будет создано.',
     'job.noFile': 'Файл видео недоступен', 'job.download': 'Скачать', 'job.repeat': 'Повторить', 'job.delete': 'Удалить', 'job.deleteConfirm': 'Удалить это видео?',
     'videos.title': 'Мои видео', 'videos.subtitle': 'Все ваши генерации. Скачайте видео — ссылки хранятся ограниченное время.',
+    'videos.new': 'Новое видео', 'videos.search': 'Поиск по описанию или модели', 'videos.nothing': 'Ничего не найдено',
+    'videos.f.all': 'Все', 'videos.f.done': 'Готовые', 'videos.f.active': 'В работе', 'videos.f.failed': 'Ошибки',
     'videos.empty': 'Здесь пока пусто', 'videos.emptyText': 'Создайте первое видео в студии', 'videos.toStudio': 'Открыть студию',
     'videos.more': 'Показать ещё',
     'wallet.title': 'Кошелёк', 'wallet.balance': 'Баланс', 'wallet.spent': 'Потрачено на видео: {n}',
@@ -117,6 +119,11 @@ const I18N = {
     'led.k.video': 'Видео', 'led.k.image': 'Картинка', 'led.k.text': 'Текст', 'led.k.outside': 'Журнал 888API',
     'led.empty': 'За этот период генераций нет.', 'led.more': 'Показаны последние 500.',
     'led.noRecordHint': 'Нет записи — 888API ещё не показал её в журнале, или генерация была раньше, чем приложение начало собирать журнал.',
+    'exp.refresh': 'Обновить', 'exp.updated': 'обновлено в {t}', 'exp.addFunding': '+ Пополнение', 'exp.period': 'Период',
+    'led.f.problems': 'Проблемы', 'led.problems': '{n} шт. — неудачные генерации, за которые 888API взял деньги и вернул не всё: ¥{s}. Обычно возврат приходит за несколько минут; если его нет больше часа — напишите в поддержку 888API и укажите номер задачи.',
+    'led.showProblems': 'Показать', 'led.search': 'Поиск по промпту или модели', 'led.csv': 'Скачать CSV', 'led.showMore': 'Показать ещё {n}',
+    'led.how': 'Как считается', 'led.diffOkShort': '✓ сходится с балансом 888API', 'led.nothing': 'Ничего не найдено',
+    'led.type': 'Тип', 'led.model': 'Модель', 'led.money': 'Деньги', 'led.prompt': 'Промпт',
   },
   uz: {
     'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
@@ -175,6 +182,8 @@ const I18N = {
     'job.elapsed': '{t} davom etmoqda', 'job.min': 'daq', 'job.reviewHeld': 'Pul muzlatilgan, video yaratilmasa qaytariladi.',
     'job.noFile': 'Video fayli mavjud emas', 'job.download': 'Yuklab olish', 'job.repeat': 'Takrorlash', 'job.delete': "O'chirish", 'job.deleteConfirm': "Bu videoni o'chirasizmi?",
     'videos.title': 'Videolarim', 'videos.subtitle': 'Barcha generatsiyalaringiz. Videolarni yuklab oling — havolalar cheklangan muddat saqlanadi.',
+    'videos.new': 'Yangi video', 'videos.search': "Tavsif yoki model bo'yicha qidirish", 'videos.nothing': 'Hech narsa topilmadi',
+    'videos.f.all': 'Hammasi', 'videos.f.done': 'Tayyor', 'videos.f.active': 'Jarayonda', 'videos.f.failed': 'Xatolar',
     'videos.empty': "Hozircha bo'sh", 'videos.emptyText': 'Studiyada birinchi videoni yarating', 'videos.toStudio': 'Studiyani ochish',
     'videos.more': "Yana ko'rsatish",
     'wallet.title': 'Hamyon', 'wallet.balance': 'Balans', 'wallet.spent': 'Videolarga sarflangan: {n}',
@@ -233,6 +242,11 @@ const I18N = {
     'led.k.video': 'Video', 'led.k.image': 'Rasm', 'led.k.text': 'Matn', 'led.k.outside': '888API jurnali',
     'led.empty': "Bu davrda generatsiya yo'q.", 'led.more': "Oxirgi 500 tasi ko'rsatilgan.",
     'led.noRecordHint': "Yozuv yo'q — 888API uni jurnalda hali ko'rsatmagan yoki generatsiya ilova jurnalni yig'ishni boshlashidan oldin bo'lgan.",
+    'exp.refresh': 'Yangilash', 'exp.updated': 'yangilangan: {t}', 'exp.addFunding': "+ To'ldirish", 'exp.period': 'Davr',
+    'led.f.problems': 'Muammolar', 'led.problems': "{n} ta — 888API pul olgan va to'liq qaytarmagan muvaffaqiyatsiz generatsiyalar: ¥{s}. Odatda pul bir necha daqiqada qaytadi; bir soatdan ko'p qaytmasa — 888API qo'llab-quvvatlashiga vazifa raqami bilan yozing.",
+    'led.showProblems': "Ko'rsatish", 'led.search': "Prompt yoki model bo'yicha qidirish", 'led.csv': 'CSV yuklab olish', 'led.showMore': "Yana {n} tasini ko'rsatish",
+    'led.how': 'Qanday hisoblanadi', 'led.diffOkShort': '✓ 888API balansi bilan mos', 'led.nothing': 'Hech narsa topilmadi',
+    'led.type': 'Turi', 'led.model': 'Model', 'led.money': 'Pul', 'led.prompt': 'Prompt',
   },
 };
 
@@ -751,7 +765,8 @@ function updateJobCards() {
   const grid = $('[data-jobs-grid]');
   if (!grid) return;
   const limit = Number(grid.dataset.limit) || Infinity;
-  const jobs = state.jobs.slice(0, limit);
+  const jobs = (grid.dataset.filtered ? videoJobs() : state.jobs).slice(0, limit);
+  if (grid.dataset.filtered && $('#videosChips')) $('#videosChips').innerHTML = videosChips();
   const existing = new Map($$('[data-job]', grid).map((el) => [el.dataset.job, el]));
   if (jobs.some((j) => !existing.has(j.id)) || existing.size !== jobs.length) {
     grid.innerHTML = jobs.map(jobCard).join('');
@@ -1003,18 +1018,19 @@ function renderStudio() {
             <span class="price-big">${PM() ? '≈ ' : ''}${fmt(price)} <small>${t('sum')}</small></span>
           </div>
           ${PM() ? `<div class="dim small" style="text-align:right">${t('pm.cost', { cny: cost.toFixed(2), rate: fmt(state.config.rate?.rate) })}</div>
-            <div class="dim small" style="margin-top:8px">${budget ? t('pm.monthBudget', { spent: sum(monthSpent), budget: sum(budget) }) : t('pm.monthSpent', { spent: sum(monthSpent) })}</div>
+            <div class="dim small summary-month" style="margin-top:8px">${budget ? t('pm.monthBudget', { spent: sum(monthSpent), budget: sum(budget) }) : t('pm.monthSpent', { spent: sum(monthSpent) })}</div>
             ${budget ? `<div class="meter" style="margin-top:8px"><i class="${monthSpent + price > budget ? 'over' : monthSpent + price > budget * 0.8 ? 'near' : ''}" style="width:${Math.min(100, ((monthSpent + price) / budget) * 100)}%"></i></div>` : ''}
             ${lack888 ? `<div class="small" style="color:var(--warn);margin-top:8px">⚠ ${t('pm.notEnough888', { have: wallet.cny.toFixed(2), need: cost.toFixed(2) })}</div>` : ''}` : ''}
           ${lack > 0 ? `<div class="small" style="color:var(--warn);text-align:right">${t('studio.notEnough', { n: sum(lack) })}</div>` : ''}
-          <div class="spacer" style="height:12px"></div>
+        </div>
+        <div class="create-bar">
           ${!loggedIn
             ? `<button type="button" class="btn btn-primary btn-lg btn-block" id="loginCreate">${t('studio.loginToCreate')}</button>`
             : lack > 0
               ? `<a class="btn btn-primary btn-lg btn-block" href="#/wallet">${t('studio.topup')}</a>`
               : lack888
                 ? `<a class="btn btn-primary btn-lg btn-block" href="#/expenses">${t('pm.addFunding')}</a>`
-                : `<button type="submit" class="btn btn-primary btn-lg btn-block" id="createBtn">✨ ${t('studio.create')} · ${PM() ? '≈ ' : ''}${sum(price)}</button>`}
+                : `<button type="submit" class="btn btn-primary btn-lg btn-block" id="createBtn" title="Ctrl/⌘ + Enter">✨ ${t('studio.create')} · ${PM() ? '≈ ' : ''}${sum(price)}</button>`}
         </div>` : ''}
       </form>
 
@@ -1054,6 +1070,13 @@ function bindStudio() {
   const form = $('#studioForm');
   if (!form) return;
   const prompt = $('#prompt');
+  // Ctrl/⌘ + Enter in the prompt starts the generation.
+  prompt.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && $('#createBtn')) {
+      ev.preventDefault();
+      form.requestSubmit($('#createBtn'));
+    }
+  });
   prompt.addEventListener('input', () => {
     state.form.prompt = prompt.value;
     $('#promptCount').textContent = `${prompt.value.length}/5000`;
@@ -1309,17 +1332,73 @@ function openModelPicker() {
 
 // ------------------------------------------------------------------ videos
 let videosLimit = 24;
+let videosFilter = 'all';
+let videosQuery = '';
+const VIDEO_FILTERS = {
+  all: () => true,
+  done: (j) => j.status === 'completed',
+  active: (j) => ['submitting', 'queued', 'in_progress', 'review'].includes(j.status),
+  failed: (j) => j.status === 'failed',
+};
+
+/** Jobs shown on «Мои видео»: the chosen filter and search applied. */
+function videoJobs() {
+  const q = videosQuery.trim().toLowerCase();
+  return state.jobs.filter(VIDEO_FILTERS[videosFilter] || VIDEO_FILTERS.all).filter((j) => !q || `${j.prompt} ${j.model}`.toLowerCase().includes(q));
+}
+
+function videosChips() {
+  return Object.keys(VIDEO_FILTERS)
+    .map((k) => {
+      const n = state.jobs.filter(VIDEO_FILTERS[k]).length;
+      return k === 'all' || n || k === videosFilter
+        ? `<button class="chip ${k === videosFilter ? 'active' : ''}" data-vfilter="${k}" aria-pressed="${k === videosFilter}">${t(`videos.f.${k}`)} <span class="chip-n">${n}</span></button>`
+        : '';
+    })
+    .join('');
+}
+
+function drawVideos() {
+  const list = videoJobs();
+  const jobs = list.slice(0, videosLimit);
+  $('#videosChips').innerHTML = videosChips();
+  $('#videosList').innerHTML = jobs.length
+    ? `<div class="jobs-grid" data-jobs-grid data-filtered="1" data-limit="${videosLimit}">${jobs.map(jobCard).join('')}</div>
+       ${list.length > videosLimit ? `<div style="text-align:center;margin-top:20px"><button class="btn btn-ghost" id="more">${t('videos.more')}</button></div>` : ''}`
+    : `<div class="empty"><div class="big">🔎</div><p class="muted">${t('videos.nothing')}</p></div>`;
+  $('#more')?.addEventListener('click', () => { videosLimit += 24; drawVideos(); });
+}
+
 function renderVideos() {
   const app = $('#app');
   if (!state.user) return renderNeedLogin();
-  const jobs = state.jobs.slice(0, videosLimit);
+  if (!state.jobs.length) {
+    app.innerHTML = `
+      <div class="page-head"><div><h1>${t('videos.title')}</h1><p class="muted">${t('videos.subtitle')}</p></div></div>
+      <div class="empty"><div class="big">🎬</div><h3>${t('videos.empty')}</h3><p class="muted">${t('videos.emptyText')}</p><a class="btn btn-primary" href="#/studio">${t('videos.toStudio')}</a></div>`;
+    return;
+  }
   app.innerHTML = `
-    <div class="page-head"><div><h1>${t('videos.title')}</h1><p class="muted">${t('videos.subtitle')}</p></div></div>
-    ${jobs.length
-      ? `<div class="jobs-grid" data-jobs-grid data-limit="${videosLimit}">${jobs.map(jobCard).join('')}</div>
-         ${state.jobs.length > videosLimit ? `<div style="text-align:center;margin-top:20px"><button class="btn btn-ghost" id="more">${t('videos.more')}</button></div>` : ''}`
-      : `<div class="empty"><div class="big">🎬</div><h3>${t('videos.empty')}</h3><p class="muted">${t('videos.emptyText')}</p><a class="btn btn-primary" href="#/studio">${t('videos.toStudio')}</a></div>`}`;
-  $('#more')?.addEventListener('click', () => { videosLimit += 24; renderVideos(); });
+    <div class="page-head"><div><h1>${t('videos.title')}</h1><p class="muted hide-m">${t('videos.subtitle')}</p></div>
+      <a class="btn btn-primary" href="#/studio">✨ ${t('videos.new')}</a></div>
+    <div class="list-tools">
+      <div class="chips" id="videosChips" role="group"></div>
+      <input class="input input-sm" id="videosSearch" type="search" placeholder="${t('videos.search')}" value="${esc(videosQuery)}" />
+    </div>
+    <div id="videosList"></div>`;
+  drawVideos();
+  $('#videosChips').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-vfilter]');
+    if (!b) return;
+    videosFilter = b.dataset.vfilter;
+    videosLimit = 24;
+    drawVideos();
+  });
+  let timer;
+  $('#videosSearch').addEventListener('input', (ev) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { videosQuery = ev.target.value; videosLimit = 24; drawVideos(); }, 150);
+  });
 }
 
 function renderNeedLogin() {
@@ -1417,18 +1496,28 @@ async function renderWallet() {
 }
 
 // ------------------------------------------------------------------ prices
+let pricesSort = 'rating';
 function renderPrices() {
   const app = $('#app');
   if (PM() && !state.user) return renderNeedLogin();
   const cols = [5, 10, 15];
-  const draw = (q = '') => {
+  let q = '';
+  const score = (m) => (m.down ? -1 : m.rating?.score ?? -0.5);
+  const sorts = {
+    rating: (a, b) => score(b) - score(a) || priceFor(a, 5) - priceFor(b, 5),
+    price: (a, b) => priceFor(a, a.durations[0]) / a.durations[0] - priceFor(b, b.durations[0]) / b.durations[0],
+    family: (a, b) => a.family.localeCompare(b.family) || priceFor(a, 5) - priceFor(b, 5),
+  };
+  const draw = () => {
     const ql = q.toLowerCase();
     const list = state.models
       .filter((m) => !ql || m.id.toLowerCase().includes(ql) || m.family.toLowerCase().includes(ql))
-      .sort((a, b) => a.family.localeCompare(b.family) || priceFor(a, 5) - priceFor(b, 5));
+      .sort(sorts[pricesSort] || sorts.rating);
+    $$('[data-psort]').forEach((b) => b.classList.toggle('active', b.dataset.psort === pricesSort));
     $('#ptable').innerHTML = list
       .map((m) => `<tr>
-        <td><div class="row">${familyBadge(m.family)}<div><div style="font-weight:600">${esc(m.id)}</div><div class="dim small">${esc(m.family)}${m.perSecond ? ` · ${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div></div></div></td>
+        <td><div class="row">${familyBadge(m.family)}<div><div style="font-weight:600">${esc(m.id)}</div><div class="dim small">${esc(m.family)}${m.perSecond ? ` · ${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
+          <div class="tags" style="margin-top:4px">${ratingTag(m)}</div></div></div></td>
         <td>${esc(m.resolutions.join('/'))}</td>
         <td class="nowrap">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</td>
         <td class="nowrap small">${[m.maxImages ? `🖼${m.maxImages}` : '', m.maxVideos ? `🎬${m.maxVideos}` : '', m.maxAudios ? `🎵${m.maxAudios}` : ''].filter(Boolean).join(' ') || '—'}</td>
@@ -1440,14 +1529,18 @@ function renderPrices() {
   app.innerHTML = `
     <div class="page-head">
       <div><h1>${t('prices.title')}</h1><p class="muted">${t('prices.subtitle')}</p></div>
-      <input class="input" id="psearch" placeholder="${t('prices.search')}" style="max-width:260px" />
+      <div class="exp-head-r">
+        <div class="seg" role="group">${[['rating', t('models.sortRating')], ['price', t('models.sortPrice')], ['family', 'A–Z']].map(([k, l]) => `<button data-psort="${k}" class="${k === pricesSort ? 'active' : ''}">${l}</button>`).join('')}</div>
+        <input class="input input-sm" id="psearch" type="search" placeholder="${t('prices.search')}" />
+      </div>
     </div>
     <div class="card" style="padding:6px 8px"><div class="table-wrap"><table>
       <thead><tr><th>${t('prices.model')}</th><th>${t('prices.quality')}</th><th>${t('prices.length')}</th><th>${t('prices.refs')}</th>
         ${cols.map((c) => `<th class="num">${c} ${t('common.sec')}, ${t('sum')}</th>`).join('')}<th></th></tr></thead>
       <tbody id="ptable"></tbody></table></div></div>`;
   draw();
-  $('#psearch').addEventListener('input', (e) => draw(e.target.value));
+  $('#psearch').addEventListener('input', (e) => { q = e.target.value; draw(); });
+  $$('[data-psort]').forEach((b) => b.addEventListener('click', () => { pricesSort = b.dataset.psort; draw(); }));
   $('#ptable').addEventListener('click', (e) => {
     const use = e.target.closest('[data-use]');
     if (use) {
@@ -1957,9 +2050,14 @@ async function adminSecurity(body) {
 // ------------------------------------------------------------------ expenses (personal mode)
 let expPeriod = 'month';
 let ledFilter = 'all';
+let ledQuery = '';
+let ledShown = 30;
+const LED_PAGE = 30;
 
+const LED_PROBLEM = (e) => e.state === 'unrefunded' || e.state === 'partial';
 const LED_FILTERS = {
   all: () => true,
+  problems: LED_PROBLEM,
   ok: (e) => e.status === 'completed',
   failed: (e) => e.status === 'failed',
   refunded: (e) => e.state === 'refunded' || e.state === 'partial',
@@ -1967,57 +2065,134 @@ const LED_FILTERS = {
   outside: (e) => e.state === 'outside',
 };
 const LED_ICON = { video: '🎬', image: '🖼', text: '✍️', outside: '🧾' };
+const ledTime = (ts) => new Date(ts * 1000).toLocaleString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+function ledgerStatusText(s) {
+  if (['queued', 'in_progress', 'submitting'].includes(s)) return t('led.st.active');
+  return I18N[lang][`led.st.${s}`] ? t(`led.st.${s}`) : s;
+}
 
 function ledgerStatus(s) {
-  if (['queued', 'in_progress', 'submitting'].includes(s)) return t('led.st.active');
-  const text = I18N[lang][`led.st.${s}`] ? t(`led.st.${s}`) : esc(s);
   const cls = s === 'completed' ? 'led-ok' : s === 'failed' ? 'led-fail' : '';
-  return `<span class="${cls}">${s === 'completed' ? '✓ ' : s === 'failed' ? '✕ ' : ''}${text}</span>`;
+  return `<span class="${cls}">${s === 'completed' ? '✓ ' : s === 'failed' ? '✕ ' : ''}${esc(ledgerStatusText(s))}</span>`;
+}
+
+function ledgerList(L) {
+  const q = ledQuery.trim().toLowerCase();
+  return L.entries
+    .filter(LED_FILTERS[ledFilter] || LED_FILTERS.all)
+    .filter((e) => !q || `${e.prompt} ${e.model}`.toLowerCase().includes(q));
 }
 
 function ledgerRows(L) {
-  const list = L.entries.filter(LED_FILTERS[ledFilter] || LED_FILTERS.all);
-  if (!list.length) return `<tr><td colspan="7" class="muted">${t('led.empty')}</td></tr>`;
-  const money = (n, cls = '') => (n > 0 ? `<span class="${cls}">${yuan(n)}</span>` : '<span class="dim">—</span>');
-  const when = (ts) => new Date(ts * 1000).toLocaleString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  return list.map((e) => `<tr class="led-${e.state}">
-    <td class="nowrap dim small">${when(e.at)}</td>
-    <td><div class="led-what"><span title="${t(`led.k.${e.kind}`)}">${LED_ICON[e.kind] || '•'}</span>
-      <div><div class="led-prompt" title="${esc(e.prompt)}">${esc(e.prompt) || '<span class="dim">—</span>'}</div><div class="dim small">${esc(e.model)}</div></div></div></td>
-    <td><div class="small">${ledgerStatus(e.status)}</div>
+  const list = ledgerList(L);
+  if (!list.length) return `<tr class="led-empty"><td colspan="7" class="muted">${ledQuery ? t('led.nothing') : t('led.empty')}</td></tr>`;
+  const money = (n) => (n > 0 ? yuan(n) : '<span class="dim">—</span>');
+  const rows = list.slice(0, ledShown).map((e) => `<tr class="led-row${LED_PROBLEM(e) ? ' led-problem' : ''}">
+    <td class="c-when nowrap dim small">${ledTime(e.at)}</td>
+    <td class="c-what"><div class="led-what"><span class="led-ico" title="${t(`led.k.${e.kind}`)}">${LED_ICON[e.kind] || '•'}</span>
+      <div class="led-text"><div class="led-prompt" title="${esc(e.prompt)}">${esc(e.prompt) || '<span class="dim">—</span>'}</div>
+      <div class="dim small">${esc(e.model)}<span class="led-when-m"> · ${ledTime(e.at)}</span></div></div></div></td>
+    <td class="c-status"><div class="small">${ledgerStatus(e.status)}</div>
       <span class="pill led-pill led-pill-${e.state}" ${e.state === 'norecord' ? `title="${esc(t('led.noRecordHint'))}"` : e.error ? `title="${esc(e.error)}"` : ''}>${t(`led.s.${e.state}`)}</span></td>
-    <td class="num dim">${e.estimate != null ? yuan(e.estimate) : '—'}</td>
-    <td class="num">${money(e.charged)}</td>
-    <td class="num">${money(e.refunded)}</td>
-    <td class="num"><strong>${e.state === 'norecord' ? '<span class="dim">?</span>' : e.net < 0 ? `+${yuan(-e.net)}` : yuan(e.net)}</strong></td>
+    <td class="c-num num dim" data-label="${t('led.estimate')}">${e.estimate != null ? yuan(e.estimate) : '—'}</td>
+    <td class="c-num num" data-label="${t('led.took')}">${money(e.charged)}</td>
+    <td class="c-num num" data-label="${t('led.back')}">${money(e.refunded)}</td>
+    <td class="c-net num"><strong>${e.state === 'norecord' ? '<span class="dim">?</span>' : e.net < 0 ? `+${yuan(-e.net)}` : yuan(e.net)}</strong></td>
   </tr>`).join('');
+  const more = list.length - ledShown;
+  return rows + (more > 0 ? `<tr class="led-more"><td colspan="7"><button class="btn btn-ghost btn-sm" id="ledMore">${t('led.showMore', { n: Math.min(more, LED_PAGE) })}</button></td></tr>` : '');
+}
+
+function ledgerChips(L) {
+  return Object.keys(LED_FILTERS)
+    .filter((k) => k === 'all' || k === ledFilter || (L.counts[k] ?? 0) > 0)
+    .map((k) => `<button class="chip ${k === ledFilter ? 'active' : ''} ${k === 'problems' ? 'chip-bad' : ''}" data-led="${k}" aria-pressed="${k === ledFilter}">${t(`led.f.${k}`)} <span class="chip-n">${L.counts[k] ?? 0}</span></button>`)
+    .join('');
+}
+
+function ledgerCsv(L) {
+  const num = (n) => (n == null ? '' : String(n.toFixed(2)).replace('.', ','));
+  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = [t('led.when'), t('led.type'), t('led.model'), t('led.prompt'), t('led.status'), t('led.money'), `${t('led.estimate')}, ¥`, `${t('led.took')}, ¥`, `${t('led.back')}, ¥`, `${t('led.net')}, ¥`];
+  const lines = ledgerList(L).map((e) => [
+    new Date((e.at + 5 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' '),
+    t(`led.k.${e.kind}`), e.model, e.prompt, ledgerStatusText(e.status), t(`led.s.${e.state}`).replace(/^[⚠✓↩]\s*/, ''),
+    num(e.estimate), num(e.charged), num(e.refunded), e.state === 'norecord' ? '' : num(e.net),
+  ].map(cell).join(';'));
+  const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `888api-${expPeriod}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 function ledgerCard(L) {
   const f = L.flow;
-  const time = (ts) => new Date(ts * 1000).toLocaleString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  const box = (k, v, sign = '', cls = '') => `<div class="led-box ${cls}"><div class="k">${k}</div><div class="v">${v == null ? '—' : sign + yuan(v)}</div></div>`;
-  const op = (c) => `<div class="led-op">${c}</div>`;
+  const box = (k, v, sign, cls = '') => `<div class="led-box ${cls}"><div class="k">${k}</div><div class="v">${v == null ? '—' : (v > 0 && sign ? `<span class="led-sign">${sign}</span>` : '') + yuan(v)}</div></div>`;
+  const op = (c) => `<div class="led-op" aria-hidden="true">${c}</div>`;
+  const problems = L.entries.filter(LED_PROBLEM);
+  const problemSum = problems.reduce((a, e) => a + e.net, 0);
+  const diffOk = f.diff != null && Math.abs(f.diff) < 0.05;
   return `
-    <div class="card" style="margin-top:20px" id="ledCard">
-      <div class="section-title"><h3>${t('led.title')}</h3>
-        <div class="chips">${['today', 'week', 'month', 'all'].map((p) => `<button class="chip ${p === expPeriod ? 'active' : ''}" data-period="${p}">${t(`exp.${p}`)}</button>`).join('')}</div>
-      </div>
-      <p class="dim small" style="margin:4px 0 14px">${t('led.hint')}</p>
+    <section class="card led-card" id="ledCard">
+      <div class="section-title"><div><h3>${t('led.title')}</h3><p class="dim small" style="margin:4px 0 0">${t('led.hint')}</p></div></div>
+      ${problems.length ? `<div class="notice bad led-alert"><span>⚠ ${t('led.problems', { n: problems.length, s: problemSum.toFixed(2) })}</span>
+        ${ledFilter !== 'problems' ? `<button class="btn btn-sm btn-ghost" data-led="problems">${t('led.showProblems')}</button>` : ''}</div>` : ''}
       <div class="led-flow">
-        ${box(t('led.start'), f.start)}${op('+')}${box(t('led.topups'), f.topups)}${op('−')}${box(t('led.charged'), f.charged)}${op('+')}${box(t('led.refunded'), f.refunded)}${op('=')}${box(t('led.now'), f.now, '', 'strong')}
+        ${box(t('led.start'), f.start)}${op('+')}${box(t('led.topups'), f.topups, '+')}${op('−')}${box(t('led.charged'), f.charged, '−')}${op('+')}${box(t('led.refunded'), f.refunded, '+')}${op('=')}${box(t('led.now'), f.now, '', 'strong')}
       </div>
-      <div class="small" style="margin-top:10px"><strong>${t('led.spent', { n: f.spent.toFixed(2) })}</strong></div>
-      <div class="dim small" style="margin-top:6px">${f.source === 'snapshot' ? t('led.src.snapshot', { t: time(f.snapshotAt) }) : f.source === 'computed' ? t('led.src.computed') : t('led.src.none')}</div>
-      ${f.diff != null ? `<div class="notice ${Math.abs(f.diff) < 0.05 ? '' : 'warn'}" style="margin-top:10px">${Math.abs(f.diff) < 0.05 ? t('led.diffOk') : t('led.diff', { d: (f.diff > 0 ? '+' : '−') + yuan(Math.abs(f.diff)) })}</div>` : ''}
-      ${!f.complete && f.ledgerSince ? `<div class="dim small" style="margin-top:6px">ℹ ${t('led.partial', { t: time(f.ledgerSince) })}</div>` : ''}
-      <div class="chips" style="margin:16px 0 10px">${Object.keys(LED_FILTERS).map((k) => `<button class="chip ${k === ledFilter ? 'active' : ''}" data-led="${k}">${t(`led.f.${k}`)} <span class="dim">${L.counts[k] ?? 0}</span></button>`).join('')}</div>
-      <div class="table-wrap"><table class="led-table">
+      <div class="led-sub">
+        <strong>${t('led.spent', { n: f.spent.toFixed(2) })}</strong>
+        ${diffOk ? `<span class="led-okline">${t('led.diffOkShort')}</span>` : ''}
+        <details class="led-how"><summary>ℹ ${t('led.how')}</summary>
+          <div class="dim small">${f.source === 'snapshot' ? t('led.src.snapshot', { t: ledTime(f.snapshotAt) }) : f.source === 'computed' ? t('led.src.computed') : t('led.src.none')}
+          ${!f.complete && f.ledgerSince ? `<br>${t('led.partial', { t: ledTime(f.ledgerSince) })}` : ''}</div>
+        </details>
+      </div>
+      ${f.diff != null && !diffOk ? `<div class="notice warn" style="margin-top:12px">${t('led.diff', { d: (f.diff > 0 ? '+' : '−') + yuan(Math.abs(f.diff)) })}</div>` : ''}
+      <div class="led-tools">
+        <div class="chips" id="ledChips" role="group">${ledgerChips(L)}</div>
+        <div class="led-tools-r">
+          <input class="input input-sm" id="ledSearch" type="search" placeholder="${t('led.search')}" value="${esc(ledQuery)}" />
+          <button class="btn btn-sm btn-ghost" id="ledCsv" ${L.entries.length ? '' : 'disabled'} title="${t('led.csv')}">⤓ CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap led-wrap"><table class="led-table">
         <thead><tr><th>${t('led.when')}</th><th>${t('led.what')}</th><th>${t('led.status')}</th><th class="num">${t('led.estimate')}</th><th class="num">${t('led.took')}</th><th class="num">${t('led.back')}</th><th class="num">${t('led.net')}</th></tr></thead>
         <tbody id="ledRows">${ledgerRows(L)}</tbody>
       </table></div>
       ${L.truncated ? `<div class="dim small" style="margin-top:8px">${t('led.more')}</div>` : ''}
-    </div>`;
+    </section>`;
+}
+
+function bindLedger(L) {
+  const card = $('#ledCard');
+  if (!card) return;
+  const redraw = () => {
+    $('#ledRows').innerHTML = ledgerRows(L);
+    $('#ledChips').innerHTML = ledgerChips(L);
+    bindRows();
+  };
+  const bindRows = () => {
+    $('#ledMore')?.addEventListener('click', () => { ledShown += LED_PAGE; redraw(); });
+  };
+  card.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-led]');
+    if (!btn) return;
+    ledFilter = btn.dataset.led;
+    ledShown = LED_PAGE;
+    if (btn.closest('.led-alert')) btn.remove();
+    redraw();
+  });
+  let timer;
+  $('#ledSearch').addEventListener('input', (ev) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { ledQuery = ev.target.value; ledShown = LED_PAGE; redraw(); }, 150);
+  });
+  $('#ledCsv').addEventListener('click', () => ledgerCsv(L));
+  bindRows();
 }
 
 function niceMax(v) {
@@ -2088,16 +2263,23 @@ async function renderExpenses() {
   const budgetPct = b ? (b.spent / b.monthly) * 100 : 0;
   const today = new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
 
+  const periods = ['today', 'week', 'month', 'all'];
+  const checked = w?.checkedAt ? new Date(w.checkedAt * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+  const fundOpen = !e.funding.list.length;
+
   app.innerHTML = `
-    <div id="expPage">
-    <div class="page-head">
+    <div id="expPage" class="exp-page">
+    <div class="page-head exp-head">
       <div><h1>${t('exp.title')}</h1><p class="muted">${t('exp.subtitle')}</p></div>
-      <button class="btn btn-sm btn-ghost" id="expRefresh">↻</button>
+      <div class="exp-head-r">
+        <div class="seg" role="group" aria-label="${t('exp.period')}">${periods.map((p) => `<button class="${p === expPeriod ? 'active' : ''}" data-period="${p}" aria-pressed="${p === expPeriod}">${t(`exp.${p}`)}</button>`).join('')}</div>
+        <button class="btn btn-sm btn-ghost" id="expRefresh" title="${checked ? t('exp.updated', { t: checked }) : ''}">↻ <span class="exp-refresh-l">${t('exp.refresh')}</span></button>
+      </div>
     </div>
     ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowBalance')}</div>` : ''}
 
-    <div class="stats">
-      <div class="stat ${w?.low ? 'stat-warn' : ''}">
+    <div class="stats exp-stats">
+      <div class="stat stat-main ${w?.low ? 'stat-warn' : ''}">
         <div class="k">${t('exp.balance')}${w?.low ? ` <span class="pill pending">⚠ ${t('exp.low')}</span>` : ''}</div>
         <div class="v">${w?.cny != null ? yuan(w.cny) : '—'}</div>
         <div class="dim small">${w?.cny != null ? `≈ ${sum(w.uzs)}` : esc(w?.error || '')}${e.forecast?.videosLeft != null ? `<br>${e.forecast.daysLeft != null ? t('exp.enough', { v: e.forecast.videosLeft, d: e.forecast.daysLeft }) : t('exp.enoughV', { v: e.forecast.videosLeft })}` : ''}</div>
@@ -2115,6 +2297,8 @@ async function renderExpenses() {
         <div class="dim small">${t(`exp.rate.${e.rate.source}`)}${e.rate.source !== 'funding' ? `<br>${t('exp.rateHint')}` : ''}</div></div>
     </div>
 
+    ${e.ledger ? ledgerCard(e.ledger) : ''}
+
     <div class="card" style="margin-top:20px">
       <div class="section-title"><h3>${t('exp.daily')}</h3><span class="dim small">${t('exp.daily30')}</span></div>
       ${dailyChart(e.daily)}
@@ -2122,9 +2306,7 @@ async function renderExpenses() {
 
     <div class="exp-grid">
       <div class="card">
-        <div class="section-title"><h3>${t('exp.byModel')}</h3>
-          <div class="chips">${['today', 'week', 'month', 'all'].map((p) => `<button class="chip ${p === expPeriod ? 'active' : ''}" data-period="${p}">${t(`exp.${p}`)}</button>`).join('')}</div>
-        </div>
+        <div class="section-title"><h3>${t('exp.byModel')}</h3><span class="pill">${t(`exp.${expPeriod}`)}</span></div>
         <div class="dim small" style="margin-bottom:12px">${sum(periodTotal.uzs)} · ${yuan(periodTotal.cny)} · ${t('exp.status', { ok: e.counts.completed, fail: e.counts.failed, act: e.counts.active + e.counts.review })}${e.avgCompleted ? ` · ${t('exp.avg').toLowerCase()} ${sum(e.avgCompleted.uzs)}` : ''}</div>
         ${e.byModel.length ? `<div class="hbars">${e.byModel.map((m) => `
           <div class="hbar"><div class="hbar-name" title="${esc(m.model)}">${esc(m.model)}</div>
@@ -2133,11 +2315,12 @@ async function renderExpenses() {
       </div>
 
       <div class="card">
-        <h3>${t('exp.funding')}</h3>
-        <p class="dim small" style="margin:6px 0 12px">${t('exp.fundingHint')}</p>
-        <form id="fundForm" class="fund-form">
-          <div class="field"><label class="label">${t('exp.cny')}</label><input class="input" name="cny" type="number" step="0.01" min="0.01" required placeholder="500" /></div>
-          <div class="field"><label class="label">${t('exp.uzs')}</label><input class="input" name="uzs" type="number" step="1" min="0" required placeholder="900000" /></div>
+        <div class="section-title"><h3>${t('exp.funding')}</h3>
+          <button class="btn btn-sm ${fundOpen ? 'btn-ghost' : 'btn-primary'}" id="fundToggle" aria-expanded="${fundOpen}" aria-controls="fundForm">${t('exp.addFunding')}</button></div>
+        <p class="dim small" style="margin:0 0 12px">${t('exp.fundingHint')}</p>
+        <form id="fundForm" class="fund-form" ${fundOpen ? '' : 'hidden'}>
+          <div class="field"><label class="label">${t('exp.cny')}</label><input class="input" name="cny" type="number" step="0.01" min="0.01" required placeholder="500" inputmode="decimal" /></div>
+          <div class="field"><label class="label">${t('exp.uzs')}</label><input class="input" name="uzs" type="number" step="1" min="0" required placeholder="900000" inputmode="numeric" /></div>
           <div class="field"><label class="label">${t('exp.date')}</label><input class="input" name="date" type="date" value="${today}" /></div>
           <div class="field"><label class="label">${t('exp.note')}</label><input class="input" name="note" maxlength="200" placeholder="Alipay" /></div>
           <div class="fund-foot"><span class="dim small" id="fundRate"></span><button class="btn btn-primary" type="submit">${t('exp.add')}</button></div>
@@ -2147,33 +2330,35 @@ async function renderExpenses() {
             <thead><tr><th>${t('exp.date')}</th><th class="num">¥</th><th class="num">${t('sum')}</th><th class="num">${t('exp.rateShort')}</th><th></th></tr></thead>
             <tbody>${e.funding.list.map((f) => `<tr><td class="nowrap">${new Date(f.created_at * 1000).toLocaleDateString(lang === 'uz' ? 'uz-UZ' : 'ru-RU')}${f.note ? `<div class="dim small">${esc(f.note)}</div>` : ''}</td>
               <td class="num">${f.cny.toFixed(2)}</td><td class="num">${fmt(f.uzs)}</td><td class="num dim">${f.rate ? fmt(f.rate) : '—'}</td>
-              <td><button class="icon-btn" data-del-fund="${f.id}" title="✕">✕</button></td></tr>`).join('')}</tbody>
+              <td><button class="icon-btn" data-del-fund="${f.id}" title="✕" aria-label="✕">✕</button></td></tr>`).join('')}</tbody>
           </table></div>
           <div class="dim small" style="margin-top:8px">${t('exp.total', { c: e.funding.totalCny.toFixed(2), u: sum(e.funding.totalUzs) })}</div>`
           : `<p class="muted small" style="margin-top:12px">${t('exp.noFunding')}</p>`}
-        ${e.reconcile ? `
-          <div class="notice ${Math.abs(e.reconcile.diff) < 0.5 ? '' : 'warn'}" style="margin-top:14px">
-            <strong>${t('exp.reconcile')}</strong>
-            ${t('exp.reconcileText', { f: e.reconcile.fundedCny.toFixed(2), w: e.reconcile.walletCny.toFixed(2), s: e.reconcile.spentBy888.toFixed(2), t: e.reconcile.tracked.toFixed(2) })}
-            ${Math.abs(e.reconcile.diff) < 0.5 ? `✓ ${t('exp.reconcileOk')}` : t('exp.reconcileDiff', { d: e.reconcile.diff.toFixed(2) })}
-          </div>` : ''}
       </div>
     </div>
-    ${e.ledger ? ledgerCard(e.ledger) : ''}
     </div>`;
 
   bindDailyChart(e.daily);
-  $$('[data-led]').forEach((btn) => btn.addEventListener('click', () => {
-    ledFilter = btn.dataset.led;
-    $$('[data-led]').forEach((b) => b.classList.toggle('active', b === btn));
-    $('#ledRows').innerHTML = ledgerRows(e.ledger);
-  }));
-  $('#expRefresh').addEventListener('click', async () => {
-    await api('GET', '/api/admin/expenses?refresh=1').catch(() => {});
+  if (e.ledger) bindLedger(e.ledger);
+  $('#expRefresh').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    btn.classList.add('spinning');
+    await api('GET', `/api/admin/expenses?refresh=1&period=${expPeriod}`).catch(() => {});
     renderExpenses();
   });
-  $$('[data-period]').forEach((btn) => btn.addEventListener('click', () => { expPeriod = btn.dataset.period; renderExpenses(); }));
+  $$('[data-period]').forEach((btn) => btn.addEventListener('click', () => {
+    if (expPeriod === btn.dataset.period) return;
+    expPeriod = btn.dataset.period;
+    ledShown = LED_PAGE;
+    renderExpenses();
+  }));
   const form = $('#fundForm');
+  $('#fundToggle').addEventListener('click', (ev) => {
+    form.hidden = !form.hidden;
+    ev.currentTarget.setAttribute('aria-expanded', String(!form.hidden));
+    if (!form.hidden) form.cny.focus();
+  });
   const showRate = () => {
     const c = Number(form.cny.value);
     const u = Number(form.uzs.value);
@@ -2246,8 +2431,17 @@ window.addEventListener('hashchange', () => {
   window.scrollTo(0, 0);
 });
 
+// The bottom tab bar's real height, so pinned buttons sit right above it.
+function measureTabbar() {
+  const bar = $('#tabbar');
+  const h = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
+  document.documentElement.style.setProperty('--tabbar-h', `${h}px`);
+}
+window.addEventListener('resize', measureTabbar);
+
 (async function init() {
   applyStaticI18n();
+  measureTabbar();
   try {
     const cfg = await loadConfig();
     if (cfg.personalMode) {
