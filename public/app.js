@@ -107,6 +107,15 @@ const I18N = {
     'pm.notEnoughKie': 'На kie.ai {have} кр., а нужно {need} кр.',
     'pm.costKie': 'себестоимость {c} кр. (${usd}) · {rate} сум за кредит',
     'err.INSUFFICIENT_KIE': 'Недостаточно кредитов на kie.ai',
+    'err.INSUFFICIENT_BRIOI': 'Недостаточно денег на балансе Brioi',
+    'pm.lowBrioi': 'На балансе Brioi мало денег — пополните Brioi и внесите пополнение в «Расходы».',
+    'pm.notEnoughBrioi': 'На Brioi ¥{have}, а нужно ≈ ¥{need}',
+    'pm.costBrioi': 'себестоимость ≈ ¥{cny} (оценка Brioi) · курс {rate}',
+    'brioi.balance': 'Баланс Brioi', 'brioi.rate': 'Курс юаня Brioi',
+    'brioi.rate.funding': 'по вашим пополнениям Brioi', 'brioi.rate.yuan': 'как у 888API — пополнений Brioi пока нет',
+    'brioi.funding': 'Пополнения Brioi', 'brioi.fundingHint': 'Записывайте каждое пополнение Brioi: сколько юаней пришло и сколько сумов вы отдали — курс Brioi будет считаться по ним.',
+    'brioi.noFunding': 'Пополнений Brioi пока нет.', 'brioi.estimate': 'Цены Brioi в студии — оценка по его прайсу; точное списание — в журнале ниже.',
+    'exp.allTotal': 'Всего за период', 'exp.allHint': 'все сервисы, в сумах', 'exp.spentP': 'Потрачено · {p}', 'exp.balanceP': 'Баланс: {b}',
     'models.via': 'через {p}', 'models.count': 'моделей: {n}', 'models.foundIn': 'Ещё в {p}: {n}',
     'money.credits': 'списано {n} кр.', 'money.hintKie': 'По данным задачи kie.ai, обновлено в {t}',
     'job.checkKie': '🔎 Номер на kie.ai → Logs', 'job.retryKie': '↻ Забрать с kie.ai',
@@ -120,7 +129,7 @@ const I18N = {
     'pm.overBudget': 'Это видео превысит бюджет месяца ({spent} из {budget}). Всё равно создать?',
     'pm.monthBudget': 'Месяц: {spent} из {budget}', 'pm.monthSpent': 'За месяц: {spent}',
     'pm.cost': 'себестоимость ¥{cny} · курс {rate}', 'pm.loginText': 'Войдите в свой аккаунт.',
-    'exp.title': 'Расходы', 'exp.subtitle': 'Сколько стоят ваши видео — в юанях 888API, кредитах kie.ai и в сумах по вашему курсу.',
+    'exp.title': 'Расходы', 'exp.subtitle': 'Сколько стоят ваши видео в каждом сервисе — в его деньгах и в сумах по вашему курсу.',
     'exp.today': 'Сегодня', 'exp.week': '7 дней', 'exp.month': 'Этот месяц', 'exp.all': 'Всё время',
     'exp.balance': 'Баланс 888API', 'exp.enough': 'хватит на ~{v} видео · ~{d} дн.', 'exp.enoughV': 'хватит на ~{v} видео',
     'exp.low': 'мало', 'exp.videos': 'генераций: {n}', 'exp.avg': 'Средняя цена видео', 'exp.rate': 'Курс ¥ → сум',
@@ -272,11 +281,20 @@ const I18N = {
     'kie.funding': "kie.ai to'ldirishlari", 'kie.fundingHint': "kie.ai ning har bir to'ldirishini yozing: necha kredit keldi (bonus bilan) va necha so'm berdingiz.",
     'kie.credits': 'Kelgan kredit', 'kie.usd': "To'langan, $", 'kie.total': 'Jami: {c} kr. — {u}', 'kie.noFunding': "kie.ai to'ldirishlari hozircha yo'q.",
     'kie.rateCalc': "{r} so'm/kr.",
+    'err.INSUFFICIENT_BRIOI': "Brioi balansida mablag' yetarli emas",
+    'pm.lowBrioi': "Brioi balansida mablag' kam — Brioi ni to'ldiring va «Xarajatlar»ga yozib qo'ying.",
+    'pm.notEnoughBrioi': "Brioi da ¥{have}, kerak ≈ ¥{need}",
+    'pm.costBrioi': 'tannarx ≈ ¥{cny} (Brioi bahosi) · kurs {rate}',
+    'brioi.balance': 'Brioi balansi', 'brioi.rate': 'Brioi yuan kursi',
+    'brioi.rate.funding': "Brioi to'ldirishlaringiz bo'yicha", 'brioi.rate.yuan': "888API kabi — Brioi to'ldirishlari hali yo'q",
+    'brioi.funding': "Brioi to'ldirishlari", 'brioi.fundingHint': "Brioi ning har bir to'ldirishini yozing: necha yuan keldi va necha so'm berdingiz.",
+    'brioi.noFunding': "Brioi to'ldirishlari hozircha yo'q.", 'brioi.estimate': "Studiyadagi Brioi narxlari — taxminiy; aniq yechim quyidagi jurnalda.",
+    'exp.allTotal': 'Davr uchun jami', 'exp.allHint': "barcha xizmatlar, so'mda", 'exp.spentP': 'Sarflangan · {p}', 'exp.balanceP': 'Balans: {b}',
     'pm.notEnough888': "888API'da ¥{have}, kerak ¥{need}", 'pm.addFunding': "To'ldirishni yozish",
     'pm.overBudget': "Bu video oylik byudjetdan oshadi ({spent} / {budget}). Baribir yaratilsinmi?",
     'pm.monthBudget': 'Oy: {spent} / {budget}', 'pm.monthSpent': 'Oy davomida: {spent}',
     'pm.cost': 'tannarx ¥{cny} · kurs {rate}', 'pm.loginText': 'Akkauntingizga kiring.',
-    'exp.title': 'Xarajatlar', 'exp.subtitle': "Videolaringiz narxi — 888API yuanida va kursingiz bo'yicha so'mda.",
+    'exp.title': 'Xarajatlar', 'exp.subtitle': "Har bir xizmatda videolaringiz narxi — uning pulida va kursingiz bo'yicha so'mda.",
     'exp.today': 'Bugun', 'exp.week': '7 kun', 'exp.month': 'Shu oy', 'exp.all': 'Butun vaqt',
     'exp.balance': '888API balansi', 'exp.enough': '~{v} videoga · ~{d} kunga yetadi', 'exp.enoughV': '~{v} videoga yetadi',
     'exp.low': 'kam', 'exp.videos': '{n} ta generatsiya', 'exp.avg': "Videoning o'rtacha narxi", 'exp.rate': "Kurs ¥ → so'm",
@@ -339,7 +357,14 @@ const credits = (n) => {
 const isKie = (x) => x?.provider === 'kie';
 /** Display name: kie.ai models have a readable one, 888API ones show their id. */
 const modelName = (m) => m?.name || m?.id || '';
-const PROVIDER_NAMES = { '888': '888API', kie: 'kie.ai' };
+const PROVIDER_NAMES = { '888': '888API', kie: 'kie.ai', brioi: 'Brioi' };
+const PROVIDERS = ['888', 'kie', 'brioi'];
+const isBrioi = (x) => x?.provider === 'brioi';
+/** Texts written for 888API, said about another gateway (Brioi has the same usage log). */
+const provText = (text, p) => (p === 'brioi' ? String(text).replace(/888API/g, 'Brioi').replace(/888api\.xin/g, 'vip.brioi.com') : text);
+/** A provider's balance in its own money: ¥ for 888API and Brioi, credits for kie.ai. */
+const walletOf = (p) => (p === '888' ? state.config?.wallet : state.config?.wallets?.[p]);
+const walletAmount = (p, w = walletOf(p)) => (p === 'kie' ? (w?.credits != null ? credits(w.credits) : '') : w?.cny != null ? yuan(w.cny) : '');
 const compact = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)} ${lang === 'uz' ? 'mln' : 'млн'}` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)} ${lang === 'uz' ? 'ming' : 'тыс'}` : fmt(n));
 const PM = () => Boolean(state.config?.personalMode);
 const signed = (n) => (n > 0 ? `+${fmt(n)}` : `−${fmt(-n)}`);
@@ -454,6 +479,7 @@ function setUser(user) {
   $('#logoutBtn').hidden = !user;
   $('#balancePill').hidden = !user;
   $('#kiePill').hidden = true; // shown by paintBalance when kie.ai is on
+  $('#brioiPill').hidden = true; // …and Brioi
   $$('.admin-only').forEach((el) => (el.hidden = !user?.isAdmin));
   $$('.pm-only').forEach((el) => (el.hidden = !PM() || !user));
   $$('.rs-only').forEach((el) => (el.hidden = PM()));
@@ -468,16 +494,18 @@ function setBalance(balance) {
  * Personal mode: each provider's own wallet is a balance (888API in yuan, kie.ai in credits).
  * `kie` is the kie.ai wallet when the caller has it (/api/me, «Расходы»).
  */
-function setWallet(wallet, monthSpent, kie) {
+function setWallet(wallet, monthSpent, kie, brioi) {
   if (!state.config) return;
   if (wallet !== undefined) state.config.wallet = wallet;
   if (monthSpent !== undefined) state.config.monthSpent = monthSpent;
   if (kie !== undefined) state.config.wallets = { ...(state.config.wallets || {}), kie };
+  if (brioi !== undefined) state.config.wallets = { ...(state.config.wallets || {}), brioi };
   paintBalance();
 }
 /** The wallets from /api/me in one call. */
-const setWalletsFrom = (me) => setWallet(me.wallet, me.monthSpent, me.wallets ? me.wallets.kie : undefined);
+const setWalletsFrom = (me) => setWallet(me.wallet, me.monthSpent, me.wallets ? me.wallets.kie : undefined, me.wallets ? me.wallets.brioi : undefined);
 const kieOn = () => Boolean(state.config?.providers?.kie);
+const brioiOn = () => Boolean(state.config?.providers?.brioi);
 const on888 = () => state.config?.providers?.['888'] !== false;
 function paintBalance() {
   const pill = $('#balancePill');
@@ -497,13 +525,25 @@ function paintBalance() {
     // kie.ai has its own balance, in credits.
     const k = state.config.wallets?.kie;
     kp.hidden = !kieOn();
-    document.body.classList.toggle('two-wallets', kieOn() && on888());
     const kKnown = k?.credits != null;
     $('#kieValue').textContent = kKnown ? credits(k.credits) : '—';
     $('#kieSub').textContent = kKnown ? `≈ ${sum(k.uzs)}` : '';
     $('#kieSub').hidden = !kKnown;
     kp.title = kKnown ? `kie.ai: ${credits(k.credits)} ($${k.usd.toFixed(2)}) ≈ ${sum(k.uzs)}${k.stale ? ' (kie.ai не ответил, баланс может быть устаревшим)' : ''}` : k?.error || '';
     kp.classList.toggle('low', Boolean(k?.low));
+    // Brioi: its own balance in yuan.
+    const bp = $('#brioiPill');
+    const bw = state.config.wallets?.brioi;
+    bp.hidden = !brioiOn();
+    const bKnown = bw?.cny != null;
+    $('#brioiValue').textContent = bKnown ? yuan(bw.cny) : '—';
+    $('#brioiSub').textContent = bKnown ? `≈ ${sum(bw.uzs)}` : '';
+    $('#brioiSub').hidden = !bKnown;
+    bp.title = bKnown ? `Brioi: ${yuan(bw.cny)} ≈ ${sum(bw.uzs)}${bw.stale ? ' (Brioi не ответил, баланс может быть устаревшим)' : ''}` : bw?.error || '';
+    bp.classList.toggle('low', Boolean(bw?.low));
+    const shown = [on888(), kieOn(), brioiOn()].filter(Boolean).length;
+    document.body.classList.toggle('two-wallets', shown >= 2);
+    document.body.classList.toggle('three-wallets', shown >= 3);
   } else {
     $('#balanceValue').textContent = sum(state.user.balance);
     $('#balanceSub').hidden = true;
@@ -771,7 +811,7 @@ function schedulePoll() {
         notifyDone(j.id, true, cleanPrompt(j.prompt));
       }
       if (prev && prev !== j.status && j.status === 'failed') {
-        toast(`${t('job.failed')}. ${j.refunded ? refundedText() : ''}`, 'error');
+        toast(`${t('job.failed')}. ${j.refunded ? refundedText(j) : ''}`, 'error');
         notifyDone(j.id, false, cleanPrompt(j.prompt));
       }
     }
@@ -788,13 +828,13 @@ function jobMedia(j) {
   if (j.status === 'failed') {
     return `<div class="state"><div style="font-size:28px">⚠️</div><div>${t('job.failed')}</div>
       ${j.error ? `<div class="dim small" style="margin-top:6px">${esc(j.error.slice(0, 160))}</div>` : ''}
-      ${j.refunded ? `<div class="small" style="color:var(--ok);margin-top:6px">${refundedText()}</div>` : ''}</div>`;
+      ${j.refunded ? `<div class="small" style="color:var(--ok);margin-top:6px">${refundedText(j)}</div>` : ''}</div>`;
   }
   if (j.status === 'completed') return `<div class="state"><div style="font-size:28px">🎞</div><div class="small">${t('job.noFile')}</div></div>`;
   if (j.status === 'review') {
     const time = (ts) => new Date(ts * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
     return `<div class="state job-review"><div style="font-size:28px">⏳</div>
-      <div class="small">${t('job.review')}${PM() ? '' : ` ${t('job.reviewHeld')}`}</div>
+      <div class="small">${provText(t('job.review'), j.provider)}${PM() ? '' : ` ${t('job.reviewHeld')}`}</div>
       ${j.error ? `<div class="dim small" style="margin-top:8px">${esc(j.error.slice(0, 200))}</div>` : ''}
       ${j.reviewNote ? `<div class="small review-note">${esc(j.reviewNote)}${j.checkedAt ? ` <span class="dim">· ${t('job.checkedAt', { t: time(j.checkedAt) })}</span>` : ''}</div>` : ''}</div>`;
   }
@@ -806,7 +846,7 @@ function jobMedia(j) {
     ${j.taskId ? `<div class="dim small mono" style="margin-top:4px;opacity:.7">${esc(j.taskId)}</div>` : ''}</div>`;
 }
 
-const refundedText = () => t(PM() ? 'job.refundedPM' : 'job.refunded');
+const refundedText = (j) => provText(t(PM() ? 'job.refundedPM' : 'job.refunded'), j?.provider);
 
 /** Personal mode: what 888API really charged for this video, from its usage log. */
 function moneyTag(j) {
@@ -819,7 +859,7 @@ function moneyTag(j) {
     return `<span class="tag-s" title="${esc(t('money.hintKie', { t: when }))}">💸 ${t('money.credits', { n: Math.round(m.credits * 10) / 10 })}</span>`;
   }
   const n = (v) => v.toFixed(2);
-  const hint = esc(t('money.hint', { t: new Date(m.at * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) }));
+  const hint = esc(provText(t('money.hint', { t: new Date(m.at * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) }), j.provider));
   let text;
   let cls = '';
   // Colour only when something is wrong with the money; the result itself is shown by the status.
@@ -871,7 +911,7 @@ function jobCard(j) {
       </div>
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1">${t('job.download')}</a>` : ''}
-        ${j.status === 'review' && (!isKie(j) || j.taskId) ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${isKie(j) ? t('job.retryKie') : t('job.check')}</button>` : ''}
+        ${j.status === 'review' && (!isKie(j) || j.taskId) ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${isKie(j) ? t('job.retryKie') : provText(t('job.check'), j.provider)}</button>` : ''}
         ${j.status === 'review' && isKie(j) && !j.taskId ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${t('job.checkKie')}</a>` : ''}
         ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>
           <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
@@ -919,8 +959,8 @@ const cleanPrompt = (p) => String(p || '').replace(/\n\nReferences: [^\n]*$/, ''
 
 function retryText(j) {
   const left = j.retryAt - Math.floor(Date.now() / 1000);
-  if (left <= 0) return t('now.retryNow');
-  return t('now.retry', { t: left < 60 ? `${left} ${t('common.sec')}` : `${Math.ceil(left / 60)} ${t('job.min')}` });
+  if (left <= 0) return provText(t('now.retryNow'), j.provider);
+  return provText(t('now.retry', { t: left < 60 ? `${left} ${t('common.sec')}` : `${Math.ceil(left / 60)} ${t('job.min')}` }), j.provider);
 }
 
 /** Typical minutes of a model, from the finished videos 888API reports. */
@@ -937,10 +977,10 @@ function nowItem(j) {
   const mins = (Date.now() / 1000 - j.createdAt) / 60;
   let note;
   if (j.retryAt) note = `<span class="now-warn">${esc(retryText(j))}</span>`;
-  else if (j.status === 'review') note = `<span class="now-warn">⏳ ${t('now.review')}</span>`;
+  else if (j.status === 'review') note = `<span class="now-warn">⏳ ${provText(t('now.review'), j.provider)}</span>`;
   else {
     note = `${j.progress > 0 ? `${j.progress}% · ` : ''}${elapsed(j)}${typ ? ` · ${t('now.typical', { n: typ })}` : ''}`;
-    if (typ && mins > typ * 1.5 + 2) note += ` · <span class="now-warn">${t('now.slow')}</span>`;
+    if (typ && mins > typ * 1.5 + 2) note += ` · <span class="now-warn">${provText(t('now.slow'), j.provider)}</span>`;
   }
   const pct = j.status === 'in_progress' && j.progress > 0 ? j.progress
     : typ && !j.retryAt && j.status !== 'review' ? Math.min(90, Math.round((mins / typ) * 100)) : 0;
@@ -1101,7 +1141,8 @@ document.addEventListener('click', async (e) => {
       } else {
         if (!confirm(t('job.dismissConfirm'))) return;
         const kieJob = isKie(state.jobs.find((x) => x.id === id));
-        await api('POST', `/api/admin/jobs/${id}/refund`, { note: `Видео не создано (проверено в консоли ${kieJob ? 'kie.ai' : '888API'})` });
+        const pj = state.jobs.find((x) => x.id === id);
+        await api('POST', `/api/admin/jobs/${id}/refund`, { note: `Видео не создано (проверено в консоли ${kieJob ? 'kie.ai' : PROVIDER_NAMES[pj?.provider] || '888API'})` });
         ({ job } = await api('GET', `/api/jobs/${id}`));
       }
       const i = state.jobs.findIndex((x) => x.id === id);
@@ -1285,9 +1326,10 @@ function renderStudio() {
   const price = m ? priceFor(m, f.seconds) : 0;
   const costInfo = m && PM() ? costFor(m, f.seconds) : { value: 0, unit: 'cny' };
   const cost = costInfo.value;
-  // The balance of the provider that makes this model: 888API (¥) or kie.ai (credits).
+  // The balance of the provider that makes this model: 888API and Brioi (¥) or kie.ai (credits).
   const onKie = isKie(m);
-  const wallet = onKie ? state.config?.wallets?.kie : state.config?.wallet;
+  const onBrioi = isBrioi(m);
+  const wallet = walletOf(m?.provider || '888');
   const have = onKie ? wallet?.credits : wallet?.cny;
   const lack = !loggedIn || !m ? 0 : PM() ? 0 : Math.max(0, price - state.user.balance);
   const lack888 = PM() && m && have != null && have < cost;
@@ -1299,7 +1341,7 @@ function renderStudio() {
 
   app.innerHTML = `
     ${PM()
-      ? (wallet?.low ? `<div class="notice warn" style="margin-bottom:16px">${t(onKie ? 'pm.lowKie' : 'pm.lowBalance')} <a href="#/expenses" style="text-decoration:underline">${t('pm.addFunding')} →</a></div>` : '')
+      ? (wallet?.low ? `<div class="notice warn" style="margin-bottom:16px">${t(onKie ? 'pm.lowKie' : onBrioi ? 'pm.lowBrioi' : 'pm.lowBalance')} <a href="#/expenses" style="text-decoration:underline">${t('pm.addFunding')} →</a></div>` : '')
       : `<section class="hero">
       <h1>${t('hero.title')}</h1>
       <p>${t('hero.text')}</p>
@@ -1331,7 +1373,7 @@ function renderStudio() {
             ${m ? familyBadge(m.family) : ''}
             <span style="min-width:0">
               <div class="name">${m ? esc(modelName(m)) : state.models.length ? t('studio.choose') : t('models.loading')}</div>
-              ${m ? `<div class="meta">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}${onKie ? ` · ${t('models.via', { p: 'kie.ai' })}` : ''}</div>
+              ${m ? `<div class="meta">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}</div>
               <div class="tags" style="margin-top:4px">${ratingTag(m)}</div>` : ''}
             </span>
             <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
@@ -1387,12 +1429,13 @@ function renderStudio() {
           </div>
           ${PM() ? `<div class="dim small" style="text-align:right">${onKie
             ? t('pm.costKie', { c: Math.round(cost * 10) / 10, usd: (cost * (kieRate?.usdPerCredit || 0.005)).toFixed(2), rate: (kieRate?.rate || 0).toFixed(1) })
-            : t('pm.cost', { cny: cost.toFixed(2), rate: fmt(state.config.rate?.rate) })}</div>
+            : onBrioi ? t('pm.costBrioi', { cny: cost.toFixed(2), rate: fmt(state.config.brioiRate?.rate) })
+              : t('pm.cost', { cny: cost.toFixed(2), rate: fmt(state.config.rate?.rate) })}</div>
             <div class="dim small summary-month" style="margin-top:8px">${budget ? t('pm.monthBudget', { spent: sum(monthSpent), budget: sum(budget) }) : t('pm.monthSpent', { spent: sum(monthSpent) })}</div>
             ${budget ? `<div class="meter" style="margin-top:8px"><i class="${monthSpent + price > budget ? 'over' : monthSpent + price > budget * 0.8 ? 'near' : ''}" style="width:${Math.min(100, ((monthSpent + price) / budget) * 100)}%"></i></div>` : ''}
             ${lack888 ? `<div class="small" style="color:var(--warn);margin-top:8px">⚠ ${onKie
               ? t('pm.notEnoughKie', { have: Math.round(have * 10) / 10, need: Math.round(cost * 10) / 10 })
-              : t('pm.notEnough888', { have: have.toFixed(2), need: cost.toFixed(2) })}</div>` : ''}` : ''}
+              : t(onBrioi ? 'pm.notEnoughBrioi' : 'pm.notEnough888', { have: have.toFixed(2), need: cost.toFixed(2) })}</div>` : ''}` : ''}
           ${lack > 0 ? `<div class="small" style="color:var(--warn);text-align:right">${t('studio.notEnough', { n: sum(lack) })}</div>` : ''}
         </div>
         <div class="create-bar">
@@ -1625,9 +1668,9 @@ async function submitJob(e, confirmOverBudget = false) {
     setBalance(balance);
     if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
     if (job.status === 'failed') {
-      toast(`${t('job.failed')}: ${job.error || ''}. ${refundedText()}`, 'error', 9000);
+      toast(`${t('job.failed')}: ${job.error || ''}. ${refundedText(job)}`, 'error', 9000);
       await loadModels().catch(() => {}); // 888API may have just refused this model
-    } else if (job.retryAt) toast(t('studio.retryLater'), 'info', 9000);
+    } else if (job.retryAt) toast(provText(t('studio.retryLater'), job.provider), 'info', 9000);
     else toast(t('studio.started'), 'ok');
     renderStudio();
     schedulePoll();
@@ -1650,12 +1693,12 @@ function openModelPicker() {
   const hasRefs = state.refs.images.length + state.refs.videos.length + state.refs.audios.length > 0;
   const provOf = (m) => m.provider || '888';
   // Each service is its own tab, with its own balance; opens on the service of the current model.
-  const providers = ['888', 'kie'].filter((p) => state.models.some((m) => provOf(m) === p));
+  const providers = PROVIDERS.filter((p) => state.models.some((m) => provOf(m) === p));
   const current = state.models.find((m) => m.id === state.form.model);
   const filters = { family: 'all', photo: false, fit: hasRefs, sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
   const walletText = (p) => {
-    const w = p === 'kie' ? state.config?.wallets?.kie : state.config?.wallet;
-    if (p === 'kie') return w?.credits != null ? credits(w.credits) : '';
+    const w = walletOf(p);
+    if (p !== '888') return walletAmount(p, w);
     return w?.cny != null ? yuan(w.cny) : '';
   };
   const body = openModal(
@@ -1948,7 +1991,7 @@ function renderPrices() {
     $$('[data-psort]').forEach((b) => b.classList.toggle('active', b.dataset.psort === pricesSort));
     $('#ptable').innerHTML = list
       .map((m) => `<tr>
-        <td><div class="row">${familyBadge(m.family)}<div><div style="font-weight:600">${esc(modelName(m))}</div><div class="dim small">${esc(m.family)}${m.provider === 'kie' ? ` · ${t('models.via', { p: 'kie.ai' })}` : ''}${m.perSecond ? ` · ${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
+        <td><div class="row">${familyBadge(m.family)}<div><div style="font-weight:600">${esc(modelName(m))}</div><div class="dim small">${esc(m.family)}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}${m.perSecond ? ` · ${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
           <div class="tags" style="margin-top:4px">${ratingTag(m)}</div></div></div></td>
         <td>${esc(m.resolutions.join('/'))}${m.pricesByRes ? `<div class="dim small">${t('prices.forRes', { r: esc(m.resolutions[0]) })}</div>` : ''}</td>
         <td class="nowrap">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</td>
@@ -1997,7 +2040,7 @@ async function renderAdmin() {
     }
   }
   const tabs = PM()
-    ? [['settings', 'Настройки'], ['security', 'Безопасность'], ['models', 'Модели'], ['jobs', 'Задачи']]
+    ? [['settings', 'Настройки'], ['keys', 'API-ключи'], ['security', 'Безопасность'], ['models', 'Модели'], ['jobs', 'Задачи']]
     : [
       ['overview', 'Обзор'],
       ['topups', 'Заявки', ov.pendingTopups],
@@ -2005,6 +2048,7 @@ async function renderAdmin() {
       ['users', 'Пользователи'],
       ['models', 'Модели'],
       ['settings', 'Настройки'],
+      ['keys', 'API-ключи'],
       ['security', 'Безопасность'],
     ];
   if (!tabs.some(([k]) => k === adminTab)) adminTab = tabs[0][0];
@@ -2014,7 +2058,7 @@ async function renderAdmin() {
     <div id="adminBody"></div>`;
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => { adminTab = b.dataset.tab; renderAdmin(); }));
   const body = $('#adminBody');
-  const views = { overview: adminOverview, topups: adminTopups, jobs: adminJobs, users: adminUsers, models: adminModels, settings: adminSettings, security: adminSecurity };
+  const views = { overview: adminOverview, topups: adminTopups, jobs: adminJobs, users: adminUsers, models: adminModels, settings: adminSettings, keys: adminKeys, security: adminSecurity };
   await views[adminTab](body, ov);
 }
 
@@ -2155,7 +2199,7 @@ async function adminUsers(body) {
 }
 
 async function adminModels(body, ov, refresh = false) {
-  const [{ models, rate, kieRate }, { settings }] = await Promise.all([
+  const [{ models, rate, kieRate, brioiRate }, { settings }] = await Promise.all([
     api('GET', `/api/admin/models${refresh ? '?refresh=1' : ''}`),
     api('GET', '/api/admin/settings'),
   ]);
@@ -2168,15 +2212,16 @@ async function adminModels(body, ov, refresh = false) {
       <thead><tr><th>Показ</th><th>★</th><th>Модель</th><th>Тариф</th><th class="num">Пример</th><th class="num">Себест.</th><th class="num">Цена</th><th class="num">Маржа</th><th>Статистика</th></tr></thead>
       <tbody>${models.sort((a, b) => a.family.localeCompare(b.family) || a.samplePriceUzs - b.samplePriceUzs).map((m) => {
         const kieM = m.provider === 'kie';
-        const cost = kieM ? (m.sampleCostCredits || 0) * (kieRate?.rate || 0) : m.sampleCostCny * rate.rate;
+        const brioiM = m.provider === 'brioi';
+        const cost = kieM ? (m.sampleCostCredits || 0) * (kieRate?.rate || 0) : m.sampleCostCny * (brioiM ? brioiRate?.rate || rate.rate : rate.rate);
         return `<tr>
         <td><label class="switch"><input type="checkbox" data-show="${esc(m.id)}" ${m.hidden ? '' : 'checked'} /><span></span></label></td>
         <td><label class="switch"><input type="checkbox" data-feat="${esc(m.id)}" ${settings.featuredModels.includes(m.id) ? 'checked' : ''} /><span></span></label></td>
-        <td style="max-width:360px"><div style="font-weight:600">${esc(modelName(m))}${kieM ? ' <span class="tag-s via">kie.ai</span>' : ''} <button class="icon-btn" style="display:inline-grid;padding:2px" title="Описание для пользователей" data-desc="${esc(m.id)}" data-text="${esc(m.description)}">✎</button></div>
+        <td style="max-width:360px"><div style="font-weight:600">${esc(modelName(m))}${kieM || brioiM ? ` <span class="tag-s via">${PROVIDER_NAMES[m.provider]}</span>` : ''} <button class="icon-btn" style="display:inline-grid;padding:2px" title="Описание для пользователей" data-desc="${esc(m.id)}" data-text="${esc(m.description)}">✎</button></div>
           <div class="dim small">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.durations[0]}–${m.durations[m.durations.length - 1]}с</div>
           ${m.description ? `<div class="small">${esc(m.description)}</div>` : ''}
           ${m.sourceDescription ? `<details class="dim small"><summary>Описание ${kieM ? 'kie.ai' : '888API'}</summary>${esc(m.sourceDescription)}</details>` : ''}</td>
-        <td class="small nowrap">${kieM ? `${credits(m.sampleCostCredits)}` : `¥${m.priceCny} ${m.perSecond ? '/ сек' : '/ ролик'}`}</td>
+        <td class="small nowrap">${kieM ? `${credits(m.sampleCostCredits)}` : brioiM ? `≈ ¥${m.sampleCostCny}` : `¥${m.priceCny} ${m.perSecond ? '/ сек' : '/ ролик'}`}</td>
         <td class="num">${m.sampleSeconds}с</td>
         <td class="num dim">${fmt(cost)}</td>
         <td class="num">${fmt(m.samplePriceUzs)}</td>
@@ -2215,7 +2260,15 @@ async function adminModels(body, ov, refresh = false) {
 }
 
 async function adminSettings(body) {
-  const { settings: s, rate, kieRate: kr, kieEnabled } = await api('GET', '/api/admin/settings');
+  const { settings: s, rate, kieRate: kr, kieEnabled, brioiRate: br, brioiEnabled } = await api('GET', '/api/admin/settings');
+  const brioiBlock = brioiEnabled && br ? `
+      <h3 style="margin-top:22px">Brioi</h3>
+      <div class="spacer"></div>
+      <div class="form-grid">
+        <div class="field"><label class="label">Курс юаня Brioi</label>
+          <div class="dim small" style="margin-top:4px">Сейчас ${fmt(br.rate)} сум/¥ (${t(`brioi.rate.${br.source}`)}). Пополнения Brioi вносятся в «Расходы» → Brioi.</div></div>
+        <div class="field"><label class="label">Предупреждать, когда на Brioi меньше, ¥</label><input class="input" name="lowBalanceBrioi" type="number" step="1" min="0" value="${s.lowBalanceBrioi}" /></div>
+      </div>` : '';
   const kieBlock = kieEnabled && kr ? `
       <h3 style="margin-top:22px">kie.ai</h3>
       <div class="spacer"></div>
@@ -2250,6 +2303,7 @@ async function adminSettings(body) {
         <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" min="1" value="${s.roundTo}" /></div>
       </div>
       ${kieBlock}
+      ${brioiBlock}
       <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn btn-primary" type="submit">Сохранить</button>
         <button class="btn btn-ghost" type="button" id="rateRefresh">↻ Обновить курс ЦБ</button></div>
     </form>`
@@ -2277,6 +2331,104 @@ async function adminSettings(body) {
   };
   $('#setForm').addEventListener('submit', (e) => { e.preventDefault(); save().catch((err) => toast(errText(err), 'error')); });
   $('#rateRefresh').addEventListener('click', () => save({ refreshRate: true }).catch((err) => toast(errText(err), 'error')));
+}
+
+// ------------------------------------------------------------------ API keys of the providers
+
+const KEY_ABOUT = {
+  '888': 'Видео Seedance, Wan, Kling и др., картинки GPT Image / Gemini, помощь с текстом. Баланс в юанях (Alipay).',
+  kie: 'Gemini Omni, Kling 4.0, Nano Banana. Баланс в кредитах.',
+  brioi: 'Seedance 2.5, Kling 4.0, Gemini Omni, Wan 3.0, MiniMax H3, Grok и др., картинки Nano Banana / Seedream / GPT Image. Баланс в юанях.',
+};
+
+/** Status line of a key check: working with the balance, or what is wrong. */
+function keyStatusHtml(st) {
+  if (!st) return '<span class="dim">не проверен</span>';
+  if (st.checking) return '<span class="dim"><span class="spinner spinner-sm"></span>проверяем…</span>';
+  if (st.ok) {
+    const b = st.balance;
+    const money = b ? (b.credits != null ? credits(b.credits) : yuan(b.cny)) : '';
+    return `<span class="key-ok">● работает</span>${money ? ` · баланс <strong>${money}</strong>` : ''}`;
+  }
+  return `<span class="key-bad">● ${esc(st.message || 'не работает')}</span>`;
+}
+
+async function adminKeys(body) {
+  const { keys } = await api('GET', '/api/admin/keys');
+  const status = {};
+  const card = (k) => `
+    <section class="card key-card" data-key="${k.id}">
+      <div class="key-head">
+        <div><h3>${esc(k.name)}</h3><div class="dim small">${esc(KEY_ABOUT[k.id] || '')}</div></div>
+        <a class="btn btn-sm btn-ghost" href="${esc(k.site)}" target="_blank" rel="noopener">Получить ключ ↗</a>
+      </div>
+      <div class="key-now">
+        ${k.set
+          ? `<code class="key-mask">${esc(k.masked)}</code><span class="pill">${k.source === 'settings' ? 'задан здесь' : `из .env (${esc(k.envName)})`}</span>`
+          : '<span class="muted">Ключ не задан — модели этого сервиса выключены</span>'}
+        <span class="key-status" data-status>${k.set ? keyStatusHtml({ checking: true }) : ''}</span>
+      </div>
+      <form class="key-form" data-form autocomplete="off">
+        <input class="input" name="key" type="password" autocomplete="new-password" spellcheck="false" placeholder="${k.set ? 'Новый ключ, чтобы заменить' : 'Вставьте API-ключ'}" aria-label="API-ключ ${esc(k.name)}" />
+        <button class="btn btn-primary" type="submit">${k.set ? 'Заменить' : 'Сохранить'}</button>
+        <button class="btn btn-ghost" type="button" data-check>Проверить</button>
+        ${k.source === 'settings' ? `<button class="btn btn-ghost" type="button" data-remove title="${k.envSet ? 'Вернуться к ключу из .env' : 'Выключить сервис'}">Удалить</button>` : ''}
+      </form>
+    </section>`;
+  body.innerHTML = `
+    <p class="muted small" style="margin:0 0 14px">Ключи хранятся только на этом сервере и не показываются целиком. Новый ключ сначала проверяется у сервиса:
+      если сервис его не принимает, он не сохраняется. Ключ, заданный здесь, важнее ключа из .env.</p>
+    <div class="key-list">${keys.map(card).join('')}</div>`;
+
+  const paint = (id) => {
+    const el = $(`[data-key="${id}"] [data-status]`, body);
+    if (el) el.innerHTML = keyStatusHtml(status[id]);
+  };
+  const check = async (id, key) => {
+    status[id] = { checking: true };
+    paint(id);
+    try {
+      status[id] = (await api('POST', `/api/admin/keys/${id}/check`, key ? { key } : {})).status;
+    } catch (err) {
+      status[id] = { ok: false, message: errText(err) };
+    }
+    paint(id);
+    return status[id];
+  };
+  // Check every saved key at once.
+  keys.filter((k) => k.set).forEach((k) => check(k.id));
+
+  for (const k of keys) {
+    const box = $(`[data-key="${k.id}"]`, body);
+    const form = $('[data-form]', box);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const key = form.key.value.trim();
+      if (!key) return form.key.focus();
+      const btn = $('button[type=submit]', form);
+      btn.disabled = true;
+      try {
+        const r = await api('PUT', `/api/admin/keys/${k.id}`, { key });
+        toast(r.status?.ok ? `${k.name}: ключ сохранён и работает` : `${k.name}: ключ сохранён, но проверить не удалось — ${r.status?.message || ''}`, r.status?.ok ? 'ok' : 'error');
+        await Promise.all([loadConfig(), loadModels()]);
+        adminKeys(body);
+      } catch (err) {
+        toast(errText(err), 'error');
+        btn.disabled = false;
+      }
+    });
+    $('[data-check]', box).addEventListener('click', () => check(k.id, form.key.value.trim() || undefined));
+    $('[data-remove]', box)?.addEventListener('click', async () => {
+      if (!confirm(k.envSet ? `Удалить ключ ${k.name}, заданный здесь? Будет использоваться ключ из .env.` : `Удалить ключ ${k.name}? Модели ${k.name} выключатся.`)) return;
+      try {
+        await api('DELETE', `/api/admin/keys/${k.id}`);
+        await Promise.all([loadConfig(), loadModels()]);
+        adminKeys(body);
+      } catch (err) {
+        toast(errText(err), 'error');
+      }
+    });
+  }
 }
 
 // ------------------------------------------------------------------ security: login via Telegram
@@ -2583,12 +2735,19 @@ function ledgerCsv(L) {
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `888api-${expPeriod}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `${ledProv === 'brioi' ? 'brioi' : '888api'}-${expPeriod}-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-function ledgerCard(L) {
+let ledProv = '888';
+
+function ledgerCard(L, p = '888') {
+  ledProv = p;
+  return provText(ledgerCardHtml(L), p);
+}
+
+function ledgerCardHtml(L) {
   const f = L.flow;
   const box = (k, v, sign, cls = '') => `<div class="led-box ${cls}"><div class="k">${k}</div><div class="v">${v == null ? '—' : (v > 0 && sign ? `<span class="led-sign">${sign}</span>` : '') + yuan(v)}</div></div>`;
   const op = (c) => `<div class="led-op" aria-hidden="true">${c}</div>`;
@@ -2627,11 +2786,12 @@ function ledgerCard(L) {
     </section>`;
 }
 
-function bindLedger(L) {
+function bindLedger(L, p = '888') {
+  ledProv = p;
   const card = $('#ledCard');
   if (!card) return;
   const redraw = () => {
-    $('#ledRows').innerHTML = ledgerRows(L);
+    $('#ledRows').innerHTML = provText(ledgerRows(L), ledProv);
     $('#ledChips').innerHTML = ledgerChips(L);
     bindRows();
   };
@@ -2662,7 +2822,7 @@ function niceMax(v) {
 }
 
 /** Column chart of daily spending: single series, hover tooltip, table fallback. */
-function dailyChart(daily) {
+function dailyChart(daily, money = yuan) {
   const max = niceMax(Math.max(...daily.map((d) => d.uzs)));
   const ticks = [0, max / 2, max];
   const dayLabel = (d) => `${d.day.slice(8, 10)}.${d.day.slice(5, 7)}`;
@@ -2679,18 +2839,18 @@ function dailyChart(daily) {
       <div class="chart-x">${daily.map((d, i) => `<span>${i % 5 === 4 || i === daily.length - 1 ? dayLabel(d) : ''}</span>`).join('')}</div>
     </div>
     <details class="small" style="margin-top:10px"><summary class="muted" style="cursor:pointer">${t('exp.table')}</summary>
-      <div class="table-wrap"><table><thead><tr><th>${t('exp.day')}</th><th class="num">${t('exp.count')}</th><th class="num">¥</th><th class="num">${t('sum')}</th></tr></thead>
-      <tbody>${daily.filter((d) => d.count).reverse().map((d) => `<tr><td>${d.day}</td><td class="num">${d.count}</td><td class="num">${d.cny.toFixed(2)}</td><td class="num">${fmt(d.uzs)}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">${t('exp.noData')}</td></tr>`}</tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>${t('exp.day')}</th><th class="num">${t('exp.count')}</th><th class="num">${money === credits ? t('cr') : '¥'}</th><th class="num">${t('sum')}</th></tr></thead>
+      <tbody>${daily.filter((d) => d.count).reverse().map((d) => `<tr><td>${d.day}</td><td class="num">${d.count}</td><td class="num">${money(d.amount)}</td><td class="num">${fmt(d.uzs)}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">${t('exp.noData')}</td></tr>`}</tbody></table></div>
     </details>`;
 }
 
-function bindDailyChart(daily) {
+function bindDailyChart(daily, money = yuan) {
   const chart = $('#dailyChart');
   if (!chart) return;
   const tip = $('.chart-tip', chart);
   const show = (col) => {
     const d = daily[Number(col.dataset.i)];
-    tip.innerHTML = `<strong>${d.day.slice(8, 10)}.${d.day.slice(5, 7)}.${d.day.slice(0, 4)}</strong><br>${sum(d.uzs)} · ${yuan(d.cny)}<br><span class="dim">${t('exp.videos', { n: d.count })}</span>`;
+    tip.innerHTML = `<strong>${d.day.slice(8, 10)}.${d.day.slice(5, 7)}.${d.day.slice(0, 4)}</strong><br>${sum(d.uzs)} · ${money(d.amount)}<br><span class="dim">${t('exp.videos', { n: d.count })}</span>`;
     tip.hidden = false;
     const plot = $('.chart-plot', chart).getBoundingClientRect();
     const r = col.getBoundingClientRect();
@@ -2704,43 +2864,160 @@ function bindDailyChart(daily) {
   chart.addEventListener('mouseleave', () => (tip.hidden = true));
 }
 
+/** Daily chart data of one provider (its UZS, its money and count). */
+const dailyOf = (daily, p) => daily.map((d) => ({ day: d.day, uzs: d.p?.[p]?.uzs || 0, amount: d.p?.[p]?.amount || 0, count: d.p?.[p]?.count || 0 }));
+
+let expProv = localStorage.getItem('vt_exp_prov') || '';
+
+/** Providers shown in «Расходы»: those with a key, plus any with spending already recorded. */
+function expProviders(e) {
+  return PROVIDERS.filter((p) => state.config?.providers?.[p] || (p === '888' ? e.totals.all.by['888'].count > 0 : Boolean(e[p])));
+}
+
+/** Top-ups of a gateway in yuan (888API via Alipay, Brioi): form + list. */
+function cnyFundingCard(p, f, today) {
+  const brioi = p === 'brioi';
+  const open = !f.list.length;
+  const pre = brioi ? 'bf' : 'f';
+  return `
+    <div class="card">
+      <div class="section-title"><h3>${t(brioi ? 'brioi.funding' : 'exp.funding')}</h3>
+        <button class="btn btn-sm ${open ? 'btn-ghost' : 'btn-primary'}" id="${pre}Toggle" aria-expanded="${open}" aria-controls="${pre}Form">${t('exp.addFunding')}</button></div>
+      <p class="dim small" style="margin:0 0 12px">${t(brioi ? 'brioi.fundingHint' : 'exp.fundingHint')}</p>
+      <form id="${pre}Form" class="fund-form" data-endpoint="${brioi ? '/api/admin/brioi-funding' : '/api/admin/funding'}" ${open ? '' : 'hidden'}>
+        <div class="field"><label class="label">${t('exp.cny')}</label><input class="input" name="cny" type="number" step="0.01" min="0.01" required placeholder="500" inputmode="decimal" /></div>
+        <div class="field"><label class="label">${t('exp.uzs')}</label><input class="input" name="uzs" type="number" step="1" min="0" required placeholder="900000" inputmode="numeric" /></div>
+        <div class="field"><label class="label">${t('exp.date')}</label><input class="input" name="date" type="date" value="${today}" /></div>
+        <div class="field"><label class="label">${t('exp.note')}</label><input class="input" name="note" maxlength="200" placeholder="${brioi ? 'Brioi' : 'Alipay'}" /></div>
+        <div class="fund-foot"><span class="dim small" data-rate></span><button class="btn btn-primary" type="submit">${t('exp.add')}</button></div>
+      </form>
+      ${f.list.length ? `
+        <div class="table-wrap" style="margin-top:14px"><table>
+          <thead><tr><th>${t('exp.date')}</th><th class="num">¥</th><th class="num">${t('sum')}</th><th class="num">${t('exp.rateShort')}</th><th></th></tr></thead>
+          <tbody>${f.list.map((x) => `<tr><td class="nowrap">${new Date(x.created_at * 1000).toLocaleDateString(lang === 'uz' ? 'uz-UZ' : 'ru-RU')}${x.note ? `<div class="dim small">${esc(x.note)}</div>` : ''}</td>
+            <td class="num">${x.cny.toFixed(2)}</td><td class="num">${fmt(x.uzs)}</td><td class="num dim">${x.rate ? fmt(x.rate) : '—'}</td>
+            <td><button class="icon-btn" data-del-fund="${x.id}" data-endpoint="${brioi ? '/api/admin/brioi-funding' : '/api/admin/funding'}" title="✕" aria-label="✕">✕</button></td></tr>`).join('')}</tbody>
+        </table></div>
+        <div class="dim small" style="margin-top:8px">${t('exp.total', { c: f.totalCny.toFixed(2), u: sum(f.totalUzs) })}</div>`
+        : `<p class="muted small" style="margin-top:12px">${t(brioi ? 'brioi.noFunding' : 'exp.noFunding')}</p>`}
+    </div>`;
+}
+
+/** Spending by model of one provider for the period. */
+function byModelCard(e, p, total, money) {
+  const list = e.byModel.filter((m) => (m.provider || '888') === p);
+  const max = Math.max(1, ...list.map((m) => m.uzs));
+  return `
+    <div class="card">
+      <div class="section-title"><h3>${t('exp.byModel')}</h3><span class="pill">${t(`exp.${expPeriod}`)}</span></div>
+      <div class="dim small" style="margin-bottom:12px">${sum(total.uzs)} · ${money(total.amount)} · ${t('exp.videos', { n: total.count })}</div>
+      ${list.length ? `<div class="hbars">${list.map((m) => `
+        <div class="hbar"><div class="hbar-name" title="${esc(m.model)}">${esc(modelName(state.models.find((x) => x.id === m.model)) || m.model)}</div>
+          <div class="hbar-track"><i style="width:calc((100% - 110px) * ${(m.uzs / max).toFixed(4)})"></i><span>${sum(m.uzs)} <span class="dim">· ${m.count}</span></span></div></div>`).join('')}</div>`
+        : `<p class="muted">${t('exp.noData')}</p>`}
+    </div>`;
+}
+
+function dailyCard(daily, money) {
+  return `
+    <div class="card" style="margin-top:20px">
+      <div class="section-title"><h3>${t('exp.daily')}</h3><span class="dim small">${t('exp.daily30')}</span></div>
+      ${dailyChart(daily, money)}
+    </div>`;
+}
+
+/** Balance tile of a provider. */
+function balanceStat(label, w, main, sub, forecast, warn) {
+  return `
+    <div class="stat stat-main ${w?.low ? 'stat-warn' : ''}">
+      <div class="k">${label}${w?.low ? ` <span class="pill pending">⚠ ${t('exp.low')}</span>` : ''}</div>
+      <div class="v">${main ?? '—'}</div>
+      <div class="dim small">${main != null ? sub : esc(w?.error || '')}${forecast?.videosLeft != null ? `<br>${forecast.daysLeft != null ? t('exp.enough', { v: forecast.videosLeft, d: forecast.daysLeft }) : t('exp.enoughV', { v: forecast.videosLeft })}` : ''}</div>
+      ${warn || ''}
+    </div>`;
+}
+
+/** «Расходы» → 888API. */
+function tab888(e, today) {
+  const w = e.wallet;
+  const by = (k) => e.totals[k].by['888'];
+  const total = by(expPeriod === 'all' ? 'all' : expPeriod);
+  return `
+    ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowBalance')}</div>` : ''}
+    <div class="stats exp-stats">
+      ${balanceStat(t('exp.balance'), w, w?.cny != null ? yuan(w.cny) : null, w?.cny != null ? `≈ ${sum(w.uzs)}` : '', e.forecast)}
+      ${['today', 'week', 'month'].map((k) => `
+      <div class="stat"><div class="k">${t(`exp.${k}`)}</div><div class="v">${sum(by(k).uzs)}</div><div class="dim small">${yuan(by(k).amount)} · ${t('exp.videos', { n: by(k).count })}</div></div>`).join('')}
+      <div class="stat"><div class="k">${t('exp.rate')}</div><div class="v">${fmt(e.rate.rate)}</div>
+        <div class="dim small">${t(`exp.rate.${e.rate.source}`)}${e.rate.source !== 'funding' ? `<br>${t('exp.rateHint')}` : ''}</div></div>
+    </div>
+    ${e.ledger ? ledgerCard(e.ledger, '888') : ''}
+    ${dailyCard(dailyOf(e.daily, '888'), yuan)}
+    <div class="exp-grid">
+      ${byModelCard(e, '888', total, yuan)}
+      ${cnyFundingCard('888', e.funding, today)}
+    </div>`;
+}
+
+/** «Расходы» → Brioi: like 888API (same usage log), its own balance, top-ups and rate. */
+function tabBrioi(e, today) {
+  const b = e.brioi;
+  const w = b.wallet;
+  const by = (k) => e.totals[k].by.brioi;
+  const total = by(expPeriod);
+  return `
+    ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowBrioi')}</div>` : ''}
+    <div class="stats exp-stats">
+      ${balanceStat(t('brioi.balance'), w, w?.cny != null ? yuan(w.cny) : null, w?.cny != null ? `≈ ${sum(w.uzs)}` : '', b.forecast)}
+      ${['today', 'week', 'month'].map((k) => `
+      <div class="stat"><div class="k">${t(`exp.${k}`)}</div><div class="v">${sum(by(k).uzs)}</div><div class="dim small">≈ ${yuan(by(k).amount)} · ${t('exp.videos', { n: by(k).count })}</div></div>`).join('')}
+      <div class="stat"><div class="k">${t('brioi.rate')}</div><div class="v">${fmt(b.rate.rate)}</div>
+        <div class="dim small">${t(`brioi.rate.${b.rate.source}`)}</div></div>
+    </div>
+    <p class="dim small" style="margin:0 0 16px">${t('brioi.estimate')}</p>
+    ${ledgerCard(b.ledger, 'brioi')}
+    ${dailyCard(dailyOf(e.daily, 'brioi'), yuan)}
+    <div class="exp-grid">
+      ${byModelCard(e, 'brioi', total, (n) => `≈ ${yuan(n)}`)}
+      ${cnyFundingCard('brioi', b.funding, today)}
+    </div>`;
+}
+
 /** «Расходы» → kie.ai: its own balance, spending in credits, rate, top-ups and generations. */
-function kieSection(k, today) {
+function tabKie(e, today) {
+  const k = e.kie;
   const w = k.wallet;
   const r = k.rate;
   const open = !k.funding.list.length;
   const day = (ts) => new Date(ts * 1000).toLocaleDateString(lang === 'uz' ? 'uz-UZ' : 'ru-RU');
-  const pill = (e) => `<span class="pill led-pill led-pill-${e.state}" ${e.error ? `title="${esc(e.error)}"` : ''}>${t(`led.s.${e.state}`)}</span>`;
+  const pill = (x) => `<span class="pill led-pill led-pill-${x.state}" ${x.error ? `title="${esc(x.error)}"` : ''}>${t(`led.s.${x.state}`)}</span>`;
+  const by = (key) => e.totals[key].by.kie;
   return `
-    <section class="kie-section" id="kieSection">
-      <div class="section-title" style="margin-top:28px"><h2>kie.ai</h2><a class="btn btn-sm btn-ghost" href="https://kie.ai/logs" target="_blank" rel="noopener">kie.ai → Logs ↗</a></div>
       ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowKie')}</div>` : ''}
       <div class="stats exp-stats">
-        <div class="stat stat-main ${w?.low ? 'stat-warn' : ''}">
-          <div class="k">${t('kie.balance')}${w?.low ? ` <span class="pill pending">⚠ ${t('exp.low')}</span>` : ''}</div>
-          <div class="v">${w?.credits != null ? credits(w.credits) : '—'}</div>
-          <div class="dim small">${w?.credits != null ? `$${w.usd.toFixed(2)} ≈ ${sum(w.uzs)}` : esc(w?.error || '')}${k.forecast?.videosLeft != null ? `<br>${k.forecast.daysLeft != null ? t('exp.enough', { v: k.forecast.videosLeft, d: k.forecast.daysLeft }) : t('exp.enoughV', { v: k.forecast.videosLeft })}` : ''}</div>
-        </div>
-        <div class="stat"><div class="k">${t('kie.spent')} · ${t(`exp.${expPeriod}`).toLowerCase()}</div><div class="v">${sum(k.period.uzs)}</div>
-          <div class="dim small">${credits(k.period.credits)} · ${t('exp.videos', { n: k.period.count })}</div></div>
+        ${balanceStat(t('kie.balance'), w, w?.credits != null ? credits(w.credits) : null, w?.credits != null ? `$${w.usd.toFixed(2)} ≈ ${sum(w.uzs)}` : '', k.forecast)}
+        ${['today', 'week', 'month'].map((key) => `
+        <div class="stat"><div class="k">${t(`exp.${key}`)}</div><div class="v">${sum(by(key).uzs)}</div><div class="dim small">${credits(by(key).amount)} · ${t('exp.videos', { n: by(key).count })}</div></div>`).join('')}
         <div class="stat"><div class="k">${t('kie.rate')}</div><div class="v">${r.rate.toFixed(1)}</div>
           <div class="dim small">${t('kie.rateLine', { r: r.rate.toFixed(1), u: 1, usd: fmt(r.usdRate) })}<br>${t(`kie.rate.${r.source}`)}</div></div>
       </div>
 
-      <div class="exp-grid">
-        <div class="card">
-          <div class="section-title"><h3>${t('led.title').replace('888API', 'kie.ai')}</h3></div>
-          ${k.entries.length ? `<div class="table-wrap"><table class="kie-table">
-            <thead><tr><th>${t('led.when')}</th><th>${t('led.what')}</th><th>${t('led.status')}</th><th class="num">${t('led.estimate')}</th><th class="num">${t('led.took')}</th></tr></thead>
-            <tbody>${k.entries.slice(0, 50).map((e) => `<tr>
-              <td class="nowrap dim small">${ledTime(e.at)}</td>
-              <td><div class="led-prompt" title="${esc(e.prompt)}">${LED_ICON[e.kind] || '•'} ${esc(e.prompt) || '—'}</div><div class="dim small">${esc(modelName(state.models.find((x) => x.id === e.model)) || e.model)}</div></td>
-              <td><div class="small">${ledgerStatus(e.status)}</div>${pill(e)}</td>
-              <td class="num dim">${e.estimate != null ? credits(e.estimate) : '—'}</td>
-              <td class="num"><strong>${e.charged > 0 ? credits(e.charged) : '<span class="dim">—</span>'}</strong></td></tr>`).join('')}</tbody>
-          </table></div>` : `<p class="muted">${t('exp.noData')}</p>`}
-        </div>
+      <div class="card" style="margin-top:20px">
+        <div class="section-title"><h3>${t('led.title').replace('888API', 'kie.ai')}</h3><a class="btn btn-sm btn-ghost" href="https://kie.ai/logs" target="_blank" rel="noopener">kie.ai → Logs ↗</a></div>
+        ${k.entries.length ? `<div class="table-wrap"><table class="kie-table">
+          <thead><tr><th>${t('led.when')}</th><th>${t('led.what')}</th><th>${t('led.status')}</th><th class="num">${t('led.estimate')}</th><th class="num">${t('led.took')}</th></tr></thead>
+          <tbody>${k.entries.slice(0, 50).map((x) => `<tr>
+            <td class="nowrap dim small">${ledTime(x.at)}</td>
+            <td><div class="led-prompt" title="${esc(x.prompt)}">${LED_ICON[x.kind] || '•'} ${esc(x.prompt) || '—'}</div><div class="dim small">${esc(modelName(state.models.find((m) => m.id === x.model)) || x.model)}</div></td>
+            <td><div class="small">${ledgerStatus(x.status)}</div>${pill(x)}</td>
+            <td class="num dim">${x.estimate != null ? credits(x.estimate) : '—'}</td>
+            <td class="num"><strong>${x.charged > 0 ? credits(x.charged) : '<span class="dim">—</span>'}</strong></td></tr>`).join('')}</tbody>
+        </table></div>` : `<p class="muted">${t('exp.noData')}</p>`}
+      </div>
 
+      ${dailyCard(dailyOf(e.daily, 'kie'), credits)}
+      <div class="exp-grid">
+        ${byModelCard(e, 'kie', by(expPeriod), credits)}
         <div class="card">
           <div class="section-title"><h3>${t('kie.funding')}</h3>
             <button class="btn btn-sm ${open ? 'btn-ghost' : 'btn-primary'}" id="kieFundToggle" aria-expanded="${open}" aria-controls="kieFundForm">${t('exp.addFunding')}</button></div>
@@ -2763,8 +3040,7 @@ function kieSection(k, today) {
             <div class="dim small" style="margin-top:8px">${t('kie.total', { c: fmt(k.funding.totalCredits), u: sum(k.funding.totalUzs) })}</div>`
             : `<p class="muted small" style="margin-top:12px">${t('kie.noFunding')}</p>`}
         </div>
-      </div>
-    </section>`;
+      </div>`;
 }
 
 function bindKieSection() {
@@ -2798,6 +3074,40 @@ function bindKieSection() {
   }));
 }
 
+/** Yuan top-up forms (888API, Brioi). */
+function bindCnyFunding() {
+  for (const pre of ['f', 'bf']) {
+    const form = $(`#${pre}Form`);
+    if (!form) continue;
+    $(`#${pre}Toggle`).addEventListener('click', (ev) => {
+      form.hidden = !form.hidden;
+      ev.currentTarget.setAttribute('aria-expanded', String(!form.hidden));
+      if (!form.hidden) form.cny.focus();
+    });
+    form.addEventListener('input', () => {
+      const c = Number(form.cny.value);
+      const u = Number(form.uzs.value);
+      $('[data-rate]', form).textContent = c > 0 && u > 0 ? t('exp.rateCalc', { r: fmt(u / c) }) : '';
+    });
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        await api('POST', form.dataset.endpoint, Object.fromEntries(new FormData(form)));
+        await Promise.all([loadConfig(), loadModels()]);
+        renderExpenses();
+      } catch (err) {
+        toast(errText(err), 'error');
+      }
+    });
+  }
+  $$('[data-del-fund]').forEach((btn) => btn.addEventListener('click', async () => {
+    if (!confirm(t('exp.deleteConfirm'))) return;
+    await api('DELETE', `${btn.dataset.endpoint}/${btn.dataset.delFund}`).catch((err) => toast(errText(err), 'error'));
+    await Promise.all([loadConfig(), loadModels()]);
+    renderExpenses();
+  }));
+}
+
 async function renderExpenses() {
   const app = $('#app');
   if (!state.user?.isAdmin) return renderNeedLogin();
@@ -2809,18 +3119,18 @@ async function renderExpenses() {
     app.innerHTML = `<div class="empty">${esc(errText(err))}</div>`;
     return;
   }
-  setWallet(e.wallet, e.totals.month, e.kie ? e.kie.wallet : undefined);
-  const w = e.wallet;
-  const withCredits = (v) => (v.credits > 0 ? ` · ${credits(v.credits)}` : '');
-  const periodTotal = { today: e.totals.today, week: e.totals.week, month: e.totals.month, all: e.totals.all }[expPeriod];
-  const maxModel = Math.max(1, ...e.byModel.map((m) => m.uzs));
+  setWallet(e.wallet, e.totals.month, e.kie ? e.kie.wallet : undefined, e.brioi ? e.brioi.wallet : undefined);
+  const provs = expProviders(e);
+  if (!provs.includes(expProv)) expProv = provs[0] || '888';
+  const periodTotal = e.totals[expPeriod];
   const b = e.budget;
   const budgetPct = b ? (b.spent / b.monthly) * 100 : 0;
   const today = new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
-
   const periods = ['today', 'week', 'month', 'all'];
+  const w = e.wallet;
   const checked = w?.checkedAt ? new Date(w.checkedAt * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
-  const fundOpen = !e.funding.list.length;
+  const wOf = (p) => (p === '888' ? e.wallet : e[p]?.wallet);
+  const amountOf = (p, n) => (p === 'kie' ? credits(n) : p === 'brioi' ? `≈ ${yuan(n)}` : yuan(n));
 
   app.innerHTML = `
     <div id="expPage" class="exp-page">
@@ -2831,72 +3141,49 @@ async function renderExpenses() {
         <button class="btn btn-sm btn-ghost" id="expRefresh" title="${checked ? t('exp.updated', { t: checked }) : ''}">↻ <span class="exp-refresh-l">${t('exp.refresh')}</span></button>
       </div>
     </div>
-    ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowBalance')}</div>` : ''}
 
-    <div class="stats exp-stats">
-      <div class="stat stat-main ${w?.low ? 'stat-warn' : ''}">
-        <div class="k">${t('exp.balance')}${w?.low ? ` <span class="pill pending">⚠ ${t('exp.low')}</span>` : ''}</div>
-        <div class="v">${w?.cny != null ? yuan(w.cny) : '—'}</div>
-        <div class="dim small">${w?.cny != null ? `≈ ${sum(w.uzs)}` : esc(w?.error || '')}${e.forecast?.videosLeft != null ? `<br>${e.forecast.daysLeft != null ? t('exp.enough', { v: e.forecast.videosLeft, d: e.forecast.daysLeft }) : t('exp.enoughV', { v: e.forecast.videosLeft })}` : ''}</div>
-      </div>
-      ${[['today', e.totals.today], ['week', e.totals.week]].map(([k, v]) => `
-      <div class="stat"><div class="k">${t(`exp.${k}`)}</div><div class="v">${sum(v.uzs)}</div><div class="dim small">${yuan(v.cny)}${withCredits(v)} · ${t('exp.videos', { n: v.count })}</div></div>`).join('')}
-      <div class="stat">
-        <div class="k">${t('exp.month')}</div><div class="v">${sum(e.totals.month.uzs)}</div>
-        <div class="dim small">${yuan(e.totals.month.cny)}${withCredits(e.totals.month)} · ${t('exp.videos', { n: e.totals.month.count })}</div>
+    <div class="exp-overview">
+      <div class="stat exp-all">
+        <div class="k">${t('exp.allTotal')} · ${t(`exp.${expPeriod}`).toLowerCase()}</div>
+        <div class="v">${sum(periodTotal.uzs)}</div>
+        <div class="dim small">${t('exp.allHint')}</div>
+        <div class="dim small">${t('exp.status', { ok: e.counts.completed, fail: e.counts.failed, act: e.counts.active + e.counts.review })}</div>
         ${b ? `<div class="meter" style="margin-top:10px" title="${t('exp.budget')}"><i class="${budgetPct > 100 ? 'over' : budgetPct > 80 ? 'near' : ''}" style="width:${Math.min(100, budgetPct)}%"></i></div>
           <div class="small" style="margin-top:4px">${t('exp.budget')}: ${sum(b.monthly)} · ${b.left >= 0 ? t('exp.budgetLeft', { n: sum(b.left) }) : `<span style="color:var(--bad)">⚠ ${t('exp.budgetOver', { n: sum(-b.left) })}</span>`}</div>`
           : `<div class="dim small" style="margin-top:6px"><a href="#/admin" style="text-decoration:underline">${t('exp.noBudget')}</a></div>`}
       </div>
-      <div class="stat"><div class="k">${t('exp.rate')}</div><div class="v">${fmt(e.rate.rate)}</div>
-        <div class="dim small">${t(`exp.rate.${e.rate.source}`)}${e.rate.source !== 'funding' ? `<br>${t('exp.rateHint')}` : ''}</div></div>
+      ${provs.length > 1 ? `<div class="tabs prov-tabs exp-prov-tabs" role="tablist" aria-label="${t('exp.title')}">
+        ${provs.map((p) => {
+          const pw = wOf(p);
+          const x = periodTotal.by[p];
+          return `<button type="button" role="tab" data-exp-prov="${p}" class="${p === expProv ? 'active' : ''}" aria-selected="${p === expProv}">
+            <span class="exp-prov-name">${esc(PROVIDER_NAMES[p])}${pw?.low ? ' <span class="pill pending">⚠</span>' : ''}</span>
+            <span class="exp-prov-sum">${sum(x.uzs)}</span>
+            <span class="prov-meta">${x.amount ? `${amountOf(p, x.amount)} · ` : ''}${t('exp.videos', { n: x.count })}</span>
+            <span class="prov-meta exp-prov-bal">${t('exp.balanceP', { b: walletAmount(p, pw) || '—' })}</span></button>`;
+        }).join('')}</div>` : ''}
     </div>
 
-    ${e.ledger ? ledgerCard(e.ledger) : ''}
-
-    <div class="card" style="margin-top:20px">
-      <div class="section-title"><h3>${t('exp.daily')}</h3><span class="dim small">${t('exp.daily30')}</span></div>
-      ${dailyChart(e.daily)}
+    <div id="expTab" role="tabpanel">
+      ${expProv === 'kie' && e.kie ? tabKie(e, today) : expProv === 'brioi' && e.brioi ? tabBrioi(e, today) : tab888(e, today)}
     </div>
-
-    <div class="exp-grid">
-      <div class="card">
-        <div class="section-title"><h3>${t('exp.byModel')}</h3><span class="pill">${t(`exp.${expPeriod}`)}</span></div>
-        <div class="dim small" style="margin-bottom:12px">${sum(periodTotal.uzs)} · ${yuan(periodTotal.cny)}${withCredits(periodTotal)} · ${t('exp.status', { ok: e.counts.completed, fail: e.counts.failed, act: e.counts.active + e.counts.review })}${e.avgCompleted ? ` · ${t('exp.avg').toLowerCase()} ${sum(e.avgCompleted.uzs)}` : ''}</div>
-        ${e.byModel.length ? `<div class="hbars">${e.byModel.map((m) => `
-          <div class="hbar"><div class="hbar-name" title="${esc(m.model)}${m.provider === 'kie' ? ' · kie.ai' : ''}">${esc(modelName(state.models.find((x) => x.id === m.model)) || m.model)}</div>
-            <div class="hbar-track"><i style="width:calc((100% - 110px) * ${(m.uzs / maxModel).toFixed(4)})"></i><span>${sum(m.uzs)} <span class="dim">· ${m.count}</span></span></div></div>`).join('')}</div>`
-          : `<p class="muted">${t('exp.noData')}</p>`}
-      </div>
-
-      <div class="card">
-        <div class="section-title"><h3>${t('exp.funding')}</h3>
-          <button class="btn btn-sm ${fundOpen ? 'btn-ghost' : 'btn-primary'}" id="fundToggle" aria-expanded="${fundOpen}" aria-controls="fundForm">${t('exp.addFunding')}</button></div>
-        <p class="dim small" style="margin:0 0 12px">${t('exp.fundingHint')}</p>
-        <form id="fundForm" class="fund-form" ${fundOpen ? '' : 'hidden'}>
-          <div class="field"><label class="label">${t('exp.cny')}</label><input class="input" name="cny" type="number" step="0.01" min="0.01" required placeholder="500" inputmode="decimal" /></div>
-          <div class="field"><label class="label">${t('exp.uzs')}</label><input class="input" name="uzs" type="number" step="1" min="0" required placeholder="900000" inputmode="numeric" /></div>
-          <div class="field"><label class="label">${t('exp.date')}</label><input class="input" name="date" type="date" value="${today}" /></div>
-          <div class="field"><label class="label">${t('exp.note')}</label><input class="input" name="note" maxlength="200" placeholder="Alipay" /></div>
-          <div class="fund-foot"><span class="dim small" id="fundRate"></span><button class="btn btn-primary" type="submit">${t('exp.add')}</button></div>
-        </form>
-        ${e.funding.list.length ? `
-          <div class="table-wrap" style="margin-top:14px"><table>
-            <thead><tr><th>${t('exp.date')}</th><th class="num">¥</th><th class="num">${t('sum')}</th><th class="num">${t('exp.rateShort')}</th><th></th></tr></thead>
-            <tbody>${e.funding.list.map((f) => `<tr><td class="nowrap">${new Date(f.created_at * 1000).toLocaleDateString(lang === 'uz' ? 'uz-UZ' : 'ru-RU')}${f.note ? `<div class="dim small">${esc(f.note)}</div>` : ''}</td>
-              <td class="num">${f.cny.toFixed(2)}</td><td class="num">${fmt(f.uzs)}</td><td class="num dim">${f.rate ? fmt(f.rate) : '—'}</td>
-              <td><button class="icon-btn" data-del-fund="${f.id}" title="✕" aria-label="✕">✕</button></td></tr>`).join('')}</tbody>
-          </table></div>
-          <div class="dim small" style="margin-top:8px">${t('exp.total', { c: e.funding.totalCny.toFixed(2), u: sum(e.funding.totalUzs) })}</div>`
-          : `<p class="muted small" style="margin-top:12px">${t('exp.noFunding')}</p>`}
-      </div>
-    </div>
-    ${e.kie ? kieSection(e.kie, today) : ''}
     </div>`;
 
-  bindDailyChart(e.daily);
-  if (e.kie) bindKieSection();
-  if (e.ledger) bindLedger(e.ledger);
+  const shown = expProv === 'kie' && e.kie ? 'kie' : expProv === 'brioi' && e.brioi ? 'brioi' : '888';
+  bindDailyChart(dailyOf(e.daily, shown), shown === 'kie' ? credits : yuan);
+  if (shown === 'kie') bindKieSection();
+  bindCnyFunding();
+  if (shown === '888' && e.ledger) bindLedger(e.ledger, '888');
+  if (shown === 'brioi') bindLedger(e.brioi.ledger, 'brioi');
+  $$('[data-exp-prov]').forEach((btn) => btn.addEventListener('click', () => {
+    if (expProv === btn.dataset.expProv) return;
+    expProv = btn.dataset.expProv;
+    localStorage.setItem('vt_exp_prov', expProv);
+    ledFilter = 'all';
+    ledQuery = '';
+    ledShown = LED_PAGE;
+    renderExpenses();
+  }));
   $('#expRefresh').addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
     btn.disabled = true;
@@ -2908,34 +3195,6 @@ async function renderExpenses() {
     if (expPeriod === btn.dataset.period) return;
     expPeriod = btn.dataset.period;
     ledShown = LED_PAGE;
-    renderExpenses();
-  }));
-  const form = $('#fundForm');
-  $('#fundToggle').addEventListener('click', (ev) => {
-    form.hidden = !form.hidden;
-    ev.currentTarget.setAttribute('aria-expanded', String(!form.hidden));
-    if (!form.hidden) form.cny.focus();
-  });
-  const showRate = () => {
-    const c = Number(form.cny.value);
-    const u = Number(form.uzs.value);
-    $('#fundRate').textContent = c > 0 && u > 0 ? t('exp.rateCalc', { r: fmt(u / c) }) : '';
-  };
-  form.addEventListener('input', showRate);
-  form.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    try {
-      await api('POST', '/api/admin/funding', Object.fromEntries(new FormData(form)));
-      await Promise.all([loadConfig(), loadModels()]);
-      renderExpenses();
-    } catch (err) {
-      toast(errText(err), 'error');
-    }
-  });
-  $$('[data-del-fund]').forEach((btn) => btn.addEventListener('click', async () => {
-    if (!confirm(t('exp.deleteConfirm'))) return;
-    await api('DELETE', `/api/admin/funding/${btn.dataset.delFund}`).catch((err) => toast(errText(err), 'error'));
-    await Promise.all([loadConfig(), loadModels()]);
     renderExpenses();
   }));
 }

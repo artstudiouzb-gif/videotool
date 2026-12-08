@@ -276,7 +276,7 @@ export function mountCanvas(root, ctx) {
   const findVideoModel = (id) => videoModels().find((m) => m.id === id);
   const findImageModel = (id) => S.imageModels.find((m) => m.id === id);
 
-  // kie.ai models are priced per resolution; without one, the cheapest (m.prices) applies.
+  // kie.ai and Brioi models are priced per resolution; without one, the cheapest (m.prices) applies.
   function videoPrice(m, seconds, res) {
     if (!m) return 0;
     const table = (res && m.pricesByRes?.[res]) || m.prices;
@@ -285,7 +285,8 @@ export function mountCanvas(root, ctx) {
   }
   const imagePrice = (m, res) => (res && m.pricesByRes?.[res]) ?? m.priceUzs;
   const nameOf = (m) => m.name || m.id;
-  const via = (m) => (m.provider === 'kie' ? ' · kie.ai' : '');
+  const VIA = { kie: ' · kie.ai', brioi: ' · Brioi' };
+  const via = (m) => VIA[m.provider] || '';
 
   function defaultImageModel() {
     const ms = S.imageModels;
