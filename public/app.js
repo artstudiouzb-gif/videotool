@@ -109,7 +109,7 @@ const I18N = {
     'err.INSUFFICIENT_KIE': 'Недостаточно кредитов на kie.ai',
     'models.via': 'через {p}', 'models.allProviders': 'Все сервисы',
     'money.credits': 'списано {n} кр.', 'money.hintKie': 'По данным задачи kie.ai, обновлено в {t}',
-    'job.checkKie': '🔎 Номер на kie.ai → Logs',
+    'job.checkKie': '🔎 Номер на kie.ai → Logs', 'job.retryKie': '↻ Забрать с kie.ai',
     'kie.title': 'kie.ai', 'kie.balance': 'Баланс kie.ai', 'kie.spent': 'Потрачено за период',
     'kie.rate': 'Курс кредита', 'kie.rateLine': '{r} сум за кредит · ${u} = {usd} сум',
     'kie.rate.funding': 'по вашим пополнениям kie.ai', 'kie.rate.cbu': 'по курсу доллара ЦБ ($0.005 за кредит)', 'kie.rate.manual': 'по курсу доллара из настроек',
@@ -265,7 +265,7 @@ const I18N = {
     'err.INSUFFICIENT_KIE': 'kie.ai da kredit yetarli emas',
     'models.via': '{p} orqali', 'models.allProviders': 'Barcha servislar',
     'money.credits': '{n} kr. yechildi', 'money.hintKie': "kie.ai vazifasi ma'lumoti, yangilangan: {t}",
-    'job.checkKie': '🔎 Raqam: kie.ai → Logs',
+    'job.checkKie': '🔎 Raqam: kie.ai → Logs', 'job.retryKie': '↻ kie.ai dan olish',
     'kie.title': 'kie.ai', 'kie.balance': 'kie.ai balansi', 'kie.spent': 'Davr uchun sarflangan',
     'kie.rate': 'Kredit kursi', 'kie.rateLine': "kredit uchun {r} so'm · ${u} = {usd} so'm",
     'kie.rate.funding': "kie.ai to'ldirishlaringiz bo'yicha", 'kie.rate.cbu': "MB dollar kursi bo'yicha (kredit $0.005)", 'kie.rate.manual': "sozlamalardagi dollar kursi bo'yicha",
@@ -871,8 +871,8 @@ function jobCard(j) {
       </div>
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1">${t('job.download')}</a>` : ''}
-        ${j.status === 'review' && !isKie(j) ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${t('job.check')}</button>` : ''}
-        ${j.status === 'review' && isKie(j) ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${t('job.checkKie')}</a>` : ''}
+        ${j.status === 'review' && (!isKie(j) || j.taskId) ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${isKie(j) ? t('job.retryKie') : t('job.check')}</button>` : ''}
+        ${j.status === 'review' && isKie(j) && !j.taskId ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${t('job.checkKie')}</a>` : ''}
         ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>
           <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
         <button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>

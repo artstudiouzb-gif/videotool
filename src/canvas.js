@@ -5,6 +5,7 @@ import { config } from './config.js';
 import { db, now } from './db.js';
 import * as auth from './auth.js';
 import * as pricing from './pricing.js';
+import * as kie from './kie.js';
 import * as images from './images.js';
 import * as media from './media.js';
 
@@ -24,7 +25,9 @@ router.get('/image-models', (_req, res) => {
 router.post('/images/quote', (req, res) => res.json(images.quoteImage(req.user, req.body)));
 
 router.post('/images', wrap(async (req, res) => {
-  if (!config.apiKey) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
+  // kie.ai image models need only the kie.ai key; everything else goes through 888API.
+  const onKie = pricing.findImageModel(req.body?.model)?.provider === 'kie';
+  if (onKie ? !kie.enabled() : !config.apiKey) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
   if (!auth.rateLimit(`img:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
   const job = await images.createImageJob(req.user, req.body);
   const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);

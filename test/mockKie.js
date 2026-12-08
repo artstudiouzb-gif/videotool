@@ -17,7 +17,7 @@ export function createKieMock() {
   // createCode: body code for createTask (200 ok, 402 no credits, 422 bad input, 500 unknown…);
   // createLost: the task is created but the reply never comes (connection dropped);
   // failNext: the next task ends as "fail"; steps: polls before a task finishes.
-  const behaviour = { credits: 500, createCode: 200, createLost: false, failNext: false, steps: 1 };
+  const behaviour = { credits: 500, createCode: 200, createLost: false, failNext: false, steps: 1, cdnDown: 0 };
   let port = 0;
   const origin = () => `http://127.0.0.1:${port}`;
 
@@ -36,6 +36,11 @@ export function createKieMock() {
 
     // Result CDN: public, no key.
     if (url.pathname.startsWith('/cdn/')) {
+      if (behaviour.cdnDown > 0) {
+        behaviour.cdnDown--;
+        res.writeHead(503);
+        return res.end();
+      }
       const png = url.pathname.endsWith('.png');
       res.writeHead(200, { 'Content-Type': png ? 'image/png' : 'video/mp4', 'Content-Length': png ? PNG_BYTES.length : VIDEO_BYTES.length });
       return res.end(png ? PNG_BYTES : VIDEO_BYTES);

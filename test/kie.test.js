@@ -243,6 +243,20 @@ test('Nano Banana pictures on the canvas are kie.ai tasks saved to the library',
   const file = await call('GET', `/api/assets/${row.asset_id}/file`);
   assert.equal(file.status, 200);
   assert.equal(file.data.subarray(0, 4).toString('hex'), '89504e47');
+
+  // Made and paid, but the file did not download: «Проверить» asks kie.ai again and saves it.
+  kieMock.behaviour.cdnDown = 3;
+  r = await call('POST', '/api/images', { model: 'nano-banana-2.1', prompt: 'logo', ratio: '1:1', resolution: '1K' });
+  await finish(r.data.job.id);
+  let job = db.prepare('SELECT status, error FROM jobs WHERE id = ?').get(r.data.job.id);
+  assert.equal(job.status, 'review');
+  assert.match(job.error, /не сохранилась/);
+  r = await call('POST', `/api/jobs/${r.data.job.id}/check`);
+  assert.equal(r.data.job.status, 'queued');
+  assert.equal(await finish(r.data.job.id), 'completed');
+  job = db.prepare('SELECT asset_id, money_credits FROM jobs WHERE id = ?').get(r.data.job.id);
+  assert.ok(job.asset_id);
+  assert.equal(job.money_credits, 4);
 });
 
 test('«Расходы»: kie.ai top-ups set its own rate; spending in credits next to yuan', async () => {

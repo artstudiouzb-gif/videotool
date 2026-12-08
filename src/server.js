@@ -226,8 +226,16 @@ app.get('/api/jobs/:id', auth.requireUser, (req, res) => {
 app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
   const row = ownJob(req, res);
   if (!row) return;
-  // kie.ai has no usage log to search: its tasks are found by number («Указать номер»).
-  if (row.kind !== 'video' || row.provider === 'kie') return res.json({ job: jobs.publicJob(row) });
+  // kie.ai has no usage log to search: a task without a number is found by hand («Указать номер»);
+  // one with a number (made, but the file did not download) is simply asked again.
+  if (row.provider === 'kie') {
+    if (row.status === 'review' && row.task_id) {
+      if (!auth.rateLimit(`check:${req.user.id}`, 6, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
+      await jobs.attachTask(row.id, row.task_id, row.review_note);
+    }
+    return res.json({ job: jobs.getJob(row.id) });
+  }
+  if (row.kind !== 'video') return res.json({ job: jobs.publicJob(row) });
   if (!auth.rateLimit(`check:${req.user.id}`, 6, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
   try {
     await jobs.checkReview({ jobId: row.id });
