@@ -189,6 +189,20 @@ export async function referenceUrl(r, provider = '888') {
 }
 
 /** Canvas refs {images, videos, audios} → provider links for the video request. */
+/** Kind, size and type of each library reference, to check a model's limits before uploading anything. */
+export function describeRefs(user, refs = {}) {
+  const out = [];
+  for (const slot of ['images', 'videos', 'audios']) {
+    const list = refs[slot];
+    if (!Array.isArray(list)) continue;
+    for (const ref of list.slice(0, 50)) {
+      const r = resolveRef(user, ref);
+      out.push(r.type === 'asset' ? { kind: r.kind, size: r.row.size || 0, mime: r.row.mime } : { kind: r.kind });
+    }
+  }
+  return out;
+}
+
 export async function resolveVideoRefs(user, refs = {}, provider = '888') {
   const out = {};
   const want = { images: 'image', videos: 'video', audios: 'audio' };

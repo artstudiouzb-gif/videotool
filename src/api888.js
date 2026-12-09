@@ -100,6 +100,8 @@ export function connection({ name, base, key }) {
     getStatus: () => request('GET', '/api/status', { auth: false, timeoutMs: 15000 }),
     /** Public: full model/price catalog. */
     getPricing: () => request('GET', '/api/pricing', { auth: false, timeoutMs: 60000 }),
+    /** Public notices (HTML): new models, maintenance and the list of stable models. */
+    getNotice: () => request('GET', '/api/notice', { auth: false, timeoutMs: 30000 }),
     /**
      * Create a video task. NOT idempotent: never retry automatically.
      * Returns { data, requestId }; the task id is data.id (or task_id on compat responses).
@@ -162,7 +164,7 @@ export function isRejected(err) {
   return isModelUnavailable(err) || isOverloaded(err) || errorCode(err) === 'video_reference_missing';
 }
 
-export const { getStatus, getPricing, createVideo, getVideo, getTokenLog, openVideoStream, fetchResult } = gw;
+export const { getStatus, getPricing, getNotice, createVideo, getVideo, getTokenLog, openVideoStream, fetchResult } = gw;
 
 /** Per-model on_sale / success_rate / avg_duration_ms (rate-limited to 6/min per user). */
 export const getModelStatus = () => request('GET', '/v1/model-status', { timeoutMs: 20000 });

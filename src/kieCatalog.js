@@ -97,7 +97,7 @@ const NB_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:
 // Extra-tall and extra-wide (Nano Banana 2.1 and 3); 'auto' follows the reference, 1:1 without one.
 const NB_TALL = ['1:4', '4:1', '1:8', '8:1'];
 
-function image(id, kieModel, credits, { maxImages, name, description, ratios = NB_RATIOS, resolutions = ['1K', '2K', '4K'], outputFormat = 'png' }) {
+function image(id, kieModel, credits, { maxImages, name, description, ratios = NB_RATIOS, resolutions = ['1K', '2K', '4K'], outputFormat = 'png', transparent = false }) {
   return {
     id,
     name,
@@ -109,11 +109,14 @@ function image(id, kieModel, credits, { maxImages, name, description, ratios = N
     // Same shape as 888API image models: ratio → resolution → what is sent.
     sizes: Object.fromEntries(ratios.map((r) => [r, Object.fromEntries(resolutions.map((x) => [x, x]))])),
     maxImages,
+    // Nano Banana 3: background transparent → PNG with alpha (same price).
+    transparent,
     credits: (res) => credits[res] ?? credits['1K'],
-    build: ({ prompt, ratio, resolution, images }) => {
+    build: ({ prompt, ratio, resolution, images, transparent: clear }) => {
       const input = { prompt, aspect_ratio: ratio, resolution };
       // Nano Banana 3 has no output_format (JPEG, or PNG with a transparent background).
       if (outputFormat) input.output_format = outputFormat;
+      if (transparent && clear) input.background = 'transparent';
       if (images.length) input.image_input = images;
       return input;
     },
@@ -127,6 +130,7 @@ export const KIE_IMAGE_MODELS = [
     ratios: [...NB_RATIOS, ...NB_TALL, 'auto'],
     resolutions: ['1K', '2K', '4K', '8K'],
     outputFormat: null,
+    transparent: true,
     description: 'Google Nano Banana 3 (декабрь 2026): до 8K, 14 соотношений включая 1:4, 4:1, 1:8, 8:1, до 14 референсов.',
   }),
   image('nano-banana-pro', 'nano-banana-pro', { '1K': 18, '2K': 18, '4K': 24 }, {

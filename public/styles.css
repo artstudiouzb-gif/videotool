@@ -739,3 +739,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 @media (max-width: 400px) {
   body.three-wallets .balance-pill { padding: 4px 7px; font-size: 12px; }
 }
+
+/* 888API: recommended models, Russian hints from the specs, first/last frame switch */
+.tag-s.rec { color: var(--ok); border-color: rgba(47, 209, 139, .35); }
+.model-row .desc.hints { -webkit-line-clamp: 3; font-size: 12px; opacity: .85; }
+.model-hints { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.check-row { gap: 10px; cursor: pointer; margin-top: 10px; align-items: center; }
+.cv-check { display: flex; gap: 8px; align-items: center; font-size: 12.5px; cursor: pointer; margin: 2px 0 6px; }

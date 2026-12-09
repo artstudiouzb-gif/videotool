@@ -8,11 +8,13 @@ import * as kie from './kie.js';
 import { KIE_VIDEO_MODELS, KIE_IMAGE_MODELS, USD_PER_CREDIT } from './kieCatalog.js';
 import * as brioi from './brioi.js';
 import { BRIOI_VIDEO_MODELS, BRIOI_IMAGE_MODELS } from './brioiCatalog.js';
+import * as rules from './specRules.js';
 
 const CACHE_FILE = path.join(config.dataDir, 'pricing-cache.json');
 const BRIOI_CACHE_FILE = path.join(config.dataDir, 'brioi-pricing-cache.json');
 const PRICING_TTL = 10 * 60 * 1000;
 const STATUS_TTL = 5 * 60 * 1000;
+const NOTICE_TTL = 30 * 60 * 1000;
 const RATE_TTL = 6 * 60 * 60 * 1000;
 
 const state = {
@@ -20,6 +22,8 @@ const state = {
   pricingAt: 0,
   status: new Map(), // model_name -> {on_sale, status, success_rate, avg_duration_ms}
   statusAt: 0,
+  recommended: null, // { names: Set, publishedAt } from 888API's "stable models" notice
+  noticeAt: 0,
   cbuRate: null,
   cbuRateDate: null,
   cbuRateAt: 0,
@@ -392,7 +396,25 @@ export async function refreshPricing(force = false) {
   return state.pricing;
 }
 
+/** 888API publishes a list of stable models (24 h success rate) in its notices; picked up every 30 min. */
+export async function refreshRecommendations(force = false) {
+  if (!force && Date.now() - state.noticeAt < NOTICE_TTL) return state.recommended;
+  state.noticeAt = Date.now();
+  try {
+    const data = await api.getNotice();
+    const r = rules.parseRecommendations(data?.data);
+    if (r) state.recommended = { names: new Set(r.names), publishedAt: r.publishedAt };
+  } catch (err) {
+    console.warn('[notice] failed:', err.message);
+  }
+  return state.recommended;
+}
+
+export const isRecommended = (id) => Boolean(state.recommended?.names.has(id));
+export const recommendationsInfo = () => (state.recommended ? { count: state.recommended.names.size, publishedAt: state.recommended.publishedAt } : null);
+
 export async function refreshStatus(force = false) {
+  refreshRecommendations(force).catch(() => {});
   if (!config.apiKey) return state.status;
   if (!force && Date.now() - state.statusAt < STATUS_TTL) return state.status;
   state.statusAt = Date.now();
@@ -474,7 +496,13 @@ export function videoModels({ includeHidden = false } = {}) {
       maxImages: Number(specs.max_images ?? specs.image_reference?.max_count ?? 0) || 0,
       maxVideos: Number(specs.video_reference?.max_count || 0),
       maxAudios: Number(specs.audio_reference?.max_count || 0),
-      audioNeedsImage: Boolean(specs.audio_reference?.requires_image),
+      refRules: rules.referenceRules(specs),
+      audioNeedsImage: rules.referenceRules(specs).audioNeedsImage,
+      firstLast: rules.firstLastFrames(specs),
+      promptMax: rules.promptLimit(specs),
+      ...rules.defaults(specs, { durations, ratios: specs.ratios?.length ? specs.ratios : ['16:9', '9:16', '1:1'] }),
+      hints: rules.noteHints(specs),
+      recommended: isRecommended(raw.model_name),
       textToVideo: (specs.generation_modes || ['text_to_video']).includes('text_to_video'),
       featured: s.featuredModels.includes(raw.model_name),
       hidden,
@@ -743,6 +771,7 @@ export function imageModels() {
       refPriceCny: Number(specs.reference_price) > 0 ? Number(specs.reference_price) : 0,
       grid: specs.output_layout === 'grid_2x2',
       transparent: specs.supports_transparent_background === true,
+      recommended: isRecommended(raw.model_name),
       provider: '888',
     });
   }
