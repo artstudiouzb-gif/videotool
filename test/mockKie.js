@@ -7,7 +7,7 @@ export const MOCK_KIE_KEY = 'kie-test';
 const VIDEO_BYTES = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex');
 
 // Credits a finished task costs in the mock (kie.ai reports it as creditsConsumed).
-const COST = { 'google/gemini-omni-flash-1-2': 72, 'kling-4.0/reference-to-video': 142.5, 'kling-4.0/flash-reference-to-video': 85, 'nano-banana-3': 9, 'nano-banana-pro': 18, 'nano-banana-2-1': 4 };
+const COST = { 'google/gemini-omni-flash-1-2': 72, 'kling-4.0/reference-to-video': 142.5, 'kling-4.0/flash-reference-to-video': 85, 'nano-banana-pro': 18, 'nano-banana-2-1': 4, 'nano-banana-3': 18 };
 
 export function createKieMock() {
   const tasks = new Map();

@@ -11,6 +11,7 @@ import {
 } from './pricing.js';
 import { UserError, checkSpend, failAndRefund, getJob, kieRefusal } from './jobs.js';
 import { resolveRef, readRef, saveAsset, sniffImage, referenceUrl } from './media.js';
+import { openRemote } from './providers.js';
 
 /** Validate canvas input against the model and build the request. */
 export function buildImageRequest(user, input) {
@@ -30,16 +31,18 @@ export function buildImageRequest(user, input) {
   if (resolved.some((r) => r.kind !== 'image')) throw new UserError('BAD_REFS', 'В картинку можно подключать только изображения');
   const fields = { model: model.id, prompt, n: 1, size: tiers[res], response_format: 'url' };
   if (model.geminiFields) Object.assign(fields, { aspect_ratio: ratio, image_size: res, quality: res });
+  // Seedream 5.x / Image 2.x: size is the ratio, the tier goes in `resolution` (Midjourney has none).
+  if (model.ratioSize && res !== 'auto') fields.resolution = res;
   return { model, fields, resolved, params: { ratio, resolution: res, size: tiers[res], images: refs } };
 }
 
 export function quoteImage(user, input) {
   const { model, params } = buildImageRequest(user, input);
-  const cost = imageCost(model, params.resolution);
+  const cost = imageCost(model, params.resolution, { ratio: params.ratio, refs: params.images.length });
   return {
     model: model.id,
     provider: model.provider,
-    priceUzs: imagePriceUzs(model, undefined, params.resolution),
+    priceUzs: imagePriceUzs(model, undefined, params.resolution, { ratio: params.ratio, refs: params.images.length }),
     costCny: config.personalMode && model.provider !== 'kie' ? Math.round(cost * 100) / 100 : undefined,
     costCredits: config.personalMode && model.provider === 'kie' ? cost : undefined,
   };
@@ -50,8 +53,9 @@ export async function createImageJob(user, input) {
   if (model.provider === 'kie') return createKieImageJob(user, input, { model, fields, resolved, params });
   if (model.provider === 'brioi') return createBrioiImageJob(user, input, { model, fields, resolved, params });
   const rate = currentRate();
-  const price = imagePriceUzs(model, rate);
-  const cny = model.priceCny;
+  const opts = { ratio: params.ratio, refs: params.images.length };
+  const price = imagePriceUzs(model, rate, params.resolution, opts);
+  const cny = imageCost(model, params.resolution, opts);
   await checkSpend(cny, price, input.confirmOverBudget);
   const files = resolved.map(readRef);
   const id = crypto.randomUUID();
@@ -179,10 +183,19 @@ async function createKieImageJob(user, input, { model, fields, resolved, params 
  */
 async function createBrioiImageJob(user, input, { model, fields, resolved, params }) {
   const rate = rateFor(model);
-  const price = imagePriceUzs(model, rate, params.resolution);
-  const cny = imageCost(model, params.resolution);
+  const opts = { ratio: params.ratio };
+  const price = imagePriceUzs(model, rate, params.resolution, opts);
+  const cny = imageCost(model, params.resolution, opts);
   await checkSpend(cny, price, input.confirmOverBudget, 'brioi');
-  const images = await Promise.all(resolved.map((r) => referenceUrl(r, 'brioi')));
+  // Nano Banana 2.1 / 3 (sync Gemini call) need the type of each reference; 8K takes them inline only.
+  const inline = model.sync && params.resolution === '8K';
+  const images = inline ? [] : await Promise.all(resolved.map((r) => referenceUrl(r, 'brioi')));
+  const refs = model.sync
+    ? resolved.map((r, i) => {
+      const f = readRef(r);
+      return inline ? { mime: f.mime, data: f.buffer.toString('base64') } : { mime: f.mime, url: images[i] };
+    })
+    : [];
   const edit = Boolean(model.edit && images.length);
   const id = crypto.randomUUID();
   const t = now();
@@ -199,6 +212,12 @@ async function createBrioiImageJob(user, input, { model, fields, resolved, param
       throw err;
     }
   });
+  if (model.sync) {
+    // Takes up to minutes (8K): answer now, the canvas polls the job.
+    runBrioiSync(id, user.id, model, fields.prompt, model.build({ prompt: fields.prompt, ratio: params.ratio, resolution: params.resolution, refs }))
+      .catch((err) => console.error('[image]', id, err));
+    return getJob(id);
+  }
   try {
     const body = { model: model.remote, ...model.build({ prompt: fields.prompt, ratio: params.ratio, resolution: params.resolution, size: params.size, images }) };
     const { taskId, requestId } = await brioi.createImage(body, { edit });
@@ -223,6 +242,64 @@ async function createBrioiImageJob(user, input, { model, fields, resolved, param
     if (config.personalMode) getBrioiWallet(true).catch(() => {});
   }
   return getJob(id);
+}
+
+/** Nano Banana 2.1 / 3 on Brioi: one synchronous call, then keep the picture (base64 or a link). */
+async function runBrioiSync(id, userId, model, prompt, payload) {
+  db.prepare(`UPDATE jobs SET status = 'in_progress', updated_at = ? WHERE id = ?`).run(now(), id);
+  let r;
+  try {
+    r = await brioi.generateContent(model.remote, payload);
+    if (r.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(r.requestId).slice(0, 200), id);
+  } catch (err) {
+    if (err?.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(err.requestId).slice(0, 200), id);
+    if (api.isRejected(err)) {
+      failAndRefund(
+        id,
+        err.status === 403 ? `Brioi: не хватает денег на балансе или нет доступа к модели (${err.message})`
+          : err.status === 401 ? `Brioi не принял API-ключ — проверьте его в Настройках (${err.message})`
+            : `Brioi: ${err.message}`,
+      );
+    } else markReview(id, `Brioi не подтвердил создание картинки: ${err.message}`); // may be made and paid: never resend
+    return;
+  } finally {
+    if (config.personalMode) getBrioiWallet(true).catch(() => {});
+  }
+  const pic = r.picture;
+  if (!pic) {
+    // A blocked prompt comes back as an answer without a picture.
+    failAndRefund(id, `Brioi не вернул картинку${brioi.geminiNoPictureReason(r.data) ? `: ${brioi.geminiNoPictureReason(r.data)}` : ''}`);
+    return;
+  }
+  try {
+    let { buffer, mime } = pic;
+    if (!buffer) {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const res = await openRemote('brioi', pic.url);
+          buffer = Buffer.from(await res.arrayBuffer());
+          mime = (res.headers.get('content-type') || '').split(';')[0].trim();
+          break;
+        } catch (err) {
+          if (attempt >= 2) throw err;
+          await new Promise((ok) => setTimeout(ok, 2000 * (attempt + 1)));
+        }
+      }
+    }
+    const type = sniffImage(buffer) || (mime?.startsWith('image/') ? mime : null);
+    if (!type) throw new Error('Получен файл, который не похож на изображение');
+    const asset = saveAsset(userId, buffer, type, { name: prompt.slice(0, 80), jobId: id, kind: 'image' });
+    db.prepare(
+      `UPDATE jobs SET status = 'completed', progress = 100, asset_id = ?, remote_url = ?, updated_at = ?, completed_at = ? WHERE id = ?`,
+    ).run(asset.id, pic.url || null, now(), now(), id);
+  } catch (err) {
+    db.prepare(`UPDATE jobs SET status = 'review', remote_url = ?, error = ?, updated_at = ? WHERE id = ?`).run(
+      pic.url || null,
+      `Картинка создана, но не сохранилась: ${String(err.message).slice(0, 300)}`,
+      now(),
+      id,
+    );
+  }
 }
 
 function markReview(id, message) {

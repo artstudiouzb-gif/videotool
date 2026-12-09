@@ -19,7 +19,7 @@ const STR = {
     'cv.enhance': '✨ Улучшить', 'cv.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт',
     'cv.translate': 'EN', 'cv.translateTitle': 'Перевести на английский', 'cv.toLibrary': 'В библиотеку',
     'cv.enhanced': 'Промпт улучшен (модель {m}{c})', 'cv.savedPrompt': 'Сохранено в «Промпты»',
-    'cv.model': 'Модель', 'cv.ratio': 'Кадр', 'cv.quality': 'Качество', 'cv.duration': 'Длина',
+    'cv.model': 'Модель', 'cv.ratio': 'Кадр', 'cv.quality': 'Качество', 'cv.autoQuality': 'Авто', 'cv.duration': 'Длина',
     'cv.generate': 'Сгенерировать', 'cv.createVideo': 'Создать видео', 'cv.regenerate': 'Ещё вариант',
     'cv.editAi': '✨ Изменить с ИИ', 'cv.hideGen': 'Скрыть настройки',
     'cv.genImage': 'Рисуем картинку… обычно 30–120 сек', 'cv.genVideo': 'Генерируем видео…', 'cv.queued': 'В очереди…',
@@ -77,7 +77,7 @@ const STR = {
     'cv.enhance': '✨ Yaxshilash', 'cv.enhanceTitle': "Sun'iy intellekt g'oyani batafsil inglizcha promptga aylantiradi",
     'cv.translate': 'EN', 'cv.translateTitle': 'Ingliz tiliga tarjima', 'cv.toLibrary': 'Kutubxonaga',
     'cv.enhanced': 'Prompt yaxshilandi (model {m}{c})', 'cv.savedPrompt': '«Promptlar»ga saqlandi',
-    'cv.model': 'Model', 'cv.ratio': 'Kadr', 'cv.quality': 'Sifat', 'cv.duration': 'Davomiylik',
+    'cv.model': 'Model', 'cv.ratio': 'Kadr', 'cv.quality': 'Sifat', 'cv.autoQuality': 'Avto', 'cv.duration': 'Davomiylik',
     'cv.generate': 'Yaratish', 'cv.createVideo': 'Video yaratish', 'cv.regenerate': 'Yana variant',
     'cv.editAi': "✨ Sun'iy intellekt bilan o'zgartirish", 'cv.hideGen': 'Sozlamalarni yashirish',
     'cv.genImage': 'Rasm chizilmoqda… odatda 30–120 soniya', 'cv.genVideo': 'Video yaratilmoqda…', 'cv.queued': 'Navbatda…',
@@ -790,7 +790,7 @@ export function mountCanvas(root, ctx) {
           <label class="cv-field"><span>${t('cv.model')}</span>${sel('model', [...S.imageModels].sort((a, b) => a.priceUzs - b.priceUzs).map((x) => [x.id, `${nameOf(x)}${via(x)} · ${sum(x.priceUzs)}`]), m.id)}</label>
           <div class="cv-grid2">
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r]), d.ratio)}</label>
-            <label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', tiers.map((r) => [r, m.pricesByRes ? `${r} · ${sum(imagePrice(m, r))}` : `${r} · ${m.sizes[d.ratio][r]}`]), d.resolution)}</label>
+            <label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', tiers.map((r) => [r, `${r === 'auto' ? t('cv.autoQuality') : r}${m.pricesByRes ? ` · ${sum(imagePrice(m, r))}` : m.ratioSize ? '' : ` · ${m.sizes[d.ratio][r]}`}`]), d.resolution)}</label>
           </div>`;
       }
     } else {

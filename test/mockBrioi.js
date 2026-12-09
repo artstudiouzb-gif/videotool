@@ -115,6 +115,21 @@ export function createBrioiMock() {
       return json(200, { id: vm[1], status: 'completed', progress: 100, metadata: { url: `${origin()}/cdn/${vm[1]}.mp4` } });
     }
 
+    // Nano Banana 2.1 / 3: synchronous Gemini call; behaviour.geminiReply 'url' answers with a link instead of base64.
+    const gm = url.pathname.match(/^\/v1beta\/models\/([\w.-]+):generateContent$/);
+    if (gm && req.method === 'POST') {
+      const body = JSON.parse(raw.toString() || '{}');
+      if (behaviour.createStatus !== 200) return err(behaviour.createStatus, 'error', 'no money');
+      behaviour.balance -= COST.image;
+      addLog(2, gm[1], COST.image, requestId, '', 'image');
+      res.setHeader('X-Oneapi-Request-Id', requestId);
+      const part = behaviour.geminiReply === 'url'
+        ? { fileData: { mimeType: 'image/png', fileUri: `${origin()}/cdn/gm${seq}.png` } }
+        : { inlineData: { mimeType: 'image/png', data: PNG_BYTES.toString('base64') } };
+      images.set(`gemini${seq}`, { body, kind: 'gemini', model: gm[1] });
+      return json(200, { candidates: [{ content: { role: 'model', parts: [part] }, finishReason: 'STOP' }] });
+    }
+
     const im = url.pathname.match(/^\/v1\/images\/async\/(generations|edits)(?:\/([\w-]+))?$/);
     if (im && req.method === 'POST') {
       const body = JSON.parse(raw.toString() || '{}');

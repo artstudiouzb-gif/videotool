@@ -1,8 +1,9 @@
 // Client for https://vip.brioi.com — the third provider. Brioi runs the same new-api engine
 // as 888API, so videos, the usage log and errors work the same way (see api888.connection).
 // Docs: https://docs.brioi.com · its own parts:
-//   media:  POST /v1/media/upload (JSON) → PUT the bytes to upload_url → public url (6 h)
-//   images: POST /v1/images/async/generations → GET …/{task_id} (SUBMITTED … SUCCESS / FAILURE)
+//   media:  POST /v1/media/upload (JSON) → PUT the bytes to upload_url → public url (20 h)
+//   images: POST /v1/images/async/generations → GET …/{task_id} (SUBMITTED … SUCCESS / FAILURE);
+//           Nano Banana 2.1 / 3 only through the synchronous Gemini call POST /v1beta/models/{model}:generateContent
 //   balance: GET /api/usage/token/ (quota points; /api/status quota_per_unit points = 1 CNY)
 import { config } from './config.js';
 import { ApiError, connection } from './api888.js';
@@ -87,6 +88,49 @@ export async function createImage(payload, { edit = false } = {}) {
   const taskId = data?.task_id || data?.data?.task_id || data?.id;
   if (!taskId) throw new ApiError('Brioi ответил без номера задачи', { body: data, requestId });
   return { taskId: String(taskId), requestId };
+}
+
+/**
+ * Gemini-native picture (Nano Banana 2.1 / 3): waits for the picture. NOT idempotent: on a timeout or
+ * 5xx it may have been made and paid, so it must not be repeated. Returns { picture, requestId }.
+ */
+export async function generateContent(model, payload) {
+  const { data, requestId } = await request('POST', `/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    body: JSON.stringify(payload),
+    headers: { 'Content-Type': 'application/json' },
+    timeoutMs: 900000, // 8K pictures take minutes
+    meta: true,
+  });
+  return { picture: geminiPicture(data), requestId, data };
+}
+
+/**
+ * The picture of a generateContent answer, in the order the docs give: inlineData (base64),
+ * then fileData.fileUri, then a Markdown image link in the text. → { buffer, mime } | { url } | null
+ */
+export function geminiPicture(data) {
+  const parts = (data?.candidates || []).flatMap((c) => c?.content?.parts || []);
+  for (const p of parts) {
+    const inline = p?.inlineData || p?.inline_data;
+    if (inline?.data) return { buffer: Buffer.from(String(inline.data), 'base64'), mime: inline.mimeType || inline.mime_type || '' };
+  }
+  for (const p of parts) {
+    const file = p?.fileData || p?.file_data;
+    const uri = file?.fileUri || file?.file_uri;
+    if (uri) return { url: String(uri) };
+  }
+  for (const p of parts) {
+    const m = /!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/.exec(p?.text || '');
+    if (m) return { url: m[1] };
+  }
+  return null;
+}
+
+/** Why Gemini gave no picture (safety block, text answer), for the error shown. */
+export function geminiNoPictureReason(data) {
+  const c = data?.candidates?.[0];
+  const text = (c?.content?.parts || []).map((p) => p?.text).filter(Boolean).join(' ').trim();
+  return [data?.promptFeedback?.blockReason, c?.finishReason && c.finishReason !== 'STOP' ? c.finishReason : '', text].filter(Boolean).join(': ').slice(0, 400);
 }
 
 /** Picture task: { status: SUBMITTED | IN_PROGRESS | SUCCESS | FAILURE, images: [{url}], fail_reason }. */
