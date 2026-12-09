@@ -1,0 +1,159 @@
+// What 888API model specs and their Chinese notes say about references, prompt and defaults,
+// read into one shape the studio and the server both check before anything is sent (and paid).
+
+const num = (v) => (Number(v) > 0 ? Number(v) : null);
+const MB = 1024 * 1024;
+
+function notesText(specs) {
+  const n = specs?.notes;
+  if (!n) return '';
+  return Array.isArray(n) ? n.join('；') : String(n);
+}
+
+function kindRules(o = {}) {
+  return {
+    maxBytes: num(o.max_bytes_each),
+    totalBytes: num(o.max_total_bytes),
+    minSeconds: num(o.min_seconds_each ?? o.min_seconds),
+    maxSeconds: num(o.max_seconds),
+    totalSeconds: num(o.max_total_seconds ?? o.total_seconds ?? o.total_max_seconds),
+  };
+}
+
+/** Limits on the attached files; null fields mean "not stated". */
+export function referenceRules(specs = {}) {
+  const notes = notesText(specs);
+  const audio = kindRules(specs.audio_reference);
+  const video = kindRules(specs.video_reference);
+  // "参考图片、视频、音频合计最多 20 件", "参考素材合计最多 50 份", "合计最多 15 份".
+  const totalFromNotes = num(/合计最多\s*(\d+)\s*[件份]/.exec(notes)?.[1]);
+  // "每段参考音频须为 2–15 秒".
+  const audioEach = /每段参考音频须为\s*(\d+)\s*[–-]\s*(\d+)\s*秒/.exec(notes);
+  if (audioEach) {
+    audio.minSeconds ??= num(audioEach[1]);
+    audio.maxSeconds ??= num(audioEach[2]);
+  }
+  // "音频总时长不超过 15 秒".
+  audio.totalSeconds ??= num(/音频总时长不超过\s*(\d+)\s*秒/.exec(notes)?.[1]);
+  return {
+    maxItems: num(specs.max_reference_items ?? specs.max_total_materials) ?? totalFromNotes,
+    // Seconds of reference video and audio together ("音视频合计不超过 30 秒").
+    mediaSeconds: num(specs.reference_total_seconds ?? specs.max_reference_media_total_seconds)
+      ?? num(/音视频合计不超过\s*(\d+)\s*秒/.exec(notes)?.[1]),
+    image: {
+      maxBytes: num(specs.image_reference?.max_bytes_each),
+      totalBytes: num(specs.image_reference?.max_total_bytes),
+      types: /仅支持\s*PNG\s*\/\s*JPE?G/i.test(notes) ? ['image/png', 'image/jpeg'] : null,
+    },
+    video,
+    audio,
+    // Audio alone is never enough; some models want a picture in particular.
+    audioNeedsImage: Boolean(specs.audio_reference?.requires_image) || /音频必须搭配参考图/.test(notes),
+    imageRequired: /至少提供\s*1\s*张参考图/.test(notes),
+  };
+}
+
+/** Longest prompt the model takes (888API stopped at 5000 when nothing else is stated). */
+export function promptLimit(specs = {}) {
+  return num(specs.max_prompt_chars ?? specs.prompt_max_length ?? specs.max_prompt)
+    ?? num(/提示词最多\s*(\d+)\s*字符/.exec(notesText(specs))?.[1])
+    ?? 5000;
+}
+
+/**
+ * First and last frame as separate fields (first_frame / last_frame). Only the models whose docs
+ * show those fields: the plural mode of other models has no documented protocol.
+ */
+export function firstLastFrames(specs = {}) {
+  return (specs.generation_modes || []).includes('first_last_frame');
+}
+
+export function defaults(specs = {}, { durations = [], ratios = [] } = {}) {
+  const d = Number(specs.default_duration);
+  let r = specs.default_ratio ? String(specs.default_ratio) : null;
+  if (r === 'auto' && !ratios.includes('auto') && ratios.includes('adaptive')) r = 'adaptive';
+  return {
+    defaultDuration: durations.includes(d) ? d : null,
+    defaultRatio: r && ratios.includes(r) ? r : null,
+  };
+}
+
+// Phrases of the notes, put in Russian. Limits that are checked anyway are left out of the hints.
+const NOTE_HINTS = [
+  [/不支持真人素材/, 'Без реальных людей на референсах'],
+  [/适用于\s*3D\s*漫剧/, 'Для 3D-мультфильмов'],
+  [/仅按生成视频秒数计费，参考视频不加时/, 'Платите только за секунды результата, референс-видео не добавляет'],
+  [/参考视频累计时长加输出时长不得超过\s*(\d+)\s*秒/, (m) => `Референс-видео + результат — не дольше ${m[1]} с`],
+  [/首尾帧与多素材参考不可混用|首帧、首尾帧与多模态参考场景不可混用/, 'Первый/последний кадр нельзя смешивать с другими референсами'],
+  [/尾帧须搭配首帧/, 'Последний кадр — только вместе с первым'],
+  [/部分场景要求提供参考图/, 'Иногда требуется картинка-референс'],
+  [/参考视频暂未开放|不支持参考视频/, 'Референс-видео не принимает'],
+  [/参考图仅支持\s*PNG\s*\/\s*JPE?G/i, 'Картинки — только PNG или JPEG'],
+  [/音频必须搭配参考图片/, 'Аудио — только вместе с картинкой'],
+  [/音频需至少搭配/, 'Аудио — только вместе с картинкой или видео'],
+  [/至少提供\s*1\s*张参考图/, 'Нужна хотя бы одна картинка'],
+  [/合计最多\s*(\d+)\s*[件份]/, (m) => `Всего файлов — не больше ${m[1]}`],
+  [/音视频合计不超过\s*(\d+)\s*秒/, (m) => `Видео и аудио вместе — до ${m[1]} с`],
+  [/音频总时长不超过\s*(\d+)\s*秒/, (m) => `Аудио всего — до ${m[1]} с`],
+  [/每段参考音频须为\s*(\d+)\s*[–-]\s*(\d+)\s*秒/, (m) => `Каждое аудио — ${m[1]}–${m[2]} с`],
+];
+
+/** Short Russian hints from the model's Chinese notes (deduplicated, in the order above). */
+export function noteHints(specs = {}) {
+  const notes = notesText(specs);
+  if (!notes) return [];
+  const out = [];
+  for (const [re, text] of NOTE_HINTS) {
+    const m = re.exec(notes);
+    if (!m) continue;
+    const s = typeof text === 'function' ? text(m) : text;
+    if (!out.includes(s)) out.push(s);
+  }
+  return out;
+}
+
+/**
+ * Check the attached files against the rules. files: [{ kind: 'image'|'video'|'audio', size?, mime?, seconds? }].
+ * Returns the first problem as a sentence, or null. Unknown size or length is not held against the file.
+ */
+export function checkReferences(rules, files, { frames = false } = {}) {
+  if (!rules) return null;
+  const of = (k) => files.filter((f) => f.kind === k);
+  const images = of('image');
+  const videos = of('video');
+  const audios = of('audio');
+  if (rules.maxItems && files.length > rules.maxItems) return `Всего файлов не больше ${rules.maxItems} (сейчас ${files.length})`;
+  if (rules.imageRequired && !images.length && !frames) return 'Этой модели нужна хотя бы одна картинка-референс';
+  if (rules.audioNeedsImage && audios.length && !images.length) return 'Аудио этой модели нужно дополнить картинкой';
+  const names = { image: 'Картинка', video: 'Видео', audio: 'Аудио' };
+  for (const [kind, list] of [['image', images], ['video', videos], ['audio', audios]]) {
+    const r = rules[kind] || {};
+    let bytes = 0;
+    for (const f of list) {
+      bytes += f.size || 0;
+      if (r.maxBytes && f.size > r.maxBytes) return `${names[kind]} больше ${Math.floor(r.maxBytes / MB)} МБ — эта модель такой не примет`;
+      if (r.types && f.mime && !r.types.includes(f.mime)) return 'Эта модель принимает картинки только PNG или JPEG';
+      if (r.minSeconds && f.seconds && f.seconds < r.minSeconds - 0.05) return `${names[kind]} короче ${r.minSeconds} с — нужно не меньше`;
+      if (r.maxSeconds && f.seconds > r.maxSeconds + 0.05) return `${names[kind]} длиннее ${r.maxSeconds} с — нужно не больше`;
+    }
+    if (r.totalBytes && bytes > r.totalBytes) return `${names[kind]}: все файлы вместе больше ${Math.floor(r.totalBytes / MB)} МБ`;
+    const secs = list.reduce((s, f) => s + (f.seconds || 0), 0);
+    if (r.totalSeconds && secs > r.totalSeconds + 0.05) return `${names[kind]}: всего ${Math.round(secs)} с, а можно до ${r.totalSeconds} с`;
+  }
+  const media = [...videos, ...audios].reduce((s, f) => s + (f.seconds || 0), 0);
+  if (rules.mediaSeconds && media > rules.mediaSeconds + 0.05) return `Видео и аудио вместе — ${Math.round(media)} с, а можно до ${rules.mediaSeconds} с`;
+  return null;
+}
+
+/** Model names from 888API's "stable models" notice (<code>name</code> items of the recommendation block). */
+export function parseRecommendations(html) {
+  const text = String(html || '');
+  const start = text.search(/<div data-notice="[^"]*recommendation[^"]*"/);
+  if (start < 0) return null;
+  const next = text.indexOf('<div data-notice=', start + 20);
+  const block = text.slice(start, next < 0 ? undefined : next);
+  const at = /data-published-at="([^"]+)"/.exec(block)?.[1] || null;
+  const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  const names = [...block.matchAll(/<code>([^<]{1,120})<\/code>/g)].map((m) => decode(m[1]).trim()).filter(Boolean);
+  return names.length ? { names, publishedAt: at } : null;
+}

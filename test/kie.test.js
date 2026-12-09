@@ -283,6 +283,12 @@ test('Nano Banana 3 on kie.ai: 8K, extra-tall ratios, no output_format; Kling ta
   assert.equal(sent.model, 'nano-banana-3');
   assert.deepEqual(sent.input, { prompt: 'a banner', aspect_ratio: '8:1', resolution: '8K' });
   assert.equal(await finish(r.data.job.id), 'completed');
+  // A transparent background: same price, background field.
+  assert.equal(nb3.transparent, true);
+  const t = await call('POST', '/api/images', { model: 'nano-banana-3', prompt: 'a logo', ratio: '1:1', resolution: '1K', transparent: true });
+  assert.equal(t.status, 200, JSON.stringify(t.data));
+  assert.equal(lastCreate().input.background, 'transparent');
+  await finish(t.data.job.id);
 
   const models = (await call('GET', '/api/models')).data;
   const kling = (models.models || models).find((m) => m.id === 'kling-4.0');

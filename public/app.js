@@ -1,4 +1,5 @@
 // VideoTool frontend — vanilla JS SPA (no build step).
+import { checkReferences } from './specRules.js';
 
 // ------------------------------------------------------------------ i18n
 const I18N = {
@@ -27,6 +28,9 @@ const I18N = {
     'studio.topup': 'Пополнить баланс', 'studio.notEnough': 'Не хватает {n}',
     'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
     'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
+    'studio.frames': 'Первый и последний кадр', 'studio.framesHint': ' — картинка 1 начинает видео, картинка 2 заканчивает',
+    'studio.firstFrame': 'начало', 'studio.lastFrame': 'конец',
+    'models.recommended': '888 рекомендует', 'models.onlyRecommended': 'Стабильные (888)',
     'refs.auto': 'Метки {tags} добавятся в конец описания автоматически — так модель поймёт, какой файл чей. Можно вставить их в нужное место текста.',
     'refs.allTagged': '✓ Все референсы упомянуты в описании',
     'refs.badTag': 'В описании есть {tag}, а такого референса нет — уберите метку или добавьте файл.',
@@ -192,6 +196,9 @@ const I18N = {
     'studio.topup': "Balansni to'ldirish", 'studio.notEnough': '{n} yetishmayapti',
     'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
     'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
+    'studio.frames': 'Birinchi va oxirgi kadr', 'studio.framesHint': ' — 1-rasm videoni boshlaydi, 2-rasm tugatadi',
+    'studio.firstFrame': 'boshi', 'studio.lastFrame': 'oxiri',
+    'models.recommended': '888 tavsiya qiladi', 'models.onlyRecommended': 'Barqaror (888)',
     'refs.auto': "{tags} belgilari tavsif oxiriga avtomatik qo'shiladi — model qaysi fayl nima ekanini tushunadi. Ularni matnning kerakli joyiga qo'yish mumkin.",
     'refs.allTagged': '✓ Barcha referenslar tavsifda tilga olingan',
     'refs.badTag': "Tavsifda {tag} bor, lekin bunday referens yo'q — belgini olib tashlang yoki fayl qo'shing.",
@@ -762,14 +769,17 @@ function normalizeForm() {
   const m = currentModel();
   if (!m) return;
   const f = state.form;
+  if (!m.durations.includes(Number(f.seconds)) && m.defaultDuration) f.seconds = m.defaultDuration;
   if (!m.durations.includes(Number(f.seconds))) {
     const target = Number(f.seconds) || 5;
     f.seconds = m.durations.reduce((best, x) => (Math.abs(x - target) < Math.abs(best - target) ? x : best), m.durations[0]);
   }
-  if (!m.ratios.includes(f.ratio)) f.ratio = m.ratios.includes('16:9') ? '16:9' : m.ratios[0];
+  if (!m.ratios.includes(f.ratio)) f.ratio = m.defaultRatio || (m.ratios.includes('16:9') ? '16:9' : m.ratios[0]);
+  if (!m.firstLast) f.frames = false;
   // 888API prices do not depend on the resolution (take the best); kie.ai ones do (start with 720P, else the cheapest).
   if (!m.resolutions.includes(f.resolution)) f.resolution = (m.pricesByRes ? (m.resolutions.includes('720P') ? '720P' : m.resolutions[0]) : m.resolutions[m.resolutions.length - 1]) || null;
-  for (const [kind, max] of [['images', m.maxImages], ['videos', m.maxVideos], ['audios', m.maxAudios]]) {
+  const frames = framesOn();
+  for (const [kind, max] of [['images', frames ? Math.min(2, m.maxImages) : m.maxImages], ['videos', frames ? 0 : m.maxVideos], ['audios', m.maxAudios]]) {
     if (state.refs[kind].length > max) state.refs[kind] = state.refs[kind].slice(0, max);
   }
   saveForm();
@@ -1103,7 +1113,7 @@ document.addEventListener('click', async (e) => {
   if (rep) {
     const j = state.jobs.find((x) => x.id === rep.dataset.repeat);
     if (!j) return;
-    Object.assign(state.form, { model: j.model, prompt: j.prompt, seconds: j.params.seconds, ratio: j.params.ratio, resolution: j.params.resolution });
+    Object.assign(state.form, { model: j.model, prompt: j.prompt, seconds: j.params.seconds, ratio: j.params.ratio, resolution: j.params.resolution, frames: Boolean(j.params.frames) });
     // Files kept here come back; plain 888API links (older videos) live only 6 hours.
     const fresh = Date.now() / 1000 - j.createdAt < 5.5 * 3600;
     let lost = 0;
@@ -1196,6 +1206,7 @@ function ratioShape(r) {
 function modelTags(m) {
   const tags = [];
   if (m.featured) tags.push(`<span class="tag-s star">★ ${t('models.featured')}</span>`);
+  if (m.recommended) tags.push(`<span class="tag-s rec">✓ ${t('models.recommended')}</span>`);
   tags.push(`<span class="tag-s">${esc(m.resolutions.join('/'))}</span>`);
   tags.push(`<span class="tag-s">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</span>`);
   if (!m.textToVideo) tags.push(`<span class="tag-s mid">${t('models.i2vOnly')}</span>`);
@@ -1269,7 +1280,7 @@ async function enhanceStudioPrompt(mode, btn) {
   try {
     const r = await api('POST', '/api/prompt/enhance', { text, mode });
     promptUndo = state.form.prompt;
-    state.form.prompt = r.text.slice(0, 5000);
+    state.form.prompt = r.text.slice(0, promptMax(currentModel()));
     saveForm();
     toast(t('studio.enhanced', { m: r.model, c: r.costCny != null ? ` · ¥${r.costCny}` : '' }), 'ok');
     renderStudio();
@@ -1350,8 +1361,8 @@ function renderStudio() {
     <div class="studio">
       <form class="card studio-form" id="studioForm">
         <div class="step">
-          <div class="step-title"><label for="prompt">${t('studio.prompt')}</label><span class="hint" id="promptCount">${f.prompt.length}/5000</span></div>
-          <textarea class="textarea" id="prompt" maxlength="5000" placeholder="${esc(t('studio.promptPh'))}">${esc(f.prompt)}</textarea>
+          <div class="step-title"><label for="prompt">${t('studio.prompt')}</label><span class="hint" id="promptCount">${f.prompt.length}/${promptMax(m)}</span></div>
+          <textarea class="textarea" id="prompt" maxlength="${promptMax(m)}" placeholder="${esc(t('studio.promptPh'))}">${esc(f.prompt)}</textarea>
           <div id="refTagHint">${refTagHint(f.prompt, studioRefCounts())}</div>
           <div class="prompt-tools">
             <button type="button" class="btn btn-sm" data-enhance="video" title="${esc(t('studio.enhanceTitle'))}">${t('studio.enhance')}</button>
@@ -1412,14 +1423,17 @@ function renderStudio() {
             <input type="file" id="fileInput" multiple hidden accept="${[m.maxImages ? 'image/png,image/jpeg,image/webp' : '', m.maxVideos ? 'video/mp4,video/quicktime' : '', m.maxAudios ? 'audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a' : ''].filter(Boolean).join(',')}" />
             <div>📎 ${t('studio.drop')}</div>
             <div class="dim small" style="margin-top:2px">${[
-              m.maxImages ? `🖼 ≤ ${m.maxImages}` : '',
-              m.maxVideos ? `🎬 ≤ ${m.maxVideos}` : '',
+              m.maxImages ? `🖼 ≤ ${framesOn() ? Math.min(2, m.maxImages) : m.maxImages}` : '',
+              m.maxVideos && !framesOn() ? `🎬 ≤ ${m.maxVideos}` : '',
               m.maxAudios ? `🎵 ≤ ${m.maxAudios}` : '',
             ].filter(Boolean).join(' · ')} · ≤ 30 MB</div>
           </label>
           <button type="button" class="btn btn-sm btn-ghost" id="fromLibrary" style="margin-top:8px">📁 ${t('studio.fromLibrary')}</button>
+          ${m.firstLast ? `<label class="row small check-row"><span class="switch"><input type="checkbox" id="framesMode" ${f.frames ? 'checked' : ''} /><span></span></span><span>🎞 ${t('studio.frames')}<span class="dim">${t('studio.framesHint')}</span></span></label>` : ''}
           <div class="refs" id="refs">${renderRefs()}</div>
-          ${state.refs.images.length + state.refs.videos.length + state.refs.audios.length ? `<div class="dim small" style="margin-top:8px">${t('studio.refTagHint')}</div>` : ''}
+          <div id="refProblem">${refProblemHtml()}</div>
+          ${m.hints?.length ? `<ul class="model-hints">${m.hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+          ${!framesOn() && state.refs.images.length + state.refs.videos.length + state.refs.audios.length ? `<div class="dim small" style="margin-top:8px">${t('studio.refTagHint')}</div>` : ''}
         </div>` : ''}
 
         <div class="summary">
@@ -1464,6 +1478,58 @@ function renderStudio() {
   bindStudio();
 }
 
+const promptMax = (m) => m?.promptMax || 5000;
+const framesOn = () => Boolean(state.form.frames && currentModel()?.firstLast);
+
+/** Seconds of a video or audio file (read from its metadata in the browser), cached by link. */
+const secondsCache = new Map();
+function mediaSeconds(src, kind) {
+  if (!src) return Promise.resolve(null);
+  if (!secondsCache.has(src)) {
+    secondsCache.set(src, new Promise((done) => {
+      const el = document.createElement(kind === 'audio' ? 'audio' : 'video');
+      const finish = (v) => { el.removeAttribute('src'); done(v); };
+      el.preload = 'metadata';
+      el.onloadedmetadata = () => finish(Number.isFinite(el.duration) ? el.duration : null);
+      el.onerror = () => finish(null);
+      setTimeout(() => finish(null), 15000);
+      el.src = src;
+    }));
+  }
+  return secondsCache.get(src);
+}
+
+/** Read the length of attached videos and audio once, then re-check the limits. */
+function measureRefs() {
+  for (const kind of ['videos', 'audios']) {
+    for (const r of state.refs[kind]) {
+      if (r.seconds !== undefined) continue;
+      r.seconds = null;
+      mediaSeconds(r.preview || r.url, kind === 'audios' ? 'audio' : 'video').then((v) => {
+        r.seconds = v;
+        const box = $('#refProblem');
+        if (box) box.innerHTML = refProblemHtml();
+      });
+    }
+  }
+}
+
+/** The first rule of the model the attached files break (count, size, type, length), or null. */
+function refProblem() {
+  const m = currentModel();
+  if (!m?.refRules) return null;
+  const files = [];
+  for (const [slot, kind] of [['images', 'image'], ['videos', 'video'], ['audios', 'audio']]) {
+    for (const r of state.refs[slot]) files.push({ kind, size: r.size, mime: r.mime, seconds: r.seconds || null });
+  }
+  return checkReferences(m.refRules, files, { frames: framesOn() });
+}
+
+function refProblemHtml() {
+  const p = refProblem();
+  return p ? `<div class="notice warn" style="margin-top:10px">⚠ ${esc(p)}</div>` : '';
+}
+
 function renderRefs() {
   const out = [];
   const label = { images: '@image', videos: '@video', audios: '@audio' };
@@ -1474,8 +1540,9 @@ function renderRefs() {
         kind === 'images' ? `<img src="${esc(src)}" alt="" />`
           : kind === 'videos' ? `<video src="${esc(src)}" muted></video>`
             : `<div class="ref-audio">🎵</div>`;
+      const frameTag = framesOn() && kind === 'images' ? t(i === 0 ? 'studio.firstFrame' : 'studio.lastFrame') : null;
       out.push(`<div class="ref ${r.loading ? 'loading' : ''}">${media}
-        <span class="tag" data-insert="${label[kind]}${i + 1}">${label[kind]}${i + 1}</span>
+        ${frameTag ? `<span class="tag">${frameTag}</span>` : `<span class="tag" data-insert="${label[kind]}${i + 1}">${label[kind]}${i + 1}</span>`}
         <button type="button" class="x" data-remove="${kind}:${i}">×</button></div>`);
     });
   }
@@ -1493,11 +1560,17 @@ function bindStudio() {
       form.requestSubmit($('#createBtn'));
     }
   });
+  $('#framesMode')?.addEventListener('change', (ev) => {
+    state.form.frames = ev.target.checked;
+    normalizeForm();
+    renderStudio();
+  });
+  measureRefs();
   prompt.addEventListener('input', () => {
     state.form.prompt = prompt.value;
     const hint = $('#refTagHint');
     if (hint) hint.innerHTML = refTagHint(prompt.value, studioRefCounts());
-    $('#promptCount').textContent = `${prompt.value.length}/5000`;
+    $('#promptCount').textContent = `${prompt.value.length}/${promptMax(currentModel())}`;
     saveForm();
   });
   $$('[data-enhance]').forEach((b) => b.addEventListener('click', () => enhanceStudioPrompt(b.dataset.enhance, b)));
@@ -1582,6 +1655,7 @@ async function pickFromLibrary() {
   } catch (err) {
     return toast(errText(err), 'error');
   }
+  if (framesOn()) Object.assign(max, { images: Math.min(2, max.images), videos: 0 });
   const usable = assets.filter((a) => max[slots[a.kind]] > 0);
   const body = openModal(`
     <h3 style="margin:0 0 6px">${t('studio.libraryTitle')}</h3>
@@ -1599,7 +1673,8 @@ async function pickFromLibrary() {
     const slot = slots[it.dataset.kind];
     if (state.refs[slot].length >= max[slot]) return toast(`max ${max[slot]}`, 'error');
     if (state.refs[slot].some((r) => r.ref === it.dataset.ref)) return;
-    state.refs[slot].push({ ref: it.dataset.ref, preview: refPreview(it.dataset.ref) });
+    const a = assets.find((x) => x.ref === it.dataset.ref);
+    state.refs[slot].push({ ref: it.dataset.ref, preview: refPreview(it.dataset.ref), size: a?.size, mime: a?.mime });
     it.classList.add('picked');
     renderStudio();
   });
@@ -1610,7 +1685,7 @@ async function addFiles(files) {
   const m = currentModel();
   for (const file of files) {
     const kind = file.type.startsWith('image/') ? 'images' : file.type.startsWith('video/') ? 'videos' : file.type.startsWith('audio/') ? 'audios' : null;
-    const max = { images: m.maxImages, videos: m.maxVideos, audios: m.maxAudios }[kind] || 0;
+    const max = (framesOn() ? { images: Math.min(2, m.maxImages), videos: 0, audios: m.maxAudios } : { images: m.maxImages, videos: m.maxVideos, audios: m.maxAudios })[kind] || 0;
     if (!kind || state.refs[kind].length >= max) {
       toast(`${file.name}: ${kind ? `max ${max}` : 'format'}`, 'error');
       continue;
@@ -1619,7 +1694,7 @@ async function addFiles(files) {
       toast(`${file.name}: > 30 MB`, 'error');
       continue;
     }
-    const ref = { preview: URL.createObjectURL(file), loading: true };
+    const ref = { preview: URL.createObjectURL(file), loading: true, size: file.size, mime: file.type };
     state.refs[kind].push(ref);
     renderStudio();
     api('POST', '/api/uploads', file, { raw: true, headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name.slice(0, 120)) } })
@@ -1642,6 +1717,8 @@ async function submitJob(e, confirmOverBudget = false) {
   }
   const all = [...state.refs.images, ...state.refs.videos, ...state.refs.audios];
   if (all.some((r) => r.loading)) return toast(t('common.loading'), 'info');
+  const problem = refProblem();
+  if (problem) return toast(problem, 'error', 8000);
   // Library files go as refs; 888API links (a recent video repeated) go as they are.
   const refs = {};
   const links = { images: [], videos: [], audios: [] };
@@ -1660,6 +1737,7 @@ async function submitJob(e, confirmOverBudget = false) {
       seconds: f.seconds,
       ratio: f.ratio,
       resolution: f.resolution,
+      ...(framesOn() ? { frames: true } : {}),
       ...links,
       refs,
       confirmOverBudget,
@@ -1695,7 +1773,7 @@ function openModelPicker() {
   // Each service is its own tab, with its own balance; opens on the service of the current model.
   const providers = PROVIDERS.filter((p) => state.models.some((m) => provOf(m) === p));
   const current = state.models.find((m) => m.id === state.form.model);
-  const filters = { family: 'all', photo: false, fit: hasRefs, sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
+  const filters = { family: 'all', photo: false, fit: hasRefs, rec: false, sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
   const walletText = (p) => {
     const w = walletOf(p);
     if (p !== '888') return walletAmount(p, w);
@@ -1725,11 +1803,13 @@ function openModelPicker() {
     $('#mfam', body).innerHTML = `
       <button type="button" class="chip" data-fam="all">${t('models.all')}</button>
       ${families.length > 1 ? families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('') : ''}
+      ${inTab.some((m) => m.recommended) ? `<button type="button" class="chip" data-rec>✓ ${t('models.onlyRecommended')}</button>` : ''}
       <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
       ${hasRefs ? `<button type="button" class="chip" data-fit>📎 ${t('models.fit')}</button>` : ''}`;
     $$('[data-fam]', body).forEach((b) => b.classList.toggle('active', b.dataset.fam === filters.family));
     $$('[data-sort]', body).forEach((b) => b.classList.toggle('active', b.dataset.sort === filters.sort));
     $('[data-photo]', body).classList.toggle('active', filters.photo);
+    $('[data-rec]', body)?.classList.toggle('active', filters.rec);
     $('[data-fit]', body)?.classList.toggle('active', filters.fit);
     $$('[data-prov]', body).forEach((b) => {
       b.classList.toggle('active', b.dataset.prov === filters.provider);
@@ -1742,10 +1822,11 @@ function openModelPicker() {
       .filter((m) => filters.family === 'all' || m.family === filters.family)
       .filter((m) => provOf(m) === filters.provider)
       .filter((m) => !filters.photo || m.maxImages > 0)
+      .filter((m) => !filters.rec || m.recommended)
       .filter((m) => !filters.fit || fitsRefs(m))
       .filter(matches)
       .sort((a, b) =>
-        filters.sort === 'rating' ? byRating(a, b) || price(a) - price(b)
+        filters.sort === 'rating' ? (b.recommended || 0) - (a.recommended || 0) || byRating(a, b) || price(a) - price(b)
           : (b.featured - a.featured) ||
             (filters.sort === 'price' ? price(a) - price(b) : b.resRank - a.resRank || price(a) - price(b)),
       );
@@ -1763,7 +1844,7 @@ function openModelPicker() {
           const d = m.durations.includes(seconds) ? seconds : m.durations.reduce((best, x) => (Math.abs(x - seconds) < Math.abs(best - seconds) ? x : best), m.durations[0]);
           return `<button type="button" class="model-row ${m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
             ${familyBadge(m.family)}
-            <div class="info"><div class="title">${esc(modelName(m))}</div>${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}<div class="tags">${modelTags(m)}</div></div>
+            <div class="info"><div class="title">${esc(modelName(m))}</div>${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}${m.hints?.length ? `<div class="desc hints">${esc(m.hints.join(' · '))}</div>` : ''}<div class="tags">${modelTags(m)}</div></div>
             <div class="price">${sum(priceFor(m, d))}<small>${t('models.forDur', { n: d })}</small></div>
           </button>`;
         })
@@ -1782,12 +1863,17 @@ function openModelPicker() {
     const sort = e.target.closest('[data-sort]');
     if (sort) { filters.sort = sort.dataset.sort; draw(); return; }
     if (e.target.closest('[data-photo]')) { filters.photo = !filters.photo; draw(); return; }
+    if (e.target.closest('[data-rec]')) { filters.rec = !filters.rec; draw(); return; }
     if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
     const prov = e.target.closest('[data-prov]');
     if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; draw(); return; }
     const pick = e.target.closest('[data-pick]');
     if (pick) {
       state.form.model = pick.dataset.pick;
+      // A model's own defaults (888API specs) when it states them.
+      const pm = currentModel();
+      if (pm?.defaultDuration) state.form.seconds = pm.defaultDuration;
+      if (pm?.defaultRatio) state.form.ratio = pm.defaultRatio;
       normalizeForm();
       closeModal();
       renderStudio();

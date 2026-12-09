@@ -11,6 +11,7 @@ export const MOCK_KEY = 'sk-test';
 export const MOCK_BOT_TOKEN = '123456789:AAEtestTOKENtestTOKENtestTOKEN_test';
 
 const pricing = JSON.parse(fs.readFileSync(process.env.MOCK_PRICING || path.join(__dirname, 'fixtures', 'pricing.json'), 'utf8'));
+const notice = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'notice.json'), 'utf8'));
 // Tiny valid-enough MP4 payload (the bytes are not inspected by the app).
 const VIDEO_BYTES = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex');
 // A small gradient PNG returned by the picture endpoints (visible in local demos).
@@ -145,6 +146,7 @@ export function createMock() {
     }
     if (url.pathname === '/mock/tg/sent') return json(200, telegram.sent);
     if (req.method === 'GET' && url.pathname === '/api/pricing') return json(200, pricing);
+    if (req.method === 'GET' && url.pathname === '/api/notice') return json(200, notice);
     if (url.pathname === '/storage/video.mp4') {
       // External storage: must NOT receive our API key.
       if (req.headers.authorization) return json(400, { error: 'auth header leaked to storage' });

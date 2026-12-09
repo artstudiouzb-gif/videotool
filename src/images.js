@@ -19,7 +19,8 @@ export function buildImageRequest(user, input) {
   if (!model) throw new UserError('MODEL_UNAVAILABLE', 'Модель недоступна');
   const prompt = String(input.prompt || '').trim();
   if (!prompt) throw new UserError('PROMPT_REQUIRED', 'Опишите, что должно быть на картинке');
-  if (prompt.length > 5000) throw new UserError('PROMPT_TOO_LONG', 'Описание слишком длинное (макс. 5000 символов)');
+  const promptMax = model.promptMax || 5000;
+  if (prompt.length > promptMax) throw new UserError('PROMPT_TOO_LONG', `Описание слишком длинное (макс. ${promptMax} символов)`);
   const ratio = String(input.ratio || model.ratios[0]);
   if (!model.sizes[ratio]) throw new UserError('BAD_RATIO', 'Недопустимое соотношение сторон');
   const tiers = model.sizes[ratio];
@@ -33,7 +34,12 @@ export function buildImageRequest(user, input) {
   if (model.geminiFields) Object.assign(fields, { aspect_ratio: ratio, image_size: res, quality: res });
   // Seedream 5.x / Image 2.x: size is the ratio, the tier goes in `resolution` (Midjourney has none).
   if (model.ratioSize && res !== 'auto') fields.resolution = res;
-  return { model, fields, resolved, params: { ratio, resolution: res, size: tiers[res], images: refs } };
+  // A transparent background where the model can make one (seedream-5.5-pixel, Nano Banana 3).
+  const transparent = Boolean(input.transparent) && Boolean(model.transparent);
+  if (transparent && model.provider === '888') fields.background = 'transparent';
+  const params = { ratio, resolution: res, size: tiers[res], images: refs };
+  if (transparent) params.transparent = true;
+  return { model, fields, resolved, params };
 }
 
 export function quoteImage(user, input) {
@@ -166,7 +172,7 @@ async function createKieImageJob(user, input, { model, fields, resolved, params 
     }
   });
   try {
-    const taskId = await kie.createTask(model.kieModel, model.build({ prompt: fields.prompt, ratio: params.ratio, resolution: params.resolution, images }));
+    const taskId = await kie.createTask(model.kieModel, model.build({ prompt: fields.prompt, ratio: params.ratio, resolution: params.resolution, images, transparent: params.transparent }));
     db.prepare(`UPDATE jobs SET task_id = ?, status = 'in_progress', next_poll_at = ?, updated_at = ? WHERE id = ?`).run(taskId, now() + 3, now(), id);
   } catch (err) {
     if (kie.isRejected(err)) failAndRefund(id, kieRefusal(err));
@@ -300,6 +306,21 @@ async function runBrioiSync(id, userId, model, prompt, payload) {
       id,
     );
   }
+}
+
+/** A billed picture that did not save the first time: download it again (button «Проверить»). */
+export async function retrySave(row) {
+  if (row.kind !== 'image' || row.status !== 'review' || !row.remote_url || row.asset_id) return false;
+  const res = await openRemote(row.provider || '888', row.remote_url);
+  const buffer = Buffer.from(await res.arrayBuffer());
+  const mime = (res.headers.get('content-type') || '').split(';')[0].trim();
+  const type = sniffImage(buffer) || (mime.startsWith('image/') ? mime : null);
+  if (!type) throw new Error('Получен файл, который не похож на изображение');
+  const asset = saveAsset(row.user_id, buffer, type, { name: String(row.prompt || '').slice(0, 80), jobId: row.id, kind: 'image' });
+  db.prepare(
+    `UPDATE jobs SET status = 'completed', progress = 100, asset_id = ?, error = NULL, updated_at = ?, completed_at = ? WHERE id = ?`,
+  ).run(asset.id, now(), now(), row.id);
+  return true;
 }
 
 function markReview(id, message) {

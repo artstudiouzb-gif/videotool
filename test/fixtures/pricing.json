@@ -1361,6 +1361,551 @@
    "supported_endpoint_types": [
     "openai"
    ]
+  },
+  {
+   "model_name": "cc-sd2.5-flash-720p",
+   "description": "2.80 元/次。720p，5–30 秒，支持图片、视频、音频参考。最多 10 图、5 视频、5 音频，合计 20 份。参考音频须搭配图片或视频。",
+   "specs": {
+    "type": "video",
+    "ratios": [
+     "16:9",
+     "9:16",
+     "1:1",
+     "4:3",
+     "3:4",
+     "21:9",
+     "auto"
+    ],
+    "durations": [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30
+    ],
+    "max_images": 10,
+    "resolutions": [
+     "720p"
+    ],
+    "audio_reference": {
+     "max_count": 5,
+     "min_seconds": 2,
+     "max_total_seconds": 30
+    },
+    "video_reference": {
+     "max_count": 5,
+     "min_seconds": 2,
+     "max_total_seconds": 30
+    },
+    "generation_modes": [
+     "text_to_video",
+     "image_to_video",
+     "multi_image",
+     "omni_reference"
+    ],
+    "max_total_materials": 20
+   },
+   "tags": "seedance2.5,video,720p",
+   "vendor_id": 25,
+   "quota_type": 1,
+   "model_ratio": 0,
+   "model_price": 2.8,
+   "owner_by": "",
+   "completion_ratio": 0,
+   "enable_groups": [
+    "default"
+   ],
+   "supported_endpoint_types": [
+    "openai",
+    "models",
+    "video-create",
+    "task-query",
+    "content"
+   ],
+   "billing_mode": "tiered_expr",
+   "billing_expr": "tier(\"base\",2.80)",
+   "billing_usage_schema": {
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p"
+     ],
+     "description": {
+      "en": "Output resolution",
+      "zh": "输出分辨率"
+     }
+    },
+    "seconds": {
+     "type": "number",
+     "unit": "second",
+     "description": {
+      "en": "Video generation unit price",
+      "zh": "视频生成单价"
+     }
+    },
+    "size": {
+     "enum": [
+      "960x960",
+      "960x720",
+      "720x960",
+      "1680x720",
+      "854x480",
+      "480x854",
+      "480x480",
+      "640x480",
+      "480x640",
+      "1120x480",
+      "2560x1440",
+      "1440x2560",
+      "1440x1440",
+      "1920x1440",
+      "1440x1920",
+      "3440x1440",
+      "3360x1440",
+      "1280x720",
+      "720x1280",
+      "adaptive",
+      "1344x768",
+      "768x1344",
+      "1792x1024",
+      "1024x1792",
+      "1024x1024",
+      "1920x1080",
+      "1080x1920",
+      "1080x1080",
+      "1440x1080",
+      "1080x1440",
+      "2520x1080",
+      "1536x864",
+      "864x1536",
+      "2048x1152",
+      "1152x2048",
+      "2048x2048",
+      "2880x2880",
+      "3840x2160",
+      "2160x3840",
+      "2160x2160",
+      "5040x2160"
+     ],
+     "description": {
+      "en": "Output video dimensions",
+      "zh": "输出视频尺寸"
+     },
+     "enumLabels": {
+      "1024x1024": {
+       "en": "1024x1024 (1:1)",
+       "zh": "1024x1024（方屏）"
+      },
+      "1024x1792": {
+       "en": "1024x1792",
+       "zh": "1024x1792"
+      },
+      "1080x1080": {
+       "en": "1080x1080 (1:1)",
+       "zh": "1080x1080（1080 方屏）"
+      },
+      "1080x1440": {
+       "en": "1080x1440 (3:4)",
+       "zh": "1080x1440（3:4 竖屏）"
+      },
+      "1080x1920": {
+       "en": "1080x1920 (1080P 9:16)",
+       "zh": "1080x1920（1080P 竖屏）"
+      },
+      "1152x2048": {
+       "en": "1152x2048 (2K 9:16)",
+       "zh": "1152x2048（2K 竖屏）"
+      },
+      "1280x720": {
+       "en": "1280x720 (720P 16:9)",
+       "zh": "1280x720（720P 横屏）"
+      },
+      "1440x1080": {
+       "en": "1440x1080 (4:3)",
+       "zh": "1440x1080（4:3 横屏）"
+      },
+      "1536x864": {
+       "en": "1536x864 (16:9)",
+       "zh": "1536x864（16:9）"
+      },
+      "1792x1024": {
+       "en": "1792x1024",
+       "zh": "1792x1024"
+      },
+      "1920x1080": {
+       "en": "1920x1080 (1080P 16:9)",
+       "zh": "1920x1080（1080P 横屏）"
+      },
+      "2048x1152": {
+       "en": "2048x1152 (2K 16:9)",
+       "zh": "2048x1152（2K 横屏）"
+      },
+      "2048x2048": {
+       "en": "2048x2048 (2K 1:1)",
+       "zh": "2048x2048（2K 方屏）"
+      },
+      "2160x3840": {
+       "en": "2160x3840 (4K 9:16)",
+       "zh": "2160x3840（4K 竖屏）"
+      },
+      "2520x1080": {
+       "en": "2520x1080 (21:9)",
+       "zh": "2520x1080（21:9 宽银幕）"
+      },
+      "2880x2880": {
+       "en": "2880x2880 (1:1)",
+       "zh": "2880x2880（方屏）"
+      },
+      "3840x2160": {
+       "en": "3840x2160 (4K 16:9)",
+       "zh": "3840x2160（4K 横屏）"
+      },
+      "720x1280": {
+       "en": "720x1280 (720P 9:16)",
+       "zh": "720x1280（720P 竖屏）"
+      },
+      "864x1536": {
+       "en": "864x1536 (9:16)",
+       "zh": "864x1536（9:16 竖屏）"
+      }
+     }
+    }
+   }
+  },
+  {
+   "model_name": "seedance2.5-720p-deal",
+   "description": "Seedance 2.5 特惠视频模型，720P，4~30 秒逐秒可选，最多 30 张参考图；6.5 元/条。",
+   "specs": {
+    "type": "video",
+    "notes": "720P 固定；参考图仅支持 PNG/JPEG。",
+    "ratios": [
+     "16:9",
+     "9:16",
+     "21:9",
+     "4:3",
+     "1:1",
+     "3:4"
+    ],
+    "durations": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30
+    ],
+    "max_images": 30,
+    "resolutions": [
+     "720P"
+    ],
+    "audio_reference": {
+     "max_count": 0
+    },
+    "video_reference": {
+     "max_count": 0
+    },
+    "generation_modes": [
+     "text_to_video",
+     "image_to_video",
+     "multi_image"
+    ]
+   },
+   "icon": "Video.Color",
+   "tags": "seedance2.5,video,480p,720p,deal",
+   "vendor_id": 25,
+   "quota_type": 1,
+   "model_ratio": 0,
+   "model_price": 6.5,
+   "owner_by": "",
+   "completion_ratio": 0,
+   "enable_groups": [
+    "default"
+   ],
+   "supported_endpoint_types": [
+    "openai",
+    "video-create",
+    "task-query",
+    "content",
+    "models"
+   ],
+   "billing_mode": "tiered_expr",
+   "billing_expr": "tier(\"base\",(6.5))"
+  },
+  {
+   "model_name": "seedance2.5-720p-jm",
+   "description": "720P，4–30 秒，0.33 元/秒，按提交时长计费。成片支持原生音频。最多 30 张参考图、10 段参考视频和 10 段参考音频，三类合计最多 30 份。",
+   "specs": {
+    "type": "video",
+    "ratios": [
+     "16:9",
+     "9:16",
+     "1:1",
+     "21:9",
+     "4:3",
+     "3:4"
+    ],
+    "durations": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30
+    ],
+    "max_images": 30,
+    "resolutions": [
+     "720p"
+    ],
+    "native_audio": true,
+    "audio_reference": {
+     "max_count": 10,
+     "min_seconds_each": 2,
+     "max_total_seconds": 30
+    },
+    "video_reference": {
+     "max_count": 10,
+     "min_seconds_each": 2,
+     "max_total_seconds": 30
+    },
+    "generation_modes": [
+     "text_to_video",
+     "image_to_video",
+     "multi_image",
+     "omni_reference"
+    ],
+    "max_reference_items": 30
+   },
+   "tags": "seedance2.5,video,720p",
+   "vendor_id": 25,
+   "quota_type": 1,
+   "model_ratio": 0,
+   "model_price": 0.33,
+   "owner_by": "",
+   "completion_ratio": 0,
+   "enable_groups": [
+    "default"
+   ],
+   "supported_endpoint_types": [
+    "openai",
+    "video-create",
+    "task-query",
+    "content",
+    "models"
+   ],
+   "billing_mode": "tiered_expr",
+   "billing_expr": "tier(\"base\",(u(\"seconds\") * 0.33))",
+   "billing_usage_schema": {
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p"
+     ],
+     "description": {
+      "en": "Output resolution",
+      "zh": "输出分辨率"
+     }
+    },
+    "seconds": {
+     "type": "number",
+     "unit": "second",
+     "description": {
+      "en": "Video generation unit price",
+      "zh": "视频生成单价"
+     }
+    },
+    "size": {
+     "enum": [
+      "960x960",
+      "960x720",
+      "720x960",
+      "1680x720",
+      "854x480",
+      "480x854",
+      "480x480",
+      "640x480",
+      "480x640",
+      "1120x480",
+      "2560x1440",
+      "1440x2560",
+      "1440x1440",
+      "1920x1440",
+      "1440x1920",
+      "3440x1440",
+      "3360x1440",
+      "1280x720",
+      "720x1280",
+      "adaptive",
+      "1344x768",
+      "768x1344",
+      "1792x1024",
+      "1024x1792",
+      "1024x1024",
+      "1920x1080",
+      "1080x1920",
+      "1080x1080",
+      "1440x1080",
+      "1080x1440",
+      "2520x1080",
+      "1536x864",
+      "864x1536",
+      "2048x1152",
+      "1152x2048",
+      "2048x2048",
+      "2880x2880",
+      "3840x2160",
+      "2160x3840",
+      "2160x2160",
+      "5040x2160"
+     ],
+     "description": {
+      "en": "Output video dimensions",
+      "zh": "输出视频尺寸"
+     },
+     "enumLabels": {
+      "1024x1024": {
+       "en": "1024x1024 (1:1)",
+       "zh": "1024x1024（方屏）"
+      },
+      "1024x1792": {
+       "en": "1024x1792",
+       "zh": "1024x1792"
+      },
+      "1080x1080": {
+       "en": "1080x1080 (1:1)",
+       "zh": "1080x1080（1080 方屏）"
+      },
+      "1080x1440": {
+       "en": "1080x1440 (3:4)",
+       "zh": "1080x1440（3:4 竖屏）"
+      },
+      "1080x1920": {
+       "en": "1080x1920 (1080P 9:16)",
+       "zh": "1080x1920（1080P 竖屏）"
+      },
+      "1152x2048": {
+       "en": "1152x2048 (2K 9:16)",
+       "zh": "1152x2048（2K 竖屏）"
+      },
+      "1280x720": {
+       "en": "1280x720 (720P 16:9)",
+       "zh": "1280x720（720P 横屏）"
+      },
+      "1440x1080": {
+       "en": "1440x1080 (4:3)",
+       "zh": "1440x1080（4:3 横屏）"
+      },
+      "1536x864": {
+       "en": "1536x864 (16:9)",
+       "zh": "1536x864（16:9）"
+      },
+      "1792x1024": {
+       "en": "1792x1024",
+       "zh": "1792x1024"
+      },
+      "1920x1080": {
+       "en": "1920x1080 (1080P 16:9)",
+       "zh": "1920x1080（1080P 横屏）"
+      },
+      "2048x1152": {
+       "en": "2048x1152 (2K 16:9)",
+       "zh": "2048x1152（2K 横屏）"
+      },
+      "2048x2048": {
+       "en": "2048x2048 (2K 1:1)",
+       "zh": "2048x2048（2K 方屏）"
+      },
+      "2160x3840": {
+       "en": "2160x3840 (4K 9:16)",
+       "zh": "2160x3840（4K 竖屏）"
+      },
+      "2520x1080": {
+       "en": "2520x1080 (21:9)",
+       "zh": "2520x1080（21:9 宽银幕）"
+      },
+      "2880x2880": {
+       "en": "2880x2880 (1:1)",
+       "zh": "2880x2880（方屏）"
+      },
+      "3840x2160": {
+       "en": "3840x2160 (4K 16:9)",
+       "zh": "3840x2160（4K 横屏）"
+      },
+      "720x1280": {
+       "en": "720x1280 (720P 9:16)",
+       "zh": "720x1280（720P 竖屏）"
+      },
+      "864x1536": {
+       "en": "864x1536 (9:16)",
+       "zh": "864x1536（9:16 竖屏）"
+      }
+     }
+    }
+   }
   }
  ],
  "vendors": [

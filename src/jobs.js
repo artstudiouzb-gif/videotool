@@ -15,6 +15,7 @@ import {
   invalidateRatings,
 } from './pricing.js';
 import { saveAsset, sniffImage } from './media.js';
+import { checkReferences } from './specRules.js';
 import { spentSince, periodStart } from './expenses.js';
 import { notifyJob } from './notify.js';
 
@@ -57,7 +58,7 @@ const TAG_KINDS = { image: ['картинок', 'картинки'], video: ['в
  * the ones the user did not write are added at the end. A tag with no file behind it is an error,
  * caught before anything is paid.
  */
-export function linkRefTags(prompt, counts) {
+export function linkRefTags(prompt, counts, { quiet = [] } = {}) {
   const missing = [];
   for (const [kind, [many, one]] of Object.entries(TAG_KINDS)) {
     const n = counts[kind] || 0;
@@ -71,6 +72,7 @@ export function linkRefTags(prompt, counts) {
         );
       }
     }
+    if (quiet.includes(kind)) continue; // first/last frames are not tagged in the text
     for (let i = 1; i <= n; i++) if (!new RegExp(`@${kind}${i}(?!\\d)`, 'i').test(prompt)) missing.push(`@${kind}${i}`);
   }
   return missing.length ? `${prompt}\n\nReferences: ${missing.join(', ')}.` : prompt;
@@ -83,7 +85,9 @@ export function buildRequest(input) {
 
   const prompt = String(input.prompt || '').trim();
   if (!prompt) throw new UserError('PROMPT_REQUIRED', 'Опишите, что должно быть в видео');
-  if (prompt.length > 5000) throw new UserError('PROMPT_TOO_LONG', 'Описание слишком длинное (макс. 5000 символов)');
+  const promptMax = model.promptMax || 5000;
+  const tooLong = () => new UserError('PROMPT_TOO_LONG', `Описание слишком длинное (макс. ${promptMax} символов)`);
+  if (prompt.length > promptMax) throw tooLong();
 
   const seconds = Number(input.seconds);
   if (!model.durations.includes(seconds)) throw new UserError('BAD_DURATION', 'Недопустимая длительность для этой модели');
@@ -103,10 +107,25 @@ export function buildRequest(input) {
   if (audios.length && !images.length && !videos.length) {
     throw new UserError('AUDIO_NEEDS_IMAGE', 'Аудио-референс нужно дополнить изображением или видео');
   }
+  // First and last frame (picture 1 starts the video, picture 2 ends it) instead of plain references.
+  const frames = Boolean(input.frames);
+  if (frames) {
+    if (!model.firstLast) throw new UserError('BAD_MODE', 'Эта модель не умеет «первый и последний кадр»');
+    if (!images.length || images.length > 2) throw new UserError('BAD_FRAMES', 'Для режима «первый и последний кадр» нужны 1–2 картинки');
+    if (videos.length) throw new UserError('BAD_FRAMES', 'Первый и последний кадр нельзя смешивать с референс-видео');
+  }
+  // Limits only the provider used to check: all files together, PNG/JPEG, audio with a picture.
+  const problem = checkReferences(model.refRules, [
+    ...images.map(() => ({ kind: 'image' })),
+    ...videos.map(() => ({ kind: 'video' })),
+    ...audios.map(() => ({ kind: 'audio' })),
+  ], { frames });
+  if (problem) throw new UserError('REF_RULES', problem);
   const counts = { image: images.length, video: videos.length, audio: audios.length };
-  const fullPrompt = linkRefTags(prompt, counts);
-  if (fullPrompt.length > 5000) throw new UserError('PROMPT_TOO_LONG', 'Описание слишком длинное (макс. 5000 символов)');
+  const fullPrompt = linkRefTags(prompt, counts, { quiet: frames ? ['image'] : [] });
+  if (fullPrompt.length > promptMax) throw tooLong();
   const params = { seconds, ratio, resolution, images, videos, audios };
+  if (frames) params.frames = true;
 
   if (model.provider === 'kie') {
     // Models without tags (tagStyle 'none') take pictures as materials: the text stays as written
@@ -133,7 +152,11 @@ export function buildRequest(input) {
   if (resolution) payload.resolution = resolution.toLowerCase();
   const size = SIZES[resolution]?.[ratio];
   if (size) payload.size = size;
-  if (images.length) payload.images = images;
+  if (frames) {
+    // Documented as first_frame / last_frame (the last one only together with the first).
+    payload.first_frame = images[0];
+    if (images[1]) payload.last_frame = images[1];
+  } else if (images.length) payload.images = images;
   if (videos.length) payload.videos = videos;
   if (audios.length) payload.audios = audios;
 

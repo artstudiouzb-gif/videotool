@@ -1,5 +1,6 @@
 // VideoTool canvas: an infinite board of nodes (text, picture, video, audio) wired together.
 // Text feeds prompts, pictures/videos/audio feed references; generation runs through our API.
+import { checkReferences } from './specRules.js';
 
 const STR = {
   ru: {
@@ -19,6 +20,7 @@ const STR = {
     'cv.enhance': '✨ Улучшить', 'cv.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт',
     'cv.translate': 'EN', 'cv.translateTitle': 'Перевести на английский', 'cv.toLibrary': 'В библиотеку',
     'cv.enhanced': 'Промпт улучшен (модель {m}{c})', 'cv.savedPrompt': 'Сохранено в «Промпты»',
+    'cv.transparent': 'Прозрачный фон (PNG)',
     'cv.model': 'Модель', 'cv.ratio': 'Кадр', 'cv.quality': 'Качество', 'cv.autoQuality': 'Авто', 'cv.duration': 'Длина',
     'cv.generate': 'Сгенерировать', 'cv.createVideo': 'Создать видео', 'cv.regenerate': 'Ещё вариант',
     'cv.editAi': '✨ Изменить с ИИ', 'cv.hideGen': 'Скрыть настройки',
@@ -77,6 +79,7 @@ const STR = {
     'cv.enhance': '✨ Yaxshilash', 'cv.enhanceTitle': "Sun'iy intellekt g'oyani batafsil inglizcha promptga aylantiradi",
     'cv.translate': 'EN', 'cv.translateTitle': 'Ingliz tiliga tarjima', 'cv.toLibrary': 'Kutubxonaga',
     'cv.enhanced': 'Prompt yaxshilandi (model {m}{c})', 'cv.savedPrompt': '«Promptlar»ga saqlandi',
+    'cv.transparent': 'Shaffof fon (PNG)',
     'cv.model': 'Model', 'cv.ratio': 'Kadr', 'cv.quality': 'Sifat', 'cv.autoQuality': 'Avto', 'cv.duration': 'Davomiylik',
     'cv.generate': 'Yaratish', 'cv.createVideo': 'Video yaratish', 'cv.regenerate': 'Yana variant',
     'cv.editAi': "✨ Sun'iy intellekt bilan o'zgartirish", 'cv.hideGen': 'Sozlamalarni yashirish',
@@ -766,6 +769,13 @@ export function mountCanvas(root, ctx) {
         if (over.length) out.push(t('cv.tooMany', { lim: over.join(', ') }));
         if (!m.textToVideo && !ins.image.length) out.push(t('cv.needImage'));
         if (ins.audio.length && !ins.image.length && !ins.video.length) out.push(t('cv.audioNeedsImage'));
+        // The model's other limits (all files together, audio with a picture...), as the server checks them.
+        const rule = !over.length && checkReferences(m.refRules, [
+          ...ins.image.map(() => ({ kind: 'image' })),
+          ...ins.video.map(() => ({ kind: 'video' })),
+          ...ins.audio.map(() => ({ kind: 'audio' })),
+        ]);
+        if (rule) out.push(rule);
       }
     }
     return out;
@@ -791,7 +801,8 @@ export function mountCanvas(root, ctx) {
           <div class="cv-grid2">
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r]), d.ratio)}</label>
             <label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', tiers.map((r) => [r, `${r === 'auto' ? t('cv.autoQuality') : r}${m.pricesByRes ? ` · ${sum(imagePrice(m, r))}` : m.ratioSize ? '' : ` · ${m.sizes[d.ratio][r]}`}`]), d.resolution)}</label>
-          </div>`;
+          </div>
+          ${m.transparent ? `<label class="cv-check"><input type="checkbox" data-flag="transparent" ${d.transparent ? 'checked' : ''} /> ${t('cv.transparent')}</label>` : ''}`;
       }
     } else {
       const m = findVideoModel(d.model) || ctx.defaultVideoModel();
@@ -807,6 +818,7 @@ export function mountCanvas(root, ctx) {
         const label = (x) => `${x.down ? '⛔ ' : ''}${nameOf(x)}${via(x)} · ${sum(videoPrice(x, x.durations.includes(5) ? 5 : x.durations[0]))}${x.rating?.score != null ? ` · ★${x.rating.score}` : ''}`;
         controls = `
           <label class="cv-field"><span>${t('cv.model')}</span>${sel('model', models.map((x) => [x.id, label(x)]), m.id)}</label>
+          ${m.hints?.length ? `<div class="dim small" style="margin:2px 0 6px">${esc(m.hints.join(' · '))}</div>` : ''}
           ${m.down ? `<div class="cv-warn">${t('cv.modelDown')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
           <div class="cv-tags">${[
             m.resolutions.join('/'),
@@ -828,7 +840,7 @@ export function mountCanvas(root, ctx) {
       ${mediaPreview(n)}
       ${showGen ? `
         ${refChips(n, ins)}
-        <textarea class="textarea cv-prompt" data-field="prompt" rows="3" maxlength="5000" placeholder="${esc(t(n.type === 'image' ? 'cv.imagePh' : 'cv.videoPh'))}">${esc(d.prompt || '')}</textarea>
+        <textarea class="textarea cv-prompt" data-field="prompt" rows="3" maxlength="${(n.type === 'image' ? findImageModel(d.model) : findVideoModel(d.model))?.promptMax || 5000}" placeholder="${esc(t(n.type === 'image' ? 'cv.imagePh' : 'cv.videoPh'))}">${esc(d.prompt || '')}</textarea>
         <div class="cv-row" style="margin-top:-2px">
           <button class="btn btn-sm btn-ghost" data-act="enhance" data-mode="${n.type}" title="${esc(t('cv.enhanceTitle'))}" ${d.busy ? 'disabled' : ''}>${d.busy ? '<span class="spinner spinner-sm"></span>' : ''}${t('cv.enhance')}</button>
         </div>
@@ -1065,6 +1077,7 @@ export function mountCanvas(root, ctx) {
           prompt,
           ratio: n.data.ratio,
           resolution: n.data.resolution,
+          transparent: Boolean(n.data.transparent && findImageModel(n.data.model)?.transparent),
           images: ins.image.map(outputRef),
           confirmOverBudget,
         });
@@ -1203,10 +1216,23 @@ export function mountCanvas(root, ctx) {
   });
 
   on(nodesEl, 'change', (e) => {
+    if (e.target.dataset.flag) {
+      const n = node(e.target.closest('[data-node]')?.dataset.node);
+      if (!n) return;
+      n.data[e.target.dataset.flag] = e.target.checked;
+      changed();
+      return;
+    }
     if (e.target.tagName !== 'SELECT') return;
     const n = node(e.target.closest('[data-node]')?.dataset.node);
     if (!n) return;
     n.data[e.target.dataset.field] = e.target.dataset.field === 'seconds' ? Number(e.target.value) : e.target.value;
+    // A new video model starts from its own defaults when 888API states them.
+    if (e.target.dataset.field === 'model' && n.type === 'video') {
+      const vm = findVideoModel(n.data.model);
+      if (vm?.defaultDuration) n.data.seconds = vm.defaultDuration;
+      if (vm?.defaultRatio) n.data.ratio = vm.defaultRatio;
+    }
     paintNode(n);
     changed();
   });

@@ -315,6 +315,69 @@ test('888API catalog formats: price by resolution, references from image_referen
   assert.equal(q.data.costCny, 0.18);
 });
 
+test('888API rules: first/last frame, file limits, prompt limit, defaults, hints, recommendations, transparent background', async () => {
+  const list = (await call('GET', '/api/models')).data.models;
+  const hj = list.find((m) => m.id === 'HJ-Happywan');
+  assert.equal(hj.firstLast, true);
+  assert.equal(hj.promptMax, 10000, 'from the notes');
+  assert.equal(hj.defaultDuration, 5);
+  assert.ok(hj.hints.includes('Последний кадр — только вместе с первым'));
+  const flash = list.find((m) => m.id === 'cc-sd2.5-flash-720p');
+  assert.equal(flash.refRules.maxItems, 20);
+  const deal = list.find((m) => m.id === 'seedance2.5-720p-deal');
+  assert.deepEqual(deal.refRules.image.types, ['image/png', 'image/jpeg']);
+  // 888API's own list of stable models (its notice) marks them.
+  assert.equal(list.find((m) => m.id === 'sd_2.0_mini_special').recommended, true);
+  assert.equal(list.find((m) => m.id === 'seedance2.0-fast-720p').recommended, false);
+
+  // First and last frame go as first_frame / last_frame, not as images, and are not tagged in the text.
+  const videosSent = () => mock.calls.filter((c) => c.method === 'POST' && c.path === '/v1/videos');
+  const before = videosSent().length;
+  const a = 'https://example.com/a.png';
+  const b = 'https://example.com/b.png';
+  let r = await call('POST', '/api/jobs', { model: 'HJ-Happywan', prompt: 'from day to night', seconds: 5, ratio: '16:9', resolution: '480P', images: [a, b], frames: true });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const sent = JSON.parse(videosSent().at(-1).body.toString());
+  assert.equal(videosSent().length, before + 1);
+  assert.equal(sent.first_frame, a);
+  assert.equal(sent.last_frame, b);
+  assert.equal(sent.images, undefined);
+  assert.equal(sent.prompt, 'from day to night');
+  assert.equal(r.data.job.params.frames, true);
+  r = await call('POST', '/api/jobs', { model: 'seedance2.0-fast-720p', prompt: 'x', seconds: 5, images: [a], frames: true });
+  assert.equal(r.data.error, 'BAD_MODE');
+
+  // Limits that 888API checked only after sending: refused here, nothing sent.
+  const n = videosSent().length;
+  // seedance2.5-720p-jm: 30 pictures, 10 videos, 10 audio, but 30 files in all.
+  const many = Array.from({ length: 30 }, (_, i) => `https://example.com/${i}.png`);
+  r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-jm', prompt: 'x', seconds: 5, ratio: '16:9', images: many, audios: ['https://example.com/x.mp3'] });
+  assert.equal(r.status, 400);
+  assert.equal(r.data.error, 'REF_RULES');
+  assert.match(r.data.message, /не больше 30/);
+  // A WebP picture for a model that takes only PNG/JPEG.
+  const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(32)]);
+  const up = await fetch(`${base}/api/uploads`, { method: 'POST', headers: { 'Content-Type': 'image/webp', Cookie: cookie }, body: webp }).then((x) => x.json());
+  assert.ok(up.ref, JSON.stringify(up));
+  r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-deal', prompt: 'x', seconds: 5, ratio: '16:9', refs: { images: [up.ref] } });
+  assert.equal(r.data.error, 'REF_RULES');
+  assert.match(r.data.message, /PNG или JPEG/);
+  assert.equal(videosSent().length, n, 'nothing was sent');
+
+  // The prompt limit is the model's own.
+  r = await call('POST', '/api/jobs', { model: 'HJ-Happywan', prompt: 'y'.repeat(8000), seconds: 5, ratio: '16:9', resolution: '480P' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  r = await call('POST', '/api/jobs', { model: 'seedance2.0-fast-720p', prompt: 'y'.repeat(8000), seconds: 5 });
+  assert.equal(r.data.error, 'PROMPT_TOO_LONG');
+
+  // seedream-5.5-pixel: a transparent background is asked for.
+  const k = mock.images.length;
+  r = await call('POST', '/api/images', { model: 'seedream-5.5-pixel', prompt: 'a logo', ratio: '1:1', resolution: '2K', transparent: true });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  for (let i = 0; i < 80 && mock.images.length <= k; i++) await new Promise((ok) => setTimeout(ok, 25));
+  assert.equal(mock.images.at(-1).fields.background, 'transparent');
+});
+
 test('monthly budget asks for confirmation', async () => {
   await call('PUT', '/api/admin/settings', { monthlyBudget: 5000 });
   let r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'Khiva', seconds: 5 });

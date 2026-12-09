@@ -20,6 +20,7 @@ import * as tg from './telegram.js';
 import * as media from './media.js';
 import * as images from './images.js';
 import { router as canvasRouter } from './canvas.js';
+import { checkReferences } from './specRules.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Keys saved in Settings win over .env.
@@ -180,6 +181,10 @@ app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
   // videos ("j:<id>"). They get a fresh 888API link when needed (those live 6 hours),
   // and the job keeps the refs so "repeat" works later.
   if (input.refs && typeof input.refs === 'object') {
+    // Sizes and picture types are known here: refuse before anything is uploaded or paid.
+    const rules = pricing.findModel(String(input.model || ''))?.refRules;
+    const problem = rules && checkReferences(rules, media.describeRefs(req.user, input.refs), { frames: Boolean(input.frames) });
+    if (problem) throw new jobs.UserError('REF_RULES', problem);
     const urls = await media.resolveVideoRefs(req.user, input.refs, provider);
     input.sourceRefs = {};
     for (const slot of ['images', 'videos', 'audios']) {
@@ -238,6 +243,15 @@ app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
     if (row.status === 'review' && row.task_id) {
       if (!auth.rateLimit(`check:${req.user.id}`, 6, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
       await jobs.attachTask(row.id, row.task_id, row.review_note);
+    }
+    return res.json({ job: jobs.getJob(row.id) });
+  }
+  if (row.kind === 'image' && row.status === 'review' && row.remote_url) {
+    if (!auth.rateLimit(`check:${req.user.id}`, 6, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
+    try {
+      await images.retrySave(row);
+    } catch (err) {
+      return res.status(502).json({ error: 'DOWNLOAD_FAILED', message: `Картинку пока не скачать: ${err.message}` });
     }
     return res.json({ job: jobs.getJob(row.id) });
   }
@@ -788,6 +802,11 @@ app.use('/api/admin', admin);
 app.use('/api', canvasRouter);
 
 // ---------------------------------------------------------------- static + errors
+
+// Limits of the models' references, checked the same way in the browser.
+app.get('/specRules.js', (_req, res) => {
+  res.type('js').set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'specRules.js'));
+});
 
 app.use(
   express.static(path.join(__dirname, '..', 'public'), {
