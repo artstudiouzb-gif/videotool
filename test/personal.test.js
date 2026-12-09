@@ -264,6 +264,57 @@ test('888API overloaded: old reviews of it are settled', async () => {
   assert.match(r.data.job.error, /^888API сейчас перегружен.*\(system cpu overloaded/);
 });
 
+test('888API catalog formats: price by resolution, references from image_reference, ratio-sized pictures', async () => {
+  const models = (await call('GET', '/api/models')).data;
+  const list = models.models || models;
+  const hj = list.find((m) => m.id === 'HJ-Happywan');
+  assert.deepEqual(hj.resolutions, ['480P', '720P', '1080P'], 'lowest first');
+  assert.deepEqual([hj.costsByRes['480P'][5], hj.costsByRes['1080P'][5]], [2.7, 7.7], 'per video, by resolution');
+  const az = list.find((m) => m.id === 'AZ-Happywan');
+  assert.equal(az.costsByRes['720P'][10], 2.3, 'per second, by resolution');
+  const omni4k = list.find((m) => m.id === 'seedance2.5-4k-omni');
+  assert.equal(omni4k.maxImages, 30, 'limit from image_reference.max_count');
+
+  let q = await call('POST', '/api/quote', { model: 'HJ-Happywan', seconds: 5, resolution: '1080P', ratio: '16:9', prompt: 'x' });
+  assert.equal(q.data.priceUzs, hj.pricesByRes['1080P'][5]);
+  assert.ok(hj.pricesByRes['1080P'][5] > hj.pricesByRes['480P'][5] * 2.5);
+
+  const imgs = (await call('GET', '/api/image-models')).data;
+  const il = imgs.models || imgs;
+  const pro = il.find((m) => m.id === 'image2.6-pro');
+  assert.deepEqual(pro.resolutions, ['1K', '2K', '4K']);
+  assert.deepEqual(pro.costsByRes, { '1K': 0.0375, '2K': 0.0625, '4K': 0.1 });
+  assert.ok(pro.ratios.includes('21:9'));
+  const mj = il.find((m) => m.id === 'midjourney-v8.2');
+  assert.deepEqual(mj.resolutions, ['auto']);
+  assert.match(mj.description, /2×2/);
+
+  // size is the ratio, the tier goes in `resolution`; Midjourney gets no tier.
+  const nextImage = async (n) => {
+    for (let i = 0; i < 80 && mock.images.length <= n; i++) await new Promise((ok) => setTimeout(ok, 25));
+    return mock.images.at(-1).fields;
+  };
+  let n = mock.images.length;
+  let r = await call('POST', '/api/images', { model: 'image2.6-pro', prompt: 'a vase', ratio: '21:9', resolution: '4K' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const sent = await nextImage(n);
+  assert.equal(sent.size, '21:9');
+  assert.equal(sent.resolution, '4K');
+  assert.equal(db.prepare('SELECT cost_cny FROM jobs WHERE id = ?').get(r.data.job.id).cost_cny, 0.1);
+  n = mock.images.length;
+  r = await call('POST', '/api/images', { model: 'midjourney-v8.2', prompt: 'a vase', ratio: '9:21', resolution: 'auto' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const mjSent = await nextImage(n);
+  assert.equal(mjSent.size, '9:21');
+  assert.equal(mjSent.resolution, undefined);
+
+  // seedream-5.5-pixel: 2K is «large» only in a squarish ratio; each reference is paid on top.
+  q = await call('POST', '/api/images/quote', { model: 'seedream-5.5-pixel', prompt: 'x', ratio: '16:9', resolution: '2K' });
+  assert.equal(q.data.costCny, 0.1);
+  q = await call('POST', '/api/images/quote', { model: 'seedream-5.5-pixel', prompt: 'x', ratio: '1:1', resolution: '2K' });
+  assert.equal(q.data.costCny, 0.18);
+});
+
 test('monthly budget asks for confirmation', async () => {
   await call('PUT', '/api/admin/settings', { monthlyBudget: 5000 });
   let r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'Khiva', seconds: 5 });

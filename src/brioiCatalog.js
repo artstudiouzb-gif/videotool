@@ -281,6 +281,30 @@ const GPT_SIZES = {
   '9:16': { '1K': '864x1536', '4K': '2160x3840' },
 };
 
+const SEEDREAM_DEAR = ['2048x2048', '1536x1920', '1920x1536'];
+
+function seedream(remote, { name, cny, cheap, description }) {
+  return {
+    id: `brioi/${remote}`,
+    remote,
+    name,
+    family: 'ByteDance Seedream',
+    description,
+    ratios: Object.keys(SEEDREAM),
+    resolutions: ['1K', '2K'],
+    sizes: SEEDREAM,
+    maxImages: 10,
+    cny, // by tier, the dear one for 2K (used when the ratio is not known)
+    // The real tier goes by the exact size sent.
+    cnyBySize: (size) => (SEEDREAM_DEAR.includes(size) ? cny['2K'] : cheap),
+    build: ({ prompt, size, images }) => {
+      const body = { prompt, size };
+      if (images.length) body.image_urls = images;
+      return body;
+    },
+  };
+}
+
 function nano(remote, { name, maxImages, ratios, description }) {
   return {
     id: `brioi/${remote}`,
@@ -301,27 +325,69 @@ function nano(remote, { name, maxImages, ratios, description }) {
   };
 }
 
+// Gemini-native Nano Banana (2.1 and 3): a synchronous generateContent call, not a task.
+// Ratios from docs.brioi.com «Gemini 原生同步图片生成» (2026-12-09); 8K only for Nano Banana 3,
+// and then references must be sent inline (base64).
+const NB_NATIVE_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '16:9', '9:16', '21:9'];
+
+function nanoNative(remote, { name, resolutions, maxImages, cny, description }) {
+  return {
+    id: `brioi/${remote}`,
+    remote,
+    name,
+    family: 'Google Nano Banana',
+    description,
+    ratios: NB_NATIVE_RATIOS,
+    resolutions,
+    sizes: Object.fromEntries(NB_NATIVE_RATIOS.map((r) => [r, Object.fromEntries(resolutions.map((x) => [x, x]))])),
+    maxImages,
+    cny,
+    sync: true,
+    // refs: [{ url, mime }] or [{ data (base64), mime }].
+    build: ({ prompt, ratio, resolution, refs = [] }) => ({
+      contents: [{
+        role: 'user',
+        parts: [
+          { text: prompt },
+          ...refs.map((r) => (r.data ? { inlineData: { mimeType: r.mime, data: r.data } } : { fileData: { mimeType: r.mime, fileUri: r.url } })),
+        ],
+      }],
+      generationConfig: { responseModalities: ['IMAGE'], imageConfig: { imageSize: resolution, aspectRatio: ratio } },
+    }),
+  };
+}
+
 export const BRIOI_IMAGE_MODELS = [
+  nanoNative('nano-banana-3', {
+    name: 'Nano Banana 3',
+    resolutions: ['1K', '2K', '4K', '8K'],
+    maxImages: 14,
+    cny: { '1K': 0.22, '2K': 0.24, '4K': 0.38, '8K': 0.68 },
+    description: 'Google Nano Banana 3 (декабрь 2026): до 8K, 10 соотношений, до 14 референсов.',
+  }),
+  nanoNative('nano-banana-2.1', {
+    name: 'Nano Banana 2.1',
+    resolutions: ['1K', '2K', '4K'],
+    maxImages: 10,
+    cny: { '1K': 0.22, '2K': 0.24, '4K': 0.38 },
+    description: 'Google Nano Banana 2.1: быстро, 10 соотношений, до 10 референсов.',
+  }),
   nano('nano-banana-pro', { name: 'Nano Banana Pro', maxImages: 14, ratios: NB_RATIOS_PRO, description: 'Google Nano Banana Pro: точный текст на картинке, до 14 референсов.' }),
   nano('nano-banana-2', { name: 'Nano Banana 2', maxImages: 5, ratios: NB_RATIOS_2, description: 'Google Nano Banana 2: до 5 референсов.' }),
-  {
-    id: 'brioi/seedream-5.5',
-    remote: 'seedream-5.5',
+  seedream('seedream-5.5', {
     name: 'Seedream 5.5',
-    family: 'ByteDance Seedream',
-    description: 'Seedream 5.5: 1K или 2K, до 10 референсов.',
-    ratios: Object.keys(SEEDREAM),
-    resolutions: ['1K', '2K'],
-    sizes: SEEDREAM,
-    maxImages: 10,
-    // 2K (more than 2.61 Mpx) and 1K tiers.
+    // Brioi's price list: the dear tier is only 2048x2048 / 1536x1920 / 1920x1536 (> 2.61 Mpx);
+    // every other size, 2K 16:9 included, is the cheap one.
     cny: { '1K': 0.13, '2K': 0.23 },
-    build: ({ prompt, size, images }) => {
-      const body = { prompt, size };
-      if (images.length) body.image_urls = images;
-      return body;
-    },
-  },
+    cheap: 0.13,
+    description: 'Seedream 5.5: 1K или 2K, до 10 референсов.',
+  }),
+  seedream('seedream-5.0-pro', {
+    name: 'Seedream 5.0 Pro',
+    cny: { '1K': 0.22, '2K': 0.24 },
+    cheap: 0.22,
+    description: 'Seedream 5.0 Pro: 1K или 2K, до 10 референсов.',
+  }),
   {
     id: 'brioi/gpt-image-2',
     remote: 'gpt-image-2',

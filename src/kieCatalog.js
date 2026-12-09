@@ -1,11 +1,13 @@
-// kie.ai models offered in the studio and on the canvas (Google Veo is left out: not used). kie.ai has no public price API,
+// kie.ai models offered in the studio and on the canvas (Google Veo is left out: not used). Checked against docs.kie.ai 2026-12-09. kie.ai has no public price API,
 // so the credit prices come from kie.ai/pricing (1 credit ≈ $0.005) and are an estimate:
 // the real charge of every task is read back from kie.ai (creditsConsumed).
 //
 // Each entry has the same shape as an 888API model (see pricing.videoModels) plus:
 //   provider: 'kie', kieModel, credits(resolution, seconds), build(params) → task input.
 
-const KLING_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'];
+// 'auto': the shape of the references (16:9 without any) — docs.kie.ai, Kling 4.0 / Gemini Omni.
+const KLING_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'auto'];
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 /** @image1 → @image_1 (Kling numbers its references with an underscore). */
 const klingTags = (prompt) => prompt.replace(/@(image|video)(\d+)(?!\d)/gi, (_, k, n) => `@${k.toLowerCase()}_${n}`);
@@ -56,7 +58,7 @@ function geminiOmni(id, kieModel, perSecond, { name, description }) {
     faces: true,
     perSecond: true,
     durations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-    ratios: ['16:9', '9:16'],
+    ratios: ['16:9', '9:16', 'auto'],
     resolutions,
     maxImages: 6,
     maxVideos: 0,
@@ -80,20 +82,22 @@ export const KIE_VIDEO_MODELS = [
   kling('kling-4.0', 'kling-4.0/reference-to-video', { '720P': 28.5, '1080P': 42.5, '4K': 99 }, {
     name: 'Kling 4.0',
     resolutions: ['720P', '1080P', '4K'],
-    durations: [3, 5, 8, 10, 15, 20, 25, 30],
+    durations: range(3, 30), // any whole second, 3–30 (docs)
     description: 'Kling 4.0: видео со звуком до 30 секунд, до 10 фото-референсов (@image1…).',
   }),
   kling('kling-4.0-flash', 'kling-4.0/flash-reference-to-video', { '720P': 17 }, {
     name: 'Kling 4.0 Flash',
     resolutions: ['720P'],
-    durations: [3, 5, 8, 10, 15, 20],
+    durations: range(3, 20),
     description: 'Kling 4.0 Flash: быстрее и дешевле, 720p, до 20 секунд, до 10 фото-референсов.',
   }),
 ];
 
 const NB_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
+// Extra-tall and extra-wide (Nano Banana 2.1 and 3); 'auto' follows the reference, 1:1 without one.
+const NB_TALL = ['1:4', '4:1', '1:8', '8:1'];
 
-function image(id, kieModel, credits, { maxImages, name, description, ratios = NB_RATIOS }) {
+function image(id, kieModel, credits, { maxImages, name, description, ratios = NB_RATIOS, resolutions = ['1K', '2K', '4K'], outputFormat = 'png' }) {
   return {
     id,
     name,
@@ -101,13 +105,15 @@ function image(id, kieModel, credits, { maxImages, name, description, ratios = N
     description,
     kieModel,
     ratios,
-    resolutions: ['1K', '2K', '4K'],
+    resolutions,
     // Same shape as 888API image models: ratio → resolution → what is sent.
-    sizes: Object.fromEntries(ratios.map((r) => [r, { '1K': '1K', '2K': '2K', '4K': '4K' }])),
+    sizes: Object.fromEntries(ratios.map((r) => [r, Object.fromEntries(resolutions.map((x) => [x, x]))])),
     maxImages,
     credits: (res) => credits[res] ?? credits['1K'],
     build: ({ prompt, ratio, resolution, images }) => {
-      const input = { prompt, aspect_ratio: ratio, resolution, output_format: 'png' };
+      const input = { prompt, aspect_ratio: ratio, resolution };
+      // Nano Banana 3 has no output_format (JPEG, or PNG with a transparent background).
+      if (outputFormat) input.output_format = outputFormat;
       if (images.length) input.image_input = images;
       return input;
     },
@@ -115,15 +121,24 @@ function image(id, kieModel, credits, { maxImages, name, description, ratios = N
 }
 
 export const KIE_IMAGE_MODELS = [
+  image('nano-banana-3', 'nano-banana-3', { '1K': 4, '2K': 6, '4K': 9, '8K': 18 }, {
+    name: 'Nano Banana 3',
+    maxImages: 14,
+    ratios: [...NB_RATIOS, ...NB_TALL, 'auto'],
+    resolutions: ['1K', '2K', '4K', '8K'],
+    outputFormat: null,
+    description: 'Google Nano Banana 3 (декабрь 2026): до 8K, 14 соотношений включая 1:4, 4:1, 1:8, 8:1, до 14 референсов.',
+  }),
   image('nano-banana-pro', 'nano-banana-pro', { '1K': 18, '2K': 18, '4K': 24 }, {
     name: 'Nano Banana Pro',
     maxImages: 8,
+    ratios: [...NB_RATIOS, 'auto'],
     description: 'Google Nano Banana Pro: точный текст на картинке, до 8 референсов.',
   }),
   image('nano-banana-2.1', 'nano-banana-2-1', { '1K': 4, '2K': 6, '4K': 9 }, {
     name: 'Nano Banana 2.1',
     maxImages: 10,
-    ratios: [...NB_RATIOS, '1:4', '4:1'],
+    ratios: [...NB_RATIOS, ...NB_TALL, 'auto'],
     description: 'Google Nano Banana 2.1: быстро и дёшево, до 10 референсов.',
   }),
 ];

@@ -29,8 +29,8 @@ const EXT = {
 const REF_TTL = 5 * 3600;
 // kie.ai deletes uploads after 24 hours: reuse a link for 20.
 const KIE_REF_TTL = 20 * 3600;
-// Brioi upload links live 6 hours.
-const BRIOI_REF_TTL = 5 * 3600;
+// Brioi keeps uploads 20 h (docs.brioi.com, 2026-12); reuse them for 18 h.
+const BRIOI_REF_TTL = 18 * 3600;
 
 const dir = () => path.join(config.dataDir, 'assets');
 

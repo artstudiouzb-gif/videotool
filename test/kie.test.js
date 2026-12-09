@@ -268,6 +268,28 @@ test('Nano Banana pictures on the canvas are kie.ai tasks saved to the library',
   assert.equal(job.money_credits, 4);
 });
 
+test('Nano Banana 3 on kie.ai: 8K, extra-tall ratios, no output_format; Kling takes any whole second', async () => {
+  const list = (await call('GET', '/api/image-models')).data.models;
+  const nb3 = list.find((m) => m.id === 'nano-banana-3');
+  assert.equal(nb3.provider, 'kie');
+  assert.deepEqual(nb3.resolutions, ['1K', '2K', '4K', '8K']);
+  for (const r of ['1:4', '4:1', '1:8', '8:1', 'auto', '21:9']) assert.ok(nb3.ratios.includes(r), r);
+  assert.equal(nb3.costsByRes['8K'], 18);
+  assert.ok(list.find((m) => m.id === 'nano-banana-2.1').ratios.includes('1:8'));
+
+  const r = await call('POST', '/api/images', { model: 'nano-banana-3', prompt: 'a banner', ratio: '8:1', resolution: '8K' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const sent = lastCreate();
+  assert.equal(sent.model, 'nano-banana-3');
+  assert.deepEqual(sent.input, { prompt: 'a banner', aspect_ratio: '8:1', resolution: '8K' });
+  assert.equal(await finish(r.data.job.id), 'completed');
+
+  const models = (await call('GET', '/api/models')).data;
+  const kling = (models.models || models).find((m) => m.id === 'kling-4.0');
+  assert.deepEqual([kling.durations[0], kling.durations.at(-1), kling.durations.length], [3, 30, 28]);
+  assert.ok(kling.ratios.includes('auto'));
+});
+
 test('«Расходы»: kie.ai top-ups set its own rate; spending in credits next to yuan', async () => {
   await call('PUT', '/api/admin/settings', { kieRateSource: 'funding' });
   let r = await call('POST', '/api/admin/kie-funding', { credits: 1000, usd: 5, uzs: 66000, note: 'card' });

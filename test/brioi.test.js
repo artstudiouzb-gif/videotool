@@ -209,6 +209,64 @@ test('Brioi pictures on the canvas are async tasks', async () => {
   assert.equal(await finish(r.data.job.id), 'completed');
 });
 
+test('Nano Banana 3 on Brioi: synchronous Gemini call, 8K, references by link or inline', async () => {
+  const cat = (await call('GET', '/api/image-models')).data;
+  const list = cat.models || cat;
+  const nb3 = list.find((m) => m.id === 'brioi/nano-banana-3');
+  assert.ok(nb3, 'Nano Banana 3 on the canvas');
+  assert.deepEqual(nb3.resolutions, ['1K', '2K', '4K', '8K']);
+  assert.ok(nb3.ratios.includes('21:9') && nb3.ratios.includes('4:5'));
+  assert.equal(nb3.costsByRes['8K'], 0.68, '8K tier from the billing expression');
+  assert.ok(list.find((m) => m.id === 'brioi/nano-banana-2.1'));
+  assert.ok(list.find((m) => m.id === 'brioi/seedream-5.0-pro'));
+
+  const wait = async (id) => {
+    for (let i = 0; i < 80; i++) {
+      const row = db.prepare('SELECT status, asset_id, error FROM jobs WHERE id = ?').get(id);
+      if (!['submitting', 'in_progress'].includes(row.status)) return row;
+      await new Promise((ok) => setTimeout(ok, 25));
+    }
+    return db.prepare('SELECT status, asset_id, error FROM jobs WHERE id = ?').get(id);
+  };
+  const lastGemini = () => bm.calls.filter((c) => c.path === '/v1beta/models/nano-banana-3:generateContent').at(-1);
+
+  // Text only, base64 answer.
+  let r = await call('POST', '/api/images', { model: 'brioi/nano-banana-3', prompt: 'a lighthouse at dawn', ratio: '21:9', resolution: '4K' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  let row = await wait(r.data.job.id);
+  let sent = JSON.parse(lastGemini().body.toString());
+  assert.deepEqual(sent.generationConfig, { responseModalities: ['IMAGE'], imageConfig: { imageSize: '4K', aspectRatio: '21:9' } });
+  assert.deepEqual(sent.contents[0].parts, [{ text: 'a lighthouse at dawn' }]);
+  assert.equal(row.status, 'completed', row.error);
+  assert.ok(row.asset_id, 'saved to the media library');
+
+  // With a reference at 2K: sent as a link; the answer comes as a link too.
+  const up = await call('POST', '/api/uploads', PNG_BYTES, { 'Content-Type': 'image/png' });
+  bm.behaviour.geminiReply = 'url';
+  r = await call('POST', '/api/images', { model: 'brioi/nano-banana-3', prompt: 'same, at night', ratio: '1:1', resolution: '2K', images: [up.data.ref] });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  row = await wait(r.data.job.id);
+  sent = JSON.parse(lastGemini().body.toString());
+  assert.equal(sent.contents[0].parts[1].fileData.mimeType, 'image/png');
+  assert.match(sent.contents[0].parts[1].fileData.fileUri, /^http/);
+  assert.equal(row.status, 'completed', row.error);
+  bm.behaviour.geminiReply = '';
+
+  // 8K with a reference: Brioi takes it inline only.
+  r = await call('POST', '/api/images', { model: 'brioi/nano-banana-3', prompt: 'poster', ratio: '9:16', resolution: '8K', images: [up.data.ref] });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal((await wait(r.data.job.id)).status, 'completed');
+  sent = JSON.parse(lastGemini().body.toString());
+  assert.equal(sent.contents[0].parts[1].inlineData.data, PNG_BYTES.toString('base64'));
+});
+
+test('Seedream on Brioi is priced by the exact size: only the biggest 2K sizes are dear', async () => {
+  const q = async (ratio, resolution) => (await call('POST', '/api/images/quote', { model: 'brioi/seedream-5.5', prompt: 'x', ratio, resolution })).data.costCny;
+  assert.equal(await q('1:1', '2K'), 0.23);
+  assert.equal(await q('16:9', '2K'), 0.13);
+  assert.equal(await q('1:1', '1K'), 0.13);
+});
+
 test('«Расходы»: Brioi has its own section with ledger, top-ups and rate', async () => {
   let e = (await call('GET', '/api/admin/expenses?refresh=1&period=month')).data;
   assert.ok(e.brioi);

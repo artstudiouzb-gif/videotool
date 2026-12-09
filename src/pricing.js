@@ -315,10 +315,27 @@ export function brioiCost(model, seconds, res) {
   return base * brioiResRatio(raw, res) * (perSecond ? seconds : 1);
 }
 
-/** Brioi picture price in CNY. */
-function brioiImageCost(model, res) {
+/**
+ * Price tiers of a Brioi picture from its billing expression:
+ * param("image_size") == "4K" ? tier("4K", fixed(0.38)) : … tier("1K（默认）", fixed(0.22)) → { '4K': 0.38, …, '1K': 0.22 }.
+ */
+export function brioiTiers(raw) {
+  const expr = String(raw?.billing_expr || '');
+  const out = {};
+  for (const m of expr.matchAll(/==\s*"(\d+(?:\.\d+)?K)"\s*\)\s*\?\s*tier\("[^"]*",\s*fixed\(([\d.]+)\)\)/gi)) out[m[1].toUpperCase()] ??= Number(m[2]);
+  const def = /tier\("(\d+(?:\.\d+)?K)[^"]*",\s*fixed\(([\d.]+)\)\)\)*\s*$/i.exec(expr);
+  if (def) out[def[1].toUpperCase()] ??= Number(def[2]);
+  return out;
+}
+
+/** Brioi picture price in CNY: the tier from the price list, else the catalog's own table. */
+function brioiImageCost(model, res, ratio = null) {
   const raw = brioiRaw(model.remote);
-  return (model.cny[res] ?? model.cny[model.resolutions[0]]) * (raw ? brioiGroupRatio(raw) : 1);
+  const r = res || model.resolutions[0];
+  const tiers = brioiTiers(raw);
+  const size = ratio && model.sizes[ratio]?.[r];
+  const base = model.cnyBySize && size ? model.cnyBySize(size) : tiers[r] ?? model.cny[r] ?? model.cny[model.resolutions[0]];
+  return base * (raw ? brioiGroupRatio(raw) : 1);
 }
 
 // ---------------------------------------------------------------- catalog
@@ -392,8 +409,11 @@ export async function refreshStatus(force = false) {
 
 /** True when the model is billed per generated second rather than per video. */
 export function isPerSecond(raw) {
-  // 888api docs: quota_type alone is not reliable; the billing expression and the
-  // description ("元/秒") tell whether the price is per second.
+  // 888api docs: quota_type alone is not reliable. specs.billing says it outright when present;
+  // otherwise the billing expression and the description ("元/秒") tell.
+  const billing = raw.specs?.billing;
+  if (billing === 'per_second') return true;
+  if (billing === 'per_call') return false;
   if (raw.quota_type === 2) return true;
   if (/u\("seconds"\)/.test(raw.billing_expr || '')) return true;
   return /元\s*\/\s*秒/.test(raw.description || '');
@@ -424,7 +444,13 @@ export function videoModels({ includeHidden = false } = {}) {
 
     const durations = (specs.durations || []).map(Number).filter((n) => n > 0).sort((a, b) => a - b);
     if (!durations.length) continue;
-    const resolutions = (specs.resolutions || []).map((r) => String(r).toUpperCase());
+    // Lowest first (888api lists them in any order, '720p' / '1080P' / '4k').
+    const resolutions = [...new Set((specs.resolutions || []).map((r) => String(r).toUpperCase()))]
+      .sort((a, b) => (RES_ORDER[a] || 9) - (RES_ORDER[b] || 9));
+    // Some models cost more at a higher resolution: specs.prices_by_resolution (¥ per second or per video).
+    const byRes = specs.prices_by_resolution && typeof specs.prices_by_resolution === 'object'
+      ? Object.fromEntries(Object.entries(specs.prices_by_resolution).map(([r, v]) => [String(r).toUpperCase(), Number(v)]).filter(([, v]) => v > 0))
+      : null;
     const desc = raw.description || '';
     out.push({
       id: raw.model_name,
@@ -433,16 +459,19 @@ export function videoModels({ includeHidden = false } = {}) {
       description: s.modelDescriptions[raw.model_name] || '',
       sourceDescription: desc,
       // Realistic people / faces allowed, and native sound in the output video.
-      faces: (specs.face_note === '支持' || /原生人脸|真人写实|不卡脸|支持真人|内置过人脸/.test(desc)) && !/不支持人脸/.test(desc),
-      sound: /原生音频/.test(desc),
+      faces: specs.face_support !== 'unsupported' && !/不支持真人/.test(specs.face_note || '') &&
+        (specs.face_support === 'native' || specs.face_note === '支持' || /原生人脸|真人写实|不卡脸|支持真人|内置过人脸/.test(desc)) && !/不支持人脸/.test(desc),
+      sound: specs.native_audio === true || /原生音频/.test(desc),
       perSecond: isPerSecond(raw),
       priceCny: raw.model_price,
+      cnyByRes: byRes && Object.keys(byRes).length ? byRes : null,
       durations,
       ratios: specs.ratios?.length ? specs.ratios : ['16:9', '9:16', '1:1'],
       resolutions,
       resRank: Math.max(0, ...resolutions.map((r) => RES_ORDER[r] || 0)),
       modes: specs.generation_modes || ['text_to_video'],
-      maxImages: Number(specs.max_images || 0),
+      // Newer specs give the limit only in image_reference.max_count.
+      maxImages: Number(specs.max_images ?? specs.image_reference?.max_count ?? 0) || 0,
       maxVideos: Number(specs.video_reference?.max_count || 0),
       maxAudios: Number(specs.audio_reference?.max_count || 0),
       audioNeedsImage: Boolean(specs.audio_reference?.requires_image),
@@ -502,7 +531,8 @@ export function findModel(id) {
 export function costCny(model, seconds, resolution = null) {
   if (model.provider === 'kie') return 0;
   if (model.provider === 'brioi') return brioiCost(model, seconds, resolution);
-  return model.perSecond ? model.priceCny * seconds : model.priceCny;
+  const unit = (resolution && model.cnyByRes?.[String(resolution).toUpperCase()]) || model.priceCny;
+  return model.perSecond ? unit * seconds : unit;
 }
 
 /** kie.ai estimate in credits (the price depends on the resolution too). */
@@ -630,6 +660,23 @@ export function publicCatalog() {
       if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costUnit: 'cny' };
       return out;
     }
+    if (m.cnyByRes) {
+      // 888api model priced per resolution: tables per resolution, like kie.ai and Brioi.
+      const pricesByRes = {};
+      const costsByRes = {};
+      for (const r of m.resolutions) {
+        pricesByRes[r] = {};
+        costsByRes[r] = {};
+        for (const d of m.durations) {
+          pricesByRes[r][d] = priceUzs(m, d, rate, r);
+          costsByRes[r][d] = Math.round(costCny(m, d, r) * 100) / 100;
+        }
+      }
+      const low = m.resolutions[0];
+      const out = { ...m, cnyByRes: undefined, sourceDescription: undefined, prices: pricesByRes[low], pricesByRes, down };
+      if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costUnit: 'cny' };
+      return { ...out, priceCny: undefined };
+    }
     for (const d of m.durations) {
       prices[d] = priceUzs(m, d, rate);
       costs[d] = Math.round(costCny(m, d) * 100) / 100;
@@ -642,7 +689,9 @@ export function publicCatalog() {
 
 // ---------------------------------------------------------------- images & text
 
-const IMG_RES_ORDER = { '1K': 1, '2K': 2, '4K': 3 };
+const IMG_RES_ORDER = { auto: 0, '1K': 1, '1.5K': 1.5, '2K': 2, '4K': 3, '8K': 4 };
+// seedream-5.5-pixel: a «large» picture is 2K in a squarish ratio; everything else is «small» (888api docs).
+const WIDE = ['16:9', '9:16', '21:9', '9:21'];
 
 function sellable(raw, s) {
   if (Array.isArray(raw.enable_groups) && !raw.enable_groups.includes(config.apiGroup)) return false;
@@ -661,15 +710,24 @@ export function imageModels() {
   for (const raw of pricing.data) {
     const specs = raw.specs || {};
     if (specs.type !== 'image' || !(raw.model_price > 0) || !sellable(raw, s)) continue;
-    const sizes = specs.sizes && typeof specs.sizes === 'object' ? specs.sizes : null;
+    let sizes = specs.sizes && typeof specs.sizes === 'object' ? specs.sizes : null;
+    // Newer models (Seedream 5.x, Image 2.x, Midjourney) have no size table: `size` is the ratio itself
+    // and `resolution` the tier; Midjourney has no tiers at all (quality is automatic).
+    const ratioSize = !sizes && Array.isArray(specs.ratios) && specs.ratios.length > 0;
+    if (ratioSize) {
+      const tiers = Array.isArray(specs.resolutions) && specs.resolutions.length ? specs.resolutions.map(String) : ['auto'];
+      sizes = Object.fromEntries(specs.ratios.map((r) => [r, Object.fromEntries(tiers.map((t) => [t, r]))]));
+    }
     if (!sizes) continue;
     const ratios = (specs.ratios || Object.keys(sizes)).filter((r) => sizes[r] && Object.keys(sizes[r]).length);
     if (!ratios.length) continue;
-    const resolutions = [...new Set(ratios.flatMap((r) => Object.keys(sizes[r])))].sort((a, b) => (IMG_RES_ORDER[a] || 9) - (IMG_RES_ORDER[b] || 9));
+    const resolutions = [...new Set(ratios.flatMap((r) => Object.keys(sizes[r])))].sort((a, b) => (IMG_RES_ORDER[a] ?? 9) - (IMG_RES_ORDER[b] ?? 9));
+    const prices = specs.prices && typeof specs.prices === 'object' ? specs.prices : {};
+    const cnyByRes = Object.fromEntries(resolutions.filter((r) => Number(prices[r]) > 0).map((r) => [r, Number(prices[r])]));
     out.push({
       id: raw.model_name,
       family: vendorName(pricing, raw.vendor_id),
-      description: s.modelDescriptions[raw.model_name] || '',
+      description: s.modelDescriptions[raw.model_name] || (specs.output_layout === 'grid_2x2' ? 'Четыре варианта в одной картинке (сетка 2×2).' : ''),
       priceCny: raw.model_price,
       ratios,
       resolutions,
@@ -678,6 +736,13 @@ export function imageModels() {
       featured: s.featuredModels.includes(raw.model_name),
       // Gemini image models also take aspect_ratio / image_size fields (docs).
       geminiFields: /^gemini/i.test(raw.model_name),
+      ratioSize,
+      cnyByRes: Object.keys(cnyByRes).length ? cnyByRes : null,
+      // seedream-5.5-pixel: ¥ for a small / large picture.
+      pixelPrices: Number(prices.small) > 0 && Number(prices.large) > 0 ? { small: Number(prices.small), large: Number(prices.large) } : null,
+      refPriceCny: Number(specs.reference_price) > 0 ? Number(specs.reference_price) : 0,
+      grid: specs.output_layout === 'grid_2x2',
+      transparent: specs.supports_transparent_background === true,
       provider: '888',
     });
   }
@@ -701,15 +766,22 @@ export function findImageModel(id) {
 }
 
 /** Cost of one picture in the model's own currency: CNY (888API, Brioi) or credits (kie.ai). */
-export function imageCost(model, resolution) {
+/**
+ * Cost of one picture in the provider's money. `ratio` and `refs` matter only for 888api models priced
+ * by picture size or per reference; without a ratio the dearer size is assumed.
+ */
+export function imageCost(model, resolution, { ratio = null, refs = 0 } = {}) {
   if (model.provider === 'kie') return model.credits(resolution || model.resolutions[0]);
-  if (model.provider === 'brioi') return brioiImageCost(model, resolution || model.resolutions[0]);
-  return model.priceCny;
+  if (model.provider === 'brioi') return brioiImageCost(model, resolution || model.resolutions[0], ratio);
+  const res = resolution || model.resolutions[0];
+  let cny = model.cnyByRes?.[res] ?? model.priceCny;
+  if (model.pixelPrices) cny = res === '2K' && !(ratio && WIDE.includes(ratio)) ? model.pixelPrices.large : model.pixelPrices.small;
+  return cny + (model.refPriceCny || 0) * refs;
 }
 
-export function imagePriceUzs(model, rate = rateFor(model), resolution = null) {
+export function imagePriceUzs(model, rate = rateFor(model), resolution = null, opts = {}) {
   const s = moneySettings();
-  const raw = imageCost(model, resolution) * rate * (1 + s.markupPercent / 100);
+  const raw = imageCost(model, resolution, opts) * rate * (1 + s.markupPercent / 100);
   return Math.ceil(raw / s.roundTo) * s.roundTo;
 }
 
@@ -724,6 +796,7 @@ export function publicImageCatalog() {
       return {
         ...m,
         cny: undefined,
+        cnyBySize: undefined,
         build: undefined,
         remote: undefined,
         edit: undefined,
@@ -745,6 +818,18 @@ export function publicImageCatalog() {
         pricesByRes,
         costsByRes: config.personalMode ? costsByRes : undefined,
         costUnit: config.personalMode ? 'credits' : undefined,
+      };
+    }
+    if (m.cnyByRes || m.pixelPrices) {
+      const pricesByRes = Object.fromEntries(m.resolutions.map((r) => [r, imagePriceUzs(m, rate, r)]));
+      const costsByRes = Object.fromEntries(m.resolutions.map((r) => [r, Math.round(imageCost(m, r) * 10000) / 10000]));
+      return {
+        ...m,
+        priceUzs: pricesByRes[m.resolutions[0]],
+        priceCny: config.personalMode ? costsByRes[m.resolutions[0]] : undefined,
+        pricesByRes,
+        costsByRes: config.personalMode ? costsByRes : undefined,
+        costUnit: config.personalMode ? 'cny' : undefined,
       };
     }
     return { ...m, priceUzs: imagePriceUzs(m, rate), priceCny: config.personalMode ? m.priceCny : undefined };

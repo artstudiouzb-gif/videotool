@@ -780,13 +780,24 @@
   },
   {
    "model_name": "seedream-5.5",
-   "model_price": 0.23,
+   "description": "Seedream 5.5 图片生成模型；支持文生图与 1–10 张公网参考图编辑，支持 1K/2K 分辨率（默认 2048x2048），单次输出 1 张。",
+   "icon": "Doubao.Color",
+   "tags": "图片生成,Seedream",
+   "vendor_id": 11,
    "quota_type": 1,
+   "model_ratio": 0,
+   "model_price": 0.23,
+   "owner_by": "",
+   "completion_ratio": 0,
    "enable_groups": [
     "default",
     "gpt生图分组"
    ],
-   "description": "Seedream 5.5 图片生成模型；支持文生图与 1–10 张公网参考图编辑，支持 1K/2K 分辨率（默认 2048x2048），单次输出 1 张。"
+   "supported_endpoint_types": [
+    "openai"
+   ],
+   "billing_mode": "tiered_expr",
+   "billing_expr": "(param(\"size\") == \"2048x2048\" || param(\"size\") == \"1536x1920\" || param(\"size\") == \"1920x1536\" || param(\"size\") == \"2K\" || param(\"size\") == \"2k\" || param(\"aspect_ratio\") == \"1:1\" || (param(\"size\") == nil && param(\"width\") == nil && param(\"aspect_ratio\") == nil)) ? tier(\"高像素档 >261万px（默认）\", fixed(0.23)) : tier(\"低像素档 ≤261万px\", fixed(0.13))"
   },
   {
    "model_name": "kling-4.0",
@@ -844,6 +855,69 @@
     }
    },
    "description": "快手可灵 Kling 4.0 原生有声视频生成模型，支持 720p / 1080p、3–30 秒、文生视频、首尾帧及最多 10 张参考图与 5 段参考视频。"
+  },
+  {
+   "model_name": "nano-banana-3",
+   "description": "Nano Banana 3 图片生成与编辑，使用 Gemini 原生同步接口，支持 1K / 2K / 4K / 8K 分辨率与多轮编辑；IMAGE 输出返回 Base64 或远程图片链接。",
+   "icon": "Gemini.Color",
+   "tags": "图片生成,Nano Banana",
+   "vendor_id": 1,
+   "quota_type": 1,
+   "model_ratio": 0,
+   "model_price": 0.22,
+   "owner_by": "",
+   "completion_ratio": 0,
+   "enable_groups": [
+    "default"
+   ],
+   "supported_endpoint_types": [
+    "gemini"
+   ],
+   "billing_mode": "tiered_expr",
+   "billing_expr": "(param(\"image_size\") == \"8K\" || param(\"image_size\") == \"8k\") ? tier(\"8K\", fixed(0.68)) : ((param(\"image_size\") == \"4K\" || param(\"image_size\") == \"4k\") ? tier(\"4K\", fixed(0.38)) : ((param(\"image_size\") == \"2K\" || param(\"image_size\") == \"2k\") ? tier(\"2K\", fixed(0.24)) : tier(\"1K（默认）\", fixed(0.22))))"
+  },
+  {
+   "model_name": "nano-banana-2.1",
+   "description": "Nano Banana 2.1 图片生成与编辑，使用 Gemini 原生同步接口；IMAGE 输出返回 Base64。",
+   "icon": "Gemini.Color",
+   "tags": "图片生成,Nano Banana",
+   "vendor_id": 1,
+   "quota_type": 1,
+   "model_ratio": 0,
+   "model_price": 0.22,
+   "owner_by": "",
+   "completion_ratio": 0,
+   "enable_groups": [
+    "default",
+    "gpt生图分组"
+   ],
+   "supported_endpoint_types": [
+    "gemini"
+   ],
+   "billing_mode": "tiered_expr",
+   "billing_expr": "(param(\"image_size\") == \"4K\" || param(\"image_size\") == \"4k\") ? tier(\"4K\", fixed(0.38)) : ((param(\"image_size\") == \"2K\" || param(\"image_size\") == \"2k\") ? tier(\"2K\", fixed(0.24)) : tier(\"1K（默认）\", fixed(0.22)))"
+  },
+  {
+   "model_name": "seedream-5.0-pro",
+   "description": "Seedream 5.0 Pro 异步图片生成模型；支持文生图、1–10张公网参考图、1K/2K精确尺寸和一次1–6张输出。",
+   "icon": "Doubao.Color",
+   "tags": "图片生成,Seedream",
+   "vendor_id": 11,
+   "quota_type": 1,
+   "model_ratio": 0,
+   "model_price": 0.22,
+   "owner_by": "",
+   "completion_ratio": 0,
+   "enable_groups": [
+    "default",
+    "gpt生图分组"
+   ],
+   "supported_endpoint_types": [
+    "openai",
+    "image-generation"
+   ],
+   "billing_mode": "tiered_expr",
+   "billing_expr": "(param(\"size\") == \"2048x2048\" || param(\"size\") == \"1536x1920\" || param(\"size\") == \"1920x1536\" || param(\"size\") == \"2K\" || param(\"size\") == \"2k\") ? tier(\"2K\", fixed(0.24)) : tier(\"1K（默认）\", fixed(0.22))"
   }
  ]
 }
