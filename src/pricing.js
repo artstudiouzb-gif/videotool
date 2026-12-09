@@ -318,7 +318,9 @@ export function brioiCost(model, seconds, res) {
 /** Brioi picture price in CNY. */
 function brioiImageCost(model, res) {
   const raw = brioiRaw(model.remote);
-  return (model.cny[res] ?? model.cny[model.resolutions[0]]) * (raw ? brioiGroupRatio(raw) : 1);
+  // A model without its own table costs what Brioi's price list says per picture.
+  const base = model.cny ? model.cny[res] ?? model.cny[model.resolutions[0]] : Number(raw?.model_price) || 0;
+  return base * (raw ? brioiGroupRatio(raw) : 1);
 }
 
 // ---------------------------------------------------------------- catalog
@@ -642,7 +644,7 @@ export function publicCatalog() {
 
 // ---------------------------------------------------------------- images & text
 
-const IMG_RES_ORDER = { '1K': 1, '2K': 2, '4K': 3 };
+const IMG_RES_ORDER = { '1K': 1, '2K': 2, '4K': 3, '8K': 4 };
 
 function sellable(raw, s) {
   if (Array.isArray(raw.enable_groups) && !raw.enable_groups.includes(config.apiGroup)) return false;

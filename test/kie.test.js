@@ -227,6 +227,21 @@ test('a failed kie.ai task is not charged', async () => {
   assert.equal(job.money.credits, 0);
 });
 
+test('Nano Banana 3: 8K, up to 14 references, sent as nano-banana-3', async () => {
+  const list = (await call('GET', '/api/image-models')).data.models;
+  const nb = list.find((m) => m.id === 'nano-banana-3');
+  assert.equal(nb.provider, 'kie');
+  assert.deepEqual(nb.resolutions, ['1K', '2K', '4K', '8K']);
+  assert.equal(nb.maxImages, 14);
+  assert.equal(nb.pricesByRes['8K'], 1080); // 18 credits × 60
+  const r = await call('POST', '/api/images', { model: 'nano-banana-3', prompt: 'a red bicycle', ratio: '16:9', resolution: '8K' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const sent = lastCreate();
+  assert.equal(sent.model, 'nano-banana-3');
+  assert.deepEqual(sent.input, { prompt: 'a red bicycle', aspect_ratio: '16:9', resolution: '8K', output_format: 'png' });
+  assert.equal(await finish(r.data.job.id), 'completed');
+});
+
 test('Nano Banana pictures on the canvas are kie.ai tasks saved to the library', async () => {
   const list = (await call('GET', '/api/image-models')).data.models;
   const nb = list.find((m) => m.id === 'nano-banana-pro');

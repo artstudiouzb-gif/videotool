@@ -93,7 +93,7 @@ export const KIE_VIDEO_MODELS = [
 
 const NB_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
 
-function image(id, kieModel, credits, { maxImages, name, description, ratios = NB_RATIOS }) {
+function image(id, kieModel, credits, { maxImages, name, description, ratios = NB_RATIOS, resolutions = ['1K', '2K', '4K'] }) {
   return {
     id,
     name,
@@ -101,9 +101,9 @@ function image(id, kieModel, credits, { maxImages, name, description, ratios = N
     description,
     kieModel,
     ratios,
-    resolutions: ['1K', '2K', '4K'],
+    resolutions,
     // Same shape as 888API image models: ratio → resolution → what is sent.
-    sizes: Object.fromEntries(ratios.map((r) => [r, { '1K': '1K', '2K': '2K', '4K': '4K' }])),
+    sizes: Object.fromEntries(ratios.map((r) => [r, Object.fromEntries(resolutions.map((x) => [x, x]))])),
     maxImages,
     credits: (res) => credits[res] ?? credits['1K'],
     build: ({ prompt, ratio, resolution, images }) => {
@@ -115,6 +115,13 @@ function image(id, kieModel, credits, { maxImages, name, description, ratios = N
 }
 
 export const KIE_IMAGE_MODELS = [
+  // Released 8 Dec 2026. Prices from kie.ai/pricing: $0.02 / 0.03 / 0.045 / 0.09 per picture.
+  image('nano-banana-3', 'nano-banana-3', { '1K': 4, '2K': 6, '4K': 9, '8K': 18 }, {
+    name: 'Nano Banana 3',
+    maxImages: 14,
+    resolutions: ['1K', '2K', '4K', '8K'],
+    description: 'Google Nano Banana 3: новейшая модель, точная правка по описанию, до 14 референсов, до 8K.',
+  }),
   image('nano-banana-pro', 'nano-banana-pro', { '1K': 18, '2K': 18, '4K': 24 }, {
     name: 'Nano Banana Pro',
     maxImages: 8,

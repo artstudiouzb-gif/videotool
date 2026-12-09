@@ -281,7 +281,7 @@ const GPT_SIZES = {
   '9:16': { '1K': '864x1536', '4K': '2160x3840' },
 };
 
-function nano(remote, { name, maxImages, ratios, description }) {
+function nano(remote, { name, maxImages, ratios, description, cny = { '1K': 0.22, '2K': 0.24, '4K': 0.38 } }) {
   return {
     id: `brioi/${remote}`,
     remote,
@@ -292,7 +292,7 @@ function nano(remote, { name, maxImages, ratios, description }) {
     resolutions: ['1K', '2K', '4K'],
     sizes: Object.fromEntries(ratios.map((r) => [r, { '1K': '1K', '2K': '2K', '4K': '4K' }])),
     maxImages,
-    cny: { '1K': 0.22, '2K': 0.24, '4K': 0.38 },
+    cny,
     build: ({ prompt, ratio, resolution, images }) => {
       const body = { prompt, aspect_ratio: ratio, image_size: resolution };
       if (images.length) body.image_urls = images;
@@ -302,6 +302,8 @@ function nano(remote, { name, maxImages, ratios, description }) {
 }
 
 export const BRIOI_IMAGE_MODELS = [
+  // Shown only once Brioi lists it in /api/pricing; priced from that list (cny: null).
+  nano('nano-banana-3', { name: 'Nano Banana 3', maxImages: 14, ratios: NB_RATIOS_PRO, cny: null, description: 'Google Nano Banana 3: новейшая модель, точная правка по описанию, до 14 референсов.' }),
   nano('nano-banana-pro', { name: 'Nano Banana Pro', maxImages: 14, ratios: NB_RATIOS_PRO, description: 'Google Nano Banana Pro: точный текст на картинке, до 14 референсов.' }),
   nano('nano-banana-2', { name: 'Nano Banana 2', maxImages: 5, ratios: NB_RATIOS_2, description: 'Google Nano Banana 2: до 5 референсов.' }),
   {
