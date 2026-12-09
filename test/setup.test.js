@@ -36,7 +36,8 @@ async function call(method, url, body, cookie) {
 }
 
 test('health check names the app', async () => {
-  assert.deepEqual((await call('GET', '/api/health')).data, { app: 'videotool' });
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.deepEqual((await call('GET', '/api/health')).data, { app: 'videotool', version: pkg.version });
 });
 
 test('first run: create the owner account, then setup is closed', async () => {

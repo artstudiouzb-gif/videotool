@@ -2196,7 +2196,7 @@ async function renderAdmin() {
     ];
   if (!tabs.some(([k]) => k === adminTab)) adminTab = tabs[0][0];
   app.innerHTML = `
-    <div class="page-head"><h1>${PM() ? 'Настройки' : 'Админ-панель'}</h1></div>
+    <div class="page-head"><h1>${PM() ? 'Настройки' : 'Админ-панель'}</h1>${state.config?.version ? `<span class="dim small">VideoTool ${esc(state.config.version)}</span>` : ''}</div>
     <div class="tabs">${tabs.map(([k, label, badge]) => `<button data-tab="${k}" class="${adminTab === k ? 'active' : ''}">${label}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')}</div>
     <div id="adminBody"></div>`;
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => { adminTab = b.dataset.tab; renderAdmin(); }));

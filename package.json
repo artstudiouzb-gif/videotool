@@ -1,6 +1,6 @@
 {
   "name": "videotool",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "AI video generation service on top of 888api.xin with a UZS wallet",
   "private": true,
   "type": "module",

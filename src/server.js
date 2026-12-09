@@ -23,6 +23,7 @@ import { router as canvasRouter } from './canvas.js';
 import { checkReferences } from './specRules.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version;
 // Keys saved in Settings win over .env.
 keys.applyKeys();
 const app = express();
@@ -83,11 +84,12 @@ app.get('/api/config', wrap(async (req, res) => {
     apiConfigured: PROVIDERS.some(providerOn),
     // First run of an installed copy: no account yet, the owner creates one in the browser.
     needsSetup: needsSetup() || undefined,
+    version: VERSION,
   });
 }));
 
 // The desktop launcher asks this to tell a running VideoTool from another program on the port.
-app.get('/api/health', (_req, res) => res.json({ app: 'videotool' }));
+app.get('/api/health', (_req, res) => res.json({ app: 'videotool', version: VERSION }));
 
 function needsSetup() {
   return config.personalMode && !db.prepare('SELECT 1 FROM users LIMIT 1').get();

@@ -12,7 +12,7 @@ STAGE="$OUT/$NAME"
 
 rm -rf "$STAGE" "$OUT/$NAME.zip"
 mkdir -p "$STAGE/scripts"
-cp -R src public package.json package-lock.json install.sh install-windows.bat "$STAGE/"
+cp -R src public package.json package-lock.json install.sh install-windows.bat CHANGELOG.md "$STAGE/"
 cp scripts/install-windows.ps1 scripts/uninstall-windows.ps1 scripts/videotool.ico scripts/videotool.png "$STAGE/scripts/"
 cp scripts/INSTALL.txt "$STAGE/INSTALL.txt"
 # Только зависимости для работы (express — чистый JS, одинаковый для всех систем).
