@@ -97,6 +97,11 @@ const I18N = {
     'prices.search': 'Поиск модели…', 'prices.forRes': 'цены за {r}',
     'common.cancel': 'Отмена', 'common.save': 'Сохранить', 'common.error': 'Ошибка', 'common.loading': 'Загрузка…', 'common.sec': 'сек',
     'common.notConfigured': 'Сервис ещё не настроен администратором (нет API-ключа).',
+    'common.notConfiguredPm': 'Нет ни одного API-ключа — видео пока не создать. Вставьте ключ 888API, kie.ai или Brioi: «Настройки» → «API-ключи».',
+    'common.openKeys': 'Открыть «API-ключи»',
+    'setup.title': 'Добро пожаловать в VideoTool', 'setup.text': 'Первый запуск. Придумайте логин и пароль — с ними вы будете входить в программу.',
+    'setup.password2': 'Пароль ещё раз', 'setup.submit': 'Создать аккаунт', 'setup.mismatch': 'Пароли не совпадают',
+    'setup.next': 'Готово! Теперь вставьте API-ключ сервиса (888API, kie.ai или Brioi) — без него видео не создать.',
     'err.INSUFFICIENT_FUNDS': 'Недостаточно средств на балансе', 'err.AUTH_REQUIRED': 'Войдите в аккаунт',
     'err.network': 'Нет связи с сервером',
     'err.INSUFFICIENT_888': 'Недостаточно средств на балансе 888API',
@@ -262,6 +267,11 @@ const I18N = {
     'prices.search': 'Model qidirish…', 'prices.forRes': '{r} narxlari',
     'common.cancel': 'Bekor qilish', 'common.save': 'Saqlash', 'common.error': 'Xato', 'common.loading': 'Yuklanmoqda…', 'common.sec': 'son',
     'common.notConfigured': "Xizmat hali administrator tomonidan sozlanmagan (API kalit yo'q).",
+    'common.notConfiguredPm': "Hech qanday API kalit yo'q — hozircha video yaratib bo'lmaydi. 888API, kie.ai yoki Brioi kalitini qo'ying: «Sozlamalar» → «API kalitlar».",
+    'common.openKeys': "«API kalitlar»ni ochish",
+    'setup.title': "VideoTool'ga xush kelibsiz", 'setup.text': "Birinchi ishga tushirish. Login va parol o'ylab toping — dasturga ular bilan kirasiz.",
+    'setup.password2': 'Parolni takrorlang', 'setup.submit': 'Akkaunt yaratish', 'setup.mismatch': 'Parollar mos kelmadi',
+    'setup.next': "Tayyor! Endi xizmatning API kalitini qo'ying (888API, kie.ai yoki Brioi) — usiz video yaratib bo'lmaydi.",
     'err.INSUFFICIENT_FUNDS': "Balansda mablag' yetarli emas", 'err.AUTH_REQUIRED': 'Akkauntga kiring',
     'err.network': "Server bilan aloqa yo'q",
     'err.INSUFFICIENT_888': "888API balansida mablag' yetarli emas",
@@ -575,6 +585,7 @@ $('#logoutBtn').addEventListener('click', async () => {
 });
 
 function openAuth(mode = 'login', after) {
+  if (state.config?.needsSetup) return openSetup();
   const body = openModal(`
     <h2>${t('auth.welcome')}</h2>
     <p class="muted small" style="margin:6px 0 0">${PM() ? t('pm.loginText') : t('auth.subtitle')}</p>
@@ -633,6 +644,52 @@ async function finishLogin(user, after) {
   await Promise.all([loadJobs(), loadModels()]);
   render();
   after?.();
+}
+
+/** First run of an installed copy: create the owner account right here. */
+function openSetup() {
+  const body = openModal(`
+    <h2>${t('setup.title')}</h2>
+    <p class="muted small" style="margin:6px 0 0">${t('setup.text')}</p>
+    <form id="setupForm" class="stack" autocomplete="on">
+      <div class="field">
+        <label class="label" for="sLogin">${t('auth.loginField')}</label>
+        <input class="input" id="sLogin" name="login" autocomplete="username" placeholder="+998 90 123 45 67" required />
+      </div>
+      <div class="field">
+        <label class="label" for="sPass">${t('auth.password')}</label>
+        <input class="input" id="sPass" name="password" type="password" minlength="6" autocomplete="new-password" required />
+      </div>
+      <div class="field">
+        <label class="label" for="sPass2">${t('setup.password2')}</label>
+        <input class="input" id="sPass2" name="password2" type="password" minlength="6" autocomplete="new-password" required />
+      </div>
+      <div class="error-text" id="sErr"></div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit" id="sSubmit">${t('setup.submit')}</button>
+    </form>`);
+  $('#sLogin', body).focus();
+  $('#setupForm', body).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.target));
+    if (fd.password !== fd.password2) {
+      $('#sErr', body).textContent = t('setup.mismatch');
+      return;
+    }
+    const btn = $('#sSubmit', body);
+    btn.disabled = true;
+    try {
+      const r = await api('POST', '/api/setup', { login: fd.login, password: fd.password });
+      adminTab = 'keys';
+      location.hash = '#/admin';
+      await finishLogin(r.user);
+      toast(t('setup.next'));
+    } catch (err) {
+      $('#sErr', body).textContent = errText(err);
+      if (err.code === 'ALREADY_SET_UP') setTimeout(() => openAuth('login'), 1200);
+    } finally {
+      btn.disabled = false;
+    }
+  });
 }
 
 /** Second login step: the code the owner's Telegram bot just sent (or a backup code). */
@@ -1346,7 +1403,7 @@ function renderStudio() {
       <h1>${t('hero.title')}</h1>
       <p>${t('hero.text')}</p>
     </section>`}
-    ${state.config && !state.config.apiConfigured ? `<div class="notice warn" style="margin-bottom:16px">${t('common.notConfigured')}</div>` : ''}
+    ${state.config && !state.config.apiConfigured ? `<div class="notice warn" style="margin-bottom:16px">${PM() && state.user?.isAdmin ? `${t('common.notConfiguredPm')} <a href="#/admin" data-open-keys>${t('common.openKeys')}</a>` : t('common.notConfigured')}</div>` : ''}
     <div class="studio">
       <form class="card studio-form" id="studioForm">
         <div class="step">
@@ -3242,6 +3299,11 @@ function render() {
   schedulePoll();
 }
 
+// Links to «API-ключи» in Settings (after first-run setup, in the "no key" notice).
+document.addEventListener('click', (e) => {
+  if (e.target.closest?.('[data-open-keys]')) adminTab = 'keys';
+});
+
 window.addEventListener('hashchange', () => {
   render();
   window.scrollTo(0, 0);
@@ -3270,4 +3332,5 @@ window.addEventListener('resize', measureTabbar);
     toast(errText(err), 'error');
   }
   render();
+  if (state.config?.needsSetup && !state.user) openSetup();
 })();

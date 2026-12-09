@@ -80,7 +80,41 @@ app.get('/api/config', wrap(async (req, res) => {
     paymentInstructions: s.paymentInstructions,
     catalogReady: pricing.catalogLoaded(),
     apiConfigured: PROVIDERS.some(providerOn),
+    // First run of an installed copy: no account yet, the owner creates one in the browser.
+    needsSetup: needsSetup() || undefined,
   });
+}));
+
+// The desktop launcher asks this to tell a running VideoTool from another program on the port.
+app.get('/api/health', (_req, res) => res.json({ app: 'videotool' }));
+
+function needsSetup() {
+  return config.personalMode && !db.prepare('SELECT 1 FROM users LIMIT 1').get();
+}
+
+const isLoopback = (addr) => /^(127\.|::1$|::ffff:127\.)/.test(String(addr || ''));
+
+// First run: create the owner account. Only while there is no account at all, and only
+// from the computer the app runs on, so nobody on the network can claim a fresh install.
+app.post('/api/setup', wrap(async (req, res) => {
+  if (!needsSetup()) return res.status(409).json({ error: 'ALREADY_SET_UP', message: 'Аккаунт уже создан — войдите' });
+  if (!isLoopback(req.socket.remoteAddress)) {
+    return res.status(403).json({ error: 'SETUP_LOCAL_ONLY', message: 'Первую настройку можно сделать только на компьютере, где запущен VideoTool' });
+  }
+  const login = auth.normalizeLogin(req.body.login);
+  const password = String(req.body.password || '');
+  if (!auth.validLogin(login)) return res.status(400).json({ error: 'BAD_LOGIN', message: 'Укажите телефон (+998…) или e-mail' });
+  if (password.length < 6) return res.status(400).json({ error: 'WEAK_PASSWORD', message: 'Пароль — минимум 6 символов' });
+  const userId = tx(() => {
+    if (db.prepare('SELECT 1 FROM users LIMIT 1').get()) return null;
+    const r = db
+      .prepare('INSERT INTO users(login, name, password_hash, is_admin, created_at) VALUES(?, ?, ?, 1, ?)')
+      .run(login, String(req.body.name || '').trim().slice(0, 60), auth.hashPassword(password), now());
+    return Number(r.lastInsertRowid);
+  });
+  if (!userId) return res.status(409).json({ error: 'ALREADY_SET_UP', message: 'Аккаунт уже создан — войдите' });
+  auth.createSession(res, userId);
+  res.json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(userId)) });
 }));
 
 // In personal mode the catalog shows real costs, so it is only for the signed-in owner.
@@ -823,7 +857,7 @@ app.use((err, _req, res, _next) => {
 
 // ---------------------------------------------------------------- start
 
-export async function start() {
+export async function start({ onListening } = {}) {
   auth.ensureAdmin();
   db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now());
   twofa.prune();
@@ -840,6 +874,7 @@ export async function start() {
       if (!config.apiKey) console.warn('API_KEY is not set: 888API models are off.');
       if (!kie.enabled()) console.warn('KIE_API_KEY is not set: kie.ai models are off.');
       if (!brioi.enabled()) console.warn('BRIOI_API_KEY is not set: Brioi models are off.');
+      onListening?.(s);
       resolve(s);
     });
   });
