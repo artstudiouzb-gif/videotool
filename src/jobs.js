@@ -16,6 +16,7 @@ import {
 } from './pricing.js';
 import { saveAsset, sniffImage } from './media.js';
 import { checkReferences } from './specRules.js';
+import { explainError } from './errorText.js';
 import { spentSince, periodStart } from './expenses.js';
 import { notifyJob } from './notify.js';
 
@@ -440,6 +441,17 @@ export function getJob(id) {
   return row ? publicJob(row) : null;
 }
 
+/**
+ * A failed job's error in plain Russian (888API mostly answers in Chinese); the service's own words and
+ * the request id stay for support. Jobs under review keep their text as it is: it says what to check.
+ */
+function publicError(row) {
+  if (row.status === 'review') return { error: row.error || null };
+  if (row.status !== 'failed' || !row.error) return { error: null };
+  const e = explainError(row.error);
+  return { error: e.text, errorOriginal: e.original || undefined, errorRequestId: e.requestId || undefined };
+}
+
 export function publicJob(row) {
   return {
     id: row.id,
@@ -452,7 +464,7 @@ export function publicJob(row) {
     progress: row.progress,
     costUzs: row.cost_uzs,
     refunded: Boolean(row.refunded),
-    error: row.status === 'failed' || row.status === 'review' ? row.error : null,
+    ...publicError(row),
     reviewNote: row.status === 'review' ? row.review_note || null : null,
     // Turned away by an overloaded 888API: sent once more by itself at this time.
     retryAt: row.status === 'queued' && !row.task_id && row.retry_at ? row.retry_at : null,

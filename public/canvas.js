@@ -688,7 +688,7 @@ export function mountCanvas(root, ctx) {
           <div class="cv-row" style="margin-top:6px"><button class="btn btn-sm btn-ghost" data-act="check" ${d.checking ? 'disabled' : ''}>${d.checking ? t('cv.checking') : `↻ ${t('cv.check')}`}</button>
           <a class="cv-link" href="#/videos">${t('cv.inVideos')}</a></div></div>`
       : st === 'failed'
-        ? `<div class="cv-err">⚠ ${t('cv.failed')}${d.error ? `: ${esc(String(d.error).slice(0, 160))}` : ''}${moneyLine(d) ? ` · ${moneyLine(d)}` : ''}</div>`
+        ? `<div class="cv-err" ${d.errorOriginal ? `title="${esc(String(d.errorOriginal).slice(0, 400))}"` : ''}>⚠ ${t('cv.failed')}${d.error ? `: ${esc(String(d.error).slice(0, 240))}` : ''}${moneyLine(d) ? ` · ${moneyLine(d)}` : ''}</div>`
         : '';
     if (!d.url) return `${err}<div class="cv-media cv-media-empty">${n.type === 'image' ? '🖼' : '🎬'}<div class="small">${t(`cv.empty.${n.type}`)}</div>
       <button class="btn btn-sm btn-ghost" data-act="upload" data-kind="${n.type}">⬆ ${t('cv.upload')}</button></div>`;
@@ -1098,6 +1098,7 @@ export function mountCanvas(root, ctx) {
       n.data.status = res.job.status;
       n.data.progress = res.job.progress || 0;
       n.data.error = res.job.error || null;
+      n.data.errorOriginal = res.job.errorOriginal || null;
       n.data.showGen = true;
       ctx.setBalance(res.balance);
       ctx.refreshMe();
@@ -1147,6 +1148,8 @@ export function mountCanvas(root, ctx) {
             n.data.status = job.status;
             n.data.progress = job.progress || 0;
             n.data.error = job.error || null;
+        n.data.errorOriginal = job.errorOriginal || null;
+            n.data.errorOriginal = job.errorOriginal || null;
             n.data.reviewNote = job.reviewNote || null;
             n.data.money = job.money || null;
             n.data.retryAt = job.retryAt || null;

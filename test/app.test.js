@@ -296,7 +296,8 @@ test('lost create reply: the 888API usage log finds the task or shows it failed'
   r = await alice('POST', `/api/jobs/${job.id}/check`);
   assert.equal(r.data.job.status, 'failed');
   assert.equal(r.data.job.refunded, true);
-  assert.match(r.data.job.error, /video_reference_unavailable/);
+  assert.match(r.data.job.error, /прочитать файл-референс/, "put in plain Russian");
+  assert.match(r.data.job.errorOriginal, /video_reference_unavailable/, "the service's words are kept");
   assert.equal((await alice('GET', '/api/wallet')).data.balance, start - 4500);
 
   // Nothing in the log yet: stays in review with an explanation.

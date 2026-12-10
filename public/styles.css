@@ -750,3 +750,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 /* Resolution: filter in the model picker, chips with prices in the studio */
 .res-chip small { margin-left: 6px; opacity: .7; font-size: 11.5px; }
 .tag-s.hd { color: #7cc4ff; border-color: rgba(124, 196, 255, .35); }
+
+/* A failed job: the service's own error text, folded */
+.err-orig { margin-top: 6px; font-size: 11.5px; color: var(--muted); max-width: 100%; text-align: left; }
+.err-orig summary { cursor: pointer; }
+.err-orig div { margin-top: 4px; word-break: break-all; opacity: .8; max-height: 56px; overflow: auto; }

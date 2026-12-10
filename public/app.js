@@ -28,6 +28,7 @@ const I18N = {
     'studio.topup': 'Пополнить баланс', 'studio.notEnough': 'Не хватает {n}',
     'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
     'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
+    'job.errorOriginal': 'Ответ сервиса', 'job.requestId': 'номер запроса',
     'studio.frames': 'Первый и последний кадр', 'studio.framesHint': ' — картинка 1 начинает видео, картинка 2 заканчивает',
     'studio.firstFrame': 'начало', 'studio.lastFrame': 'конец',
     'models.recommended': '888 рекомендует', 'models.onlyRecommended': 'Стабильные (888)',
@@ -197,6 +198,7 @@ const I18N = {
     'studio.topup': "Balansni to'ldirish", 'studio.notEnough': '{n} yetishmayapti',
     'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
     'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
+    'job.errorOriginal': 'Xizmat javobi', 'job.requestId': "so'rov raqami",
     'studio.frames': 'Birinchi va oxirgi kadr', 'studio.framesHint': ' — 1-rasm videoni boshlaydi, 2-rasm tugatadi',
     'studio.firstFrame': 'boshi', 'studio.lastFrame': 'oxiri',
     'models.recommended': '888 tavsiya qiladi', 'models.onlyRecommended': 'Barqaror (888)',
@@ -849,7 +851,9 @@ function jobMedia(j) {
   }
   if (j.status === 'failed') {
     return `<div class="state"><div style="font-size:28px">⚠️</div><div>${t('job.failed')}</div>
-      ${j.error ? `<div class="dim small" style="margin-top:6px">${esc(j.error.slice(0, 160))}</div>` : ''}
+      ${j.error ? `<div class="small" style="margin-top:6px">${esc(j.error.slice(0, 260))}</div>` : ''}
+      ${j.errorOriginal ? `<details class="err-orig"><summary>${t('job.errorOriginal')}</summary>
+        <div>${esc(j.errorOriginal.slice(0, 400))}</div>${j.errorRequestId ? `<div>${t('job.requestId')}: <code>${esc(j.errorRequestId)}</code></div>` : ''}</details>` : ''}
       ${j.refunded ? `<div class="small" style="color:var(--ok);margin-top:6px">${refundedText(j)}</div>` : ''}</div>`;
   }
   if (j.status === 'completed') return `<div class="state"><div style="font-size:28px">🎞</div><div class="small">${t('job.noFile')}</div></div>`;
