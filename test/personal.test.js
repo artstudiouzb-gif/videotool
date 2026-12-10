@@ -378,6 +378,20 @@ test('888API rules: first/last frame, file limits, prompt limit, defaults, hints
   assert.equal(mock.images.at(-1).fields.background, 'transparent');
 });
 
+test('888API models sold per resolution are one model with a choice of resolution', async () => {
+  const list = (await call('GET', '/api/models')).data.models;
+  const jm = list.filter((m) => /^seedance2\.5-\d+p-jm$/.test(m.id));
+  assert.equal(jm.length, 3);
+  for (const m of jm) {
+    assert.equal(m.familyName, 'seedance2.5-jm');
+    assert.deepEqual(m.variants.map((v) => v.resolution), ['480P', '720P', '1080P']);
+    assert.deepEqual(m.variants.map((v) => v.id), ['seedance2.5-480p-jm', 'seedance2.5-720p-jm', 'seedance2.5-1080p-jm']);
+  }
+  // A model with several resolutions of its own, or alone in its family, has no variants.
+  assert.equal(list.find((m) => m.id === 'HJ-Happywan').variants, undefined);
+  assert.equal(list.find((m) => m.id === 'seedance2.5-4k-omni').variants, undefined);
+});
+
 test('monthly budget asks for confirmation', async () => {
   await call('PUT', '/api/admin/settings', { monthlyBudget: 5000 });
   let r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'Khiva', seconds: 5 });

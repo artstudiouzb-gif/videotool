@@ -31,6 +31,7 @@ const I18N = {
     'studio.frames': 'Первый и последний кадр', 'studio.framesHint': ' — картинка 1 начинает видео, картинка 2 заканчивает',
     'studio.firstFrame': 'начало', 'studio.lastFrame': 'конец',
     'models.recommended': '888 рекомендует', 'models.onlyRecommended': 'Стабильные (888)',
+    'models.minRes': 'Разрешение:', 'models.anyRes': 'любое', 'models.from': 'от ',
     'refs.auto': 'Метки {tags} добавятся в конец описания автоматически — так модель поймёт, какой файл чей. Можно вставить их в нужное место текста.',
     'refs.allTagged': '✓ Все референсы упомянуты в описании',
     'refs.badTag': 'В описании есть {tag}, а такого референса нет — уберите метку или добавьте файл.',
@@ -199,6 +200,7 @@ const I18N = {
     'studio.frames': 'Birinchi va oxirgi kadr', 'studio.framesHint': ' — 1-rasm videoni boshlaydi, 2-rasm tugatadi',
     'studio.firstFrame': 'boshi', 'studio.lastFrame': 'oxiri',
     'models.recommended': '888 tavsiya qiladi', 'models.onlyRecommended': 'Barqaror (888)',
+    'models.minRes': 'Ruxsat:', 'models.anyRes': 'istalgan', 'models.from': 'min. ',
     'refs.auto': "{tags} belgilari tavsif oxiriga avtomatik qo'shiladi — model qaysi fayl nima ekanini tushunadi. Ularni matnning kerakli joyiga qo'yish mumkin.",
     'refs.allTagged': '✓ Barcha referenslar tavsifda tilga olingan',
     'refs.badTag': "Tavsifda {tag} bor, lekin bunday referens yo'q — belgini olib tashlang yoki fayl qo'shing.",
@@ -749,6 +751,16 @@ function currentModel() {
 }
 
 /** Price in UZS; kie.ai prices also depend on the resolution (the studio's one by default). */
+// Video resolutions, lowest first (888API, kie.ai and Brioi spell them the same way).
+const RES_RANK = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 2.5, '1080P': 3, '2K': 4, '4K': 5 };
+const resRank = (r) => RES_RANK[String(r).toUpperCase()] ?? 0;
+
+/** Resolutions to choose from in the studio: the model's own, or its 888API variants (one model per resolution). */
+function resolutionOptions(m) {
+  if (m?.variants?.length) return m.variants.filter((v) => state.models.some((x) => x.id === v.id));
+  return (m?.resolutions || []).map((r) => ({ id: m.id, resolution: r }));
+}
+
 function priceFor(m, seconds, res = state.form.resolution) {
   const table = m.pricesByRes?.[res] || m.prices;
   if (table[seconds] !== undefined) return table[seconds];
@@ -1203,11 +1215,11 @@ function ratioShape(r) {
   return `<span class="ratio-shape" style="width:${Math.round(w * scale)}px;height:${Math.round(h * scale)}px"></span>`;
 }
 
-function modelTags(m) {
+function modelTags(m, resolutions = m.resolutions) {
   const tags = [];
   if (m.featured) tags.push(`<span class="tag-s star">★ ${t('models.featured')}</span>`);
   if (m.recommended) tags.push(`<span class="tag-s rec">✓ ${t('models.recommended')}</span>`);
-  tags.push(`<span class="tag-s">${esc(m.resolutions.join('/'))}</span>`);
+  tags.push(`<span class="tag-s ${resolutions.some((r) => resRank(r) >= 3) ? 'hd' : ''}">${esc(resolutions.join('/'))}</span>`);
   tags.push(`<span class="tag-s">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</span>`);
   if (!m.textToVideo) tags.push(`<span class="tag-s mid">${t('models.i2vOnly')}</span>`);
   if (m.maxImages) tags.push(`<span class="tag-s">🖼 ${t('models.photo', { n: m.maxImages })}</span>`);
@@ -1410,10 +1422,14 @@ function renderStudio() {
           </div>
         </div>
 
-        ${m.resolutions.length > 1 ? `
+        ${resolutionOptions(m).length > 1 ? `
         <div class="step">
-          <div class="step-title">${t('studio.resolution')}</div>
-          <div class="chips">${m.resolutions.map((r) => `<button type="button" class="chip ${r === f.resolution ? 'active' : ''}" data-res="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+          <div class="step-title">${t('studio.resolution')}${m.variants ? `<span class="hint">${esc(m.familyName)}</span>` : ''}</div>
+          <div class="chips">${resolutionOptions(m).map((o) => {
+            const vm = state.models.find((x) => x.id === o.id) || m;
+            const on = o.id === m.id && o.resolution === (m.variants ? m.resolutions[0] : f.resolution);
+            return `<button type="button" class="chip res-chip ${on ? 'active' : ''}" data-res="${esc(o.resolution)}" data-variant="${esc(o.id)}">${esc(o.resolution)}<small>${PM() ? '≈ ' : ''}${sum(priceFor(vm, Number(f.seconds), o.resolution))}</small></button>`;
+          }).join('')}</div>
         </div>` : ''}
 
         ${refsAllowed ? `
@@ -1611,7 +1627,13 @@ function bindStudio() {
     });
   }
   $$('[data-ratio]').forEach((b) => b.addEventListener('click', () => { state.form.ratio = b.dataset.ratio; saveForm(); renderStudio(); }));
-  $$('[data-res]').forEach((b) => b.addEventListener('click', () => { state.form.resolution = b.dataset.res; saveForm(); renderStudio(); }));
+  $$('[data-res]').forEach((b) => b.addEventListener('click', () => {
+    // 888API variants are separate models: switching the resolution switches the model.
+    if (b.dataset.variant && b.dataset.variant !== state.form.model) state.form.model = b.dataset.variant;
+    state.form.resolution = b.dataset.res;
+    normalizeForm();
+    renderStudio();
+  }));
   $('#loginCreate')?.addEventListener('click', () => openAuth('register'));
 
   const fileInput = $('#fileInput');
@@ -1773,7 +1795,30 @@ function openModelPicker() {
   // Each service is its own tab, with its own balance; opens on the service of the current model.
   const providers = PROVIDERS.filter((p) => state.models.some((m) => provOf(m) === p));
   const current = state.models.find((m) => m.id === state.form.model);
-  const filters = { family: 'all', photo: false, fit: hasRefs, rec: false, sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
+  const filters = { family: 'all', photo: false, fit: hasRefs, rec: false, minRes: state.form.minRes || 'all', sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
+  const RES_FILTERS = ['all', '720P', '1080P', '2K'];
+  const fitsRes = (r) => filters.minRes === 'all' || resRank(r) >= resRank(filters.minRes);
+  // A model and its 888API variants (one model per resolution) are one row: the variant shown is the
+  // lowest one the resolution filter allows (or the one picked now).
+  const rowsOf = (models) => {
+    const seen = new Set();
+    const rows = [];
+    for (const m of models) {
+      if (!m.variants) {
+        if (m.resolutions.some(fitsRes)) rows.push({ m, resolutions: m.resolutions.filter(fitsRes) });
+        continue;
+      }
+      const key = m.variants.map((v) => v.id).join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const variants = m.variants.map((v) => models.find((x) => x.id === v.id)).filter(Boolean);
+      const ok = variants.filter((v) => fitsRes(v.resolutions[0]));
+      if (!ok.length) continue;
+      const shown = ok.find((v) => v.id === state.form.model) || ok[0];
+      rows.push({ m: shown, resolutions: ok.map((v) => v.resolutions[0]) });
+    }
+    return rows;
+  };
   const walletText = (p) => {
     const w = walletOf(p);
     if (p !== '888') return walletAmount(p, w);
@@ -1789,7 +1834,8 @@ function openModelPicker() {
       <input class="input" id="mq" placeholder="${t('prices.search')}" style="flex:1;min-width:160px" />
       <div class="chips"><button type="button" class="chip" data-sort="rating">★ ${t('models.sortRating')}</button><button type="button" class="chip" data-sort="price">${t('models.sortPrice')}</button><button type="button" class="chip" data-sort="quality">${t('models.sortQuality')}</button></div>
     </div>
-    <div class="chips" style="margin-top:10px" id="mfam"></div>
+    <div class="chips res-filter" style="margin-top:10px" id="mres"></div>
+    <div class="chips" style="margin-top:8px" id="mfam"></div>
     <div id="mbest"></div>
     <div class="model-list" id="mlist"></div>`,
     { wide: true },
@@ -1798,6 +1844,15 @@ function openModelPicker() {
   const draw = () => {
     // Families of the open service only.
     const inTab = state.models.filter((m) => provOf(m) === filters.provider);
+    // Resolution filter over every service: how many models each one has at that resolution.
+    const countAt = (p) => rowsOf(state.models.filter((m) => provOf(m) === p)).length;
+    $('#mres', body).innerHTML = `<span class="dim small" style="align-self:center">${t('models.minRes')}</span>
+      ${RES_FILTERS.map((r) => `<button type="button" class="chip ${filters.minRes === r ? 'active' : ''}" data-minres="${r}">${r === 'all' ? t('models.anyRes') : `${r}+`}</button>`).join('')}`;
+    $$('[role=tab][data-prov]', body).forEach((b) => {
+      const p = b.dataset.prov;
+      const meta = b.querySelector('.prov-meta');
+      if (meta) meta.textContent = `${walletText(p) ? `${walletText(p)} · ` : ''}${t('models.count', { n: countAt(p) })}`;
+    });
     const families = [...new Set(inTab.map((m) => m.family))];
     if (filters.family !== 'all' && !families.includes(filters.family)) filters.family = 'all';
     $('#mfam', body).innerHTML = `
@@ -1818,9 +1873,10 @@ function openModelPicker() {
     const q = filters.q.toLowerCase();
     const matches = (m) => !q || `${m.id} ${m.name || ''} ${m.family} ${m.description}`.toLowerCase().includes(q);
     const price = (m) => priceFor(m, m.durations.includes(seconds) ? seconds : m.durations[0]);
-    const list = state.models
+    const resOf = new Map();
+    const list = rowsOf(state.models.filter((m) => provOf(m) === filters.provider))
+      .map(({ m, resolutions }) => (resOf.set(m.id, resolutions), m))
       .filter((m) => filters.family === 'all' || m.family === filters.family)
-      .filter((m) => provOf(m) === filters.provider)
       .filter((m) => !filters.photo || m.maxImages > 0)
       .filter((m) => !filters.rec || m.recommended)
       .filter((m) => !filters.fit || fitsRefs(m))
@@ -1842,10 +1898,11 @@ function openModelPicker() {
       ? list
         .map((m) => {
           const d = m.durations.includes(seconds) ? seconds : m.durations.reduce((best, x) => (Math.abs(x - seconds) < Math.abs(best - seconds) ? x : best), m.durations[0]);
-          return `<button type="button" class="model-row ${m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
+          const famRes = resOf.get(m.id) || m.resolutions;
+          return `<button type="button" class="model-row ${m.variants?.some((v) => v.id === state.form.model) || m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
             ${familyBadge(m.family)}
-            <div class="info"><div class="title">${esc(modelName(m))}</div>${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}${m.hints?.length ? `<div class="desc hints">${esc(m.hints.join(' · '))}</div>` : ''}<div class="tags">${modelTags(m)}</div></div>
-            <div class="price">${sum(priceFor(m, d))}<small>${t('models.forDur', { n: d })}</small></div>
+            <div class="info"><div class="title">${esc(m.familyName || modelName(m))}</div>${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}${m.hints?.length ? `<div class="desc hints">${esc(m.hints.join(' · '))}</div>` : ''}<div class="tags">${modelTags(m, famRes)}</div></div>
+            <div class="price">${m.variants && famRes.length > 1 ? `<small>${t('models.from')}</small>` : ''}${sum(priceFor(m, d, m.resolutions[0]))}<small>${m.variants ? `${m.resolutions[0]} · ` : ''}${t('models.forDur', { n: d })}</small></div>
           </button>`;
         })
         .join('')
@@ -1864,16 +1921,27 @@ function openModelPicker() {
     if (sort) { filters.sort = sort.dataset.sort; draw(); return; }
     if (e.target.closest('[data-photo]')) { filters.photo = !filters.photo; draw(); return; }
     if (e.target.closest('[data-rec]')) { filters.rec = !filters.rec; draw(); return; }
+    const mr = e.target.closest('[data-minres]');
+    if (mr) { filters.minRes = mr.dataset.minres; state.form.minRes = filters.minRes; saveForm(); draw(); return; }
     if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
     const prov = e.target.closest('[data-prov]');
     if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; draw(); return; }
     const pick = e.target.closest('[data-pick]');
     if (pick) {
       state.form.model = pick.dataset.pick;
+      // A model sold per resolution: keep the resolution chosen before, when the filter allows it.
+      const fam = currentModel()?.variants;
+      const same = fam?.find((v) => v.resolution === state.form.resolution && fitsRes(v.resolution));
+      if (same) state.form.model = same.id;
       // A model's own defaults (888API specs) when it states them.
       const pm = currentModel();
       if (pm?.defaultDuration) state.form.seconds = pm.defaultDuration;
       if (pm?.defaultRatio) state.form.ratio = pm.defaultRatio;
+      // Picked under a resolution filter: start at the lowest resolution it allows.
+      if (pm && filters.minRes !== 'all') {
+        const okRes = pm.resolutions.filter(fitsRes);
+        if (okRes.length && !okRes.includes(state.form.resolution)) state.form.resolution = okRes[0];
+      }
       normalizeForm();
       closeModal();
       renderStudio();

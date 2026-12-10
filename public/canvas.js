@@ -830,7 +830,9 @@ export function mountCanvas(root, ctx) {
           <div class="cv-grid3">
             <label class="cv-field"><span>${t('cv.duration')}</span>${sel('seconds', m.durations.map((s) => [s, `${s} ${t('common.sec')}`]), d.seconds)}</label>
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r === 'adaptive' ? 'auto' : r]), d.ratio)}</label>
-            ${m.resolutions.length > 1 ? `<label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', m.resolutions.map((r) => [r, m.pricesByRes ? `${r} · ${sum(videoPrice(m, Number(d.seconds), r))}` : r]), d.resolution)}</label>` : '<span></span>'}
+            ${m.variants?.length > 1
+              ? `<label class="cv-field"><span>${t('cv.quality')}</span>${sel('variant', m.variants.filter((v) => findVideoModel(v.id)).map((v) => [v.id, `${v.resolution} · ${sum(videoPrice(findVideoModel(v.id), Number(d.seconds), v.resolution))}`]), m.id)}</label>`
+              : m.resolutions.length > 1 ? `<label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', m.resolutions.map((r) => [r, m.pricesByRes ? `${r} · ${sum(videoPrice(m, Number(d.seconds), r))}` : r]), d.resolution)}</label>` : '<span></span>'}
           </div>`;
       }
     }
@@ -1226,6 +1228,14 @@ export function mountCanvas(root, ctx) {
     if (e.target.tagName !== 'SELECT') return;
     const n = node(e.target.closest('[data-node]')?.dataset.node);
     if (!n) return;
+    // 888API sells each resolution as its own model: the quality list switches the model.
+    if (e.target.dataset.field === 'variant') {
+      n.data.model = e.target.value;
+      n.data.resolution = findVideoModel(e.target.value)?.resolutions[0] || n.data.resolution;
+      paintNode(n);
+      changed();
+      return;
+    }
     n.data[e.target.dataset.field] = e.target.dataset.field === 'seconds' ? Number(e.target.value) : e.target.value;
     // A new video model starts from its own defaults when 888API states them.
     if (e.target.dataset.field === 'model' && n.type === 'video') {

@@ -447,6 +447,41 @@ function vendorName(pricing, id) {
 
 const RES_ORDER = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 3, '1080P': 4, '2K': 5, '4K': 6 };
 
+// A resolution inside an 888API model name: seedance2.5-720p-jm, HappyWan-1080p, ME-MiniMax-H3-2K, sd-2.5-f2-480.
+const RES_IN_NAME = /(?<![0-9a-z])(480p?|720p?|768p|1080p?|2k|4k)(?![0-9a-z])/i;
+
+/** The model's name with its resolution taken out, or null when the name has none. */
+export function familyKey(id) {
+  if (!RES_IN_NAME.test(id)) return null;
+  return id.replace(RES_IN_NAME, '#').toLowerCase();
+}
+
+/**
+ * 888API sells one model per resolution (C3-seedance2.0-480p / -720p / -1080p). Models that differ only
+ * by the resolution in the name get `variants` (lowest first) and a common `familyName`, so the studio
+ * can show them as one model with a choice of resolution.
+ */
+function linkResolutionVariants(models) {
+  const groups = new Map();
+  for (const m of models) {
+    if (m.provider !== '888' || m.resolutions.length !== 1) continue;
+    const key = familyKey(m.id);
+    if (!key) continue;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(m);
+  }
+  for (const list of groups.values()) {
+    const byRes = new Map();
+    for (const m of list) if (!byRes.has(m.resolutions[0])) byRes.set(m.resolutions[0], m);
+    if (byRes.size < 2) continue;
+    const variants = [...byRes.values()]
+      .sort((a, b) => (RES_ORDER[a.resolutions[0]] || 9) - (RES_ORDER[b.resolutions[0]] || 9))
+      .map((m) => ({ id: m.id, resolution: m.resolutions[0] }));
+    const familyName = list[0].id.replace(RES_IN_NAME, '').replace(/--+/g, '-').replace(/^-|-$/g, '');
+    for (const m of list) Object.assign(m, { variants, familyName });
+  }
+}
+
 /** Normalised list of video models available to our API group. */
 export function videoModels({ includeHidden = false } = {}) {
   const pricing = state.pricing;
@@ -512,6 +547,7 @@ export function videoModels({ includeHidden = false } = {}) {
       provider: '888',
     });
   }
+  linkResolutionVariants(out);
   if (kie.enabled()) {
     for (const k of KIE_VIDEO_MODELS) {
       const hidden = s.hiddenModels.includes(k.id);
