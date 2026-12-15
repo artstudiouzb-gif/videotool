@@ -37,6 +37,9 @@ const I18N = {
     'refs.allTagged': '✓ Все референсы упомянуты в описании',
     'refs.badTag': 'В описании есть {tag}, а такого референса нет — уберите метку или добавьте файл.',
     'studio.perSec': '{p} / сек', 'studio.perVideo': 'за ролик',
+    'studio.refVideoBilled': 'Цена за {n} с ролика + {v} с референс-видео.',
+    'studio.refVideoUnknown': 'Цена вырастет на длину референс-видео (считаю её…).',
+    'studio.refVideoHold': 'При запуске 888API держит ¥{cny} (видео до {n} с), лишнее сразу возвращает.',
     'studio.started': 'Задача создана. Видео появится справа, обычно это 2–10 минут.',
     'now.title': 'Сейчас создаётся', 'now.sent': 'Отправлено', 'now.queue': 'В очереди', 'now.gen': 'Генерация', 'now.done': 'Готово',
     'now.typical': 'обычно ~{n} мин', 'now.slow': 'дольше обычного — у 888API очередь, ждём',
@@ -207,6 +210,9 @@ const I18N = {
     'refs.allTagged': '✓ Barcha referenslar tavsifda tilga olingan',
     'refs.badTag': "Tavsifda {tag} bor, lekin bunday referens yo'q — belgini olib tashlang yoki fayl qo'shing.",
     'studio.perSec': '{p} / soniya', 'studio.perVideo': 'bitta video',
+    'studio.refVideoBilled': 'Narx: {n} s video + {v} s referens-video.',
+    'studio.refVideoUnknown': 'Narx referens-video uzunligiga qarab oshadi (hisoblanmoqda…).',
+    'studio.refVideoHold': 'Ishga tushirishda 888API ¥{cny} ushlab turadi (video {n} s gacha), ortig‘ini darhol qaytaradi.',
     'studio.started': "Vazifa yaratildi. Video o'ng tomonda paydo bo'ladi, odatda 2–10 daqiqa.",
     'now.title': 'Hozir yaratilmoqda', 'now.sent': 'Yuborildi', 'now.queue': 'Navbatda', 'now.gen': 'Generatsiya', 'now.done': 'Tayyor',
     'now.typical': 'odatda ~{n} daq', 'now.slow': "odatdagidan uzoqroq — 888API'da navbat, kutamiz",
@@ -764,15 +770,28 @@ function resolutionOptions(m) {
 }
 
 function priceFor(m, seconds, res = state.form.resolution) {
-  const table = m.pricesByRes?.[res] || m.prices;
+  // Some 888API models cost more once a reference video is attached.
+  const table = (state.refs.videos.length && m.pricesWithVideo?.[res]) || m.pricesByRes?.[res] || m.prices;
   if (table[seconds] !== undefined) return table[seconds];
   const d = m.durations.reduce((best, x) => (Math.abs(x - seconds) < Math.abs(best - seconds) ? x : best), m.durations[0]);
   return table[d];
 }
 
+/** Seconds of the attached reference videos, for models that bill them on top of the result (HappyWan…). */
+function refVideoExtra(m) {
+  if (!m?.refVideoBilling || !m.perSecond || !state.refs.videos.length) return 0;
+  return Math.round(state.refs.videos.reduce((s, r) => s + (r.seconds || 0), 0) * 10) / 10;
+}
+/** Studio price: per-second models that bill reference videos pay for those seconds as well. */
+function studioPrice(m, seconds, res = state.form.resolution) {
+  const p = priceFor(m, seconds, res);
+  const extra = refVideoExtra(m);
+  return extra ? Math.ceil((p * (Number(seconds) + extra)) / Number(seconds)) : p;
+}
+
 /** Cost in the provider's money: {value, unit: 'cny' | 'credits'}. */
 function costFor(m, seconds, res = state.form.resolution) {
-  const table = m.costsByRes?.[res] || m.costs || {};
+  const table = (state.refs.videos.length && m.costsWithVideo?.[res]) || m.costsByRes?.[res] || m.costs || {};
   const d = table[seconds] !== undefined ? seconds : m.durations[0];
   return { value: table[d] ?? 0, unit: m.costUnit === 'credits' ? 'credits' : 'cny' };
 }
@@ -1350,16 +1369,21 @@ function renderStudio() {
   const f = state.form;
   const loggedIn = Boolean(state.user);
   if (PM() && !loggedIn) return renderNeedLogin();
-  const price = m ? priceFor(m, f.seconds) : 0;
+  const price = m ? studioPrice(m, f.seconds) : 0;
   const costInfo = m && PM() ? costFor(m, f.seconds) : { value: 0, unit: 'cny' };
-  const cost = costInfo.value;
+  const extraSecs = m ? refVideoExtra(m) : 0;
+  const perSecCost = m?.perSecond ? costInfo.value / Number(f.seconds) : 0;
+  const cost = extraSecs ? perSecCost * (Number(f.seconds) + extraSecs) : costInfo.value;
+  // While the task is created 888API holds the reference videos at their longest.
+  const reserveSecs = m?.refVideoBilling?.reserveSeconds && state.refs.videos.length ? Math.max(extraSecs, m.refVideoBilling.reserveSeconds) : 0;
+  const holdCost = reserveSecs ? perSecCost * (Number(f.seconds) + reserveSecs) : cost;
   // The balance of the provider that makes this model: 888API and Brioi (¥) or kie.ai (credits).
   const onKie = isKie(m);
   const onBrioi = isBrioi(m);
   const wallet = walletOf(m?.provider || '888');
   const have = onKie ? wallet?.credits : wallet?.cny;
   const lack = !loggedIn || !m ? 0 : PM() ? 0 : Math.max(0, price - state.user.balance);
-  const lack888 = PM() && m && have != null && have < cost;
+  const lack888 = PM() && m && have != null && have < holdCost;
   const kieRate = state.config?.kieRate;
   const budget = state.config?.monthlyBudget || 0;
   const monthSpent = state.config?.monthSpent?.uzs || 0;
@@ -1432,7 +1456,7 @@ function renderStudio() {
           <div class="chips">${resolutionOptions(m).map((o) => {
             const vm = state.models.find((x) => x.id === o.id) || m;
             const on = o.id === m.id && o.resolution === (m.variants ? m.resolutions[0] : f.resolution);
-            return `<button type="button" class="chip res-chip ${on ? 'active' : ''}" data-res="${esc(o.resolution)}" data-variant="${esc(o.id)}">${esc(o.resolution)}<small>${PM() ? '≈ ' : ''}${sum(priceFor(vm, Number(f.seconds), o.resolution))}</small></button>`;
+            return `<button type="button" class="chip res-chip ${on ? 'active' : ''}" data-res="${esc(o.resolution)}" data-variant="${esc(o.id)}">${esc(o.resolution)}<small>${PM() ? '≈ ' : ''}${sum(studioPrice(vm, Number(f.seconds), o.resolution))}</small></button>`;
           }).join('')}</div>
         </div>` : ''}
 
@@ -1461,6 +1485,9 @@ function renderStudio() {
             <span class="muted">${t('studio.total')}</span>
             <span class="price-big">${PM() ? '≈ ' : ''}${fmt(price)} <small>${t('sum')}</small></span>
           </div>
+          ${m?.refVideoBilling && state.refs.videos.length ? `<div class="dim small" style="text-align:right">${extraSecs
+            ? t('studio.refVideoBilled', { n: f.seconds, v: extraSecs })
+            : t('studio.refVideoUnknown')}${reserveSecs && PM() ? ` ${t('studio.refVideoHold', { n: m.refVideoBilling.reserveSeconds, cny: holdCost.toFixed(2) })}` : ''}</div>` : ''}
           ${PM() ? `<div class="dim small" style="text-align:right">${onKie
             ? t('pm.costKie', { c: Math.round(cost * 10) / 10, usd: (cost * (kieRate?.usdPerCredit || 0.005)).toFixed(2), rate: (kieRate?.rate || 0).toFixed(1) })
             : onBrioi ? t('pm.costBrioi', { cny: cost.toFixed(2), rate: fmt(state.config.brioiRate?.rate) })
@@ -1469,7 +1496,7 @@ function renderStudio() {
             ${budget ? `<div class="meter" style="margin-top:8px"><i class="${monthSpent + price > budget ? 'over' : monthSpent + price > budget * 0.8 ? 'near' : ''}" style="width:${Math.min(100, ((monthSpent + price) / budget) * 100)}%"></i></div>` : ''}
             ${lack888 ? `<div class="small" style="color:var(--warn);margin-top:8px">⚠ ${onKie
               ? t('pm.notEnoughKie', { have: Math.round(have * 10) / 10, need: Math.round(cost * 10) / 10 })
-              : t(onBrioi ? 'pm.notEnoughBrioi' : 'pm.notEnough888', { have: have.toFixed(2), need: cost.toFixed(2) })}</div>` : ''}` : ''}
+              : t(onBrioi ? 'pm.notEnoughBrioi' : 'pm.notEnough888', { have: have.toFixed(2), need: holdCost.toFixed(2) })}</div>` : ''}` : ''}
           ${lack > 0 ? `<div class="small" style="color:var(--warn);text-align:right">${t('studio.notEnough', { n: sum(lack) })}</div>` : ''}
         </div>
         <div class="create-bar">
@@ -1529,6 +1556,9 @@ function measureRefs() {
         r.seconds = v;
         const box = $('#refProblem');
         if (box) box.innerHTML = refProblemHtml();
+        // The price of models that bill reference videos changes with their length.
+        if (kind === 'videos' && v && currentModel()?.refVideoBilling && $('#studioForm')
+          && document.activeElement?.tagName !== 'TEXTAREA') renderStudio();
       });
     }
   }
@@ -1764,6 +1794,7 @@ async function submitJob(e, confirmOverBudget = false) {
       ratio: f.ratio,
       resolution: f.resolution,
       ...(framesOn() ? { frames: true } : {}),
+      ...(refVideoExtra(m) ? { refVideoSeconds: refVideoExtra(m) } : {}),
       ...links,
       refs,
       confirmOverBudget,

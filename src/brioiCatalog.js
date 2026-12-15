@@ -297,6 +297,7 @@ function seedream(remote, { name, cny, cheap, description }) {
     cny, // by tier, the dear one for 2K (used when the ratio is not known)
     // The real tier goes by the exact size sent.
     cnyBySize: (size) => (SEEDREAM_DEAR.includes(size) ? cny['2K'] : cheap),
+    isDearSize: (size) => SEEDREAM_DEAR.includes(size),
     build: ({ prompt, size, images }) => {
       const body = { prompt, size };
       if (images.length) body.image_urls = images;
@@ -377,9 +378,10 @@ export const BRIOI_IMAGE_MODELS = [
   seedream('seedream-5.5', {
     name: 'Seedream 5.5',
     // Brioi's price list: the dear tier is only 2048x2048 / 1536x1920 / 1920x1536 (> 2.61 Mpx);
-    // every other size, 2K 16:9 included, is the cheap one.
-    cny: { '1K': 0.13, '2K': 0.23 },
-    cheap: 0.13,
+    // every other size, 2K 16:9 included, is the cheap one; each reference picture adds a step.
+    // Used only when the price list cannot be read; refs add a step each (read from the list).
+    cny: { '1K': 0.091, '2K': 0.161 },
+    cheap: 0.091,
     description: 'Seedream 5.5: 1K или 2K, до 10 референсов.',
   }),
   seedream('seedream-5.0-pro', {

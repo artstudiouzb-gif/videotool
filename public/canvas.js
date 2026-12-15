@@ -280,13 +280,19 @@ export function mountCanvas(root, ctx) {
   const findImageModel = (id) => S.imageModels.find((m) => m.id === id);
 
   // kie.ai and Brioi models are priced per resolution; without one, the cheapest (m.prices) applies.
-  function videoPrice(m, seconds, res) {
+  function videoPrice(m, seconds, res, withVideo = false) {
     if (!m) return 0;
-    const table = (res && m.pricesByRes?.[res]) || m.prices;
+    const table = (withVideo && res && m.pricesWithVideo?.[res]) || (res && m.pricesByRes?.[res]) || m.prices;
     if (table[seconds] !== undefined) return table[seconds];
     return table[m.durations[0]];
   }
   const imagePrice = (m, res) => (res && m.pricesByRes?.[res]) ?? m.priceUzs;
+  // Models that bill the reference videos' seconds too (HappyWan…): their length, when every input knows it.
+  function refVideoSeconds(m, vids) {
+    if (!m?.refVideoBilling || !m.perSecond || !vids.length) return 0;
+    const secs = vids.map((x) => Number(x.data.seconds) || 0);
+    return secs.every((v) => v > 0) ? secs.reduce((a, b) => a + b, 0) : 0;
+  }
   const nameOf = (m) => m.name || m.id;
   const VIA = { kie: ' · kie.ai', brioi: ' · Brioi' };
   const via = (m) => VIA[m.provider] || '';
@@ -812,7 +818,9 @@ export function mountCanvas(root, ctx) {
         if (!m.ratios.includes(d.ratio)) d.ratio = m.ratios.includes('16:9') ? '16:9' : m.ratios[0];
         // Per-resolution prices (kie.ai): start from the cheapest instead of the best.
         if (!m.resolutions.includes(d.resolution)) d.resolution = (m.pricesByRes ? (m.resolutions.includes('720P') ? '720P' : m.resolutions[0]) : m.resolutions[m.resolutions.length - 1]) || '';
-        price = videoPrice(m, Number(d.seconds), d.resolution);
+        price = videoPrice(m, Number(d.seconds), d.resolution, ins.video.length > 0);
+        const extra = refVideoSeconds(m, ins.video);
+        if (extra) price = Math.ceil((price * (Number(d.seconds) + extra)) / Number(d.seconds));
         const score = (x) => (x.down ? -1 : x.rating?.score ?? -0.5);
         const models = [...videoModels()].sort((a, b) => score(b) - score(a) || videoPrice(a, 5) - videoPrice(b, 5));
         const label = (x) => `${x.down ? '⛔ ' : ''}${nameOf(x)}${via(x)} · ${sum(videoPrice(x, x.durations.includes(5) ? 5 : x.durations[0]))}${x.rating?.score != null ? ` · ★${x.rating.score}` : ''}`;
@@ -1091,6 +1099,7 @@ export function mountCanvas(root, ctx) {
           ratio: n.data.ratio,
           resolution: n.data.resolution,
           refs: { images: ins.image.map(outputRef), videos: ins.video.map(outputRef), audios: ins.audio.map(outputRef) },
+          ...(refVideoSeconds(findVideoModel(n.data.model), ins.video) ? { refVideoSeconds: refVideoSeconds(findVideoModel(n.data.model), ins.video) } : {}),
           confirmOverBudget,
         });
       }

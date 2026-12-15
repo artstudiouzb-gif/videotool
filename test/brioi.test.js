@@ -262,9 +262,14 @@ test('Nano Banana 3 on Brioi: synchronous Gemini call, 8K, references by link or
 
 test('Seedream on Brioi is priced by the exact size: only the biggest 2K sizes are dear', async () => {
   const q = async (ratio, resolution) => (await call('POST', '/api/images/quote', { model: 'brioi/seedream-5.5', prompt: 'x', ratio, resolution })).data.costCny;
-  assert.equal(await q('1:1', '2K'), 0.23);
-  assert.equal(await q('16:9', '2K'), 0.13);
-  assert.equal(await q('1:1', '1K'), 0.13);
+  assert.equal(await q('1:1', '2K'), 0.161);
+  assert.equal(await q('16:9', '2K'), 0.091);
+  assert.equal(await q('1:1', '1K'), 0.091);
+  // Each reference picture adds ¥0.035 (read from the 1K·1图 tier).
+  const up = await call('POST', '/api/uploads', PNG_BYTES, { 'Content-Type': 'image/png' });
+  const refs = [up.data.ref, up.data.ref];
+  const r = await call('POST', '/api/images/quote', { model: 'brioi/seedream-5.5', prompt: 'x', ratio: '16:9', resolution: '2K', images: refs });
+  assert.ok(Math.abs(r.data.costCny - 0.161) < 1e-9, JSON.stringify(r.data));
 });
 
 test('«Расходы»: Brioi has its own section with ledger, top-ups and rate', async () => {

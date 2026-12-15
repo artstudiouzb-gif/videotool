@@ -332,13 +332,35 @@ export function brioiTiers(raw) {
   return out;
 }
 
+/**
+ * Seedream on Brioi: a dear tier (the biggest 2K sizes), a cheap one (all other sizes) and, since December,
+ * a fixed step for each reference picture ("1K·1图", "2K·3图"... up to 10). Read from the price list;
+ * null when its expression has another shape.
+ */
+export function seedreamTiers(raw) {
+  const tiers = [...String(raw?.billing_expr || '').matchAll(/tier\("([^"]*)",\s*fixed\(([\d.]+)\)\)/g)].map((m) => [m[1], Number(m[2])]);
+  const plain = (re) => tiers.find(([label]) => re.test(label) && !/图/.test(label))?.[1];
+  const dear = plain(/2K|高像素/i);
+  const cheap = plain(/1K|低像素/i);
+  if (!(dear > 0) || !(cheap > 0)) return null;
+  const oneRef = tiers.find(([label]) => /^(1K|低像素)[^图]*1图$/i.test(label))?.[1];
+  return { dear, cheap, perRef: oneRef > cheap ? Math.round((oneRef - cheap) * 1000) / 1000 : 0 };
+}
+
 /** Brioi picture price in CNY: the tier from the price list, else the catalog's own table. */
-function brioiImageCost(model, res, ratio = null) {
+function brioiImageCost(model, res, ratio = null, refs = 0) {
   const raw = brioiRaw(model.remote);
   const r = res || model.resolutions[0];
   const tiers = brioiTiers(raw);
   const size = ratio && model.sizes[ratio]?.[r];
-  const base = model.cnyBySize && size ? model.cnyBySize(size) : tiers[r] ?? model.cny[r] ?? model.cny[model.resolutions[0]];
+  let base;
+  const sd = model.cnyBySize && seedreamTiers(raw);
+  if (sd) {
+    const dear = size ? model.isDearSize(size) : r === '2K';
+    base = (dear ? sd.dear : sd.cheap) + sd.perRef * Math.min(10, refs);
+  } else {
+    base = model.cnyBySize && size ? model.cnyBySize(size) : tiers[r] ?? model.cny[r] ?? model.cny[model.resolutions[0]];
+  }
   return base * (raw ? brioiGroupRatio(raw) : 1);
 }
 
@@ -509,6 +531,9 @@ export function videoModels({ includeHidden = false } = {}) {
       ? Object.fromEntries(Object.entries(specs.prices_by_resolution).map(([r, v]) => [String(r).toUpperCase(), Number(v)]).filter(([, v]) => v > 0))
       : null;
     const desc = raw.description || '';
+    const byVideo = specs.prices_with_reference_video && typeof specs.prices_with_reference_video === 'object'
+      ? Object.fromEntries(Object.entries(specs.prices_with_reference_video).map(([r, v]) => [String(r).toUpperCase(), Number(v)]).filter(([, v]) => v > 0))
+      : null;
     out.push({
       id: raw.model_name,
       family: vendorName(pricing, raw.vendor_id),
@@ -522,6 +547,7 @@ export function videoModels({ includeHidden = false } = {}) {
       perSecond: isPerSecond(raw),
       priceCny: raw.model_price,
       cnyByRes: byRes && Object.keys(byRes).length ? byRes : null,
+      cnyWithVideo: byVideo && Object.keys(byVideo).length ? byVideo : null,
       durations,
       ratios: specs.ratios?.length ? specs.ratios : ['16:9', '9:16', '1:1'],
       resolutions,
@@ -536,7 +562,9 @@ export function videoModels({ includeHidden = false } = {}) {
       firstLast: rules.firstLastFrames(specs),
       promptMax: rules.promptLimit(specs),
       ...rules.defaults(specs, { durations, ratios: specs.ratios?.length ? specs.ratios : ['16:9', '9:16', '1:1'] }),
-      hints: rules.noteHints(specs),
+      hints: rules.noteHints(specs, desc),
+      // Reference videos add their own seconds to the bill (null when they do not).
+      refVideoBilling: rules.refVideoBilling(specs, desc),
       recommended: isRecommended(raw.model_name),
       textToVideo: (specs.generation_modes || ['text_to_video']).includes('text_to_video'),
       featured: s.featuredModels.includes(raw.model_name),
@@ -592,11 +620,15 @@ export function findModel(id) {
 }
 
 /** Cost in CNY that 888API or Brioi will charge us (0 for kie.ai models: they are priced in credits). */
-export function costCny(model, seconds, resolution = null) {
+export function costCny(model, seconds, resolution = null, { withVideo = false, refSeconds = 0 } = {}) {
   if (model.provider === 'kie') return 0;
   if (model.provider === 'brioi') return brioiCost(model, seconds, resolution);
-  const unit = (resolution && model.cnyByRes?.[String(resolution).toUpperCase()]) || model.priceCny;
-  return model.perSecond ? unit * seconds : unit;
+  const res = String(resolution || model.resolutions[0] || '').toUpperCase();
+  // Some 888API models cost more once a reference video is attached (specs.prices_with_reference_video).
+  const unit = (withVideo && model.cnyWithVideo?.[res]) || (resolution && model.cnyByRes?.[res]) || model.priceCny;
+  // Others bill the reference videos' seconds on top of the result (HappyWan-480p…).
+  const billed = model.perSecond && model.refVideoBilling ? seconds + Math.max(0, Number(refSeconds) || 0) : seconds;
+  return model.perSecond ? unit * billed : unit;
 }
 
 /** kie.ai estimate in credits (the price depends on the resolution too). */
@@ -613,9 +645,9 @@ export function rateFor(model) {
 }
 
 /** Price shown to and charged from the user, in whole UZS. */
-export function priceUzs(model, seconds, rate = rateFor(model), resolution = null) {
+export function priceUzs(model, seconds, rate = rateFor(model), resolution = null, opts = {}) {
   const s = moneySettings();
-  const base = model.provider === 'kie' ? costCredits(model, seconds, resolution) : costCny(model, seconds, resolution);
+  const base = model.provider === 'kie' ? costCredits(model, seconds, resolution) : costCny(model, seconds, resolution, opts);
   const raw = base * rate * (1 + s.markupPercent / 100);
   return Math.ceil(raw / s.roundTo) * s.roundTo;
 }
@@ -736,9 +768,24 @@ export function publicCatalog() {
           costsByRes[r][d] = Math.round(costCny(m, d, r) * 100) / 100;
         }
       }
+      // With a reference video attached, when the model charges more for it.
+      let pricesWithVideo;
+      let costsWithVideo;
+      if (m.cnyWithVideo) {
+        pricesWithVideo = {};
+        costsWithVideo = {};
+        for (const r of m.resolutions) {
+          pricesWithVideo[r] = {};
+          costsWithVideo[r] = {};
+          for (const d of m.durations) {
+            pricesWithVideo[r][d] = priceUzs(m, d, rate, r, { withVideo: true });
+            costsWithVideo[r][d] = Math.round(costCny(m, d, r, { withVideo: true }) * 100) / 100;
+          }
+        }
+      }
       const low = m.resolutions[0];
-      const out = { ...m, cnyByRes: undefined, sourceDescription: undefined, prices: pricesByRes[low], pricesByRes, down };
-      if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costUnit: 'cny' };
+      const out = { ...m, cnyByRes: undefined, cnyWithVideo: undefined, sourceDescription: undefined, prices: pricesByRes[low], pricesByRes, pricesWithVideo, down };
+      if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costsWithVideo, costUnit: 'cny' };
       return { ...out, priceCny: undefined };
     }
     for (const d of m.durations) {
@@ -837,7 +884,7 @@ export function findImageModel(id) {
  */
 export function imageCost(model, resolution, { ratio = null, refs = 0 } = {}) {
   if (model.provider === 'kie') return model.credits(resolution || model.resolutions[0]);
-  if (model.provider === 'brioi') return brioiImageCost(model, resolution || model.resolutions[0], ratio);
+  if (model.provider === 'brioi') return brioiImageCost(model, resolution || model.resolutions[0], ratio, refs);
   const res = resolution || model.resolutions[0];
   let cny = model.cnyByRes?.[res] ?? model.priceCny;
   if (model.pixelPrices) cny = res === '2K' && !(ratio && WIDE.includes(ratio)) ? model.pixelPrices.large : model.pixelPrices.small;

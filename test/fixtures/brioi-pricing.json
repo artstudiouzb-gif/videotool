@@ -786,7 +786,7 @@
    "vendor_id": 11,
    "quota_type": 1,
    "model_ratio": 0,
-   "model_price": 0.23,
+   "model_price": 0.161,
    "owner_by": "",
    "completion_ratio": 0,
    "enable_groups": [
@@ -797,7 +797,7 @@
     "openai"
    ],
    "billing_mode": "tiered_expr",
-   "billing_expr": "(param(\"size\") == \"2048x2048\" || param(\"size\") == \"1536x1920\" || param(\"size\") == \"1920x1536\" || param(\"size\") == \"2K\" || param(\"size\") == \"2k\" || param(\"aspect_ratio\") == \"1:1\" || (param(\"size\") == nil && param(\"width\") == nil && param(\"aspect_ratio\") == nil)) ? tier(\"高像素档 >261万px（默认）\", fixed(0.23)) : tier(\"低像素档 ≤261万px\", fixed(0.13))"
+   "billing_expr": "((param(\"width\") != nil && param(\"height\") != nil) ? ((param(\"width\") == 2048 && param(\"height\") == 2048) || (param(\"width\") == 1536 && param(\"height\") == 1920) || (param(\"width\") == 1920 && param(\"height\") == 1536)) : (param(\"aspect_ratio\") != nil ? param(\"aspect_ratio\") == \"1:1\" : (param(\"size\") != nil && param(\"size\") != \"\" ? (param(\"size\") == \"2048x2048\" || param(\"size\") == \"1536x1920\" || param(\"size\") == \"1920x1536\" || param(\"size\") == \"2K\" || param(\"size\") == \"2k\") : true))) ? (param(\"input_image_count\") == 1 ? tier(\"2K·1图\", fixed(0.196)) : (param(\"input_image_count\") == 2 ? tier(\"2K·2图\", fixed(0.231)) : (param(\"input_image_count\") == 3 ? tier(\"2K·3图\", fixed(0.266)) : (param(\"input_image_count\") == 4 ? tier(\"2K·4图\", fixed(0.301)) : (param(\"input_image_count\") == 5 ? tier(\"2K·5图\", fixed(0.336)) : (param(\"input_image_count\") == 6 ? tier(\"2K·6图\", fixed(0.371)) : (param(\"input_image_count\") == 7 ? tier(\"2K·7图\", fixed(0.406)) : (param(\"input_image_count\") == 8 ? tier(\"2K·8图\", fixed(0.441)) : (param(\"input_image_count\") == 9 ? tier(\"2K·9图\", fixed(0.476)) : (param(\"input_image_count\") != nil && param(\"input_image_count\") >= 10 ? tier(\"2K·10图+\", fixed(0.511)) : tier(\"2K\", fixed(0.161)))))))))))) : (param(\"input_image_count\") == 1 ? tier(\"1K·1图\", fixed(0.126)) : (param(\"input_image_count\") == 2 ? tier(\"1K·2图\", fixed(0.161)) : (param(\"input_image_count\") == 3 ? tier(\"1K·3图\", fixed(0.196)) : (param(\"input_image_count\") == 4 ? tier(\"1K·4图\", fixed(0.231)) : (param(\"input_image_count\") == 5 ? tier(\"1K·5图\", fixed(0.266)) : (param(\"input_image_count\") == 6 ? tier(\"1K·6图\", fixed(0.301)) : (param(\"input_image_count\") == 7 ? tier(\"1K·7图\", fixed(0.336)) : (param(\"input_image_count\") == 8 ? tier(\"1K·8图\", fixed(0.371)) : (param(\"input_image_count\") == 9 ? tier(\"1K·9图\", fixed(0.406)) : (param(\"input_image_count\") != nil && param(\"input_image_count\") >= 10 ? tier(\"1K·10图+\", fixed(0.441)) : tier(\"1K\", fixed(0.091))))))))))))"
   },
   {
    "model_name": "kling-4.0",

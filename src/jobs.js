@@ -127,6 +127,14 @@ export function buildRequest(input) {
   if (fullPrompt.length > promptMax) throw tooLong();
   const params = { seconds, ratio, resolution, images, videos, audios };
   if (frames) params.frames = true;
+  // Models that bill the reference videos' seconds too: the studio measures them and sends the total;
+  // without it the estimate takes what 888API holds at submit (the most it can be).
+  if (videos.length && model.refVideoBilling) {
+    const given = Number(input.refVideoSeconds);
+    params.refVideoSeconds = Number.isFinite(given) && given > 0
+      ? Math.min(600, Math.round(given * 10) / 10)
+      : model.refVideoBilling.reserveSeconds || 0;
+  }
 
   if (model.provider === 'kie') {
     // Models without tags (tagStyle 'none') take pictures as materials: the text stays as written
@@ -166,14 +174,19 @@ export function buildRequest(input) {
 
 export function quote(input) {
   const { model, params } = buildRequest(input);
-  return { model: model.id, provider: model.provider, seconds: params.seconds, priceUzs: priceUzs(model, params.seconds, undefined, params.resolution) };
+  return { model: model.id, provider: model.provider, seconds: params.seconds, priceUzs: priceUzs(model, params.seconds, undefined, params.resolution, billOpts(params)) };
+}
+
+/** What changes the bill besides duration and resolution: a reference video attached and its seconds. */
+function billOpts(params) {
+  return { withVideo: params.videos.length > 0, refSeconds: params.refVideoSeconds || 0 };
 }
 
 /**
  * Personal mode: spending goes straight to the 888API account, so check it can pay
  * and respect the monthly budget (unless the owner confirmed going over it).
  */
-export async function checkSpend(cny, price, confirmOverBudget = false, provider = '888') {
+export async function checkSpend(cny, price, confirmOverBudget = false, provider = '888', holdCny = cny) {
   if (!config.personalMode) return;
   if (provider === 'kie') {
     // cny is the kie.ai estimate in credits here.
@@ -189,8 +202,10 @@ export async function checkSpend(cny, price, confirmOverBudget = false, provider
   } else {
     const wallet = await getWallet();
     const available = Number(wallet?.available_balance ?? wallet?.wallet_balance ?? NaN);
-    if (Number.isFinite(available) && available < cny) {
-      throw new UserError('INSUFFICIENT_888', `На балансе 888API ¥${available.toFixed(2)}, нужно ¥${cny.toFixed(2)}. Пополните через Alipay.`, 402);
+    // Some models hold more than they finally take (reference videos at their longest).
+    const need = Math.max(cny, holdCny || 0);
+    if (Number.isFinite(available) && available < need) {
+      throw new UserError('INSUFFICIENT_888', `На балансе 888API ¥${available.toFixed(2)}, нужно ¥${need.toFixed(2)}. Пополните через Alipay.`, 402);
     }
   }
   const { monthlyBudget } = moneySettings();
@@ -220,13 +235,19 @@ export async function createJob(userId, input) {
     if (Object.keys(refs).length) params.refs = refs;
   }
   const rate = rateFor(model); // UZS per CNY (888API) or per credit (kie.ai)
-  const price = priceUzs(model, params.seconds, rate, params.resolution);
-  const cny = costCny(model, params.seconds, params.resolution);
+  const bill = billOpts(params);
+  const price = priceUzs(model, params.seconds, rate, params.resolution, bill);
+  const cny = costCny(model, params.seconds, params.resolution, bill);
+  // 888API holds the reference videos at their longest while the task is created.
+  const reserve = model.refVideoBilling?.reserveSeconds;
+  const hold = reserve && params.videos.length
+    ? costCny(model, params.seconds, params.resolution, { ...bill, refSeconds: Math.max(bill.refSeconds, reserve) })
+    : cny;
   const credits = model.provider === 'kie' ? costCredits(model, params.seconds, params.resolution) : null;
   const id = crypto.randomUUID();
   const t = now();
 
-  await checkSpend(credits ?? cny, price, input.confirmOverBudget, model.provider);
+  await checkSpend(credits ?? cny, price, input.confirmOverBudget, model.provider, credits ?? hold);
 
   tx(() => {
     db.prepare(

@@ -312,7 +312,7 @@ test('888API catalog formats: price by resolution, references from image_referen
   q = await call('POST', '/api/images/quote', { model: 'seedream-5.5-pixel', prompt: 'x', ratio: '16:9', resolution: '2K' });
   assert.equal(q.data.costCny, 0.1);
   q = await call('POST', '/api/images/quote', { model: 'seedream-5.5-pixel', prompt: 'x', ratio: '1:1', resolution: '2K' });
-  assert.equal(q.data.costCny, 0.18);
+  assert.equal(q.data.costCny, 0.175);
 });
 
 test('888API rules: first/last frame, file limits, prompt limit, defaults, hints, recommendations, transparent background', async () => {
@@ -390,6 +390,47 @@ test('888API models sold per resolution are one model with a choice of resolutio
   // A model with several resolutions of its own, or alone in its family, has no variants.
   assert.equal(list.find((m) => m.id === 'HJ-Happywan').variants, undefined);
   assert.equal(list.find((m) => m.id === 'seedance2.5-4k-omni').variants, undefined);
+});
+
+test('HappyWan on 888API: reference videos are billed by their seconds, held at their longest', async () => {
+  const list = (await call('GET', '/api/models')).data.models;
+  const hw = list.find((m) => m.id === 'HappyWan-480p');
+  assert.deepEqual(hw.refVideoBilling, { reserveSeconds: 45 });
+  assert.ok(hw.hints.includes('Цена: секунды ролика плюс секунды всех референс-видео'), hw.hints.join(' | '));
+  assert.equal(hw.familyName, 'HappyWan');
+  const c5 = list.find((m) => m.id === 'C5-happywan-480p');
+  assert.equal(c5.refVideoBilling, null);
+  assert.ok(c5.hints.includes('Платите только за секунды результата, референс-видео не добавляет'));
+  assert.equal(c5.refRules.video.maxSeconds, 45, 'max_seconds_each is read');
+
+  const job = async (extra) => call('POST', '/api/jobs', { model: 'HappyWan-480p', prompt: 'Samarkand', seconds: 10, ratio: '16:9', confirmOverBudget: true, ...extra });
+  const cny = (r) => db.prepare('SELECT cost_cny, params FROM jobs WHERE id = ?').get(r.data.job.id);
+  // 10 s of video + 12 s of reference video at ¥0.18/s.
+  let r = await job({ videos: ['https://example.com/ref.mp4'], refVideoSeconds: 12 });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.ok(Math.abs(cny(r).cost_cny - 0.18 * 22) < 1e-9);
+  assert.equal(JSON.parse(cny(r).params).refVideoSeconds, 12);
+  // Length unknown: the estimate takes what 888API holds (45 s).
+  r = await job({ videos: ['https://example.com/ref.mp4'] });
+  assert.ok(Math.abs(cny(r).cost_cny - 0.18 * 55) < 1e-9);
+  // No video: only the result.
+  r = await job({});
+  assert.ok(Math.abs(cny(r).cost_cny - 1.8) < 1e-9);
+  // The balance must cover the hold, not just the estimate.
+  mock.behaviour.walletCny = 5;
+  await call('GET', '/api/admin/expenses?refresh=1');
+  r = await job({ videos: ['https://example.com/ref.mp4'], refVideoSeconds: 5 });
+  assert.equal(r.status, 402);
+  assert.match(r.data.message, /нужно ¥9\.90/);
+  mock.behaviour.walletCny = 123.45;
+  await call('GET', '/api/admin/expenses?refresh=1');
+
+  // 官转sd2.5Flash-条 costs twice as much with a reference video.
+  const q = async (extra) => (await call('POST', '/api/quote', { model: '官转sd2.5Flash-条', prompt: 'x', seconds: 5, resolution: '720P', ...extra })).data;
+  const plain = await q({});
+  const withVideo = await q({ videos: ['https://example.com/ref.mp4'] });
+  assert.ok(plain.priceUzs > 0, JSON.stringify(plain));
+  assert.ok(Math.abs(withVideo.priceUzs / plain.priceUzs - 2) < 0.01, `${withVideo.priceUzs} vs ${plain.priceUzs}`);
 });
 
 test('monthly budget asks for confirmation', async () => {

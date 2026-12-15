@@ -15,7 +15,7 @@ function kindRules(o = {}) {
     maxBytes: num(o.max_bytes_each),
     totalBytes: num(o.max_total_bytes),
     minSeconds: num(o.min_seconds_each ?? o.min_seconds),
-    maxSeconds: num(o.max_seconds),
+    maxSeconds: num(o.max_seconds_each ?? o.max_seconds),
     totalSeconds: num(o.max_total_seconds ?? o.total_seconds ?? o.total_max_seconds),
   };
 }
@@ -48,7 +48,8 @@ export function referenceRules(specs = {}) {
     video,
     audio,
     // Audio alone is never enough; some models want a picture in particular.
-    audioNeedsImage: Boolean(specs.audio_reference?.requires_image) || /音频必须搭配参考图/.test(notes),
+    audioNeedsImage: Boolean(specs.audio_reference?.requires_image || specs.audio_reference?.requires_visual_reference)
+      || /音频必须搭配参考图|参考音频须搭配参考图/.test(notes),
     imageRequired: /至少提供\s*1\s*张参考图/.test(notes),
   };
 }
@@ -82,7 +83,12 @@ export function defaults(specs = {}, { durations = [], ratios = [] } = {}) {
 const NOTE_HINTS = [
   [/不支持真人素材/, 'Без реальных людей на референсах'],
   [/适用于\s*3D\s*漫剧/, 'Для 3D-мультфильмов'],
-  [/仅按生成视频秒数计费，参考视频不加时/, 'Платите только за секунды результата, референс-видео не добавляет'],
+  [/仅按生成视频秒数计费，参考视频不加时|暂按输出时长计费/, 'Платите только за секунды результата, референс-видео не добавляет'],
+  [/全部参考视频的实际总时长合计计费/, 'Цена: секунды ролика плюс секунды всех референс-видео'],
+  [/按参考上限\s*(\d+)\s*秒临时预留/, (m) => `С видео при запуске на балансе держат ещё ${m[1]} с, лишнее сразу возвращают`],
+  [/参考视频不额外收费/, 'Референс-видео без доплаты'],
+  [/对提示词的理解有时不够准确/, 'Иногда неточно понимает описание — сначала сделайте одну пробную'],
+  [/成片时长以实际返回为准/, 'С референс-видео длина ролика может отличаться от выбранной'],
   [/参考视频累计时长加输出时长不得超过\s*(\d+)\s*秒/, (m) => `Референс-видео + результат — не дольше ${m[1]} с`],
   [/首尾帧与多素材参考不可混用|首帧、首尾帧与多模态参考场景不可混用/, 'Первый/последний кадр нельзя смешивать с другими референсами'],
   [/尾帧须搭配首帧/, 'Последний кадр — только вместе с первым'],
@@ -98,9 +104,12 @@ const NOTE_HINTS = [
   [/每段参考音频须为\s*(\d+)\s*[–-]\s*(\d+)\s*秒/, (m) => `Каждое аудио — ${m[1]}–${m[2]} с`],
 ];
 
-/** Short Russian hints from the model's Chinese notes (deduplicated, in the order above). */
-export function noteHints(specs = {}) {
-  const notes = notesText(specs);
+/**
+ * Short Russian hints from the model's Chinese notes and description (deduplicated, in the order above).
+ * Newer models state the important things (billing, warnings) only in the description.
+ */
+export function noteHints(specs = {}, description = '') {
+  const notes = [notesText(specs), String(description || '')].filter(Boolean).join('；');
   if (!notes) return [];
   const out = [];
   for (const [re, text] of NOTE_HINTS) {
@@ -116,6 +125,17 @@ export function noteHints(specs = {}) {
  * Check the attached files against the rules. files: [{ kind: 'image'|'video'|'audio', size?, mime?, seconds? }].
  * Returns the first problem as a sentence, or null. Unknown size or length is not held against the file.
  */
+/**
+ * Billing that adds the reference videos: "按生成时长和全部参考视频的实际总时长合计计费" (HappyWan-480p…).
+ * Returns null, or { reserveSeconds }: what 888API holds on the balance at submit while a video is attached.
+ */
+export function refVideoBilling(specs = {}, description = '') {
+  const text = [notesText(specs), String(description || '')].join('；');
+  if (!/全部参考视频的实际总时长合计计费/.test(text)) return null;
+  const reserve = num(/按参考上限\s*(\d+)\s*秒临时预留/.exec(text)?.[1]) ?? num(specs.video_reference?.max_total_seconds);
+  return { reserveSeconds: reserve };
+}
+
 export function checkReferences(rules, files, { frames = false } = {}) {
   if (!rules) return null;
   const of = (k) => files.filter((f) => f.kind === k);

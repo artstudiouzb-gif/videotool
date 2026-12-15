@@ -49,7 +49,7 @@ export function quoteImage(user, input) {
     model: model.id,
     provider: model.provider,
     priceUzs: imagePriceUzs(model, undefined, params.resolution, { ratio: params.ratio, refs: params.images.length }),
-    costCny: config.personalMode && model.provider !== 'kie' ? Math.round(cost * 100) / 100 : undefined,
+    costCny: config.personalMode && model.provider !== 'kie' ? Math.round(cost * 10000) / 10000 : undefined,
     costCredits: config.personalMode && model.provider === 'kie' ? cost : undefined,
   };
 }
@@ -189,7 +189,7 @@ async function createKieImageJob(user, input, { model, fields, resolved, params 
  */
 async function createBrioiImageJob(user, input, { model, fields, resolved, params }) {
   const rate = rateFor(model);
-  const opts = { ratio: params.ratio };
+  const opts = { ratio: params.ratio, refs: params.images.length };
   const price = imagePriceUzs(model, rate, params.resolution, opts);
   const cny = imageCost(model, params.resolution, opts);
   await checkSpend(cny, price, input.confirmOverBudget, 'brioi');
