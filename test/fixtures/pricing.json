@@ -3423,6 +3423,81 @@
      }
     }
    }
+  },
+  {
+   "model_name": "MF-SeedAudio-1.5-Translation",
+   "description": "翻译配音。提供 1 个参考视频，目标语言默认英语。时长跟随原片，仅返回音频。",
+   "specs": {
+    "mode": "voice_translation",
+    "type": "audio",
+    "max_audios": 0,
+    "max_images": 0,
+    "max_videos": 1,
+    "prompt_max_length": 9400
+   },
+   "tags": "audio",
+   "vendor_id": 19,
+   "quota_type": 1,
+   "model_ratio": 0,
+   "model_price": 0.4,
+   "owner_by": "",
+   "completion_ratio": 0,
+   "enable_groups": [
+    "default"
+   ],
+   "supported_endpoint_types": [
+    "openai"
+   ]
+  },
+  {
+   "model_name": "MF-SeedAudio-1.5-Video",
+   "description": "视频配音。提供 1 个参考视频及 1–5 段参考音频，每段 2–30 秒。时长跟随原片，仅返回音频。",
+   "specs": {
+    "mode": "voice_video",
+    "type": "audio",
+    "max_audios": 5,
+    "max_images": 0,
+    "max_videos": 1,
+    "prompt_max_length": 9400
+   },
+   "tags": "audio",
+   "vendor_id": 19,
+   "quota_type": 1,
+   "model_ratio": 0,
+   "model_price": 0.6353,
+   "owner_by": "",
+   "completion_ratio": 0,
+   "enable_groups": [
+    "default"
+   ],
+   "supported_endpoint_types": [
+    "openai"
+   ]
+  },
+  {
+   "model_name": "MF-SeedAudio-1.5-Text",
+   "description": "文本配音可能错读、重复或增添内容，不保证逐字朗读。提供 1–5 段参考音频，每段 2–30 秒。可设 2–120 秒，实际时长以结果为准。",
+   "specs": {
+    "mode": "voice_text",
+    "type": "audio",
+    "max_audios": 5,
+    "max_images": 0,
+    "max_videos": 0,
+    "prompt_max_length": 9400
+   },
+   "tags": "audio",
+   "vendor_id": 19,
+   "quota_type": 1,
+   "model_ratio": 0,
+   "model_price": 0.4,
+   "owner_by": "",
+   "completion_ratio": 0,
+   "enable_groups": [
+    "default"
+   ],
+   "supported_endpoint_types": [
+    "openai"
+   ]
   }
  ],
  "vendors": [

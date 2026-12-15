@@ -43,6 +43,15 @@ export function sniffImage(buf) {
   return null;
 }
 
+/** Audio type from the first bytes (WAV, MP3, M4A), or null. */
+export function sniffAudio(buf) {
+  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WAVE') return 'audio/wav';
+  if (buf.length > 3 && buf.toString('ascii', 0, 3) === 'ID3') return 'audio/mpeg';
+  if (buf.length > 2 && buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0) return 'audio/mpeg';
+  if (buf.length > 12 && buf.toString('ascii', 4, 8) === 'ftyp') return 'audio/mp4';
+  return null;
+}
+
 export function saveAsset(userId, buffer, mime, { name = '', jobId = null, kind } = {}) {
   const id = crypto.randomUUID();
   const file = `${id}.${EXT[mime] || 'bin'}`;

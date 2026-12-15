@@ -19,6 +19,7 @@ import * as notify from './notify.js';
 import * as tg from './telegram.js';
 import * as media from './media.js';
 import * as images from './images.js';
+import * as audio from './audio.js';
 import { router as canvasRouter } from './canvas.js';
 import { checkReferences } from './specRules.js';
 
@@ -171,6 +172,20 @@ app.get('/api/me', auth.requireUser, wrap(async (req, res) => {
 
 app.post('/api/quote', auth.requireUser, (req, res) => res.json(jobs.quote(req.body)));
 
+// Voice (888API SeedAudio): dub or voice a video, read a text in a sample voice.
+app.get('/api/voice', auth.requireUser, (_req, res) => {
+  res.json({ models: providerOn('888') ? pricing.publicAudioCatalog() : [], languages: audio.LANGUAGES, dials: audio.DIALS });
+});
+app.post('/api/voice/quote', auth.requireUser, (req, res) => res.json(audio.quoteAudio(req.user, req.body)));
+app.post('/api/voice', auth.requireUser, wrap(async (req, res) => {
+  if (!providerOn('888')) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Нужен ключ 888API' });
+  if (!auth.rateLimit(`voice:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
+  notify.rememberOrigin(req.get('origin'));
+  const job = await audio.createAudioJob(req.user, req.body);
+  const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
+  res.json({ job, balance });
+}));
+
 app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
   if (!PROVIDERS.some(providerOn)) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
   if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
@@ -212,7 +227,7 @@ app.get('/api/jobs', auth.requireUser, (req, res) => {
       : [];
     return res.json({ jobs: rows.map(jobs.publicJob) });
   }
-  const kind = ['video', 'image', 'text'].includes(req.query.kind) ? req.query.kind : 'video';
+  const kind = ['video', 'image', 'text', 'audio'].includes(req.query.kind) ? req.query.kind : 'video';
   const rows = db
     .prepare('SELECT * FROM jobs WHERE user_id = ? AND kind = ? AND created_at < ? ORDER BY created_at DESC LIMIT ?')
     .all(req.user.id, kind, before, limit);
@@ -255,6 +270,11 @@ app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
     }
     return res.json({ job: jobs.getJob(row.id) });
   }
+  if (row.kind === 'audio') {
+    if (!auth.rateLimit(`check:${req.user.id}`, 6, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
+    await jobs.recheckAudio(row);
+    return res.json({ job: jobs.getJob(row.id) });
+  }
   if (row.kind !== 'video') return res.json({ job: jobs.publicJob(row) });
   if (!auth.rateLimit(`check:${req.user.id}`, 6, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
   try {
@@ -269,7 +289,7 @@ app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
 app.delete('/api/jobs/:id', auth.requireUser, (req, res) => {
   const row = ownJob(req, res);
   if (!row) return;
-  if (row.kind !== 'video') return res.status(400).json({ error: 'NOT_VIDEO', message: 'Это не видео' });
+  if (!['video', 'audio'].includes(row.kind)) return res.status(400).json({ error: 'NOT_VIDEO', message: 'Это не видео' });
   if (!['completed', 'failed'].includes(row.status)) {
     return res.status(409).json({ error: 'IN_PROGRESS', message: 'Нельзя удалить незавершённую задачу' });
   }
@@ -850,6 +870,7 @@ export async function start() {
   // Jobs interrupted mid-submit by a restart: their accepted state is unknown.
   db.prepare(`UPDATE jobs SET status = 'review', error = 'Сервер перезапущен во время отправки' WHERE status = 'submitting'`).run();
   images.recoverInterrupted();
+  audio.recoverInterrupted();
 
   // Listen first: managed hosts (Hostinger) kill the app if listen() isn't called
   // within a few seconds, and the upstream refreshes below can be slow.

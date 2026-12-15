@@ -873,6 +873,59 @@ export function imageModels() {
   return out;
 }
 
+// ---------------------------------------------------------------- voice (SeedAudio)
+
+// 888API sells voice as one model per mode, paid per call; the result is an audio file only.
+export const VOICE_MODES = ['voice_translation', 'voice_video', 'voice_text'];
+
+export function audioModels({ includeHidden = false } = {}) {
+  const pricing = state.pricing;
+  if (!pricing?.data) return [];
+  const s = moneySettings();
+  const out = [];
+  for (const raw of pricing.data) {
+    const specs = raw.specs || {};
+    if (specs.type !== 'audio' || !VOICE_MODES.includes(specs.mode)) continue;
+    if (Array.isArray(raw.enable_groups) && !raw.enable_groups.includes(config.apiGroup)) continue;
+    if (!(raw.model_price > 0)) continue;
+    const st = state.status.get(raw.model_name);
+    if (st && st.on_sale === false) continue;
+    if (/维护|暂停提供|下架/.test(raw.description || '')) continue;
+    if (s.hiddenModels.includes(raw.model_name) && !includeHidden) continue;
+    out.push({
+      id: raw.model_name,
+      mode: specs.mode,
+      priceCny: Number(raw.model_price),
+      maxVideos: Number(specs.max_videos || 0),
+      maxAudios: Number(specs.max_audios || 0),
+      promptMax: rules.promptLimit(specs),
+      hints: rules.noteHints(specs, raw.description || ''),
+      recommended: isRecommended(raw.model_name),
+      stats: st ? { status: st.status, successRate: st.success_rate, avgDurationMs: st.avg_duration_ms } : null,
+      provider: '888',
+    });
+  }
+  return out.sort((a, b) => VOICE_MODES.indexOf(a.mode) - VOICE_MODES.indexOf(b.mode));
+}
+
+export function findAudioModel(id) {
+  return audioModels().find((m) => m.id === id) || null;
+}
+
+/** Price of one voice call in UZS (with the markup and rounding of the videos). */
+export function audioPriceUzs(model, rate = currentRate()) {
+  const s = moneySettings();
+  return Math.ceil((model.priceCny * rate * (1 + s.markupPercent / 100)) / s.roundTo) * s.roundTo;
+}
+
+export function publicAudioCatalog() {
+  return audioModels().map((m) => ({
+    ...m,
+    priceUzs: audioPriceUzs(m),
+    priceCny: config.personalMode ? m.priceCny : undefined,
+  }));
+}
+
 export function findImageModel(id) {
   return imageModels().find((m) => m.id === id) || null;
 }

@@ -4,7 +4,7 @@ import { checkReferences } from './specRules.js';
 // ------------------------------------------------------------------ i18n
 const I18N = {
   ru: {
-    'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
+    'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
     'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
     'auth.welcome': 'Добро пожаловать', 'auth.subtitle': 'Войдите, чтобы создавать видео и пополнять баланс.',
@@ -167,7 +167,7 @@ const I18N = {
     'led.when': 'Время', 'led.what': 'Генерация', 'led.status': 'Статус', 'led.estimate': 'Оценка', 'led.took': 'Списано', 'led.back': 'Вернули', 'led.net': 'Итог',
     'led.s.charged': 'оплачено', 'led.s.unrefunded': '⚠ списано, возврата нет', 'led.s.refunded': '↩ вернули', 'led.s.partial': '⚠ вернули часть', 'led.s.none': 'не списано', 'led.s.norecord': 'нет записи в журнале', 'led.s.outside': 'вне приложения',
     'led.st.completed': 'готово', 'led.st.failed': 'ошибка', 'led.st.review': 'проверка', 'led.st.active': 'в работе', 'led.st.charge': 'списание', 'led.st.refund': 'возврат',
-    'led.k.video': 'Видео', 'led.k.image': 'Картинка', 'led.k.text': 'Текст', 'led.k.outside': 'Журнал 888API',
+    'led.k.video': 'Видео', 'led.k.image': 'Картинка', 'led.k.audio': 'Озвучка', 'led.k.text': 'Текст', 'led.k.outside': 'Журнал 888API',
     'led.empty': 'За этот период генераций нет.', 'led.more': 'Показаны последние 500.',
     'led.noRecordHint': 'Нет записи — 888API ещё не показал её в журнале, или генерация была раньше, чем приложение начало собирать журнал.',
     'exp.refresh': 'Обновить', 'exp.updated': 'обновлено в {t}', 'exp.addFunding': '+ Пополнение', 'exp.period': 'Период',
@@ -177,7 +177,7 @@ const I18N = {
     'led.type': 'Тип', 'led.model': 'Модель', 'led.money': 'Деньги', 'led.prompt': 'Промпт',
   },
   uz: {
-    'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
     'auth.welcome': 'Xush kelibsiz', 'auth.subtitle': "Video yaratish va balansni to'ldirish uchun kiring.",
@@ -340,7 +340,7 @@ const I18N = {
     'led.when': 'Vaqt', 'led.what': 'Generatsiya', 'led.status': 'Holat', 'led.estimate': 'Taxmin', 'led.took': 'Yechildi', 'led.back': 'Qaytdi', 'led.net': 'Natija',
     'led.s.charged': "to'langan", 'led.s.unrefunded': '⚠ yechildi, qaytmadi', 'led.s.refunded': '↩ qaytarildi', 'led.s.partial': '⚠ qisman qaytdi', 'led.s.none': 'yechilmadi', 'led.s.norecord': "jurnalda yozuv yo'q", 'led.s.outside': 'ilovadan tashqari',
     'led.st.completed': 'tayyor', 'led.st.failed': 'xato', 'led.st.review': 'tekshiruv', 'led.st.active': 'jarayonda', 'led.st.charge': 'yechim', 'led.st.refund': 'qaytarish',
-    'led.k.video': 'Video', 'led.k.image': 'Rasm', 'led.k.text': 'Matn', 'led.k.outside': '888API jurnali',
+    'led.k.video': 'Video', 'led.k.image': 'Rasm', 'led.k.audio': 'Ovoz', 'led.k.text': 'Matn', 'led.k.outside': '888API jurnali',
     'led.empty': "Bu davrda generatsiya yo'q.", 'led.more': "Oxirgi 500 tasi ko'rsatilgan.",
     'led.noRecordHint': "Yozuv yo'q — 888API uni jurnalda hali ko'rsatmagan yoki generatsiya ilova jurnalni yig'ishni boshlashidan oldin bo'lgan.",
     'exp.refresh': 'Yangilash', 'exp.updated': 'yangilangan: {t}', 'exp.addFunding': "+ To'ldirish", 'exp.period': 'Davr',
@@ -961,6 +961,7 @@ function jobCard(j) {
         ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>
           <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
         <button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>
+        ${j.status === 'completed' && j.hasVideo && state.config?.providers?.['888'] ? `<button class="btn btn-sm btn-ghost" data-voice="${j.id}" title="${esc(t('job.voiceTitle'))}">🎙 ${t('job.voice')}</button>` : ''}
         ${['completed', 'failed'].includes(j.status) ? `<button class="btn btn-sm btn-ghost" data-delete="${j.id}" title="${t('job.delete')}" style="margin-left:auto">✕</button>` : ''}
       </div>
     </div>
@@ -1040,7 +1041,7 @@ function nowItem(j) {
 }
 
 function nowPanel() {
-  const list = state.jobs.filter((j) => j.kind !== 'image' && (ACTIVE.has(j.status) || j.status === 'review'));
+  const list = state.jobs.filter((j) => !['image', 'audio'].includes(j.kind) && (ACTIVE.has(j.status) || j.status === 'review'));
   if (!list.length) return '';
   const canAsk = 'Notification' in window && Notification.permission === 'default';
   const denied = 'Notification' in window && Notification.permission === 'denied';
@@ -1142,6 +1143,16 @@ document.addEventListener('click', async (e) => {
       card.classList.add('flash');
       setTimeout(() => card.classList.remove('flash'), 1400);
     }
+    return;
+  }
+  const voiceBtn = e.target.closest('[data-voice]');
+  if (voiceBtn) {
+    // Translate or voice this video on the «Озвучка» page.
+    const ref = `j:${voiceBtn.dataset.voice}`;
+    const j = state.jobs.find((x) => x.id === voiceBtn.dataset.voice);
+    state.voice = { ...(state.voice || {}), video: { ref, preview: refPreview(ref), name: j?.prompt || '' } };
+    if (state.voice.mode === 'voice_text') state.voice.mode = 'voice_translation';
+    location.hash = '#/voice';
     return;
   }
   const rep = e.target.closest('[data-repeat]');
@@ -2314,7 +2325,7 @@ async function adminJobs(body) {
       <thead><tr><th>Дата</th><th>Пользователь</th><th>Модель</th><th>Описание</th><th>Статус</th><th class="num">Цена</th><th class="num">¥</th><th></th></tr></thead>
       <tbody>${jobs.map((j) => `<tr>
         <td class="nowrap">${date(j.createdAt)}</td><td>${esc(j.login)}</td>
-        <td class="small">${{ image: '🖼 ', text: '📝 ' }[j.kind] || ''}${esc(j.model)}<div class="dim mono">${esc(j.taskId || '—')}</div></td>
+        <td class="small">${{ image: '🖼 ', text: '📝 ', audio: '🎙 ' }[j.kind] || ''}${esc(j.model)}<div class="dim mono">${esc(j.taskId || '—')}</div></td>
         <td class="small" style="max-width:280px">${esc(j.prompt.slice(0, 120))}${j.error ? `<div style="color:var(--bad)">${esc(j.error.slice(0, 200))}</div>` : ''}</td>
         <td><span class="status ${j.status}">${t(`status.${j.status}`)}</span>${j.refunded ? '<div class="dim small">возврат</div>' : ''}</td>
         <td class="num">${fmt(j.costUzs)}</td><td class="num dim">${j.costCny.toFixed(2)}</td>
@@ -2865,7 +2876,7 @@ const LED_FILTERS = {
   norecord: (e) => e.state === 'norecord',
   outside: (e) => e.state === 'outside',
 };
-const LED_ICON = { video: '🎬', image: '🖼', text: '✍️', outside: '🧾' };
+const LED_ICON = { video: '🎬', image: '🖼', audio: '🎙', text: '✍️', outside: '🧾' };
 const ledTime = (ts) => new Date(ts * 1000).toLocaleString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 function ledgerStatusText(s) {
@@ -3413,6 +3424,25 @@ async function renderCanvas() {
   });
 }
 
+async function renderVoice() {
+  if (!state.user) return renderNeedLogin();
+  const app = $('#app');
+  app.innerHTML = `<div class="empty" style="margin:40px auto;max-width:420px"><div class="spinner"></div>${t('common.loading')}</div>`;
+  const { mountVoice } = await import('./voice.js');
+  if (state.route !== 'voice') return;
+  routeCleanup = mountVoice(app, {
+    api, t, esc, sum, toast, errText, state, PM, notifyDone, saveRefs,
+    lang: () => lang,
+    refreshMe: () =>
+      api('GET', '/api/me')
+        .then((me) => {
+          setBalance(me.user.balance);
+          if (PM()) setWalletsFrom(me);
+        })
+        .catch(() => {}),
+  });
+}
+
 // ------------------------------------------------------------------ router
 async function loadConfig() {
   state.config = await api('GET', '/api/config');
@@ -3423,11 +3453,11 @@ function render() {
   const route = (location.hash.replace(/^#\/?/, '') || 'studio').split('?')[0];
   routeCleanup?.();
   routeCleanup = null;
-  state.route = ['studio', 'canvas', 'videos', 'wallet', 'prices', 'admin', 'expenses'].includes(route) ? route : 'studio';
+  state.route = ['studio', 'canvas', 'voice', 'videos', 'wallet', 'prices', 'admin', 'expenses'].includes(route) ? route : 'studio';
   if (PM() && state.route === 'wallet') state.route = 'expenses';
   if (!PM() && state.route === 'expenses') state.route = 'wallet';
   $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === state.route));
-  ({ studio: renderStudio, canvas: renderCanvas, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses })[state.route]();
+  ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses })[state.route]();
   schedulePoll();
 }
 

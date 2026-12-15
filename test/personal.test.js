@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createMock, MOCK_KEY } from './mock888.js';
+import { createMock, MOCK_KEY, WAV_BYTES } from './mock888.js';
 
 const mock = createMock();
 let base;
@@ -431,6 +431,78 @@ test('HappyWan on 888API: reference videos are billed by their seconds, held at 
   const withVideo = await q({ videos: ['https://example.com/ref.mp4'] });
   assert.ok(plain.priceUzs > 0, JSON.stringify(plain));
   assert.ok(Math.abs(withVideo.priceUzs / plain.priceUzs - 2) < 0.01, `${withVideo.priceUzs} vs ${plain.priceUzs}`);
+});
+
+test('voice (SeedAudio): translate a video, voice a video, read a text; the audio lands in the library', async () => {
+  const v = (await call('GET', '/api/voice')).data;
+  assert.deepEqual(v.models.map((m) => m.mode), ['voice_translation', 'voice_video', 'voice_text']);
+  const byMode = Object.fromEntries(v.models.map((m) => [m.mode, m]));
+  assert.equal(byMode.voice_video.priceCny, 0.6353);
+  assert.equal(byMode.voice_text.maxAudios, 5);
+  assert.equal(byMode.voice_text.promptMax, 9400);
+  assert.ok(byMode.voice_text.hints.some((h) => /не читает строго по тексту/.test(h)), byMode.voice_text.hints.join(' | '));
+  assert.ok(v.languages.includes('ru') && v.languages.includes('en'));
+  // Voice models are not offered as video models.
+  assert.ok(!(await call('GET', '/api/models')).data.models.some((m) => m.id.startsWith('MF-SeedAudio')));
+
+  const upload = async (bytes, type) => {
+    const r = await fetch(base + '/api/uploads', { method: 'POST', headers: { 'Content-Type': type, Cookie: cookie }, body: bytes });
+    return (await r.json()).ref;
+  };
+  const video = await upload(Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex'), 'video/mp4');
+  const voice = await upload(WAV_BYTES, 'audio/wav');
+
+  // Wrong inputs are refused before anything is sent.
+  const sentBefore = mock.voices.length;
+  let r = await call('POST', '/api/voice', { model: byMode.voice_translation.id, prompt: 'переведи', refs: {} });
+  assert.equal(r.data.error, 'VIDEO_REQUIRED');
+  r = await call('POST', '/api/voice', { model: byMode.voice_video.id, prompt: 'озвучь @video1', refs: { videos: [video] } });
+  assert.equal(r.data.error, 'VOICE_REQUIRED');
+  r = await call('POST', '/api/voice', { model: byMode.voice_text.id, prompt: 'Салом @audio2', refs: { audios: [voice] }, duration: 6 });
+  assert.equal(r.data.error, 'BAD_TAG');
+  r = await call('POST', '/api/voice', { model: byMode.voice_text.id, prompt: 'Салом', refs: { audios: [voice] }, duration: 6, speech_rate: 33 });
+  assert.equal(r.data.error, 'BAD_DIAL');
+  r = await call('POST', '/api/voice', { model: byMode.voice_translation.id, prompt: 'x', refs: { videos: [video] }, targetLanguage: 'xx' });
+  assert.equal(r.data.error, 'BAD_LANGUAGE');
+  assert.equal(mock.voices.length, sentBefore);
+
+  // Translation into Russian.
+  r = await call('POST', '/api/voice', { model: byMode.voice_translation.id, prompt: 'Переведи речь @video1 на русский', refs: { videos: [video] }, targetLanguage: 'ru', confirmOverBudget: true });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  let sent = mock.voices.at(-1);
+  assert.equal(sent.target_language, 'ru');
+  assert.equal(sent.videos.length, 1);
+  assert.match(sent.videos[0], /^https:\/\//);
+  assert.equal(sent.audios, undefined);
+  assert.equal(await finish(r.data.job.id), 'completed');
+  let job = (await call('GET', `/api/jobs/${r.data.job.id}`)).data.job;
+  assert.equal(job.kind, 'audio');
+  const asset = db.prepare('SELECT * FROM assets WHERE id = ?').get(job.assetId);
+  assert.equal(asset.kind, 'audio');
+  assert.equal(asset.mime, 'audio/wav');
+  assert.equal(db.prepare('SELECT cost_cny FROM jobs WHERE id = ?').get(job.id).cost_cny, 0.4);
+  const file = await fetch(`${base}/api/assets/${job.assetId}/file`, { headers: { Cookie: cookie } });
+  assert.equal(Buffer.compare(Buffer.from(await file.arrayBuffer()), WAV_BYTES), 0);
+
+  // A text read in the sample voice, slower and lower.
+  r = await call('POST', '/api/voice', { model: byMode.voice_text.id, prompt: 'Голосом @audio1: «Добро пожаловать в Самарканд»', refs: { audios: [voice] }, duration: 8, speech_rate: -25, pitch_rate: -6, loudness_rate: 0, confirmOverBudget: true });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  sent = mock.voices.at(-1);
+  assert.deepEqual([sent.duration, sent.speech_rate, sent.pitch_rate, sent.loudness_rate], [8, '-25', '-6', '0']);
+  assert.equal(sent.audios.length, 1);
+  assert.equal(sent.videos, undefined);
+
+  // The voice lists and the library show it.
+  const list = (await call('GET', '/api/jobs?kind=audio')).data.jobs;
+  assert.equal(list.length, 2);
+  assert.ok((await call('GET', '/api/assets?kind=audio')).data.assets.some((a) => a.id === job.assetId));
+
+  // Refused by 888API: failed, nothing charged.
+  mock.behaviour.voiceMode = 'reject';
+  r = await call('POST', '/api/voice', { model: byMode.voice_video.id, prompt: 'Озвучь @video1 голосом @audio1', refs: { videos: [video], audios: [voice] }, confirmOverBudget: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.job.status, 'failed');
+  assert.ok(r.data.job.error);
 });
 
 test('monthly budget asks for confirmation', async () => {

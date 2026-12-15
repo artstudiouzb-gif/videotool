@@ -116,6 +116,15 @@ export function connection({ name, base, key }) {
         meta: true,
       }),
     getVideo: (taskId) => request('GET', `/v1/videos/${encodeURIComponent(taskId)}`, { timeoutMs: 15000 }),
+    /** Voice (SeedAudio) task. NOT idempotent: never retry automatically (docs). */
+    createAudio: (payload) =>
+      request('POST', '/v1/audio/generations', {
+        body: JSON.stringify(payload),
+        headers: { 'Content-Type': 'application/json' },
+        timeoutMs: 300000,
+        meta: true,
+      }),
+    getAudio: (taskId) => request('GET', `/v1/audio/generations/${encodeURIComponent(taskId)}`, { timeoutMs: 15000 }),
     /**
      * Recent usage records of this key, newest first (type 2 charge, 5 error, 6 refund).
      * Read-only: used to find tasks whose create response was lost.
@@ -164,7 +173,7 @@ export function isRejected(err) {
   return isModelUnavailable(err) || isOverloaded(err) || errorCode(err) === 'video_reference_missing';
 }
 
-export const { getStatus, getPricing, getNotice, createVideo, getVideo, getTokenLog, openVideoStream, fetchResult } = gw;
+export const { getStatus, getPricing, getNotice, createVideo, getVideo, createAudio, getAudio, getTokenLog, openVideoStream, fetchResult } = gw;
 
 /** Per-model on_sale / success_rate / avg_duration_ms (rate-limited to 6/min per user). */
 export const getModelStatus = () => request('GET', '/v1/model-status', { timeoutMs: 20000 });

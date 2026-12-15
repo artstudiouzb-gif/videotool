@@ -14,7 +14,7 @@ import {
   findModel, priceUzs, costCny, costCredits, rateFor, getWallet, getKieWallet, getBrioiWallet, moneySettings, markModelDown, markModelUp,
   invalidateRatings,
 } from './pricing.js';
-import { saveAsset, sniffImage } from './media.js';
+import { saveAsset, sniffImage, sniffAudio } from './media.js';
 import { checkReferences } from './specRules.js';
 import { explainError } from './errorText.js';
 import { spentSince, periodStart } from './expenses.js';
@@ -416,7 +416,7 @@ function reviewReason(err, p = '888') {
   return err?.message || `Неизвестный ответ ${name}`;
 }
 
-function markReview(id, message, note = null) {
+export function markReview(id, message, note = null) {
   db.prepare(`UPDATE jobs SET status = 'review', error = ?, review_note = COALESCE(?, review_note), updated_at = ? WHERE id = ?`).run(
     String(message).slice(0, 1000),
     note,
@@ -809,7 +809,7 @@ async function syncMoneyOf(p, { force, jobId }) {
     ? db.prepare(`SELECT * FROM jobs WHERE id = ? AND provider = ?`).all(jobId, p)
     : db
         .prepare(
-          `SELECT * FROM jobs WHERE kind IN ('video','image') AND provider = ? AND status IN ('completed','failed') AND completed_at > ?
+          `SELECT * FROM jobs WHERE kind IN ('video','image','audio') AND provider = ? AND status IN ('completed','failed') AND completed_at > ?
              AND (task_id IS NOT NULL OR request_id IS NOT NULL)`,
         )
         .all(p, now() - 6 * 3600)
@@ -848,6 +848,7 @@ async function syncMoneyOf(p, { force, jobId }) {
 async function pollOne(job) {
   if (job.provider === 'kie') return pollKie(job);
   if (job.provider === 'brioi' && job.kind === 'image') return pollBrioiImage(job);
+  if (job.kind === 'audio') return pollAudio(job);
   let task;
   try {
     task = await gateway(job.provider).getVideo(job.task_id);
@@ -972,6 +973,76 @@ async function pollBrioiImage(job) {
 
 const finishing = new Set();
 
+/** One 888API voice task (SeedAudio). */
+async function pollAudio(job) {
+  let task;
+  try {
+    task = await api.getAudio(job.task_id);
+  } catch {
+    return backoff(job);
+  }
+  const status = normalizeStatus(task?.status);
+  if (status === 'completed') {
+    const url = task.result_url || task.url || `/v1/tasks/${encodeURIComponent(job.task_id)}/artifacts/output/content`;
+    return finishAudio(job, url);
+  }
+  if (status === 'failed') {
+    const msg = task.error?.message || (typeof task.error === 'string' ? task.error : '') || task.message || 'Озвучка не получилась';
+    return failAndRefund(job.id, msg);
+  }
+  const progress = Math.max(0, Math.min(99, Math.round(Number(task?.progress) || 0)));
+  db.prepare('UPDATE jobs SET status = ?, progress = ?, poll_errors = 0, next_poll_at = ?, updated_at = ? WHERE id = ?').run(
+    status || job.status,
+    Math.max(progress, job.progress || 0),
+    now() + 5,
+    now(),
+    job.id,
+  );
+}
+
+/** A finished voice: keep the audio in the media library (888API keeps it 7 days). */
+async function finishAudio(job, url) {
+  if (finishing.has(job.id)) return;
+  finishing.add(job.id);
+  try {
+    let buffer;
+    let mime;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const res = await openRemote('888', url);
+        buffer = Buffer.from(await res.arrayBuffer());
+        mime = (res.headers.get('content-type') || '').split(';')[0].trim();
+        break;
+      } catch (err) {
+        if (attempt >= 2) throw err;
+        await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+      }
+    }
+    const type = sniffAudio(buffer) || (mime?.startsWith('audio/') ? mime : null);
+    if (!type) throw new Error('Получен файл, который не похож на аудио');
+    const asset = saveAsset(job.user_id, buffer, type, { name: job.prompt.slice(0, 80), jobId: job.id, kind: 'audio' });
+    db.prepare(
+      `UPDATE jobs SET status = 'completed', progress = 100, asset_id = ?, remote_url = ?, error = NULL, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
+    ).run(asset.id, url, now(), now(), job.id);
+    refreshWallet('888');
+  } catch (err) {
+    db.prepare(`UPDATE jobs SET status = 'review', remote_url = ?, error = ?, updated_at = ? WHERE id = ?`).run(
+      url,
+      `Озвучка готова, но не сохранилась: ${String(err.message).slice(0, 300)}. Нажмите «Проверить» — 888API хранит её 7 дней`,
+      now(),
+      job.id,
+    );
+  } finally {
+    finishing.delete(job.id);
+  }
+}
+
+/** «Проверить» on a voice task: ask 888API again (and download the audio if it is ready). */
+export async function recheckAudio(row) {
+  if (row.kind !== 'audio' || !row.task_id || !['review', 'in_progress', 'queued'].includes(row.status)) return;
+  return pollAudio(row);
+}
+
 /** A kie.ai or Brioi picture is ready: keep it in the media library. */
 async function finishImage(job, url) {
   if (finishing.has(job.id)) return;
@@ -1018,7 +1089,8 @@ export async function pollTick() {
     // Videos, and the pictures of kie.ai and Brioi (they are tasks too).
     const due = db
       .prepare(
-        `SELECT * FROM jobs WHERE (kind = 'video' OR (kind = 'image' AND provider IN ('kie','brioi'))) AND status IN ('queued','in_progress')
+        `SELECT * FROM jobs WHERE (kind = 'video' OR (kind = 'image' AND provider IN ('kie','brioi')) OR (kind = 'audio' AND provider = '888'))
+           AND status IN ('queued','in_progress')
            AND task_id IS NOT NULL AND next_poll_at <= ? ORDER BY next_poll_at LIMIT 20`,
       )
       .all(now())

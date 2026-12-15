@@ -755,3 +755,19 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .err-orig { margin-top: 6px; font-size: 11.5px; color: var(--muted); max-width: 100%; text-align: left; }
 .err-orig summary { cursor: pointer; }
 .err-orig div { margin-top: 4px; word-break: break-all; opacity: .8; max-height: 56px; overflow: auto; }
+
+/* «Озвучка» */
+.voice-file video { width: 100%; max-height: 220px; border-radius: 12px; background: #000; display: block; }
+.voice-sample { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.voice-sample audio { flex: 1; min-width: 180px; height: 36px; }
+.voice-dial { margin-top: 12px; }
+.voice-dial .chips { margin-top: 6px; }
+.voice-list { align-self: start; }
+.voice-job { padding: 12px 0; border-top: 1px solid var(--line, rgba(255,255,255,.08)); }
+.voice-job:first-of-type { border-top: 0; }
+.voice-job .job-prompt { margin: 6px 0; }
+.voice-job audio { margin-top: 8px; height: 40px; }
+label.btn input[type=file] { display: none; }
+/* Seven tabs on a phone: labels shrink instead of running into each other. */
+@media (max-width: 760px) { .tabbar a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } }
+@media (max-width: 420px) { .tabbar a { font-size: 9.5px; letter-spacing: -.02em; } .tabbar { padding-left: 2px; padding-right: 2px; } }

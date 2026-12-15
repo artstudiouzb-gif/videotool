@@ -16,6 +16,15 @@ const notice = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'noti
 const VIDEO_BYTES = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex');
 // A small gradient PNG returned by the picture endpoints (visible in local demos).
 export const PNG_BYTES = gradientPng(320, 180);
+// 0.1 s of silence, 8 kHz mono 8-bit WAV.
+export const WAV_BYTES = (() => {
+  const data = Buffer.alloc(800, 0x80);
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVE', 8); h.write('fmt ', 12);
+  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(8000, 24);
+  h.writeUInt32LE(8000, 28); h.writeUInt16LE(1, 32); h.writeUInt16LE(8, 34); h.write('data', 36); h.writeUInt32LE(data.length, 40);
+  return Buffer.concat([h, data]);
+})();
 
 function gradientPng(w, h) {
   const crcTable = Array.from({ length: 256 }, (_, n) => {
@@ -73,6 +82,7 @@ export function createMock() {
   let logSeq = 0;
   const addLog = (rec) => logs.unshift({ id: ++logSeq, created_at: Math.floor(Date.now() / 1000), quota: 0, ...rec });
   const images = [];
+  const voices = []; // what voice (SeedAudio) requests carried
   // Telegram Bot API stand-in: sent messages and incoming updates.
   const telegram = { sent: [], updates: [], seq: 0, down: false };
   telegram.userSays = (text, chatId = 555001, username = 'owner') => {
@@ -252,6 +262,34 @@ export function createMock() {
       if (behaviour.logCharges) addLog({ type: 2, model_name: payload.model, request_id: requestId, content: `异步任务 ${id} 预扣费`, quota: 600000 });
       return json(200, { id, object: 'video', status: 'queued' });
     }
+    // Voice (SeedAudio): a task, then the audio file on this host (needs the key).
+    if (req.method === 'POST' && url.pathname === '/v1/audio/generations') {
+      const payload = JSON.parse(body.toString());
+      voices.push(payload);
+      if (behaviour.voiceMode === 'reject') {
+        behaviour.voiceMode = null;
+        return json(400, { error: { message: 'audio_reference_too_short: 参考音频须为 2–30 秒', code: 'invalid_request' } });
+      }
+      const id = `task_${String(++seq).padStart(6, '0')}au`;
+      tasks.set(id, { id, payload, polls: 0, fail: behaviour.failNext, audio: true });
+      behaviour.failNext = false;
+      if (behaviour.logCharges) addLog({ type: 2, model_name: payload.model, request_id: requestId, content: `异步任务 ${id} 预扣费`, quota: 200000 });
+      return json(200, { id, object: 'audio.generation', status: 'queued' });
+    }
+    const au = url.pathname.match(/^\/v1\/audio\/generations\/([^/]+)$/);
+    if (au && req.method === 'GET') {
+      const task = tasks.get(decodeURIComponent(au[1]));
+      if (!task?.audio) return json(404, { error: { message: 'not found' } });
+      task.polls += 1;
+      if (task.polls === 1) return json(200, { id: task.id, status: 'in_progress', progress: 50 });
+      if (task.fail) return json(200, { id: task.id, status: 'failed', error: { message: 'voice_reference_unreadable' } });
+      return json(200, { id: task.id, status: 'completed', progress: 100, result_url: `http://127.0.0.1:${server.address().port}/v1/tasks/${task.id}/artifacts/output/content` });
+    }
+    const art = url.pathname.match(/^\/v1\/tasks\/([^/]+)\/artifacts\/output\/content$/);
+    if (art && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': WAV_BYTES.length });
+      return res.end(WAV_BYTES);
+    }
     const m = url.pathname.match(/^\/v1\/videos\/([^/]+)(\/content)?$/);
     if (m && req.method === 'GET') {
       const task = tasks.get(decodeURIComponent(m[1]));
@@ -283,6 +321,7 @@ export function createMock() {
     logs,
     addLog,
     images,
+    voices,
     telegram,
     listen: (port = 0) => new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server.address().port))),
     close: () => new Promise((resolve) => server.close(resolve)),
