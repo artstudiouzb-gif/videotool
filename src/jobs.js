@@ -140,7 +140,7 @@ export function buildRequest(input) {
     // Models without tags (tagStyle 'none') take pictures as materials: the text stays as written
     // (linkRefTags above has already caught tags that point to no file).
     const text = model.tagStyle === 'none' ? prompt : fullPrompt;
-    const payload = { model: model.kieModel, input: model.build({ prompt: text, seconds, ratio, resolution, images, videos, audios }) };
+    const payload = { model: model.kieModelFor?.({ images, videos, audios }) || model.kieModel, input: model.build({ prompt: text, seconds, ratio, resolution, images, videos, audios }) };
     return { model, payload, prompt: text, params };
   }
 

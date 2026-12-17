@@ -10,6 +10,7 @@ let base;
 let server;
 let db;
 let jobs;
+let config;
 
 before(async () => {
   const mockPort = await mock.listen();
@@ -34,6 +35,7 @@ before(async () => {
   const srv = await import('../src/server.js');
   ({ db } = await import('../src/db.js'));
   jobs = await import('../src/jobs.js');
+  ({ config } = await import('../src/config.js'));
   server = await srv.start();
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -58,7 +60,7 @@ function client() {
     if (set) cookie = set.split(';')[0];
     const type = res.headers.get('content-type') || '';
     const data = type.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer());
-    return { status: res.status, data };
+    return { status: res.status, data, headers: res.headers };
   };
 }
 
@@ -211,6 +213,17 @@ test('upload reference, generate, poll, store and stream the video', async () =>
   r = await alice('GET', `/api/jobs/${job.id}/video`);
   assert.equal(r.status, 200);
   assert.ok(r.data.length > 0);
+  // «Скачать» goes straight to the provider's storage (no key in the link, checked first).
+  r = await alice('GET', `/api/jobs/${job.id}/video?download=1`);
+  assert.equal(r.status, 302);
+  assert.match(r.headers.get('location'), /^http:\/\/localhost:\d+\/storage\/video\.mp4$/);
+  assert.equal((await bob('GET', `/api/jobs/${job.id}/video?download=1`)).status, 404, 'no link for other users');
+  // Direct links off: the copy on this server, as a file.
+  config.directDownloads = false;
+  r = await alice('GET', `/api/jobs/${job.id}/video?download=1`);
+  config.directDownloads = true;
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-disposition') || '', /attachment/);
   assert.equal((await bob('GET', `/api/jobs/${job.id}/video`)).status, 404, 'other users cannot see it');
   assert.equal((await bob('GET', `/api/jobs/${job.id}`)).status, 404);
 

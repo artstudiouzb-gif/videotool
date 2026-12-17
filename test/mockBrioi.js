@@ -7,9 +7,15 @@ import { fileURLToPath } from 'node:url';
 import { PNG_BYTES } from './mock888.js';
 
 export const MOCK_BRIOI_KEY = 'sk-brioi-test';
-const UNIT = 500000; // quota points per CNY
+// Like vip.brioi.com since December 2026: new-api counts in dollars. UNIT quota points are $1,
+// USD yuan make $1; prices of models sold only in named groups are in dollars, the default
+// group's ratio is 1 / USD, so every price in yuan stays what the fixture says.
+const USD = 20 / 3;
+const UNIT = 500000 / USD; // quota points per CNY
 const VIDEO_BYTES = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex');
 const PRICING = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'brioi-pricing.json'), 'utf8'));
+for (const m of PRICING.data) if (!(m.enable_groups || []).includes('default')) m.model_price = m.model_price / USD;
+PRICING.group_ratio = { ...PRICING.group_ratio, default: 1 / USD };
 
 // What a finished task costs in the mock, CNY.
 const COST = { video: 5.66, image: 0.22 };
@@ -59,7 +65,7 @@ export function createBrioiMock() {
       return res.end();
     }
     if (url.pathname === '/api/pricing') return json(200, PRICING);
-    if (url.pathname === '/api/status') return json(200, { success: true, data: { quota_per_unit: UNIT, quota_display_type: 'CNY' } });
+    if (url.pathname === '/api/status') return json(200, { success: true, data: { quota_per_unit: 500000, usd_exchange_rate: USD, quota_display_type: 'CNY' } });
 
     if (req.headers.authorization !== `Bearer ${MOCK_BRIOI_KEY}`) return err(401, 'invalid_api_key', '无效的令牌');
 

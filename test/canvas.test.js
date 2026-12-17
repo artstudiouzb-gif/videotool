@@ -229,3 +229,26 @@ test('boards and the prompt library', async () => {
   assert.equal((await call('DELETE', `/api/assets/${uploaded.id}`)).status, 200);
   assert.equal((await call('GET', uploaded.url)).status, 404);
 });
+
+test('delete all media: one kind or everything, finished videos stay', async () => {
+  const up = async (body, type) => (await call('POST', '/api/assets', body, { 'Content-Type': type })).data.asset;
+  const pic = await up(PNG_BYTES, 'image/png');
+  const pic2 = await up(PNG_BYTES, 'image/png');
+  const sound = await up(Buffer.from('ID3\x03\x00\x00\x00fake mp3 bytes'), 'audio/mpeg');
+  const fileOf = (a) => fs.readdirSync(path.join(process.env.DATA_DIR, 'assets')).some((f) => f.startsWith(a.id));
+  assert.ok(fileOf(pic) && fileOf(sound));
+
+  let r = await call('DELETE', '/api/assets?kind=image');
+  assert.equal(r.status, 200);
+  assert.ok(r.data.deleted >= 2);
+  let lib = (await call('GET', '/api/assets')).data.assets;
+  assert.ok(!lib.some((a) => a.kind === 'image' && a.ref.startsWith('a:')), 'no pictures left');
+  assert.ok(lib.some((a) => a.id === sound.id), 'audio kept when only pictures are deleted');
+  assert.equal(fileOf(pic) || fileOf(pic2), false, 'files removed from disk');
+
+  r = await call('DELETE', '/api/assets');
+  assert.ok(r.data.deleted >= 1);
+  lib = (await call('GET', '/api/assets')).data.assets;
+  assert.ok(lib.every((a) => a.ref.startsWith('j:')), 'only finished videos remain');
+  assert.ok(lib.length > 0, 'finished videos are not deleted');
+});

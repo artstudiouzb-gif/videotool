@@ -14,7 +14,8 @@ const CACHE_FILE = path.join(config.dataDir, 'pricing-cache.json');
 const BRIOI_CACHE_FILE = path.join(config.dataDir, 'brioi-pricing-cache.json');
 const PRICING_TTL = 10 * 60 * 1000;
 const STATUS_TTL = 5 * 60 * 1000;
-const NOTICE_TTL = 30 * 60 * 1000;
+// The pricing page of 888API re-reads its picks every 5 minutes: so do we.
+const NOTICE_TTL = 5 * 60 * 1000;
 const RATE_TTL = 6 * 60 * 60 * 1000;
 
 const state = {
@@ -22,7 +23,7 @@ const state = {
   pricingAt: 0,
   status: new Map(), // model_name -> {on_sale, status, success_rate, avg_duration_ms}
   statusAt: 0,
-  recommended: null, // { names: Set, publishedAt } from 888API's "stable models" notice
+  recommended: null, // { names: Set, picks: Map name → pick, publishedAt } from 888API's "stable models" notice
   noticeAt: 0,
   cbuRate: null,
   cbuRateDate: null,
@@ -269,7 +270,7 @@ export async function refreshBrioiPricing(force = false) {
   if (!force && state.brioiPricing && Date.now() - state.brioiPricingAt < PRICING_TTL) return state.brioiPricing;
   if (!brioi.enabled() && state.brioiPricing) return state.brioiPricing;
   try {
-    const data = await brioi.getPricing();
+    const [data] = await Promise.all([brioi.getPricing(), brioi.quotaPerUnit().catch(() => {})]);
     if (Array.isArray(data?.data)) {
       state.brioiPricing = data;
       state.brioiPricingAt = Date.now();
@@ -313,7 +314,8 @@ export function brioiCost(model, seconds, res) {
   if (model.perSecTable) return (model.perSecTable[res] ?? model.perSecTable[model.resolutions[0]]) * seconds;
   const raw = brioiRaw(model.remote);
   if (!raw) return 0;
-  const base = Number(raw.model_price || 0) * brioiGroupRatio(raw);
+  // model_price is in dollars (Brioi's usd_exchange_rate turns it into yuan).
+  const base = Number(raw.model_price || 0) * brioi.yuanPerPriceUnit() * brioiGroupRatio(raw);
   if (model.flat) return base;
   const perSecond = Boolean(raw.per_call_field_ratio?.fields?.duration);
   return base * brioiResRatio(raw, res) * (perSecond ? seconds : 1);
@@ -361,7 +363,8 @@ function brioiImageCost(model, res, ratio = null, refs = 0) {
   } else {
     base = model.cnyBySize && size ? model.cnyBySize(size) : tiers[r] ?? model.cny[r] ?? model.cny[model.resolutions[0]];
   }
-  return base * (raw ? brioiGroupRatio(raw) : 1);
+  // Group ratios assume dollars since 2026-12 (default 0.15 = 1 / 6.67): usd_exchange_rate brings yuan back.
+  return base * (raw ? brioiGroupRatio(raw) * brioi.yuanPerPriceUnit() : 1);
 }
 
 // ---------------------------------------------------------------- catalog
@@ -425,7 +428,7 @@ export async function refreshRecommendations(force = false) {
   try {
     const data = await api.getNotice();
     const r = rules.parseRecommendations(data?.data);
-    if (r) state.recommended = { names: new Set(r.names), publishedAt: r.publishedAt };
+    if (r) state.recommended = { names: new Set(r.names), picks: new Map(r.picks.map((p) => [p.name, p])), publishedAt: r.publishedAt };
   } catch (err) {
     console.warn('[notice] failed:', err.message);
   }
@@ -433,6 +436,11 @@ export async function refreshRecommendations(force = false) {
 }
 
 export const isRecommended = (id) => Boolean(state.recommended?.names.has(id));
+/** 888API's pick for the model: {tag: steady | recent | value | '', rate, hours, time}, or null. */
+export function pickInfo(id) {
+  const p = state.recommended?.picks?.get(id);
+  return p ? { tag: p.tag, rate: p.rate, hours: p.hours, time: p.time } : null;
+}
 export const recommendationsInfo = () => (state.recommended ? { count: state.recommended.names.size, publishedAt: state.recommended.publishedAt } : null);
 
 export async function refreshStatus(force = false) {
@@ -566,6 +574,7 @@ export function videoModels({ includeHidden = false } = {}) {
       // Reference videos add their own seconds to the bill (null when they do not).
       refVideoBilling: rules.refVideoBilling(specs, desc),
       recommended: isRecommended(raw.model_name),
+      pick: pickInfo(raw.model_name),
       textToVideo: (specs.generation_modes || ['text_to_video']).includes('text_to_video'),
       featured: s.featuredModels.includes(raw.model_name),
       hidden,
@@ -604,7 +613,7 @@ export function videoModels({ includeHidden = false } = {}) {
         ...b,
         description: s.modelDescriptions[b.id] || b.description,
         resRank: Math.max(0, ...b.resolutions.map((r) => RES_ORDER[r] || 0)),
-        audioNeedsImage: false,
+        audioNeedsImage: Boolean(b.refRules?.audioNeedsImage),
         featured: s.featuredModels.includes(b.id),
         hidden,
         stats: null,
@@ -622,7 +631,11 @@ export function findModel(id) {
 /** Cost in CNY that 888API or Brioi will charge us (0 for kie.ai models: they are priced in credits). */
 export function costCny(model, seconds, resolution = null, { withVideo = false, refSeconds = 0 } = {}) {
   if (model.provider === 'kie') return 0;
-  if (model.provider === 'brioi') return brioiCost(model, seconds, resolution);
+  if (model.provider === 'brioi') {
+    // PixVerse V7 bills the reference videos' seconds on top of the result.
+    const billed = model.refVideoBilling && !model.flat ? seconds + Math.max(0, Number(refSeconds) || 0) : seconds;
+    return brioiCost(model, billed, resolution);
+  }
   const res = String(resolution || model.resolutions[0] || '').toUpperCase();
   // Some 888API models cost more once a reference video is attached (specs.prices_with_reference_video).
   const unit = (withVideo && model.cnyWithVideo?.[res]) || (resolution && model.cnyByRes?.[res]) || model.priceCny;
@@ -734,7 +747,7 @@ export function publicCatalog() {
         }
       }
       const low = m.resolutions[0];
-      const out = { ...m, credits: undefined, build: undefined, kieModel: undefined, tagStyle: undefined, prices: pricesByRes[low], pricesByRes, down };
+      const out = { ...m, credits: undefined, build: undefined, kieModel: undefined, kieModelFor: undefined, tagStyle: undefined, prices: pricesByRes[low], pricesByRes, down };
       // The owner sees the real cost in credits; resold catalogs keep it private.
       if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costUnit: 'credits' };
       return out;
@@ -800,7 +813,7 @@ export function publicCatalog() {
 
 // ---------------------------------------------------------------- images & text
 
-const IMG_RES_ORDER = { auto: 0, '1K': 1, '1.5K': 1.5, '2K': 2, '4K': 3, '8K': 4 };
+const IMG_RES_ORDER = { auto: 0, '1K': 1, '1.5K': 1.5, '2K': 2, '3K': 2.5, '4K': 3, '8K': 4 };
 // seedream-5.5-pixel: a «large» picture is 2K in a squarish ratio; everything else is «small» (888api docs).
 const WIDE = ['16:9', '9:16', '21:9', '9:21'];
 
@@ -843,7 +856,11 @@ export function imageModels() {
       ratios,
       resolutions,
       sizes: Object.fromEntries(ratios.map((r) => [r, sizes[r]])),
-      maxImages: Number(specs.max_images || 0),
+      maxImages: Number(specs.max_images || specs.max_reference_images || specs.image_reference?.max_count || 0),
+      // Largest reference picture, when 888API says (MF-NanoBanana: 20 MB, Midjourney 6 MB, Nano Banana 3.1: 30 MB).
+      refMaxBytes: Number(specs.max_reference_bytes_each || specs.max_reference_image_bytes || specs.image_reference?.max_bytes_each || 0) || null,
+      defaultResolution: specs.default_resolution ? String(specs.default_resolution) : null,
+      promptMax: rules.promptLimit(specs),
       featured: s.featuredModels.includes(raw.model_name),
       // Gemini image models also take aspect_ratio / image_size fields (docs).
       geminiFields: /^gemini/i.test(raw.model_name),
@@ -855,6 +872,7 @@ export function imageModels() {
       grid: specs.output_layout === 'grid_2x2',
       transparent: specs.supports_transparent_background === true,
       recommended: isRecommended(raw.model_name),
+      pick: pickInfo(raw.model_name),
       provider: '888',
     });
   }
@@ -901,6 +919,7 @@ export function audioModels({ includeHidden = false } = {}) {
       promptMax: rules.promptLimit(specs),
       hints: rules.noteHints(specs, raw.description || ''),
       recommended: isRecommended(raw.model_name),
+      pick: pickInfo(raw.model_name),
       stats: st ? { status: st.status, successRate: st.success_rate, avgDurationMs: st.avg_duration_ms } : null,
       provider: '888',
     });

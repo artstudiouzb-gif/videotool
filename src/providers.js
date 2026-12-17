@@ -27,3 +27,9 @@ export function openRemote(provider, url, opts) {
   if (provider === 'kie') return kie.openResult(url, opts);
   return gateway(provider).openVideoStream(url, opts);
 }
+
+/** A link the browser can fetch the result from directly (faster than through this server), or null. */
+export function directLink(provider, url) {
+  if (provider === 'kie') return kie.directLink(url);
+  return gateway(provider).directLink(url);
+}

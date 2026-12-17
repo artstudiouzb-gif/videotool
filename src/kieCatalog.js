@@ -1,4 +1,4 @@
-// kie.ai models offered in the studio and on the canvas (Google Veo is left out: not used). Checked against docs.kie.ai 2026-12-09. kie.ai has no public price API,
+// kie.ai models offered in the studio and on the canvas (Google Veo is left out: not used). Checked against docs.kie.ai 2026-12-17. kie.ai has no public price API,
 // so the credit prices come from kie.ai/pricing (1 credit ≈ $0.005) and are an estimate:
 // the real charge of every task is read back from kie.ai (creditsConsumed).
 //
@@ -23,6 +23,7 @@ function kling(id, kieModel, perSecond, { resolutions, durations, name, descript
     sound: true,
     faces: true,
     perSecond: true,
+    promptMax: 8000, // docs.kie.ai, Kling 4.0: "Maximum 8000 characters"
     durations,
     ratios: KLING_RATIOS,
     resolutions,
@@ -74,6 +75,42 @@ function geminiOmni(id, kieModel, perSecond, { name, description }) {
   };
 }
 
+/**
+ * Kling 4.5 Preview (docs.kie.ai, 2026-12): two endpoints. Text only → text-to-video; with pictures →
+ * image-to-video, picture 1 the first frame and picture 2 the last one. 480p 8.8, 1080p 35.4 credits a second.
+ */
+const KLING45 = {
+  id: 'kling-4.5-preview',
+  name: 'Kling 4.5 Preview',
+  family: 'Kling',
+  description: 'Kling 4.5 Preview: видео со звуком 3–45 с, 480p (черновик) или 1080p. Картинка 1 — первый кадр, картинка 2 — последний.',
+  kieModel: 'kling-4.5-preview/text-to-video',
+  kieModelFor: ({ images = [] } = {}) => (images.length ? 'kling-4.5-preview/image-to-video' : 'kling-4.5-preview/text-to-video'),
+  tagStyle: 'none',
+  sound: true,
+  faces: true,
+  perSecond: true,
+  promptMax: 22000, // 22 000 characters for non-English text, 52 000 for English only
+  durations: range(3, 45),
+  ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'auto'],
+  resolutions: ['480P', '1080P'],
+  maxImages: 2,
+  maxVideos: 0,
+  maxAudios: 0,
+  textToVideo: true,
+  modes: ['text_to_video', 'image_to_video', 'first_last_frame'],
+  hints: ['Картинка 1 — первый кадр, картинка 2 — последний; с картинкой формат кадра берётся из неё'],
+  credits: (res, seconds) => ({ '480P': 8.8, '1080P': 35.4 }[res] ?? 8.8) * seconds,
+  build: ({ prompt, seconds, ratio, resolution, images }) => {
+    const input = { prompt, duration: seconds, resolution: resolution.toLowerCase() };
+    if (images.length) {
+      input.first_frame_url = images[0];
+      if (images[1]) input.last_frame_url = images[1];
+    } else input.aspect_ratio = ratio;
+    return input;
+  },
+};
+
 export const KIE_VIDEO_MODELS = [
   geminiOmni('gemini-omni-1.2-flash', 'google/gemini-omni-flash-1-2', { '360P': 4, '720P': 9, '1080P': 10, '4K': 22 }, {
     name: 'Gemini Omni 1.2 Flash',
@@ -85,6 +122,7 @@ export const KIE_VIDEO_MODELS = [
     durations: range(3, 30), // any whole second, 3–30 (docs)
     description: 'Kling 4.0: видео со звуком до 30 секунд, до 10 фото-референсов (@image1…).',
   }),
+  KLING45,
   kling('kling-4.0-flash', 'kling-4.0/flash-reference-to-video', { '720P': 17 }, {
     name: 'Kling 4.0 Flash',
     resolutions: ['720P'],
@@ -109,6 +147,7 @@ function image(id, kieModel, credits, { maxImages, name, description, ratios = N
     // Same shape as 888API image models: ratio → resolution → what is sent.
     sizes: Object.fromEntries(ratios.map((r) => [r, Object.fromEntries(resolutions.map((x) => [x, x]))])),
     maxImages,
+    promptMax: 20000, // docs.kie.ai: prompt up to 20 000 characters
     // Nano Banana 3: background transparent → PNG with alpha (same price).
     transparent,
     credits: (res) => credits[res] ?? credits['1K'],
@@ -122,6 +161,30 @@ function image(id, kieModel, credits, { maxImages, name, description, ratios = N
     },
   };
 }
+
+/** Seedream 5.5 (docs.kie.ai, 2026-12): 1K / 1.5K 3.6, 2K 6.3, 3K 14.2 credits; up to 10 references. */
+const SEEDREAM55_RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16', '2:3', '3:2', '21:9'];
+const SEEDREAM55 = {
+  id: 'seedream-5.5',
+  name: 'Seedream 5.5',
+  family: 'ByteDance Seedream',
+  description: 'Seedream 5.5 (ByteDance): фото и правка по картинкам, до 3K, до 10 референсов, прозрачный фон.',
+  kieModel: 'seedream/5-5-text-to-image',
+  kieModelFor: ({ images = [] } = {}) => (images.length ? 'seedream/5-5-image-to-image' : 'seedream/5-5-text-to-image'),
+  ratios: SEEDREAM55_RATIOS,
+  resolutions: ['1K', '1.5K', '2K', '3K'],
+  sizes: Object.fromEntries(SEEDREAM55_RATIOS.map((r) => [r, { '1K': '1K', '1.5K': '1.5K', '2K': '2K', '3K': '3K' }])),
+  maxImages: 10,
+  promptMax: 5000,
+  transparent: true,
+  credits: (res) => ({ '1K': 3.6, '1.5K': 3.6, '2K': 6.3, '3K': 14.2 }[res] ?? 6.3),
+  build: ({ prompt, ratio, resolution, images, transparent: clear }) => {
+    const input = { prompt, aspect_ratio: ratio, size: resolution, output_format: 'png' };
+    if (clear) input.background = 'transparent';
+    if (images.length) input.image_urls = images;
+    return input;
+  },
+};
 
 export const KIE_IMAGE_MODELS = [
   image('nano-banana-3', 'nano-banana-3', { '1K': 4, '2K': 6, '4K': 9, '8K': 18 }, {
@@ -145,6 +208,7 @@ export const KIE_IMAGE_MODELS = [
     ratios: [...NB_RATIOS, ...NB_TALL, 'auto'],
     description: 'Google Nano Banana 2.1: быстро и дёшево, до 10 референсов.',
   }),
+  SEEDREAM55,
 ];
 
 /** Dollars per credit (kie.ai/pricing: 1 credit ≈ $0.005). */

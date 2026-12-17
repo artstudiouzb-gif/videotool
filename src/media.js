@@ -124,6 +124,18 @@ export function deleteAsset(row) {
   db.prepare('DELETE FROM assets WHERE id = ?').run(row.id);
 }
 
+/**
+ * Every library file of the user (or only one kind), with no 300-row cap.
+ * Finished videos stay: they belong to «Мои видео» and the expenses.
+ */
+export function deleteAllAssets(userId, kind = '') {
+  const rows = kind
+    ? db.prepare('SELECT * FROM assets WHERE user_id = ? AND kind = ?').all(userId, kind)
+    : db.prepare('SELECT * FROM assets WHERE user_id = ?').all(userId);
+  for (const row of rows) deleteAsset(row);
+  return rows.length;
+}
+
 // ---------------------------------------------------------------- references
 
 /** Resolve "a:<asset>" / "j:<video job>" into {kind, row} after an ownership check. */

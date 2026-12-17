@@ -391,7 +391,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 /* ---------- canvas ---------- */
 .canvas-mode #app { position: fixed; left: 0; right: 0; max-width: none; padding: 0; margin: 0; }
 .cv { display: flex; height: 100%; min-height: 0; }
-.cv-side { width: 270px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--bg-2); min-height: 0; }
+.cv-side { position: relative; width: var(--cv-side-w, 270px); flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--bg-2); min-height: 0; }
+.cv-side-resize { position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
+.cv-side-resize::after { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background .15s; }
+.cv-side-resize:hover::after, .cv-side-resize:focus-visible::after, .cv-resizing .cv-side-resize::after { background: var(--accent); }
+.cv-side-resize:focus-visible { outline: none; }
+body.cv-resizing { cursor: col-resize; user-select: none; }
 .cv.side-hidden .cv-side { display: none; }
 .cv-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
 .cv-tabs button { background: transparent; border: 0; padding: 11px 6px; color: var(--muted); font-weight: 600; font-size: 13.5px; cursor: pointer; border-bottom: 2px solid transparent; }
@@ -411,8 +416,15 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .cv-pad { padding: 8px 12px; }
 .cv-pad-x { padding: 0 12px; }
 .cv-upload-btn { margin: 0 12px; width: auto; }
-.cv-media-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 0 12px 12px; align-content: start; }
-.cv-media-item { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--card); border: 1px solid var(--line); cursor: grab; }
+.cv-media-actions { display: flex; gap: 6px; }
+.cv-media-actions .btn { margin: 0; flex: 1 1 auto; min-width: 0; width: auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+.cv-media-delall { color: var(--bad); flex: none !important; padding-left: 12px !important; padding-right: 12px !important; }
+.cv-media-delall:hover { border-color: var(--bad); }
+/* The wrapper scrolls; the grid keeps its natural height, so square tiles never get squeezed. */
+.cv-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-auto-rows: max-content; gap: 8px; padding: 0 12px 12px; align-content: start; }
+.cv-media-chips { flex-wrap: nowrap; gap: 4px; }
+.cv-media-chips .chip { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; justify-content: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-media-item { position: relative; aspect-ratio: 1; min-height: 0; flex: none; border-radius: 10px; overflow: hidden; background: var(--card); border: 1px solid var(--line); cursor: grab; }
 .cv-media-item:hover { border-color: var(--accent); }
 .cv-media-item img, .cv-media-item video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .cv-badge { position: absolute; left: 5px; bottom: 5px; font-size: 12px; background: rgba(0, 0, 0, .65); border-radius: 6px; padding: 1px 5px; }
@@ -536,7 +548,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .cv-zoom { min-width: 44px; text-align: center; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 900px) {
-  .cv-side { position: absolute; z-index: 6; top: 0; bottom: 0; left: 0; width: min(290px, 82vw); box-shadow: var(--shadow); }
+  .cv-side { position: absolute; z-index: 6; top: 0; bottom: 0; left: 0; width: min(var(--cv-side-w, 290px), 88vw); box-shadow: var(--shadow); }
   .cv-title { width: 130px; }
   .cv-board-select { max-width: 110px; }
 }
@@ -742,6 +754,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 
 /* 888API: recommended models, Russian hints from the specs, first/last frame switch */
 .tag-s.rec { color: var(--ok); border-color: rgba(47, 209, 139, .35); }
+.tag-s.rec.pick-recent { color: var(--accent-2); border-color: rgba(25, 195, 255, .35); }
+.tag-s.rec.pick-value { color: var(--warn); border-color: rgba(255, 181, 71, .35); }
 .model-row .desc.hints { -webkit-line-clamp: 3; font-size: 12px; opacity: .85; }
 .model-hints { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .check-row { gap: 10px; cursor: pointer; margin-top: 10px; align-items: center; }

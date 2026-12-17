@@ -32,6 +32,8 @@ const I18N = {
     'studio.frames': 'Первый и последний кадр', 'studio.framesHint': ' — картинка 1 начинает видео, картинка 2 заканчивает',
     'studio.firstFrame': 'начало', 'studio.lastFrame': 'конец',
     'models.recommended': '888 рекомендует', 'models.onlyRecommended': 'Стабильные (888)',
+    'models.pick.steady': '888: стабильный', 'models.pick.recent': '888: перспективный', 'models.pick.value': '888: выгодный',
+    'models.pickTip': 'Рекомендация 888API: успешность {rate}% за 24 ч · в списке {hours} ч · обычно {time}',
     'models.minRes': 'Разрешение:', 'models.anyRes': 'любое', 'models.from': 'от ',
     'refs.auto': 'Метки {tags} добавятся в конец описания автоматически — так модель поймёт, какой файл чей. Можно вставить их в нужное место текста.',
     'refs.allTagged': '✓ Все референсы упомянуты в описании',
@@ -205,6 +207,8 @@ const I18N = {
     'studio.frames': 'Birinchi va oxirgi kadr', 'studio.framesHint': ' — 1-rasm videoni boshlaydi, 2-rasm tugatadi',
     'studio.firstFrame': 'boshi', 'studio.lastFrame': 'oxiri',
     'models.recommended': '888 tavsiya qiladi', 'models.onlyRecommended': 'Barqaror (888)',
+    'models.pick.steady': '888: barqaror', 'models.pick.recent': '888: istiqbolli', 'models.pick.value': '888: arzon',
+    'models.pickTip': "888API tavsiyasi: 24 soatda muvaffaqiyat {rate}% · ro'yxatda {hours} soat · odatda {time}",
     'models.minRes': 'Ruxsat:', 'models.anyRes': 'istalgan', 'models.from': 'min. ',
     'refs.auto': "{tags} belgilari tavsif oxiriga avtomatik qo'shiladi — model qaysi fayl nima ekanini tushunadi. Ularni matnning kerakli joyiga qo'yish mumkin.",
     'refs.allTagged': '✓ Barcha referenslar tavsifda tilga olingan',
@@ -733,8 +737,10 @@ function openTwoFactor(ch, after) {
 }
 
 // ------------------------------------------------------------------ data
+let modelsAt = 0;
 async function loadModels() {
   const { models } = await api('GET', '/api/models');
+  modelsAt = Date.now();
   state.models = models;
   const f = state.form;
   if (!models.find((m) => m.id === f.model)) f.model = defaultModel()?.id || null;
@@ -955,7 +961,7 @@ function jobCard(j) {
         ${moneyTag(j)}
       </div>
       <div class="job-actions">
-        ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1">${t('job.download')}</a>` : ''}
+        ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1" target="_blank" rel="noopener">${t('job.download')}</a>` : ''}
         ${j.status === 'review' && (!isKie(j) || j.taskId) ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${isKie(j) ? t('job.retryKie') : provText(t('job.check'), j.provider)}</button>` : ''}
         ${j.status === 'review' && isKie(j) && !j.taskId ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${t('job.checkKie')}</a>` : ''}
         ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>
@@ -1119,6 +1125,23 @@ function seen() {
 }
 document.addEventListener('visibilitychange', seen);
 window.addEventListener('focus', seen);
+
+// 888API changes its picks during the day: back on the tab after 5 minutes, take the fresh list.
+async function refreshModelsOnReturn() {
+  if (document.hidden || Date.now() - modelsAt < 5 * 60 * 1000 || !state.models?.length) return;
+  modelsAt = Date.now();
+  try {
+    await loadModels();
+  } catch {
+    return;
+  }
+  // Re-draw only pages that list models, and never under an open window or while typing.
+  if (!$('#modal').hidden || ['TEXTAREA', 'INPUT'].includes(document.activeElement?.tagName)) return;
+  if (state.route === 'studio') renderStudio();
+  if (state.route === 'prices') renderPrices();
+}
+document.addEventListener('visibilitychange', refreshModelsOnReturn);
+window.addEventListener('focus', refreshModelsOnReturn);
 // Browsers start sound only after a click on the page: get it ready on the first one.
 document.addEventListener('pointerdown', () => {
   try {
@@ -1249,10 +1272,17 @@ function ratioShape(r) {
   return `<span class="ratio-shape" style="width:${Math.round(w * scale)}px;height:${Math.round(h * scale)}px"></span>`;
 }
 
+/** 888API's steady picks first, then value and promising ones, then the rest of its list. */
+const pickRank = (m) => (!m.recommended ? 0 : { steady: 4, value: 3, recent: 2 }[m.pick?.tag] || 1);
+
 function modelTags(m, resolutions = m.resolutions) {
   const tags = [];
   if (m.featured) tags.push(`<span class="tag-s star">★ ${t('models.featured')}</span>`);
-  if (m.recommended) tags.push(`<span class="tag-s rec">✓ ${t('models.recommended')}</span>`);
+  if (m.recommended) {
+    const p = m.pick;
+    const tip = p && p.rate != null ? t('models.pickTip', { rate: p.rate, hours: p.hours ?? '—', time: p.time || '—' }) : '';
+    tags.push(`<span class="tag-s rec ${p?.tag ? `pick-${p.tag}` : ''}"${tip ? ` title="${esc(tip)}"` : ''}>✓ ${t(p?.tag ? `models.pick.${p.tag}` : 'models.recommended')}</span>`);
+  }
   tags.push(`<span class="tag-s ${resolutions.some((r) => resRank(r) >= 3) ? 'hd' : ''}">${esc(resolutions.join('/'))}</span>`);
   tags.push(`<span class="tag-s">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</span>`);
   if (!m.textToVideo) tags.push(`<span class="tag-s mid">${t('models.i2vOnly')}</span>`);
@@ -1860,7 +1890,8 @@ function openModelPicker() {
       const variants = m.variants.map((v) => models.find((x) => x.id === v.id)).filter(Boolean);
       const ok = variants.filter((v) => fitsRes(v.resolutions[0]));
       if (!ok.length) continue;
-      const shown = ok.find((v) => v.id === state.form.model) || ok[0];
+      // Without a choice yet, the variant 888API recommends (its picks are 720p) stands for the row.
+      const shown = ok.find((v) => v.id === state.form.model) || ok.find((v) => v.recommended) || ok[0];
       rows.push({ m: shown, resolutions: ok.map((v) => v.resolutions[0]) });
     }
     return rows;
@@ -1928,7 +1959,7 @@ function openModelPicker() {
       .filter((m) => !filters.fit || fitsRefs(m))
       .filter(matches)
       .sort((a, b) =>
-        filters.sort === 'rating' ? (b.recommended || 0) - (a.recommended || 0) || byRating(a, b) || price(a) - price(b)
+        filters.sort === 'rating' ? pickRank(b) - pickRank(a) || byRating(a, b) || price(a) - price(b)
           : (b.featured - a.featured) ||
             (filters.sort === 'price' ? price(a) - price(b) : b.resRank - a.resRank || price(a) - price(b)),
       );

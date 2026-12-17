@@ -1,6 +1,6 @@
 // Brioi models offered in the studio («Brioi» tab) and on the canvas. Brioi's /api/pricing has
 // prices but no specs, so durations, ratios, resolutions and reference limits come from
-// docs.brioi.com. Prices are an estimate (pricing.brioiCost): the real charge of every task
+// docs.brioi.com (checked 2026-12-17). Prices are an estimate (pricing.brioiCost): the real charge of every task
 // is read back from Brioi's usage log, like 888API's.
 //
 // Each entry has the same shape as a kie.ai model (see pricing.videoModels) plus:
@@ -61,6 +61,10 @@ function model(remote, o) {
     textToVideo: o.textToVideo ?? true,
     modes: o.textToVideo === false ? ['reference_to_video'] : ['text_to_video', 'reference_to_video'],
     build: o.build || unified(),
+    ...(o.promptMax ? { promptMax: o.promptMax } : {}),
+    ...(o.hints ? { hints: o.hints } : {}),
+    ...(o.refRules ? { refRules: o.refRules } : {}),
+    ...(o.refVideoBilling ? { refVideoBilling: o.refVideoBilling } : {}),
   };
 }
 
@@ -209,7 +213,7 @@ export const BRIOI_VIDEO_MODELS = [
     resolutions: ['1080P'],
     textToVideo: false,
     maxImages: 10, maxVideos: 3, maxAudios: 5,
-    description: 'MAGI-2: 1080p со звуком, 4–30 с; нужен хотя бы один референс. С видео-референсом цена ×2.',
+    description: 'MAGI-2: 1080p со звуком, 4–30 с; нужен хотя бы один референс. С видео-референсом цена ×1,6.',
   }),
   model('minimax-h3', {
     name: 'MiniMax H3',
@@ -234,6 +238,51 @@ export const BRIOI_VIDEO_MODELS = [
     resolutions: ['480P', '768P'],
     maxImages: 5, maxVideos: 1, maxAudios: 1,
     description: 'MiniMax H3 Max: со звуком, 5–15 с, 480p или 768p.',
+  }),
+  model('minimax-h3-max-turbo', {
+    name: 'MiniMax H3 Max Turbo',
+    family: 'MiniMax',
+    durations: range(5, 15),
+    ratios: ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'],
+    resolutions: ['480P', '768P'],
+    maxImages: 9, maxVideos: 3, maxAudios: 3,
+    refRules: { maxItems: 12 },
+    description: 'MiniMax H3 Max Turbo (декабрь 2026): быстрая H3 Max, 5–15 с, 480p или 768p; до 9 картинок, 3 видео и 3 аудио.',
+  }),
+  model('kling-4.5-preview', {
+    name: 'Kling 4.5 Preview',
+    family: 'Kling',
+    tagStyle: 'none',
+    durations: steps(4, 45),
+    resolutions: ['480P', '1080P'],
+    maxImages: 2,
+    promptMax: 22000,
+    hints: ['Картинка 1 — первый кадр, картинка 2 — последний; с картинкой формат кадра берётся из неё'],
+    description: 'Kling 4.5 Preview (декабрь 2026): видео со звуком 4–45 с, 480p (черновик) или 1080p; первый и последний кадр.',
+    build: ({ prompt, seconds, ratio, resolution, images }) => {
+      const body = { prompt, duration: seconds, resolution: resolution.toLowerCase() };
+      if (images.length) body.ref = images.slice(0, 2).map((url, i) => ({ type: 'image', role: i ? 'last_frame' : 'first_frame', url }));
+      else body.aspect_ratio = ratio;
+      return body;
+    },
+  }),
+  model('pixverse-v7', {
+    name: 'PixVerse V7',
+    family: 'PixVerse',
+    durations: steps(4, 60),
+    ratios: ['16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '1:1', '21:9'],
+    resolutions: ['480P', '720P', '1080P', '2K'],
+    maxImages: 30, maxVideos: 5, maxAudios: 5,
+    // Docs: 40 files at most; videos up to 30 s together, audio 3–30 s and only with a picture or a video.
+    refRules: { maxItems: 40, video: { totalSeconds: 30 }, audio: { totalSeconds: 30 }, audioNeedsImage: true },
+    // Reference videos are billed on top of the output; 30 s are held at submit.
+    refVideoBilling: { reserveSeconds: 30 },
+    description: 'PixVerse V7 (декабрь 2026): видео со звуком 4–60 с, до 2K; до 30 картинок, 5 видео и 5 аудио. Секунды референс-видео оплачиваются отдельно.',
+    build: ({ prompt, seconds, ratio, resolution, images, videos, audios }) => {
+      const body = unified()({ prompt, seconds, ratio, resolution, images, videos, audios });
+      if (resolution === '2K') body.resolution = '2k';
+      return body;
+    },
   }),
   model('muse-video', {
     name: 'Muse Video',

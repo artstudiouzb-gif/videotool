@@ -71,6 +71,8 @@ export const config = {
   twoFactorOff: bool(process.env.TWO_FACTOR_OFF, false),
 
   storeVideos: bool(process.env.STORE_VIDEOS, true),
+  // «Скачать» sends the browser straight to the provider's file link when it still works.
+  directDownloads: bool(process.env.DIRECT_DOWNLOADS, true),
   pollIntervalMs: num(process.env.POLL_INTERVAL_MS, 8000),
   cookieSecure: bool(process.env.COOKIE_SECURE, false),
   trustProxy: bool(process.env.TRUST_PROXY, false),

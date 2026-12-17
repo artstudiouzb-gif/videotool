@@ -72,6 +72,11 @@ router.get('/assets/:id/file', (req, res) => {
   res.sendFile(media.assetPath(row), { headers: { 'Content-Type': row.mime, 'Cache-Control': 'private, max-age=86400' } });
 });
 
+router.delete('/assets', (req, res) => {
+  const kind = ['image', 'video', 'audio'].includes(req.query.kind) ? req.query.kind : '';
+  res.json({ ok: true, deleted: media.deleteAllAssets(req.user.id, kind) });
+});
+
 router.delete('/assets/:id', (req, res) => {
   media.deleteAsset(media.ownAsset(req.user, req.params.id));
   res.json({ ok: true });

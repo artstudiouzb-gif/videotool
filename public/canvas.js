@@ -41,12 +41,14 @@ const STR = {
     'cv.audioNeedsImage': 'Аудио нужно дополнить картинкой или видео',
     'cv.cantConnect': 'Так соединить нельзя: {a} → {b}', 'cv.loop': 'Получилась бы петля',
     'cv.done.image': 'Картинка готова: {n}', 'cv.done.video': 'Видео готово: {n}', 'cv.fail': 'Не получилось: {n}',
-    'cv.dup': 'Дублировать', 'cv.del': 'Удалить', 'cv.download': 'Скачать', 'cv.open': 'Открыть',
+    'cv.sideResize': 'Потяните, чтобы изменить ширину (двойной щелчок — как было)', 'cv.dup': 'Дублировать', 'cv.del': 'Удалить', 'cv.download': 'Скачать', 'cv.open': 'Открыть',
     'cv.edgeDel': '✕ Удалить связь',
     'cv.media.all': 'Все', 'cv.media.image': 'Фото', 'cv.media.video': 'Видео', 'cv.media.audio': 'Аудио',
     'cv.media.empty': 'Здесь будут загруженные файлы, созданные картинки и видео.',
     'cv.media.hint': 'Перетащите на холст или нажмите, чтобы добавить',
     'cv.media.delConfirm': 'Удалить файл из медиатеки? Узлы на холстах, где он используется, станут пустыми.',
+    'cv.media.delAll': 'Удалить все', 'cv.media.delAllDone': 'Удалено файлов: {n}',
+    'cv.media.delAllConfirm': 'Удалить все файлы из медиатеки ({n} шт.){k}? Это нельзя отменить. Узлы на холстах с этими файлами станут пустыми. Готовые видео останутся в «Мои видео».',
     'cv.prompts.mine': 'Мои промпты', 'cv.prompts.none': 'Сохраняйте удачные тексты кнопкой «В библиотеку» в узле «Текст».',
     'cv.prompts.templates': 'Шаблоны', 'cv.prompts.hint': 'Нажмите — появится узел «Текст»',
     'cv.uploading': 'Загружаем {n}…', 'cv.uploadFail': '{n}: {e}',
@@ -100,12 +102,14 @@ const STR = {
     'cv.audioNeedsImage': "Audioga rasm yoki video qo'shish kerak",
     'cv.cantConnect': "Bunday bog'lab bo'lmaydi: {a} → {b}", 'cv.loop': "Halqa hosil bo'lardi",
     'cv.done.image': 'Rasm tayyor: {n}', 'cv.done.video': 'Video tayyor: {n}', 'cv.fail': 'Muvaffaqiyatsiz: {n}',
-    'cv.dup': 'Nusxalash', 'cv.del': "O'chirish", 'cv.download': 'Yuklab olish', 'cv.open': 'Ochish',
+    'cv.sideResize': "Kengligini o'zgartirish uchun torting (ikki marta bosish — avvalgidek)", 'cv.dup': 'Nusxalash', 'cv.del': "O'chirish", 'cv.download': 'Yuklab olish', 'cv.open': 'Ochish',
     'cv.edgeDel': "✕ Bog'lanishni o'chirish",
     'cv.media.all': 'Hammasi', 'cv.media.image': 'Rasm', 'cv.media.video': 'Video', 'cv.media.audio': 'Audio',
     'cv.media.empty': 'Bu yerda yuklangan fayllar, yaratilgan rasmlar va videolar bo\'ladi.',
     'cv.media.hint': "Kanvasga sudrang yoki qo'shish uchun bosing",
     'cv.media.delConfirm': "Fayl mediatekadan o'chirilsinmi? U ishlatilgan tugunlar bo'sh qoladi.",
+    'cv.media.delAll': "Hammasini o'chirish", 'cv.media.delAllDone': "O'chirildi: {n} ta fayl",
+    'cv.media.delAllConfirm': "Mediatekadagi barcha fayllar ({n} ta){k} o'chirilsinmi? Buni qaytarib bo'lmaydi. Shu fayllar ishlatilgan tugunlar bo'sh qoladi. Tayyor videolar «Mening videolarim»da qoladi.",
     'cv.prompts.mine': 'Mening promptlarim', 'cv.prompts.none': "Yaxshi matnlarni «Matn» tugunidagi «Kutubxonaga» tugmasi bilan saqlang.",
     'cv.prompts.templates': 'Shablonlar', 'cv.prompts.hint': "Bosing — «Matn» tuguni paydo bo'ladi",
     'cv.uploading': '{n} yuklanmoqda…', 'cv.uploadFail': '{n}: {e}',
@@ -208,6 +212,7 @@ export function mountCanvas(root, ctx) {
           <button data-tab="prompts">${t('cv.tab.prompts')}</button>
         </div>
         <div class="cv-side-body" id="cvSideBody"></div>
+        <div class="cv-side-resize" id="cvSideResize" tabindex="0" role="separator" aria-orientation="vertical" title="${esc(t('cv.sideResize'))}"></div>
       </aside>
       <section class="cv-main">
         <div class="cv-top">
@@ -270,6 +275,43 @@ export function mountCanvas(root, ctx) {
   layout();
   on(window, 'resize', layout);
   $('#cv').classList.toggle('side-hidden', !S.sidebar);
+
+  // The left panel's width: drag its right edge (kept between visits), double-click for the default.
+  const SIDE_DEFAULT = 270;
+  const sideMax = () => Math.max(240, Math.min(720, Math.round(window.innerWidth * 0.6)));
+  const setSideWidth = (w, save = true) => {
+    const width = Math.round(Math.min(sideMax(), Math.max(220, Number(w) || SIDE_DEFAULT)));
+    $('#cv').style.setProperty('--cv-side-w', `${width}px`);
+    if (save) localStorage.setItem('vt_cv_side_w', String(width));
+    return width;
+  };
+  setSideWidth(localStorage.getItem('vt_cv_side_w') || SIDE_DEFAULT, false);
+  on($('#cvSideResize'), 'pointerdown', (e) => {
+    e.preventDefault();
+    const handle = e.currentTarget;
+    const startX = e.clientX;
+    const startW = $('#cvSide').getBoundingClientRect().width;
+    handle.setPointerCapture(e.pointerId);
+    document.body.classList.add('cv-resizing');
+    const move = (ev) => setSideWidth(startW + ev.clientX - startX);
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      document.body.classList.remove('cv-resizing');
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  });
+  on($('#cvSideResize'), 'dblclick', () => setSideWidth(SIDE_DEFAULT));
+  on($('#cvSideResize'), 'keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      setSideWidth($('#cvSide').getBoundingClientRect().width + (e.key === 'ArrowRight' ? 20 : -20));
+    }
+  });
+  on(window, 'resize', () => setSideWidth(localStorage.getItem('vt_cv_side_w') || SIDE_DEFAULT, false));
 
   // ---------------------------------------------------------------- helpers
   const node = (id) => S.nodes.find((n) => n.id === id);
@@ -709,7 +751,7 @@ export function mountCanvas(root, ctx) {
         ${hist.length > 1 ? `<button class="cv-mini" data-act="hist" data-dir="-1" ${idx <= 0 ? 'disabled' : ''}>‹</button>
           <span class="dim small">${t('cv.hist', { i: idx + 1, n: hist.length })}</span>
           <button class="cv-mini" data-act="hist" data-dir="1" ${idx >= hist.length - 1 ? 'disabled' : ''}>›</button>` : ''}
-        <a class="cv-mini" href="${esc(dl)}" title="${esc(t('cv.download'))}" style="margin-left:auto">⬇</a>
+        <a class="cv-mini" href="${esc(dl)}" ${n.type === 'video' ? 'target="_blank" rel="noopener"' : ''} title="${esc(t('cv.download'))}" style="margin-left:auto">⬇</a>
         ${n.type === 'image' ? `<button class="cv-mini" data-act="open" title="${esc(t('cv.open'))}">⤢</button>` : ''}
       </div>`;
   }
@@ -1624,17 +1666,20 @@ export function mountCanvas(root, ctx) {
     if (S.tab === 'media') {
       const kinds = ['', 'image', 'video', 'audio'];
       const list = S.media.filter((m) => !S.mediaFilter || m.kind === S.mediaFilter);
-      body.innerHTML = `<div class="chips cv-pad-x">${kinds.map((k) => `<button class="chip ${S.mediaFilter === k ? 'active' : ''}" data-mfilter="${k}">${t(`cv.media.${k || 'all'}`)}</button>`).join('')}</div>
-        <button class="btn btn-sm btn-ghost btn-block cv-upload-btn" data-side-upload>⬆ ${t('cv.upload')}</button>
+      body.innerHTML = `<div class="chips cv-pad-x cv-media-chips">${kinds.map((k) => `<button class="chip ${S.mediaFilter === k ? 'active' : ''}" data-mfilter="${k}">${t(`cv.media.${k || 'all'}`)}</button>`).join('')}</div>
+        <div class="cv-media-actions cv-pad-x">
+          <button class="btn btn-sm btn-ghost cv-upload-btn" data-side-upload>⬆ ${t('cv.upload')}</button>
+          ${list.some((m) => m.ref.startsWith('a:')) ? `<button class="btn btn-sm btn-ghost cv-media-delall" data-mdelall title="${esc(t('cv.media.delAll'))}" aria-label="${esc(t('cv.media.delAll'))}">🗑</button>` : ''}
+        </div>
         <div class="dim small cv-pad-x">${t('cv.media.hint')}</div>
-        <div class="cv-media-grid cv-scroll">${list.length
+        <div class="cv-scroll"><div class="cv-media-grid">${list.length
           ? list.map((m) => `<div class="cv-media-item" draggable="true" data-media='${esc(JSON.stringify(m))}' title="${esc(m.name || '')}">
               ${m.kind === 'image' ? `<img src="${esc(m.url)}" alt="" loading="lazy" draggable="false" />`
                 : m.kind === 'video' ? `<video src="${esc(m.url)}#t=0.5" muted preload="metadata"></video><span class="cv-badge">🎬</span>`
                   : `<div class="cv-audio-thumb">🎵<small>${esc((m.name || '').slice(0, 24))}</small></div>`}
               ${m.ref.startsWith('a:') ? `<button class="cv-mini cv-media-del" data-mdel="${esc(m.id)}" title="${esc(t('cv.del'))}">✕</button>` : ''}
             </div>`).join('')
-          : `<div class="dim small cv-pad" style="grid-column:1/-1">${t('cv.media.empty')}</div>`}</div>`;
+          : `<div class="dim small cv-pad" style="grid-column:1/-1">${t('cv.media.empty')}</div>`}</div></div>`;
       return;
     }
     body.innerHTML = `<div class="cv-list cv-scroll">
@@ -1676,6 +1721,18 @@ export function mountCanvas(root, ctx) {
     if (e.target.closest('[data-side-upload]')) {
       uploadTarget = null;
       return fileInput.click();
+    }
+    if (e.target.closest('[data-mdelall]')) {
+      const kind = S.mediaFilter;
+      const n = S.media.filter((m) => m.ref.startsWith('a:') && (!kind || m.kind === kind)).length;
+      if (!n || !confirm(t('cv.media.delAllConfirm', { n, k: kind ? ` · ${t(`cv.media.${kind}`)}` : '' }))) return;
+      try {
+        const { deleted } = await api('DELETE', `/api/assets${kind ? `?kind=${kind}` : ''}`);
+        toast(t('cv.media.delAllDone', { n: deleted }), 'ok');
+      } catch (err) {
+        toast(errText(err), 'error');
+      }
+      return loadMedia();
     }
     const mdel = e.target.closest('[data-mdel]');
     if (mdel) {
