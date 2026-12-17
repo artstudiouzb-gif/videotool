@@ -6,8 +6,9 @@ const MB = 1024 * 1024;
 
 function notesText(specs) {
   const n = specs?.notes;
-  if (!n) return '';
-  return Array.isArray(n) ? n.join('；') : String(n);
+  // reference_note (2026-12): "参考图最多 9 张、参考音频最多 3 条（需配图，合计 ≤15 秒）；提示词最长 10000 字符".
+  const parts = [...(Array.isArray(n) ? n : n ? [n] : []), specs?.reference_note].filter(Boolean).map(String);
+  return parts.join('；');
 }
 
 function kindRules(o = {}) {
@@ -35,8 +36,13 @@ export function referenceRules(specs = {}) {
   }
   // "音频总时长不超过 15 秒".
   audio.totalSeconds ??= num(/音频总时长不超过\s*(\d+)\s*秒/.exec(notes)?.[1]);
+  // reference_note: "参考视频最多 10 条（合计 ≤15 秒）", "参考音频最多 3 条（需配图，合计 ≤15 秒）".
+  video.totalSeconds ??= num(/参考视频最多\s*\d+\s*条（[^）]*合计\s*≤\s*(\d+)\s*秒/.exec(notes)?.[1]);
+  audio.totalSeconds ??= num(/参考音频最多\s*\d+\s*条（[^）]*合计\s*≤\s*(\d+)\s*秒/.exec(notes)?.[1]);
   return {
     maxItems: num(specs.max_reference_items ?? specs.max_total_materials) ?? totalFromNotes,
+    // All the files together, whatever their kind (seedance2.5-4k-omni: 100 MB).
+    totalBytes: num(specs.max_total_reference_bytes),
     // Seconds of reference video and audio together ("音视频合计不超过 30 秒").
     mediaSeconds: num(specs.reference_total_seconds ?? specs.max_reference_media_total_seconds)
       ?? num(/音视频合计不超过\s*(\d+)\s*秒/.exec(notes)?.[1]),
@@ -49,15 +55,15 @@ export function referenceRules(specs = {}) {
     audio,
     // Audio alone is never enough; some models want a picture in particular.
     audioNeedsImage: Boolean(specs.audio_reference?.requires_image || specs.audio_reference?.requires_visual_reference)
-      || /音频必须搭配参考图|参考音频须搭配参考图/.test(notes),
+      || /音频必须搭配参考图|参考音频须搭配参考图|参考音频最多\s*\d+\s*条（需配图/.test(notes),
     imageRequired: /至少提供\s*1\s*张参考图/.test(notes),
   };
 }
 
 /** Longest prompt the model takes (888API stopped at 5000 when nothing else is stated). */
 export function promptLimit(specs = {}) {
-  return num(specs.max_prompt_chars ?? specs.prompt_max_length ?? specs.max_prompt)
-    ?? num(/提示词最多\s*(\d+)\s*字符/.exec(notesText(specs))?.[1])
+  return num(specs.max_prompt_chars ?? specs.max_prompt_length ?? specs.prompt_max_length ?? specs.max_prompt)
+    ?? num(/提示词最[多长]\s*(\d+)\s*字符/.exec(notesText(specs))?.[1])
     ?? 5000;
 }
 
@@ -66,7 +72,7 @@ export function promptLimit(specs = {}) {
  * show those fields: the plural mode of other models has no documented protocol.
  */
 export function firstLastFrames(specs = {}) {
-  return (specs.generation_modes || []).includes('first_last_frame');
+  return specs.explicit_first_last_frames === true || (specs.generation_modes || []).includes('first_last_frame');
 }
 
 export function defaults(specs = {}, { durations = [], ratios = [] } = {}) {
@@ -163,6 +169,8 @@ export function checkReferences(rules, files, { frames = false } = {}) {
     const secs = list.reduce((s, f) => s + (f.seconds || 0), 0);
     if (r.totalSeconds && secs > r.totalSeconds + 0.05) return `${names[kind]}: всего ${Math.round(secs)} с, а можно до ${r.totalSeconds} с`;
   }
+  const allBytes = files.reduce((s, f) => s + (f.size || 0), 0);
+  if (rules.totalBytes && allBytes > rules.totalBytes) return `Все файлы вместе больше ${Math.floor(rules.totalBytes / MB)} МБ — эта модель столько не примет`;
   const media = [...videos, ...audios].reduce((s, f) => s + (f.seconds || 0), 0);
   if (rules.mediaSeconds && media > rules.mediaSeconds + 0.05) return `Видео и аудио вместе — ${Math.round(media)} с, а можно до ${rules.mediaSeconds} с`;
   return null;

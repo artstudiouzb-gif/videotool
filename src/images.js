@@ -25,11 +25,13 @@ export function buildImageRequest(user, input) {
   if (!model.sizes[ratio]) throw new UserError('BAD_RATIO', 'Недопустимое соотношение сторон');
   const tiers = model.sizes[ratio];
   const resolution = String(input.resolution || '').toUpperCase();
-  const res = tiers[resolution] ? resolution : Object.keys(tiers)[0];
+  const res = tiers[resolution] ? resolution : tiers[model.defaultResolution] ? model.defaultResolution : Object.keys(tiers)[0];
   const refs = Array.isArray(input.images) ? input.images.slice(0, 64) : [];
   if (refs.length > model.maxImages) throw new UserError('TOO_MANY_REFS', `Не больше ${model.maxImages} референсов для этой модели`);
   const resolved = refs.map((r) => resolveRef(user, r));
   if (resolved.some((r) => r.kind !== 'image')) throw new UserError('BAD_REFS', 'В картинку можно подключать только изображения');
+  const big = model.refMaxBytes && resolved.find((r) => r.type === 'asset' && r.row.size > model.refMaxBytes);
+  if (big) throw new UserError('REF_TOO_BIG', `Картинка-референс больше ${Math.floor(model.refMaxBytes / 1048576)} МБ — эта модель такую не примет`);
   const fields = { model: model.id, prompt, n: 1, size: tiers[res], response_format: 'url' };
   if (model.geminiFields) Object.assign(fields, { aspect_ratio: ratio, image_size: res, quality: res });
   // Seedream 5.x / Image 2.x: size is the ratio, the tier goes in `resolution` (Midjourney has none).

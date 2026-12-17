@@ -45,3 +45,20 @@ test('prompt limit, hints and the recommendation notice', () => {
   assert.deepEqual(parseRecommendations('<div data-notice="seedance25-recommendation"><p data-picks="bm90IGpzb24=">x</p><code>old-name</code></div>').names, ['old-name']);
   assert.equal(parseRecommendations('<div data-notice="z"></div>'), null);
 });
+
+test('888API spec fields of 2026-12: prompt length, reference note, total bytes, explicit frames', async () => {
+  const { firstLastFrames } = await import('../src/specRules.js');
+  assert.equal(promptLimit({ max_prompt_length: 22000 }), 22000);
+  const note = { reference_note: '参考图最多 9 张、参考音频最多 3 条（需配图，合计 ≤15 秒）；不支持参考视频；提示词最长 10000 字符' };
+  assert.equal(promptLimit(note), 10000);
+  const r = referenceRules(note);
+  assert.equal(r.audio.totalSeconds, 15);
+  assert.equal(r.audioNeedsImage, true);
+  assert.equal(referenceRules({ reference_note: '参考图最多 30 张、参考视频最多 10 条（合计 ≤15 秒）、参考音频最多 10 条' }).video.totalSeconds, 15);
+  const big = referenceRules({ max_total_reference_bytes: 100000000 });
+  const MB = 1024 * 1024;
+  assert.match(checkReferences(big, [{ kind: 'image', size: 60 * MB }, { kind: 'video', size: 60 * MB }]), /Все файлы вместе больше 95 МБ/);
+  assert.equal(checkReferences(big, [{ kind: 'image', size: 10 * MB }]), null);
+  assert.equal(firstLastFrames({ explicit_first_last_frames: true }), true);
+  assert.equal(firstLastFrames({ generation_modes: ['text_to_video'] }), false);
+});

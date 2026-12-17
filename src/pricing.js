@@ -850,7 +850,11 @@ export function imageModels() {
       ratios,
       resolutions,
       sizes: Object.fromEntries(ratios.map((r) => [r, sizes[r]])),
-      maxImages: Number(specs.max_images || 0),
+      maxImages: Number(specs.max_images || specs.max_reference_images || specs.image_reference?.max_count || 0),
+      // Largest reference picture, when 888API says (MF-NanoBanana: 20 MB, Midjourney 6 MB, Nano Banana 3.1: 30 MB).
+      refMaxBytes: Number(specs.max_reference_bytes_each || specs.max_reference_image_bytes || specs.image_reference?.max_bytes_each || 0) || null,
+      defaultResolution: specs.default_resolution ? String(specs.default_resolution) : null,
+      promptMax: rules.promptLimit(specs),
       featured: s.featuredModels.includes(raw.model_name),
       // Gemini image models also take aspect_ratio / image_size fields (docs).
       geminiFields: /^gemini/i.test(raw.model_name),
