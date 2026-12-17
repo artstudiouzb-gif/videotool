@@ -14,7 +14,8 @@ const CACHE_FILE = path.join(config.dataDir, 'pricing-cache.json');
 const BRIOI_CACHE_FILE = path.join(config.dataDir, 'brioi-pricing-cache.json');
 const PRICING_TTL = 10 * 60 * 1000;
 const STATUS_TTL = 5 * 60 * 1000;
-const NOTICE_TTL = 30 * 60 * 1000;
+// The pricing page of 888API re-reads its picks every 5 minutes: so do we.
+const NOTICE_TTL = 5 * 60 * 1000;
 const RATE_TTL = 6 * 60 * 60 * 1000;
 
 const state = {
@@ -22,7 +23,7 @@ const state = {
   pricingAt: 0,
   status: new Map(), // model_name -> {on_sale, status, success_rate, avg_duration_ms}
   statusAt: 0,
-  recommended: null, // { names: Set, publishedAt } from 888API's "stable models" notice
+  recommended: null, // { names: Set, picks: Map name → pick, publishedAt } from 888API's "stable models" notice
   noticeAt: 0,
   cbuRate: null,
   cbuRateDate: null,
@@ -425,7 +426,7 @@ export async function refreshRecommendations(force = false) {
   try {
     const data = await api.getNotice();
     const r = rules.parseRecommendations(data?.data);
-    if (r) state.recommended = { names: new Set(r.names), publishedAt: r.publishedAt };
+    if (r) state.recommended = { names: new Set(r.names), picks: new Map(r.picks.map((p) => [p.name, p])), publishedAt: r.publishedAt };
   } catch (err) {
     console.warn('[notice] failed:', err.message);
   }
@@ -433,6 +434,11 @@ export async function refreshRecommendations(force = false) {
 }
 
 export const isRecommended = (id) => Boolean(state.recommended?.names.has(id));
+/** 888API's pick for the model: {tag: steady | recent | value | '', rate, hours, time}, or null. */
+export function pickInfo(id) {
+  const p = state.recommended?.picks?.get(id);
+  return p ? { tag: p.tag, rate: p.rate, hours: p.hours, time: p.time } : null;
+}
 export const recommendationsInfo = () => (state.recommended ? { count: state.recommended.names.size, publishedAt: state.recommended.publishedAt } : null);
 
 export async function refreshStatus(force = false) {
@@ -566,6 +572,7 @@ export function videoModels({ includeHidden = false } = {}) {
       // Reference videos add their own seconds to the bill (null when they do not).
       refVideoBilling: rules.refVideoBilling(specs, desc),
       recommended: isRecommended(raw.model_name),
+      pick: pickInfo(raw.model_name),
       textToVideo: (specs.generation_modes || ['text_to_video']).includes('text_to_video'),
       featured: s.featuredModels.includes(raw.model_name),
       hidden,
@@ -855,6 +862,7 @@ export function imageModels() {
       grid: specs.output_layout === 'grid_2x2',
       transparent: specs.supports_transparent_background === true,
       recommended: isRecommended(raw.model_name),
+      pick: pickInfo(raw.model_name),
       provider: '888',
     });
   }
@@ -901,6 +909,7 @@ export function audioModels({ includeHidden = false } = {}) {
       promptMax: rules.promptLimit(specs),
       hints: rules.noteHints(specs, raw.description || ''),
       recommended: isRecommended(raw.model_name),
+      pick: pickInfo(raw.model_name),
       stats: st ? { status: st.status, successRate: st.success_rate, avgDurationMs: st.avg_duration_ms } : null,
       provider: '888',
     });

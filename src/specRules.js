@@ -177,6 +177,33 @@ export function parseRecommendations(html) {
   const block = text.slice(start, next < 0 ? undefined : next);
   const at = /data-published-at="([^"]+)"/.exec(block)?.[1] || null;
   const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-  const names = [...block.matchAll(/<code>([^<]{1,120})<\/code>/g)].map((m) => decode(m[1]).trim()).filter(Boolean);
-  return names.length ? { names, publishedAt: at } : null;
+  // The list the pricing page shows with "picks" on (888api.xin/pricing?picks=true): base64 JSON
+  // [{name, kind, price, time, rate 0–100, hours, tag: steady | recent | value | ''}].
+  const picks = [];
+  const raw = /data-picks="([A-Za-z0-9+/=]+)"/.exec(block)?.[1];
+  if (raw) {
+    try {
+      const list = JSON.parse(Buffer.from(raw, 'base64').toString('utf8'));
+      for (const p of Array.isArray(list) ? list : []) {
+        const name = typeof p?.name === 'string' ? p.name.trim().slice(0, 120) : '';
+        if (!name) continue;
+        const rate = Number(p.rate);
+        const hours = Number(p.hours);
+        picks.push({
+          name,
+          kind: String(p.kind || ''),
+          tag: ['steady', 'recent', 'value'].includes(p.tag) ? p.tag : '',
+          rate: Number.isFinite(rate) ? Math.min(100, Math.max(0, rate)) : null,
+          hours: Number.isInteger(hours) && hours >= 0 ? hours : null,
+          time: String(p.time || '').slice(0, 40),
+          price: String(p.price || '').slice(0, 80),
+        });
+      }
+    } catch {
+      /* fall back to the names in the text */
+    }
+  }
+  const codes = [...block.matchAll(/<code>([^<]{1,120})<\/code>/g)].map((m) => decode(m[1]).trim()).filter(Boolean);
+  const names = [...new Set(picks.length ? picks.map((p) => p.name) : codes)];
+  return names.length ? { names, picks, publishedAt: at } : null;
 }

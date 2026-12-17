@@ -745,6 +745,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 
 /* 888API: recommended models, Russian hints from the specs, first/last frame switch */
 .tag-s.rec { color: var(--ok); border-color: rgba(47, 209, 139, .35); }
+.tag-s.rec.pick-recent { color: var(--accent-2); border-color: rgba(25, 195, 255, .35); }
+.tag-s.rec.pick-value { color: var(--warn); border-color: rgba(255, 181, 71, .35); }
 .model-row .desc.hints { -webkit-line-clamp: 3; font-size: 12px; opacity: .85; }
 .model-hints { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .check-row { gap: 10px; cursor: pointer; margin-top: 10px; align-items: center; }
