@@ -41,7 +41,7 @@ const STR = {
     'cv.audioNeedsImage': 'Аудио нужно дополнить картинкой или видео',
     'cv.cantConnect': 'Так соединить нельзя: {a} → {b}', 'cv.loop': 'Получилась бы петля',
     'cv.done.image': 'Картинка готова: {n}', 'cv.done.video': 'Видео готово: {n}', 'cv.fail': 'Не получилось: {n}',
-    'cv.dup': 'Дублировать', 'cv.del': 'Удалить', 'cv.download': 'Скачать', 'cv.open': 'Открыть',
+    'cv.sideResize': 'Потяните, чтобы изменить ширину (двойной щелчок — как было)', 'cv.dup': 'Дублировать', 'cv.del': 'Удалить', 'cv.download': 'Скачать', 'cv.open': 'Открыть',
     'cv.edgeDel': '✕ Удалить связь',
     'cv.media.all': 'Все', 'cv.media.image': 'Фото', 'cv.media.video': 'Видео', 'cv.media.audio': 'Аудио',
     'cv.media.empty': 'Здесь будут загруженные файлы, созданные картинки и видео.',
@@ -102,7 +102,7 @@ const STR = {
     'cv.audioNeedsImage': "Audioga rasm yoki video qo'shish kerak",
     'cv.cantConnect': "Bunday bog'lab bo'lmaydi: {a} → {b}", 'cv.loop': "Halqa hosil bo'lardi",
     'cv.done.image': 'Rasm tayyor: {n}', 'cv.done.video': 'Video tayyor: {n}', 'cv.fail': 'Muvaffaqiyatsiz: {n}',
-    'cv.dup': 'Nusxalash', 'cv.del': "O'chirish", 'cv.download': 'Yuklab olish', 'cv.open': 'Ochish',
+    'cv.sideResize': "Kengligini o'zgartirish uchun torting (ikki marta bosish — avvalgidek)", 'cv.dup': 'Nusxalash', 'cv.del': "O'chirish", 'cv.download': 'Yuklab olish', 'cv.open': 'Ochish',
     'cv.edgeDel': "✕ Bog'lanishni o'chirish",
     'cv.media.all': 'Hammasi', 'cv.media.image': 'Rasm', 'cv.media.video': 'Video', 'cv.media.audio': 'Audio',
     'cv.media.empty': 'Bu yerda yuklangan fayllar, yaratilgan rasmlar va videolar bo\'ladi.',
@@ -212,6 +212,7 @@ export function mountCanvas(root, ctx) {
           <button data-tab="prompts">${t('cv.tab.prompts')}</button>
         </div>
         <div class="cv-side-body" id="cvSideBody"></div>
+        <div class="cv-side-resize" id="cvSideResize" tabindex="0" role="separator" aria-orientation="vertical" title="${esc(t('cv.sideResize'))}"></div>
       </aside>
       <section class="cv-main">
         <div class="cv-top">
@@ -274,6 +275,43 @@ export function mountCanvas(root, ctx) {
   layout();
   on(window, 'resize', layout);
   $('#cv').classList.toggle('side-hidden', !S.sidebar);
+
+  // The left panel's width: drag its right edge (kept between visits), double-click for the default.
+  const SIDE_DEFAULT = 270;
+  const sideMax = () => Math.max(240, Math.min(720, Math.round(window.innerWidth * 0.6)));
+  const setSideWidth = (w, save = true) => {
+    const width = Math.round(Math.min(sideMax(), Math.max(220, Number(w) || SIDE_DEFAULT)));
+    $('#cv').style.setProperty('--cv-side-w', `${width}px`);
+    if (save) localStorage.setItem('vt_cv_side_w', String(width));
+    return width;
+  };
+  setSideWidth(localStorage.getItem('vt_cv_side_w') || SIDE_DEFAULT, false);
+  on($('#cvSideResize'), 'pointerdown', (e) => {
+    e.preventDefault();
+    const handle = e.currentTarget;
+    const startX = e.clientX;
+    const startW = $('#cvSide').getBoundingClientRect().width;
+    handle.setPointerCapture(e.pointerId);
+    document.body.classList.add('cv-resizing');
+    const move = (ev) => setSideWidth(startW + ev.clientX - startX);
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      document.body.classList.remove('cv-resizing');
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  });
+  on($('#cvSideResize'), 'dblclick', () => setSideWidth(SIDE_DEFAULT));
+  on($('#cvSideResize'), 'keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      setSideWidth($('#cvSide').getBoundingClientRect().width + (e.key === 'ArrowRight' ? 20 : -20));
+    }
+  });
+  on(window, 'resize', () => setSideWidth(localStorage.getItem('vt_cv_side_w') || SIDE_DEFAULT, false));
 
   // ---------------------------------------------------------------- helpers
   const node = (id) => S.nodes.find((n) => n.id === id);
