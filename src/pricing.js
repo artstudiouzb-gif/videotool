@@ -270,7 +270,7 @@ export async function refreshBrioiPricing(force = false) {
   if (!force && state.brioiPricing && Date.now() - state.brioiPricingAt < PRICING_TTL) return state.brioiPricing;
   if (!brioi.enabled() && state.brioiPricing) return state.brioiPricing;
   try {
-    const data = await brioi.getPricing();
+    const [data] = await Promise.all([brioi.getPricing(), brioi.quotaPerUnit().catch(() => {})]);
     if (Array.isArray(data?.data)) {
       state.brioiPricing = data;
       state.brioiPricingAt = Date.now();
@@ -314,7 +314,8 @@ export function brioiCost(model, seconds, res) {
   if (model.perSecTable) return (model.perSecTable[res] ?? model.perSecTable[model.resolutions[0]]) * seconds;
   const raw = brioiRaw(model.remote);
   if (!raw) return 0;
-  const base = Number(raw.model_price || 0) * brioiGroupRatio(raw);
+  // model_price is in dollars (Brioi's usd_exchange_rate turns it into yuan).
+  const base = Number(raw.model_price || 0) * brioi.yuanPerPriceUnit() * brioiGroupRatio(raw);
   if (model.flat) return base;
   const perSecond = Boolean(raw.per_call_field_ratio?.fields?.duration);
   return base * brioiResRatio(raw, res) * (perSecond ? seconds : 1);
@@ -362,7 +363,8 @@ function brioiImageCost(model, res, ratio = null, refs = 0) {
   } else {
     base = model.cnyBySize && size ? model.cnyBySize(size) : tiers[r] ?? model.cny[r] ?? model.cny[model.resolutions[0]];
   }
-  return base * (raw ? brioiGroupRatio(raw) : 1);
+  // Group ratios assume dollars since 2026-12 (default 0.15 = 1 / 6.67): usd_exchange_rate brings yuan back.
+  return base * (raw ? brioiGroupRatio(raw) * brioi.yuanPerPriceUnit() : 1);
 }
 
 // ---------------------------------------------------------------- catalog
@@ -611,7 +613,7 @@ export function videoModels({ includeHidden = false } = {}) {
         ...b,
         description: s.modelDescriptions[b.id] || b.description,
         resRank: Math.max(0, ...b.resolutions.map((r) => RES_ORDER[r] || 0)),
-        audioNeedsImage: false,
+        audioNeedsImage: Boolean(b.refRules?.audioNeedsImage),
         featured: s.featuredModels.includes(b.id),
         hidden,
         stats: null,
@@ -629,7 +631,11 @@ export function findModel(id) {
 /** Cost in CNY that 888API or Brioi will charge us (0 for kie.ai models: they are priced in credits). */
 export function costCny(model, seconds, resolution = null, { withVideo = false, refSeconds = 0 } = {}) {
   if (model.provider === 'kie') return 0;
-  if (model.provider === 'brioi') return brioiCost(model, seconds, resolution);
+  if (model.provider === 'brioi') {
+    // PixVerse V7 bills the reference videos' seconds on top of the result.
+    const billed = model.refVideoBilling && !model.flat ? seconds + Math.max(0, Number(refSeconds) || 0) : seconds;
+    return brioiCost(model, billed, resolution);
+  }
   const res = String(resolution || model.resolutions[0] || '').toUpperCase();
   // Some 888API models cost more once a reference video is attached (specs.prices_with_reference_video).
   const unit = (withVideo && model.cnyWithVideo?.[res]) || (resolution && model.cnyByRes?.[res]) || model.priceCny;
@@ -741,7 +747,7 @@ export function publicCatalog() {
         }
       }
       const low = m.resolutions[0];
-      const out = { ...m, credits: undefined, build: undefined, kieModel: undefined, tagStyle: undefined, prices: pricesByRes[low], pricesByRes, down };
+      const out = { ...m, credits: undefined, build: undefined, kieModel: undefined, kieModelFor: undefined, tagStyle: undefined, prices: pricesByRes[low], pricesByRes, down };
       // The owner sees the real cost in credits; resold catalogs keep it private.
       if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costUnit: 'credits' };
       return out;
@@ -807,7 +813,7 @@ export function publicCatalog() {
 
 // ---------------------------------------------------------------- images & text
 
-const IMG_RES_ORDER = { auto: 0, '1K': 1, '1.5K': 1.5, '2K': 2, '4K': 3, '8K': 4 };
+const IMG_RES_ORDER = { auto: 0, '1K': 1, '1.5K': 1.5, '2K': 2, '3K': 2.5, '4K': 3, '8K': 4 };
 // seedream-5.5-pixel: a «large» picture is 2K in a squarish ratio; everything else is «small» (888api docs).
 const WIDE = ['16:9', '9:16', '21:9', '9:21'];
 

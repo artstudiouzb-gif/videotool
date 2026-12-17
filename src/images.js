@@ -174,7 +174,7 @@ async function createKieImageJob(user, input, { model, fields, resolved, params 
     }
   });
   try {
-    const taskId = await kie.createTask(model.kieModel, model.build({ prompt: fields.prompt, ratio: params.ratio, resolution: params.resolution, images, transparent: params.transparent }));
+    const taskId = await kie.createTask(model.kieModelFor?.({ images }) || model.kieModel, model.build({ prompt: fields.prompt, ratio: params.ratio, resolution: params.resolution, images, transparent: params.transparent }));
     db.prepare(`UPDATE jobs SET task_id = ?, status = 'in_progress', next_poll_at = ?, updated_at = ? WHERE id = ?`).run(taskId, now() + 3, now(), id);
   } catch (err) {
     if (kie.isRejected(err)) failAndRefund(id, kieRefusal(err));

@@ -4,7 +4,7 @@
 //   media:  POST /v1/media/upload (JSON) → PUT the bytes to upload_url → public url (20 h)
 //   images: POST /v1/images/async/generations → GET …/{task_id} (SUBMITTED … SUCCESS / FAILURE);
 //           Nano Banana 2.1 / 3 only through the synchronous Gemini call POST /v1beta/models/{model}:generateContent
-//   balance: GET /api/usage/token/ (quota points; /api/status quota_per_unit points = 1 CNY)
+//   balance: GET /api/usage/token/ (quota points; /api/status: quota_per_unit points = $1, usd_exchange_rate ¥ = $1)
 import { config } from './config.js';
 import { ApiError, connection } from './api888.js';
 
@@ -17,20 +17,30 @@ const { request } = gw;
 
 export const { getStatus, getPricing, createVideo, getVideo, getTokenLog, openVideoStream, fetchResult } = gw;
 
-let unit = { value: 500000, at: 0 };
-/** How many quota points make 1 CNY (docs: 500000), read once a day. */
+let unit = { value: 500000, usd: 1, at: 0 };
+/**
+ * How many quota points make 1 CNY, read once a day. new-api counts in dollars: quota_per_unit
+ * points are $1 and usd_exchange_rate yuan make $1. Brioi set the rate to 6.67 in December 2026
+ * (its prices went to dollars too), 888API keeps 1.
+ */
 export async function quotaPerUnit() {
   if (Date.now() - unit.at > 86400000) {
     unit.at = Date.now();
     try {
-      const v = Number((await getStatus())?.data?.quota_per_unit);
+      const d = (await getStatus())?.data || {};
+      const v = Number(d.quota_per_unit);
       if (v > 0) unit.value = v;
+      const usd = Number(d.usd_exchange_rate);
+      unit.usd = usd > 0 ? usd : 1;
     } catch {
-      /* keep the last value */
+      unit.at = Date.now() - 86400000 + 600000; // try again in 10 minutes
     }
   }
-  return unit.value;
+  return unit.value / unit.usd;
 }
+
+/** Yuan per one unit of Brioi's price list (model_price is in dollars since 2026-12). */
+export const yuanPerPriceUnit = () => unit.usd;
 
 /**
  * Money left on the account that owns the key, in CNY. `apiKey` checks another key

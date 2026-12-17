@@ -1628,20 +1628,20 @@ export function mountCanvas(root, ctx) {
     if (S.tab === 'media') {
       const kinds = ['', 'image', 'video', 'audio'];
       const list = S.media.filter((m) => !S.mediaFilter || m.kind === S.mediaFilter);
-      body.innerHTML = `<div class="chips cv-pad-x">${kinds.map((k) => `<button class="chip ${S.mediaFilter === k ? 'active' : ''}" data-mfilter="${k}">${t(`cv.media.${k || 'all'}`)}</button>`).join('')}</div>
+      body.innerHTML = `<div class="chips cv-pad-x cv-media-chips">${kinds.map((k) => `<button class="chip ${S.mediaFilter === k ? 'active' : ''}" data-mfilter="${k}">${t(`cv.media.${k || 'all'}`)}</button>`).join('')}</div>
         <div class="cv-media-actions cv-pad-x">
           <button class="btn btn-sm btn-ghost cv-upload-btn" data-side-upload>⬆ ${t('cv.upload')}</button>
-          ${list.some((m) => m.ref.startsWith('a:')) ? `<button class="btn btn-sm btn-ghost cv-media-delall" data-mdelall>🗑 ${t('cv.media.delAll')}</button>` : ''}
+          ${list.some((m) => m.ref.startsWith('a:')) ? `<button class="btn btn-sm btn-ghost cv-media-delall" data-mdelall title="${esc(t('cv.media.delAll'))}" aria-label="${esc(t('cv.media.delAll'))}">🗑</button>` : ''}
         </div>
         <div class="dim small cv-pad-x">${t('cv.media.hint')}</div>
-        <div class="cv-media-grid cv-scroll">${list.length
+        <div class="cv-scroll"><div class="cv-media-grid">${list.length
           ? list.map((m) => `<div class="cv-media-item" draggable="true" data-media='${esc(JSON.stringify(m))}' title="${esc(m.name || '')}">
               ${m.kind === 'image' ? `<img src="${esc(m.url)}" alt="" loading="lazy" draggable="false" />`
                 : m.kind === 'video' ? `<video src="${esc(m.url)}#t=0.5" muted preload="metadata"></video><span class="cv-badge">🎬</span>`
                   : `<div class="cv-audio-thumb">🎵<small>${esc((m.name || '').slice(0, 24))}</small></div>`}
               ${m.ref.startsWith('a:') ? `<button class="cv-mini cv-media-del" data-mdel="${esc(m.id)}" title="${esc(t('cv.del'))}">✕</button>` : ''}
             </div>`).join('')
-          : `<div class="dim small cv-pad" style="grid-column:1/-1">${t('cv.media.empty')}</div>`}</div>`;
+          : `<div class="dim small cv-pad" style="grid-column:1/-1">${t('cv.media.empty')}</div>`}</div></div>`;
       return;
     }
     body.innerHTML = `<div class="cv-list cv-scroll">
