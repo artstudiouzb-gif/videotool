@@ -47,6 +47,8 @@ const STR = {
     'cv.media.empty': 'Здесь будут загруженные файлы, созданные картинки и видео.',
     'cv.media.hint': 'Перетащите на холст или нажмите, чтобы добавить',
     'cv.media.delConfirm': 'Удалить файл из медиатеки? Узлы на холстах, где он используется, станут пустыми.',
+    'cv.media.delAll': 'Удалить все', 'cv.media.delAllDone': 'Удалено файлов: {n}',
+    'cv.media.delAllConfirm': 'Удалить все файлы из медиатеки ({n} шт.){k}? Это нельзя отменить. Узлы на холстах с этими файлами станут пустыми. Готовые видео останутся в «Мои видео».',
     'cv.prompts.mine': 'Мои промпты', 'cv.prompts.none': 'Сохраняйте удачные тексты кнопкой «В библиотеку» в узле «Текст».',
     'cv.prompts.templates': 'Шаблоны', 'cv.prompts.hint': 'Нажмите — появится узел «Текст»',
     'cv.uploading': 'Загружаем {n}…', 'cv.uploadFail': '{n}: {e}',
@@ -106,6 +108,8 @@ const STR = {
     'cv.media.empty': 'Bu yerda yuklangan fayllar, yaratilgan rasmlar va videolar bo\'ladi.',
     'cv.media.hint': "Kanvasga sudrang yoki qo'shish uchun bosing",
     'cv.media.delConfirm': "Fayl mediatekadan o'chirilsinmi? U ishlatilgan tugunlar bo'sh qoladi.",
+    'cv.media.delAll': "Hammasini o'chirish", 'cv.media.delAllDone': "O'chirildi: {n} ta fayl",
+    'cv.media.delAllConfirm': "Mediatekadagi barcha fayllar ({n} ta){k} o'chirilsinmi? Buni qaytarib bo'lmaydi. Shu fayllar ishlatilgan tugunlar bo'sh qoladi. Tayyor videolar «Mening videolarim»da qoladi.",
     'cv.prompts.mine': 'Mening promptlarim', 'cv.prompts.none': "Yaxshi matnlarni «Matn» tugunidagi «Kutubxonaga» tugmasi bilan saqlang.",
     'cv.prompts.templates': 'Shablonlar', 'cv.prompts.hint': "Bosing — «Matn» tuguni paydo bo'ladi",
     'cv.uploading': '{n} yuklanmoqda…', 'cv.uploadFail': '{n}: {e}',
@@ -1625,7 +1629,10 @@ export function mountCanvas(root, ctx) {
       const kinds = ['', 'image', 'video', 'audio'];
       const list = S.media.filter((m) => !S.mediaFilter || m.kind === S.mediaFilter);
       body.innerHTML = `<div class="chips cv-pad-x">${kinds.map((k) => `<button class="chip ${S.mediaFilter === k ? 'active' : ''}" data-mfilter="${k}">${t(`cv.media.${k || 'all'}`)}</button>`).join('')}</div>
-        <button class="btn btn-sm btn-ghost btn-block cv-upload-btn" data-side-upload>⬆ ${t('cv.upload')}</button>
+        <div class="cv-media-actions cv-pad-x">
+          <button class="btn btn-sm btn-ghost cv-upload-btn" data-side-upload>⬆ ${t('cv.upload')}</button>
+          ${list.some((m) => m.ref.startsWith('a:')) ? `<button class="btn btn-sm btn-ghost cv-media-delall" data-mdelall>🗑 ${t('cv.media.delAll')}</button>` : ''}
+        </div>
         <div class="dim small cv-pad-x">${t('cv.media.hint')}</div>
         <div class="cv-media-grid cv-scroll">${list.length
           ? list.map((m) => `<div class="cv-media-item" draggable="true" data-media='${esc(JSON.stringify(m))}' title="${esc(m.name || '')}">
@@ -1676,6 +1683,18 @@ export function mountCanvas(root, ctx) {
     if (e.target.closest('[data-side-upload]')) {
       uploadTarget = null;
       return fileInput.click();
+    }
+    if (e.target.closest('[data-mdelall]')) {
+      const kind = S.mediaFilter;
+      const n = S.media.filter((m) => m.ref.startsWith('a:') && (!kind || m.kind === kind)).length;
+      if (!n || !confirm(t('cv.media.delAllConfirm', { n, k: kind ? ` · ${t(`cv.media.${kind}`)}` : '' }))) return;
+      try {
+        const { deleted } = await api('DELETE', `/api/assets${kind ? `?kind=${kind}` : ''}`);
+        toast(t('cv.media.delAllDone', { n: deleted }), 'ok');
+      } catch (err) {
+        toast(errText(err), 'error');
+      }
+      return loadMedia();
     }
     const mdel = e.target.closest('[data-mdel]');
     if (mdel) {

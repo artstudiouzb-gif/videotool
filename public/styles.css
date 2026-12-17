@@ -411,6 +411,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .cv-pad { padding: 8px 12px; }
 .cv-pad-x { padding: 0 12px; }
 .cv-upload-btn { margin: 0 12px; width: auto; }
+.cv-media-actions { display: flex; gap: 6px; }
+.cv-media-actions .cv-upload-btn { margin: 0; flex: 1; }
+.cv-media-delall { color: var(--bad); }
 .cv-media-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 0 12px 12px; align-content: start; }
 .cv-media-item { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--card); border: 1px solid var(--line); cursor: grab; }
 .cv-media-item:hover { border-color: var(--accent); }
