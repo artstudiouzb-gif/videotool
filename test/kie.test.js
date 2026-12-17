@@ -128,6 +128,10 @@ test('Kling 4.0 Flash from text: task, polling, stored video, real charge', asyn
   assert.equal(file.status, 200);
   assert.ok(file.data.length > 0);
   assert.ok(db.prepare('SELECT local_file FROM jobs WHERE id = ?').get(job.id).local_file, 'kept on this server');
+  // «Скачать» hands the browser kie.ai's own CDN link.
+  const dl = await fetch(`${base}/api/jobs/${job.id}/video?download=1`, { headers: { Cookie: cookie }, redirect: 'manual' });
+  assert.equal(dl.status, 302);
+  assert.match(dl.headers.get('location'), /\/cdn\//);
   // The CDN link got no key.
   const cdn = kieMock.calls.filter((c) => c.path.startsWith('/cdn/'));
   assert.ok(cdn.length && cdn.every((c) => !c.headers.authorization));

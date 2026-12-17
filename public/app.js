@@ -961,7 +961,7 @@ function jobCard(j) {
         ${moneyTag(j)}
       </div>
       <div class="job-actions">
-        ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1">${t('job.download')}</a>` : ''}
+        ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1" target="_blank" rel="noopener">${t('job.download')}</a>` : ''}
         ${j.status === 'review' && (!isKie(j) || j.taskId) ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${isKie(j) ? t('job.retryKie') : provText(t('job.check'), j.provider)}</button>` : ''}
         ${j.status === 'review' && isKie(j) && !j.taskId ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${t('job.checkKie')}</a>` : ''}
         ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>

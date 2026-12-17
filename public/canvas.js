@@ -751,7 +751,7 @@ export function mountCanvas(root, ctx) {
         ${hist.length > 1 ? `<button class="cv-mini" data-act="hist" data-dir="-1" ${idx <= 0 ? 'disabled' : ''}>‹</button>
           <span class="dim small">${t('cv.hist', { i: idx + 1, n: hist.length })}</span>
           <button class="cv-mini" data-act="hist" data-dir="1" ${idx >= hist.length - 1 ? 'disabled' : ''}>›</button>` : ''}
-        <a class="cv-mini" href="${esc(dl)}" title="${esc(t('cv.download'))}" style="margin-left:auto">⬇</a>
+        <a class="cv-mini" href="${esc(dl)}" ${n.type === 'video' ? 'target="_blank" rel="noopener"' : ''} title="${esc(t('cv.download'))}" style="margin-left:auto">⬇</a>
         ${n.type === 'image' ? `<button class="cv-mini" data-act="open" title="${esc(t('cv.open'))}">⤢</button>` : ''}
       </div>`;
   }

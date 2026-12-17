@@ -15,7 +15,7 @@ export const enabled = () => Boolean(config.brioiApiKey);
 const gw = connection({ name: 'Brioi', base: () => config.brioiApiBase, key: () => config.brioiApiKey });
 const { request } = gw;
 
-export const { getStatus, getPricing, createVideo, getVideo, getTokenLog, openVideoStream, fetchResult } = gw;
+export const { getStatus, getPricing, createVideo, getVideo, getTokenLog, openVideoStream, directLink, fetchResult } = gw;
 
 let unit = { value: 500000, usd: 1, at: 0 };
 /**

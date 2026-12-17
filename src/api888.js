@@ -88,10 +88,40 @@ export function connection({ name, base, key }) {
     }
     throw new ApiError('Too many redirects');
   }
+  /**
+   * A link the browser can download the result from by itself (the provider's own storage,
+   * like the links on its task page), or null when the file is only reachable with the key.
+   * Follows redirects by hand; the key goes to the gateway's origin only, and the final link
+   * is checked with a one-byte request so an expired one is never handed out.
+   */
+  async function directLink(url) {
+    let current = new URL(url, base());
+    const apiOrigin = new URL(base()).origin;
+    for (let hop = 0; hop < 5; hop++) {
+      if (!/^https?:$/.test(current.protocol)) return null;
+      const own = current.origin === apiOrigin;
+      const headers = { Range: 'bytes=0-0' };
+      if (own) Object.assign(headers, authHeaders());
+      let res;
+      try {
+        res = await fetch(current, { headers, redirect: 'manual', signal: AbortSignal.timeout(10000) });
+      } catch {
+        return null;
+      }
+      res.body?.cancel().catch(() => {});
+      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        current = new URL(res.headers.get('location'), current);
+        continue;
+      }
+      return res.ok && !own ? current.href : null;
+    }
+    return null;
+  }
   return {
     name,
     request,
     openVideoStream,
+    directLink,
     async fetchResult(url) {
       const res = await openVideoStream(url);
       return { buffer: Buffer.from(await res.arrayBuffer()), mime: (res.headers.get('content-type') || '').split(';')[0].trim() };
@@ -173,7 +203,7 @@ export function isRejected(err) {
   return isModelUnavailable(err) || isOverloaded(err) || errorCode(err) === 'video_reference_missing';
 }
 
-export const { getStatus, getPricing, getNotice, createVideo, getVideo, createAudio, getAudio, getTokenLog, openVideoStream, fetchResult } = gw;
+export const { getStatus, getPricing, getNotice, createVideo, getVideo, createAudio, getAudio, getTokenLog, openVideoStream, directLink, fetchResult } = gw;
 
 /** Per-model on_sale / success_rate / avg_duration_ms (rate-limited to 6/min per user). */
 export const getModelStatus = () => request('GET', '/v1/model-status', { timeoutMs: 20000 });

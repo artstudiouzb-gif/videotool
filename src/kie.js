@@ -136,3 +136,16 @@ export async function openResult(url, { range } = {}) {
   if (!res.ok) throw new KieError(`Download failed: HTTP ${res.status}`, { status: res.status });
   return res;
 }
+
+/** Result links are public: hand the link itself to the browser if it still answers. */
+export async function directLink(url) {
+  try {
+    const u = new URL(url);
+    if (!/^https?:$/.test(u.protocol)) return null;
+    const res = await fetch(u, { headers: { Range: 'bytes=0-0' }, signal: AbortSignal.timeout(10000) });
+    res.body?.cancel().catch(() => {});
+    return res.ok ? res.url || u.href : null;
+  } catch {
+    return null;
+  }
+}
