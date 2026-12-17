@@ -97,7 +97,15 @@ test('Brioi has its own balance and a catalog with prices by resolution', async 
   assert.equal(sd.costsByRes['1080P'][5], 14.03);
   assert.equal(sd.build, undefined, 'no server internals in the catalog');
   assert.equal(sd.remote, undefined);
-  assert.equal(models.find((m) => m.id === 'brioi/kling-4.0').costsByRes['720P'][5], 3.25, 'Kling group 0.65');
+  assert.equal(models.find((m) => m.id === 'brioi/kling-4.0').costsByRes['720P'][5], 2.25, 'Kling group 0.45 (since 2026-12)');
+  // New in December 2026.
+  const pix = models.find((m) => m.id === 'brioi/pixverse-v7');
+  assert.equal(pix.costsByRes['720P'][5], 1.41, '¥0.2347 × 2 (720p) × group 0.6 × 5 s');
+  assert.equal(pix.costsByRes['2K'][10], 10.56);
+  assert.equal(pix.audioNeedsImage, true);
+  assert.deepEqual(pix.refVideoBilling, { reserveSeconds: 30 });
+  assert.equal(models.find((m) => m.id === 'brioi/kling-4.5-preview').costsByRes['1080P'][10], 7.38, '¥1.64 × 0.45 × 10 s');
+  assert.equal(models.find((m) => m.id === 'brioi/minimax-h3-max-turbo').costsByRes['768P'][5], 1.33);
   const omni = models.find((m) => m.id === 'brioi/gemini-omni-1.2-flash');
   assert.equal(omni.costsByRes['720P'][5], 1.39, 'one price per video');
   assert.equal(omni.costsByRes['4K'][15], 1.39);
@@ -332,4 +340,30 @@ test('Settings: API keys per provider, checked before saving', async () => {
   r = await call('DELETE', '/api/admin/keys/brioi');
   assert.equal(r.data.keys.find((x) => x.id === 'brioi').source, 'env');
   assert.equal((await call('GET', '/api/admin/keys/x/check')).status, 404);
+});
+
+test('Brioi Kling 4.5 Preview: pictures go as first and last frame; PixVerse V7 sends 2k', async () => {
+  const up = await call('POST', '/api/uploads', PNG_BYTES, { 'Content-Type': 'image/png', 'X-File-Name': 'frame.png' });
+  const ref = up.data.ref;
+  let r = await call('POST', '/api/jobs', { model: 'brioi/kling-4.5-preview', prompt: 'from day to night', seconds: 5, ratio: '16:9', resolution: '1080P', refs: { images: [ref, ref] } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  let sent = lastCreate();
+  assert.equal(sent.model, 'kling-4.5-preview');
+  assert.equal(sent.prompt, 'from day to night', 'no reference tags for frames');
+  assert.equal(sent.resolution, '1080p');
+  assert.deepEqual(sent.ref.map((x) => x.role), ['first_frame', 'last_frame']);
+  assert.equal(sent.aspect_ratio, undefined, 'the frame decides the shape');
+  r = await call('POST', '/api/jobs', { model: 'brioi/kling-4.5-preview', prompt: 'rain', seconds: 4, ratio: '9:16', resolution: '480P' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  sent = lastCreate();
+  assert.equal(sent.aspect_ratio, '9:16');
+  assert.equal(sent.ref, undefined);
+
+  r = await call('POST', '/api/jobs', { model: 'brioi/pixverse-v7', prompt: '@image1 smiles', seconds: 5, ratio: '3:2', resolution: '2K', refs: { images: [ref] } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  sent = lastCreate();
+  assert.equal(sent.model, 'pixverse-v7');
+  assert.equal(sent.resolution, '2k');
+  assert.equal(sent.prompt, '@图片1 smiles');
+  assert.equal(sent.ref[0].type, 'image');
 });

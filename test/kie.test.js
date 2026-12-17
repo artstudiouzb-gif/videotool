@@ -328,3 +328,34 @@ test('«Расходы»: kie.ai top-ups set its own rate; spending in credits n
   const d = await call('DELETE', `/api/admin/kie-funding/${e.kie.funding.list[0].id}`);
   assert.equal(d.status, 200);
 });
+
+test('kie.ai Kling 4.5 Preview: text-to-video without pictures, image-to-video with frames', async () => {
+  const models = (await call('GET', '/api/models')).data.models;
+  const k = models.find((m) => m.id === 'kling-4.5-preview');
+  assert.equal(k.provider, 'kie');
+  assert.equal(k.costsByRes['1080P'][10], 354, '35.4 credits/s');
+  assert.equal(k.costsByRes['480P'][45], 396);
+  assert.equal(k.kieModelFor, undefined, 'no server internals in the catalog');
+
+  let r = await call('POST', '/api/jobs', { model: 'kling-4.5-preview', prompt: 'Tashkent at night', seconds: 6, ratio: '21:9', resolution: '480P' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  let sent = lastCreate();
+  assert.equal(sent.model, 'kling-4.5-preview/text-to-video');
+  assert.deepEqual(sent.input, { prompt: 'Tashkent at night', duration: 6, resolution: '480p', aspect_ratio: '21:9' });
+
+  const up = await call('POST', '/api/uploads', PNG_BYTES, { 'Content-Type': 'image/png', 'X-File-Name': 'first.png' });
+  r = await call('POST', '/api/jobs', { model: 'kling-4.5-preview', prompt: 'the door opens', seconds: 5, ratio: '16:9', resolution: '1080P', refs: { images: [up.data.ref] } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  sent = lastCreate();
+  assert.equal(sent.model, 'kling-4.5-preview/image-to-video');
+  assert.equal(sent.input.prompt, 'the door opens', 'frames are not tagged in the text');
+  assert.match(sent.input.first_frame_url, /^https:\/\//);
+  assert.equal(sent.input.last_frame_url, undefined);
+  assert.equal(sent.input.aspect_ratio, undefined);
+
+  const img = (await call('GET', '/api/image-models')).data;
+  const list = img.models || img;
+  const sd = list.find((m) => m.id === 'seedream-5.5');
+  assert.ok(sd, 'Seedream 5.5 on the canvas');
+  assert.deepEqual(sd.resolutions, ['1K', '1.5K', '2K', '3K']);
+});
