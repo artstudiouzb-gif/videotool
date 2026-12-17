@@ -1,6 +1,6 @@
 // Brioi models offered in the studio («Brioi» tab) and on the canvas. Brioi's /api/pricing has
 // prices but no specs, so durations, ratios, resolutions and reference limits come from
-// docs.brioi.com. Prices are an estimate (pricing.brioiCost): the real charge of every task
+// docs.brioi.com (checked 2026-12-17). Prices are an estimate (pricing.brioiCost): the real charge of every task
 // is read back from Brioi's usage log, like 888API's.
 //
 // Each entry has the same shape as a kie.ai model (see pricing.videoModels) plus:
@@ -209,7 +209,7 @@ export const BRIOI_VIDEO_MODELS = [
     resolutions: ['1080P'],
     textToVideo: false,
     maxImages: 10, maxVideos: 3, maxAudios: 5,
-    description: 'MAGI-2: 1080p со звуком, 4–30 с; нужен хотя бы один референс. С видео-референсом цена ×2.',
+    description: 'MAGI-2: 1080p со звуком, 4–30 с; нужен хотя бы один референс. С видео-референсом цена ×1,6.',
   }),
   model('minimax-h3', {
     name: 'MiniMax H3',

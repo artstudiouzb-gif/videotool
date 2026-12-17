@@ -1,4 +1,4 @@
-// kie.ai models offered in the studio and on the canvas (Google Veo is left out: not used). Checked against docs.kie.ai 2026-12-09. kie.ai has no public price API,
+// kie.ai models offered in the studio and on the canvas (Google Veo is left out: not used). Checked against docs.kie.ai 2026-12-17. kie.ai has no public price API,
 // so the credit prices come from kie.ai/pricing (1 credit ≈ $0.005) and are an estimate:
 // the real charge of every task is read back from kie.ai (creditsConsumed).
 //
@@ -23,6 +23,7 @@ function kling(id, kieModel, perSecond, { resolutions, durations, name, descript
     sound: true,
     faces: true,
     perSecond: true,
+    promptMax: 8000, // docs.kie.ai, Kling 4.0: "Maximum 8000 characters"
     durations,
     ratios: KLING_RATIOS,
     resolutions,
@@ -109,6 +110,7 @@ function image(id, kieModel, credits, { maxImages, name, description, ratios = N
     // Same shape as 888API image models: ratio → resolution → what is sent.
     sizes: Object.fromEntries(ratios.map((r) => [r, Object.fromEntries(resolutions.map((x) => [x, x]))])),
     maxImages,
+    promptMax: 20000, // docs.kie.ai: prompt up to 20 000 characters
     // Nano Banana 3: background transparent → PNG with alpha (same price).
     transparent,
     credits: (res) => credits[res] ?? credits['1K'],
