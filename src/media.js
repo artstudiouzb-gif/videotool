@@ -105,6 +105,73 @@ export function publicVideoJob(row) {
   };
 }
 
+// ---------------------------------------------------------------- folders
+
+const MAX_FOLDERS = 100;
+
+export function listFolders(userId) {
+  const counts = new Map(db.prepare('SELECT folder_id, COUNT(*) AS n FROM media_folder_items WHERE user_id = ? GROUP BY folder_id').all(userId).map((r) => [r.folder_id, r.n]));
+  return db.prepare('SELECT * FROM media_folders WHERE user_id = ? ORDER BY name COLLATE NOCASE').all(userId)
+    .map((f) => ({ id: f.id, name: f.name, count: counts.get(f.id) || 0 }));
+}
+
+function cleanName(name) {
+  const n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!n) throw new UserError('NAME_REQUIRED', 'Введите название папки');
+  return n;
+}
+
+export function ownFolder(userId, id) {
+  const row = db.prepare('SELECT * FROM media_folders WHERE id = ? AND user_id = ?').get(String(id), userId);
+  if (!row) throw new UserError('NOT_FOUND', 'Папка не найдена', 404);
+  return row;
+}
+
+export function createFolder(userId, name) {
+  const n = cleanName(name);
+  if (db.prepare('SELECT COUNT(*) AS n FROM media_folders WHERE user_id = ?').get(userId).n >= MAX_FOLDERS) {
+    throw new UserError('TOO_MANY', `Не больше ${MAX_FOLDERS} папок`);
+  }
+  const id = crypto.randomUUID();
+  db.prepare('INSERT INTO media_folders(id, user_id, name, created_at) VALUES(?, ?, ?, ?)').run(id, userId, n, now());
+  return { id, name: n, count: 0 };
+}
+
+export function renameFolder(userId, id, name) {
+  const row = ownFolder(userId, id);
+  db.prepare('UPDATE media_folders SET name = ? WHERE id = ?').run(cleanName(name), row.id);
+}
+
+/** The folder goes; its files stay in the library, without a folder. */
+export function deleteFolder(userId, id) {
+  const row = ownFolder(userId, id);
+  db.prepare('DELETE FROM media_folder_items WHERE folder_id = ?').run(row.id);
+  db.prepare('DELETE FROM media_folders WHERE id = ?').run(row.id);
+}
+
+/** Is this library item the user's? "a:<asset id>" or "j:<finished video job id>". */
+function ownsRef(userId, ref) {
+  const m = /^([aj]):([\w-]{1,64})$/.exec(String(ref));
+  if (!m) return false;
+  const row = m[1] === 'a'
+    ? db.prepare('SELECT user_id FROM assets WHERE id = ?').get(m[2])
+    : db.prepare(`SELECT user_id FROM jobs WHERE id = ? AND kind = 'video'`).get(m[2]);
+  return row?.user_id === userId;
+}
+
+/** Put items into a folder (null — take them out of any). Unknown or foreign items are skipped. */
+export function moveToFolder(userId, refs, folderId) {
+  if (folderId) ownFolder(userId, folderId);
+  const list = [...new Set((Array.isArray(refs) ? refs : []).map(String))].slice(0, 500).filter((r) => ownsRef(userId, r));
+  const del = db.prepare('DELETE FROM media_folder_items WHERE user_id = ? AND ref = ?');
+  const ins = db.prepare('INSERT INTO media_folder_items(user_id, ref, folder_id) VALUES(?, ?, ?)');
+  for (const ref of list) {
+    del.run(userId, ref);
+    if (folderId) ins.run(userId, ref, String(folderId));
+  }
+  return list.length;
+}
+
 export function listMedia(userId, kind = '') {
   const rows = kind
     ? db.prepare('SELECT * FROM assets WHERE user_id = ? AND kind = ? ORDER BY created_at DESC LIMIT 300').all(userId, kind)
@@ -116,11 +183,14 @@ export function listMedia(userId, kind = '') {
       .all(userId);
     out.push(...videos.map(publicVideoJob));
   }
+  const folderOf = new Map(db.prepare('SELECT ref, folder_id FROM media_folder_items WHERE user_id = ?').all(userId).map((r) => [r.ref, r.folder_id]));
+  for (const item of out) item.folder = folderOf.get(item.ref) || null;
   return out.sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export function deleteAsset(row) {
   fs.rmSync(assetPath(row), { force: true });
+  db.prepare('DELETE FROM media_folder_items WHERE ref = ?').run(`a:${row.id}`);
   db.prepare('DELETE FROM assets WHERE id = ?').run(row.id);
 }
 
@@ -128,10 +198,15 @@ export function deleteAsset(row) {
  * Every library file of the user (or only one kind), with no 300-row cap.
  * Finished videos stay: they belong to «Мои видео» and the expenses.
  */
-export function deleteAllAssets(userId, kind = '') {
-  const rows = kind
+export function deleteAllAssets(userId, kind = '', folderId = '') {
+  let rows = kind
     ? db.prepare('SELECT * FROM assets WHERE user_id = ? AND kind = ?').all(userId, kind)
     : db.prepare('SELECT * FROM assets WHERE user_id = ?').all(userId);
+  // Only the files of one folder ("none" — those in no folder).
+  if (folderId) {
+    const inFolder = new Map(db.prepare('SELECT ref, folder_id FROM media_folder_items WHERE user_id = ?').all(userId).map((r) => [r.ref, r.folder_id]));
+    rows = rows.filter((r) => (folderId === 'none' ? !inFolder.has(`a:${r.id}`) : inFolder.get(`a:${r.id}`) === folderId));
+  }
   for (const row of rows) deleteAsset(row);
   return rows.length;
 }

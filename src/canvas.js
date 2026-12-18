@@ -13,7 +13,7 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 const MAX_CANVAS_BYTES = 1_500_000;
 
 export const router = express.Router();
-router.use(['/image-models', '/images', '/prompt', '/assets', '/canvases', '/prompts'], auth.requireUser);
+router.use(['/image-models', '/images', '/prompt', '/assets', '/canvases', '/prompts', '/media-folders'], auth.requireUser);
 
 // ---------------------------------------------------------------- catalog & generation
 
@@ -63,7 +63,18 @@ router.post('/assets', express.raw({ type: () => true, limit: '30mb' }), (req, r
   } catch {
     /* keep empty */
   }
-  res.json({ asset: media.publicAsset(media.saveAsset(req.user.id, req.body, mime, { name })) });
+  const asset = media.publicAsset(media.saveAsset(req.user.id, req.body, mime, { name }));
+  // Uploaded while a folder is open: the file goes into it.
+  const folder = String(req.headers['x-folder-id'] || '');
+  if (folder) {
+    try {
+      media.moveToFolder(req.user.id, [asset.ref], folder);
+      asset.folder = folder;
+    } catch {
+      asset.folder = null; // the folder is gone: keep the file anyway
+    }
+  }
+  res.json({ asset });
 });
 
 router.get('/assets/:id/file', (req, res) => {
@@ -74,7 +85,32 @@ router.get('/assets/:id/file', (req, res) => {
 
 router.delete('/assets', (req, res) => {
   const kind = ['image', 'video', 'audio'].includes(req.query.kind) ? req.query.kind : '';
-  res.json({ ok: true, deleted: media.deleteAllAssets(req.user.id, kind) });
+  const folder = req.query.folder === 'none' ? 'none' : req.query.folder ? media.ownFolder(req.user.id, req.query.folder).id : '';
+  res.json({ ok: true, deleted: media.deleteAllAssets(req.user.id, kind, folder) });
+});
+
+// ---------------------------------------------------------------- media folders
+
+router.get('/media-folders', (req, res) => res.json({ folders: media.listFolders(req.user.id) }));
+
+router.post('/media-folders', (req, res) => {
+  res.json({ folder: media.createFolder(req.user.id, req.body?.name) });
+});
+
+router.patch('/media-folders/:id', (req, res) => {
+  media.renameFolder(req.user.id, req.params.id, req.body?.name);
+  res.json({ ok: true });
+});
+
+router.delete('/media-folders/:id', (req, res) => {
+  media.deleteFolder(req.user.id, req.params.id);
+  res.json({ ok: true });
+});
+
+/** Move library items: { refs: ["a:…", "j:…"], folderId: "…" | null }. */
+router.put('/media-folders/items', (req, res) => {
+  const folderId = req.body?.folderId ? String(req.body.folderId) : null;
+  res.json({ ok: true, moved: media.moveToFolder(req.user.id, req.body?.refs, folderId) });
 });
 
 router.delete('/assets/:id', (req, res) => {

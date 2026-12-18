@@ -75,6 +75,7 @@ const I18N = {
     'job.refundedPM': 'За неудавшуюся задачу 888API деньги не берёт',
     'studio.fromLibrary': 'Из медиатеки', 'studio.libraryTitle': 'Медиатека', 'studio.libraryEmpty': 'Здесь появятся загруженные файлы, картинки с Холста и готовые видео.',
     'studio.libraryHint': 'Все загруженные файлы хранятся на вашем сервере. Нажмите, чтобы добавить.',
+    'studio.libAll': 'Все', 'studio.libNone': 'Без папки', 'studio.libFolderEmpty': 'В этой папке нет подходящих файлов.',
     'studio.refsExpired': 'Референсов не вернуть: {n}. Это видео создано до того, как файлы стали храниться на сервере, а ссылки 888API живут 6 часов. Загрузите их заново.',
     'studio.refsMixed': 'Старые ссылки 888API нельзя смешивать с новыми файлами в одном ряду — уберите их и загрузите файлы заново.',
     'money.charged': 'списано ¥{n}', 'money.refunded': 'возвращено ¥{n}', 'money.back': '↩ ¥{n} вернули', 'money.none': 'не списано', 'money.noRefund': 'возврата пока нет',
@@ -255,6 +256,7 @@ const I18N = {
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
     'studio.fromLibrary': 'Mediatekadan', 'studio.libraryTitle': 'Mediateka', 'studio.libraryEmpty': "Bu yerda yuklangan fayllar, Kanvasdagi rasmlar va tayyor videolar paydo bo'ladi.",
     'studio.libraryHint': "Barcha yuklangan fayllar serveringizda saqlanadi. Qo'shish uchun bosing.",
+    'studio.libAll': 'Hammasi', 'studio.libNone': 'Papkasiz', 'studio.libFolderEmpty': "Bu papkada mos fayl yo'q.",
     'studio.refsExpired': "{n} ta referensni qaytarib bo'lmaydi: bu video fayllar serverda saqlanishidan oldin yaratilgan, 888API havolalari esa 6 soat yashaydi. Ularni qayta yuklang.",
     'studio.refsMixed': "Eski 888API havolalarini bir qatorda yangi fayllar bilan aralashtirib bo'lmaydi — ularni olib tashlab, fayllarni qayta yuklang.",
     'money.charged': '¥{n} yechildi', 'money.refunded': '¥{n} qaytarildi', 'money.back': '↩ ¥{n} qaytdi', 'money.none': 'yechilmadi', 'money.noRefund': "hali qaytmadi",
@@ -1870,24 +1872,47 @@ async function pickFromLibrary() {
   const slots = { image: 'images', video: 'videos', audio: 'audios' };
   const max = { images: m.maxImages, videos: m.maxVideos, audios: m.maxAudios };
   let assets;
+  let folders = [];
   try {
-    ({ assets } = await api('GET', '/api/assets'));
+    [{ assets }, { folders }] = await Promise.all([api('GET', '/api/assets'), api('GET', '/api/media-folders').catch(() => ({ folders: [] }))]);
   } catch (err) {
     return toast(errText(err), 'error');
   }
   if (framesOn()) Object.assign(max, { images: Math.min(2, max.images), videos: 0 });
   const usable = assets.filter((a) => max[slots[a.kind]] > 0);
+  // Folders made on the canvas (projects): one chip each, the last one used is kept.
+  let folder = localStorage.getItem('vt_lib_folder') || '';
+  if (folder && folder !== 'none' && !folders.some((f) => f.id === folder)) folder = '';
+  const picked = () => new Set(Object.values(state.refs).flat().map((r) => r.ref));
   const body = openModal(`
     <h3 style="margin:0 0 6px">${t('studio.libraryTitle')}</h3>
     <div class="dim small" style="margin-bottom:14px">${t('studio.libraryHint')}</div>
-    ${usable.length ? `<div class="lib-grid">${usable.map((a) => `
-      <button type="button" class="lib-item" data-ref="${esc(a.ref)}" data-kind="${a.kind}" title="${esc(a.name || '')}">
+    <div class="chips lib-folders" id="libFolders" style="margin-bottom:12px"></div>
+    <div id="libGrid"></div>`, { wide: true });
+  const draw = () => {
+    const shown = usable.filter((a) => !folder || (folder === 'none' ? !a.folder : a.folder === folder));
+    const chip = (v, label) => `<button type="button" class="chip ${folder === v ? 'active' : ''}" data-libfolder="${esc(v)}">${esc(label)}</button>`;
+    $('#libFolders', body).innerHTML = folders.length
+      ? chip('', t('studio.libAll')) + folders.map((f) => chip(f.id, `📁 ${f.name}`)).join('') + chip('none', t('studio.libNone'))
+      : '';
+    $('#libFolders', body).hidden = !folders.length;
+    const on = picked();
+    $('#libGrid', body).innerHTML = shown.length ? `<div class="lib-grid">${shown.map((a) => `
+      <button type="button" class="lib-item ${on.has(a.ref) ? 'picked' : ''}" data-ref="${esc(a.ref)}" data-kind="${a.kind}" title="${esc(a.name || '')}">
         ${a.kind === 'image' ? `<img src="${esc(a.url)}" alt="" loading="lazy" />`
           : a.kind === 'video' ? `<video src="${esc(a.url)}#t=0.1" muted preload="metadata"></video>`
             : '<div class="ref-audio">🎵</div>'}
         <span>${esc((a.name || '').slice(0, 28))}</span>
-      </button>`).join('')}</div>` : `<div class="empty">${t('studio.libraryEmpty')}</div>`}`, { wide: true });
+      </button>`).join('')}</div>` : `<div class="empty">${t(folder ? 'studio.libFolderEmpty' : 'studio.libraryEmpty')}</div>`;
+  };
+  draw();
   body.addEventListener('click', (e) => {
+    const lf = e.target.closest('[data-libfolder]');
+    if (lf) {
+      folder = lf.dataset.libfolder;
+      localStorage.setItem('vt_lib_folder', folder);
+      return draw();
+    }
     const it = e.target.closest('[data-ref]');
     if (!it) return;
     const slot = slots[it.dataset.kind];
