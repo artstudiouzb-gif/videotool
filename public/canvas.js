@@ -21,7 +21,7 @@ const STR = {
     'cv.translate': 'EN', 'cv.translateTitle': 'Перевести на английский', 'cv.toLibrary': 'В библиотеку',
     'cv.enhanced': 'Промпт улучшен (модель {m}{c})', 'cv.savedPrompt': 'Сохранено в «Промпты»',
     'cv.transparent': 'Прозрачный фон (PNG)',
-    'cv.model': 'Модель', 'cv.ratio': 'Кадр', 'cv.quality': 'Качество', 'cv.autoQuality': 'Авто', 'cv.duration': 'Длина',
+    'cv.model': 'Модель', 'cv.channel': 'Канал', 'cv.from': 'от', 'cv.channels': 'каналов: {n}', 'cv.ratio': 'Кадр', 'cv.quality': 'Качество', 'cv.autoQuality': 'Авто', 'cv.duration': 'Длина',
     'cv.generate': 'Сгенерировать', 'cv.createVideo': 'Создать видео', 'cv.regenerate': 'Ещё вариант',
     'cv.editAi': '✨ Изменить с ИИ', 'cv.hideGen': 'Скрыть настройки',
     'cv.genImage': 'Рисуем картинку… обычно 30–120 сек', 'cv.genVideo': 'Генерируем видео…', 'cv.queued': 'В очереди…',
@@ -88,7 +88,7 @@ const STR = {
     'cv.translate': 'EN', 'cv.translateTitle': 'Ingliz tiliga tarjima', 'cv.toLibrary': 'Kutubxonaga',
     'cv.enhanced': 'Prompt yaxshilandi (model {m}{c})', 'cv.savedPrompt': '«Promptlar»ga saqlandi',
     'cv.transparent': 'Shaffof fon (PNG)',
-    'cv.model': 'Model', 'cv.ratio': 'Kadr', 'cv.quality': 'Sifat', 'cv.autoQuality': 'Avto', 'cv.duration': 'Davomiylik',
+    'cv.model': 'Model', 'cv.channel': 'Kanal', 'cv.from': 'min.', 'cv.channels': 'kanallar: {n}', 'cv.ratio': 'Kadr', 'cv.quality': 'Sifat', 'cv.autoQuality': 'Avto', 'cv.duration': 'Davomiylik',
     'cv.generate': 'Yaratish', 'cv.createVideo': 'Video yaratish', 'cv.regenerate': 'Yana variant',
     'cv.editAi': "✨ Sun'iy intellekt bilan o'zgartirish", 'cv.hideGen': 'Sozlamalarni yashirish',
     'cv.genImage': 'Rasm chizilmoqda… odatda 30–120 soniya', 'cv.genVideo': 'Video yaratilmoqda…', 'cv.queued': 'Navbatda…',
@@ -352,6 +352,89 @@ export function mountCanvas(root, ctx) {
   const nameOf = (m) => m.name || m.id;
   const VIA = { kie: ' · kie.ai', brioi: ' · Brioi' };
   const via = (m) => VIA[m.provider] || '';
+
+  // ---- grouping for the model lists: family (optgroup) → line → channel
+  // 888API spells some families in Chinese or by vendor: one readable name per family.
+  const FAMILY_ALIAS = { 'GPT 图片': 'GPT Image', GPT: 'GPT Image', OpenAI: 'GPT Image', '可灵': 'Kling', '可灵图片': 'Kling', ByteDance: 'Seedream', Gemini: 'Nano Banana' };
+  const familyOf = (m) => {
+    const f = FAMILY_ALIAS[m.family] || m.family || '';
+    return /[^\x00-\x7f]/.test(f) ? m.lineName || m.name || m.id : f || m.lineName || m.name || m.id;
+  };
+  const lineOf = (m) => m.lineName || m.name || m.id;
+  const RES_RANK = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 2.5, '1080P': 3, '2K': 4, '4K': 5 };
+  const resRank = (r) => RES_RANK[String(r).toUpperCase()] ?? 0;
+  const minRes = () => ctx.state.form?.minRes || '720P';
+  const resOk = (r) => minRes() === 'all' || resRank(r) >= resRank(minRes());
+  const modelResOk = (m) => !m.resolutions?.length || m.resolutions.some(resOk);
+  const score = (x) => (x.down ? -1 : x.rating?.score ?? -0.5);
+  /** 5-second price at the lowest allowed resolution (a variant group: its cheapest allowed variant). */
+  const cheap5 = (x) => {
+    const secs = (y) => (y.durations.includes(5) ? 5 : y.durations[0]);
+    const vs = (x.variants || []).map((v) => findVideoModel(v.id)).filter(Boolean);
+    const okVs = vs.filter((y) => y.resolutions.some(resOk));
+    if (okVs.length > 1 || (okVs.length && !x.resolutions.some(resOk))) return Math.min(...okVs.map((y) => videoPrice(y, secs(y))));
+    const res = [...x.resolutions].sort((a, b) => resRank(a) - resRank(b)).find(resOk);
+    return videoPrice(x, secs(x), x.pricesByRes && res ? res : undefined);
+  };
+  /** Channels first by rating, then by price. */
+  const byQuality = (a, b) => score(b) - score(a) || cheap5(a) - cheap5(b);
+
+  /** `<select>` with `<optgroup>`s: groups = [[label, [[value, text], …]], …]. */
+  function selGroups(field, groups, value) {
+    const opt = ([v, label]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(label)}</option>`;
+    return `<select class="select cv-select" data-field="${field}">${groups
+      .map(([g, opts]) => (groups.length > 1 ? `<optgroup label="${esc(g)}">${opts.map(opt).join('')}</optgroup>` : opts.map(opt).join('')))
+      .join('')}</select>`;
+  }
+
+  /** Video lines: [{ family, line, list(channels: one model per variant group) }], best families first. */
+  function videoLines(current) {
+    const all = videoModels();
+    const ok = all.filter(modelResOk);
+    const pool = ok.length ? ok : all;
+    const lines = new Map();
+    for (const m of pool) {
+      const key = lineOf(m);
+      if (!lines.has(key)) lines.set(key, { family: familyOf(m), line: key, groups: new Map() });
+      // 888API sells each resolution as its own model: one entry per variant group (quality picks the rest).
+      const gk = m.variants?.length > 1 ? m.familyName || m.id : m.id;
+      const L = lines.get(key);
+      if (!L.groups.has(gk)) L.groups.set(gk, []);
+      L.groups.get(gk).push(m);
+    }
+    const out = [];
+    for (const L of lines.values()) {
+      const lowRes = (x) => Math.min(...x.resolutions.filter(resOk).map(resRank), 99);
+      const list = [...L.groups.values()].map((ms) => ms.find((x) => x.id === current?.id) || [...ms].sort((a, b) => lowRes(a) - lowRes(b) || byQuality(a, b))[0]);
+      list.sort(byQuality);
+      out.push({ family: L.family, line: L.line, list });
+    }
+    if (current && !out.some((L) => L.list.some((x) => x.id === current.id))) {
+      // The node's model is hidden by the quality filter: keep it choosable.
+      const L = out.find((x) => x.line === lineOf(current));
+      if (L) L.list.unshift(current);
+      else out.push({ family: familyOf(current), line: lineOf(current), list: [current] });
+    }
+    return out;
+  }
+  /** The channel to take when a line is picked: best rated, cheapest, allowed resolution. */
+  function bestOfLine(line) {
+    const L = videoLines().find((x) => x.line === line);
+    if (!L) return null;
+    const m = L.list.find((x) => !x.down) || L.list[0];
+    const v = m.variants?.find((x) => resOk(x.resolution) && findVideoModel(x.id));
+    return v && !m.resolutions.some(resOk) ? findVideoModel(v.id) : m;
+  }
+  /** Group a list into [[family, items]] keeping families in first-seen order of the sorted list. */
+  function byFamily(list, famOf) {
+    const g = new Map();
+    for (const x of list) {
+      const f = famOf(x);
+      if (!g.has(f)) g.set(f, []);
+      g.get(f).push(x);
+    }
+    return [...g.entries()];
+  }
 
   function defaultImageModel() {
     const ms = S.imageModels;
@@ -860,7 +943,7 @@ export function mountCanvas(root, ctx) {
         if (!tiers.includes(d.resolution)) d.resolution = tiers.includes('2K') ? '2K' : tiers[0];
         price = imagePrice(m, d.resolution);
         controls = `
-          <label class="cv-field"><span>${t('cv.model')}</span>${sel('model', [...S.imageModels].sort((a, b) => a.priceUzs - b.priceUzs).map((x) => [x.id, `${nameOf(x)}${via(x)} · ${sum(x.priceUzs)}`]), m.id)}</label>
+          <label class="cv-field"><span>${t('cv.model')}</span>${selGroups('model', byFamily([...S.imageModels].sort((a, b) => familyOf(a).localeCompare(familyOf(b)) || a.priceUzs - b.priceUzs), familyOf).map(([f, ms]) => [f, ms.map((x) => [x.id, `${nameOf(x)}${via(x)} · ${sum(x.priceUzs)}`])]), m.id)}</label>
           <div class="cv-grid2">
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r]), d.ratio)}</label>
             <label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', tiers.map((r) => [r, `${r === 'auto' ? t('cv.autoQuality') : r}${m.pricesByRes ? ` · ${sum(imagePrice(m, r))}` : m.ratioSize ? '' : ` · ${m.sizes[d.ratio][r]}`}`]), d.resolution)}</label>
@@ -878,11 +961,25 @@ export function mountCanvas(root, ctx) {
         price = videoPrice(m, Number(d.seconds), d.resolution, ins.video.length > 0);
         const extra = refVideoSeconds(m, ins.video);
         if (extra) price = Math.ceil((price * (Number(d.seconds) + extra)) / Number(d.seconds));
-        const score = (x) => (x.down ? -1 : x.rating?.score ?? -0.5);
-        const models = [...videoModels()].sort((a, b) => score(b) - score(a) || videoPrice(a, 5) - videoPrice(b, 5));
-        const label = (x) => `${x.down ? '⛔ ' : ''}${nameOf(x)}${via(x)} · ${sum(videoPrice(x, x.durations.includes(5) ? 5 : x.durations[0]))}${x.rating?.score != null ? ` · ★${x.rating.score}` : ''}`;
+        const lines = videoLines(m);
+        const mine = lines.find((L) => L.list.some((x) => x.id === m.id)) || lines[0];
+        const bestScore = (L) => Math.max(...L.list.map(score));
+        const famOrder = new Map();
+        for (const L of [...lines].sort((a, b) => bestScore(b) - bestScore(a))) if (!famOrder.has(L.family)) famOrder.set(L.family, famOrder.size);
+        const lineGroups = byFamily(
+          [...lines].sort((a, b) => famOrder.get(a.family) - famOrder.get(b.family) || a.line.localeCompare(b.line)),
+          (L) => L.family,
+        ).map(([f, ls]) => [f, ls.map((L) => {
+          const from = Math.min(...L.list.filter((x) => !x.down).map(cheap5).concat(L.list.length ? [] : [0]));
+          return [L.line, `${L.line}${Number.isFinite(from) ? ` · ${t('cv.from')} ${sum(from)}` : ''}${L.list.length > 1 ? ` · ${L.list.length}` : ''}`];
+        })]);
+        const resText = (x) => { const rs = x.variants?.length > 1 ? x.variants.map((v) => v.resolution) : x.resolutions; return (rs.some(resOk) ? rs.filter(resOk) : rs).join('/'); };
+        const chanLabel = (x) => `${x.down ? '⛔ ' : ''}${x.lineName ? (x.variants?.length > 1 ? x.familyName || x.id : x.id) : nameOf(x)}${via(x)} · ${resText(x)} · ${sum(cheap5(x))}${x.rating?.score != null ? ` · ★${x.rating.score}` : ''}`;
         controls = `
-          <label class="cv-field"><span>${t('cv.model')}</span>${sel('model', models.map((x) => [x.id, label(x)]), m.id)}</label>
+          <div class="cv-modelpick">
+            <label class="cv-field"><span>${t('cv.model')}</span>${selGroups('line', lineGroups, mine?.line)}</label>
+            <label class="cv-field"><span>${t('cv.channel')}${mine?.list.length > 1 ? ` · ${mine.list.length}` : ''}</span>${mine?.list.length > 1 ? sel('model', mine.list.map((x) => [x.id, chanLabel(x)]), m.id) : `<div class="cv-static">${esc(chanLabel(m))}</div>`}</label>
+          </div>
           ${m.hints?.length ? `<div class="dim small" style="margin:2px 0 6px">${esc(m.hints.join(' · '))}</div>` : ''}
           ${m.down ? `<div class="cv-warn">${t('cv.modelDown')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
           <div class="cv-tags">${[
@@ -896,7 +993,7 @@ export function mountCanvas(root, ctx) {
             <label class="cv-field"><span>${t('cv.duration')}</span>${sel('seconds', m.durations.map((s) => [s, `${s} ${t('common.sec')}`]), d.seconds)}</label>
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r === 'adaptive' ? 'auto' : r]), d.ratio)}</label>
             ${m.variants?.length > 1
-              ? `<label class="cv-field"><span>${t('cv.quality')}</span>${sel('variant', m.variants.filter((v) => findVideoModel(v.id)).map((v) => [v.id, `${v.resolution} · ${sum(videoPrice(findVideoModel(v.id), Number(d.seconds), v.resolution))}`]), m.id)}</label>`
+              ? `<label class="cv-field"><span>${t('cv.quality')}</span>${sel('variant', ((vs) => (vs.some((v) => resOk(v.resolution)) ? vs.filter((v) => resOk(v.resolution) || v.id === m.id) : vs))(m.variants.filter((v) => findVideoModel(v.id))).map((v) => [v.id, `${v.resolution} · ${sum(videoPrice(findVideoModel(v.id), Number(d.seconds), v.resolution))}`]), m.id)}</label>`
               : m.resolutions.length > 1 ? `<label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', m.resolutions.map((r) => [r, m.pricesByRes ? `${r} · ${sum(videoPrice(m, Number(d.seconds), r))}` : r]), d.resolution)}</label>` : '<span></span>'}
           </div>`;
       }
@@ -1301,6 +1398,18 @@ export function mountCanvas(root, ctx) {
     const n = node(e.target.closest('[data-node]')?.dataset.node);
     if (!n) return;
     // 888API sells each resolution as its own model: the quality list switches the model.
+    if (e.target.dataset.field === 'line') {
+      const vm = bestOfLine(e.target.value);
+      if (vm) {
+        n.data.model = vm.id;
+        n.data.resolution = vm.resolutions.find(resOk) || vm.resolutions[0];
+        if (vm.defaultDuration) n.data.seconds = vm.defaultDuration;
+        if (vm.defaultRatio) n.data.ratio = vm.defaultRatio;
+      }
+      paintNode(n);
+      changed();
+      return;
+    }
     if (e.target.dataset.field === 'variant') {
       n.data.model = e.target.value;
       n.data.resolution = findVideoModel(e.target.value)?.resolutions[0] || n.data.resolution;
