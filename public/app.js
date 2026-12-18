@@ -4,7 +4,7 @@ import { checkReferences } from './specRules.js';
 // ------------------------------------------------------------------ i18n
 const I18N = {
   ru: {
-    'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
+    'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
     'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
     'auth.welcome': 'Добро пожаловать', 'auth.subtitle': 'Войдите, чтобы создавать видео и пополнять баланс.',
@@ -18,7 +18,7 @@ const I18N = {
     'sum': 'сум',
     'hero.title': 'Создавайте <span>AI-видео</span> за минуту',
     'hero.text': 'Опишите сцену или загрузите фото — нейросеть снимет ролик. Seedance, Wan, MiniMax, Sora. Оплата в сумах.',
-    'studio.prompt': 'Описание видео', 'studio.promptHint': 'Опишите сцену, действие, камеру и стиль',
+    'studio.resize': 'Потяните, чтобы изменить ширину (двойной клик — по умолчанию)', 'studio.prompt': 'Описание видео', 'studio.promptHint': 'Опишите сцену, действие, камеру и стиль',
     'studio.promptPh': 'Например: Девушка в национальном платье идёт по Регистану на закате, камера плавно отъезжает, кинематографичный свет',
     'studio.model': 'Модель', 'studio.choose': 'Выбрать модель', 'studio.duration': 'Длительность', 'studio.ratio': 'Формат кадра',
     'studio.resolution': 'Качество', 'studio.refs': 'Референсы', 'studio.refsHint': 'необязательно',
@@ -29,6 +29,13 @@ const I18N = {
     'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
     'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
     'job.errorOriginal': 'Ответ сервиса', 'job.requestId': 'номер запроса',
+    'models.autoPick': 'Автовыбор канала:', 'models.channels': 'каналов: {n}',
+    'models.autoLineHint': 'Всего каналов: {n}, работают: {w}. Берётся самый дешёвый рабочий, при сбое — следующий',
+    'studio.auto': 'Авто-канал', 'studio.autoShort': 'авто',
+    'studio.autoOn': ' — самый дешёвый рабочий из {n} каналов «{line}» (работают {w}). Сейчас: {ch}',
+    'studio.autoOff': ' — выключен: берётся только выбранный канал. У «{line}» {n} каналов',
+    'job.autoHint': 'Канал выбран автоматически: самый дешёвый из работающих',
+    'job.channelN': 'канал {n}', 'job.attemptsHint': 'Не получилось на других каналах, видео отправлено дальше само:\n{list}',
     'studio.frames': 'Первый и последний кадр', 'studio.framesHint': ' — картинка 1 начинает видео, картинка 2 заканчивает',
     'studio.firstFrame': 'начало', 'studio.lastFrame': 'конец',
     'models.recommended': '888 рекомендует', 'models.onlyRecommended': 'Стабильные (888)',
@@ -43,7 +50,7 @@ const I18N = {
     'studio.refVideoUnknown': 'Цена вырастет на длину референс-видео (считаю её…).',
     'studio.refVideoHold': 'При запуске 888API держит ¥{cny} (видео до {n} с), лишнее сразу возвращает.',
     'studio.started': 'Задача создана. Видео появится справа, обычно это 2–10 минут.',
-    'now.title': 'Сейчас создаётся', 'now.sent': 'Отправлено', 'now.queue': 'В очереди', 'now.gen': 'Генерация', 'now.done': 'Готово',
+    'now.stageOf': 'Этап {n} из 4', 'now.title': 'Сейчас создаётся', 'now.sent': 'Отправлено', 'now.queue': 'В очереди', 'now.gen': 'Генерация', 'now.done': 'Готово',
     'now.typical': 'обычно ~{n} мин', 'now.slow': 'дольше обычного — у 888API очередь, ждём',
     'now.retry': '888API перегружен и задачу не принял (денег не взял). Отправим ещё раз сами через {t}.',
     'now.retryNow': '888API перегружен — отправляем ещё раз…',
@@ -53,7 +60,6 @@ const I18N = {
     'now.open': 'Показать',
     'notify.done': '✅ Видео готово', 'notify.failed': '⚠️ Видео не получилось',
     'studio.retryLater': '888API сейчас перегружен и задачу не принял, денег не взял. Через 2 минуты отправим ещё раз автоматически.',
-    'studio.examples': 'Идеи:',
     'studio.enhance': '✨ Улучшить', 'studio.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт для видео',
     'studio.translate': 'EN', 'studio.translateTitle': 'Перевести на английский — модели лучше понимают английский',
     'studio.savePrompt': '💾 Сохранить', 'studio.myPrompts': '📚 Мои промпты', 'studio.undoEnhance': '↶ Вернуть',
@@ -62,9 +68,8 @@ const I18N = {
     'studio.use': 'Вставить', 'studio.needText': 'Сначала напишите описание', 'studio.promptDelete': 'Удалить промпт?',
     'models.title': 'Выбор модели', 'models.all': 'Все', 'models.withPhoto': 'С фото', 'models.sortPrice': 'Дешевле',
     'models.down': 'сейчас недоступна', 'models.failing': 'сбои за 24 ч',
-    'models.sortRating': 'Надёжные', 'models.fit': 'Подходят к референсам', 'models.rating': 'рейтинг {n}', 'models.noData': 'нет данных',
+    'models.sortRating': 'Надёжные', 'models.fit': 'Подходят к референсам', 'models.rating': 'рейтинг {n}',
     'models.own': 'у вас {ok} из {n}', 'models.ratingHint': '888API за 24 ч: {api}. У вас за 30 дней: {own}.',
-    'models.best': '💡 Надёжно и недорого', 'models.bestText': 'рейтинг {r} · {p}',
     'studio.lowRating': 'У этой модели рейтинг {n} из 100: многие видео сейчас не получаются. За неудачные 888API денег не берёт, но время уйдёт. Посмотрите модели с рейтингом выше 85.',
     'studio.modelDown': '888API в {t} ответил, что у этой модели сейчас нет рабочего канала, и задачу не принял. Деньги не списаны. Выберите другую модель или попробуйте позже.',
     'job.refundedPM': 'За неудавшуюся задачу 888API деньги не берёт',
@@ -105,7 +110,7 @@ const I18N = {
     'col.date': 'Дата', 'col.type': 'Операция', 'col.amount': 'Сумма', 'col.balance': 'Баланс', 'col.status': 'Статус', 'col.method': 'Способ',
     'prices.title': 'Цены', 'prices.subtitle': 'Стоимость одного ролика в сумах. Если генерация не удалась — деньги возвращаются автоматически.',
     'prices.model': 'Модель', 'prices.quality': 'Качество', 'prices.length': 'Длина', 'prices.refs': 'Референсы',
-    'prices.search': 'Поиск модели…', 'prices.forRes': 'цены за {r}',
+    'prices.search': 'Поиск модели…', 'prices.forRes': 'цены за {r}', 'prices.channels': 'каналов: {n}', 'prices.working': 'работают: {n}',
     'common.cancel': 'Отмена', 'common.save': 'Сохранить', 'common.error': 'Ошибка', 'common.loading': 'Загрузка…', 'common.sec': 'сек',
     'common.notConfigured': 'Сервис ещё не настроен администратором (нет API-ключа).',
     'err.INSUFFICIENT_FUNDS': 'Недостаточно средств на балансе', 'err.AUTH_REQUIRED': 'Войдите в аккаунт',
@@ -147,7 +152,7 @@ const I18N = {
     'exp.rate.funding': 'по вашим пополнениям Alipay', 'exp.rate.cbu': 'ЦБ Узбекистана', 'exp.rate.manual': 'задан вручную',
     'exp.rateHint': 'Внесите пополнения Alipay — курс будет считаться по ним',
     'exp.budget': 'Бюджет месяца', 'exp.budgetLeft': 'осталось {n}', 'exp.budgetOver': 'превышен на {n}', 'exp.noBudget': 'Бюджет не задан',
-    'exp.daily': 'Расходы по дням', 'exp.daily30': 'последние 30 дней', 'exp.table': 'Показать таблицей',
+    'exp.daily': 'Расходы по дням', 'exp.noSpend': 'Пока нет трат за последние 30 дней', 'exp.daily30': 'последние 30 дней', 'exp.table': 'Показать таблицей',
     'exp.byModel': 'По моделям', 'exp.noData': 'Пока нет расходов за этот период',
     'exp.status': 'Готово: {ok} · ошибок: {fail} (не списаны) · в работе: {act}',
     'exp.funding': 'Пополнения Alipay', 'exp.fundingHint': 'Записывайте каждое пополнение 888API: сколько юаней пришло и сколько сумов вы за них отдали.',
@@ -179,7 +184,7 @@ const I18N = {
     'led.type': 'Тип', 'led.model': 'Модель', 'led.money': 'Деньги', 'led.prompt': 'Промпт',
   },
   uz: {
-    'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
     'auth.welcome': 'Xush kelibsiz', 'auth.subtitle': "Video yaratish va balansni to'ldirish uchun kiring.",
@@ -193,7 +198,7 @@ const I18N = {
     'sum': "so'm",
     'hero.title': '<span>AI-video</span>ni bir daqiqada yarating',
     'hero.text': "Sahnani tasvirlang yoki rasm yuklang — neyrotarmoq video tayyorlaydi. Seedance, Wan, MiniMax, Sora. To'lov so'mda.",
-    'studio.prompt': 'Video tavsifi', 'studio.promptHint': 'Sahna, harakat, kamera va uslubni yozing',
+    'studio.resize': "Kenglikni o'zgartirish uchun torting (ikki marta bosish — standart)", 'studio.prompt': 'Video tavsifi', 'studio.promptHint': 'Sahna, harakat, kamera va uslubni yozing',
     'studio.promptPh': "Masalan: Milliy libosdagi qiz quyosh botayotganda Registon bo'ylab yuradi, kamera sekin uzoqlashadi, kinematografik yorug'lik",
     'studio.model': 'Model', 'studio.choose': 'Modelni tanlang', 'studio.duration': 'Davomiyligi', 'studio.ratio': 'Kadr formati',
     'studio.resolution': 'Sifat', 'studio.refs': 'Referenslar', 'studio.refsHint': 'ixtiyoriy',
@@ -204,6 +209,13 @@ const I18N = {
     'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
     'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
     'job.errorOriginal': 'Xizmat javobi', 'job.requestId': "so'rov raqami",
+    'models.autoPick': 'Kanalni avto tanlash:', 'models.channels': 'kanallar: {n}',
+    'models.autoLineHint': 'Jami kanallar: {n}, ishlayapti: {w}. Eng arzon ishlayotgani olinadi, xato bo‘lsa — keyingisi',
+    'studio.auto': 'Avto-kanal', 'studio.autoShort': 'avto',
+    'studio.autoOn': ' — «{line}» ning {n} ta kanalidan eng arzon ishlayotgani (ishlayapti: {w}). Hozir: {ch}',
+    'studio.autoOff': ' — o‘chiq: faqat tanlangan kanal. «{line}» da {n} ta kanal bor',
+    'job.autoHint': 'Kanal avtomatik tanlandi: ishlayotganlarning eng arzoni',
+    'job.channelN': '{n}-kanal', 'job.attemptsHint': 'Boshqa kanallarda chiqmadi, video o‘zi keyingisiga yuborildi:\n{list}',
     'studio.frames': 'Birinchi va oxirgi kadr', 'studio.framesHint': ' — 1-rasm videoni boshlaydi, 2-rasm tugatadi',
     'studio.firstFrame': 'boshi', 'studio.lastFrame': 'oxiri',
     'models.recommended': '888 tavsiya qiladi', 'models.onlyRecommended': 'Barqaror (888)',
@@ -218,7 +230,7 @@ const I18N = {
     'studio.refVideoUnknown': 'Narx referens-video uzunligiga qarab oshadi (hisoblanmoqda…).',
     'studio.refVideoHold': 'Ishga tushirishda 888API ¥{cny} ushlab turadi (video {n} s gacha), ortig‘ini darhol qaytaradi.',
     'studio.started': "Vazifa yaratildi. Video o'ng tomonda paydo bo'ladi, odatda 2–10 daqiqa.",
-    'now.title': 'Hozir yaratilmoqda', 'now.sent': 'Yuborildi', 'now.queue': 'Navbatda', 'now.gen': 'Generatsiya', 'now.done': 'Tayyor',
+    'now.stageOf': '{n}-bosqich (4 tadan)', 'now.title': 'Hozir yaratilmoqda', 'now.sent': 'Yuborildi', 'now.queue': 'Navbatda', 'now.gen': 'Generatsiya', 'now.done': 'Tayyor',
     'now.typical': 'odatda ~{n} daq', 'now.slow': "odatdagidan uzoqroq — 888API'da navbat, kutamiz",
     'now.retry': "888API ortiqcha yuklangan va vazifani qabul qilmadi (pul olmadi). {t} dan keyin o'zimiz qayta yuboramiz.",
     'now.retryNow': '888API ortiqcha yuklangan — qayta yuboryapmiz…',
@@ -228,7 +240,6 @@ const I18N = {
     'now.open': "Ko'rsatish",
     'notify.done': '✅ Video tayyor', 'notify.failed': '⚠️ Video chiqmadi',
     'studio.retryLater': "888API hozir ortiqcha yuklangan va vazifani qabul qilmadi, pul olmadi. 2 daqiqadan keyin avtomatik qayta yuboramiz.",
-    'studio.examples': "G'oyalar:",
     'studio.enhance': '✨ Yaxshilash', 'studio.enhanceTitle': "Sun'iy intellekt g'oyani video uchun batafsil inglizcha promptga aylantiradi",
     'studio.translate': 'EN', 'studio.translateTitle': 'Ingliz tiliga tarjima — modellar inglizchani yaxshiroq tushunadi',
     'studio.savePrompt': '💾 Saqlash', 'studio.myPrompts': '📚 Promptlarim', 'studio.undoEnhance': '↶ Qaytarish',
@@ -237,9 +248,8 @@ const I18N = {
     'studio.use': "Qo'yish", 'studio.needText': 'Avval tavsif yozing', 'studio.promptDelete': "Prompt o'chirilsinmi?",
     'models.title': 'Model tanlash', 'models.all': 'Hammasi', 'models.withPhoto': 'Rasm bilan', 'models.sortPrice': 'Arzonroq',
     'models.down': 'hozir ishlamayapti', 'models.failing': '24 soatda nosozlik',
-    'models.sortRating': 'Ishonchli', 'models.fit': 'Referenslarga mos', 'models.rating': 'reyting {n}', 'models.noData': "ma'lumot yo'q",
+    'models.sortRating': 'Ishonchli', 'models.fit': 'Referenslarga mos', 'models.rating': 'reyting {n}',
     'models.own': 'sizda {n} tadan {ok}', 'models.ratingHint': '888API 24 soatda: {api}. Sizda 30 kunda: {own}.',
-    'models.best': '💡 Ishonchli va arzon', 'models.bestText': 'reyting {r} · {p}',
     'studio.lowRating': "Bu modelning reytingi 100 dan {n}: hozir ko'p videolar chiqmayapti. Muvaffaqiyatsizlari uchun 888API pul olmaydi, lekin vaqt ketadi. Reytingi 85 dan yuqori modellarni ko'ring.",
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
@@ -280,7 +290,7 @@ const I18N = {
     'col.date': 'Sana', 'col.type': 'Operatsiya', 'col.amount': 'Summa', 'col.balance': 'Balans', 'col.status': 'Holat', 'col.method': 'Usul',
     'prices.title': 'Narxlar', 'prices.subtitle': "Bitta video narxi so'mda. Generatsiya amalga oshmasa — pul avtomatik qaytariladi.",
     'prices.model': 'Model', 'prices.quality': 'Sifat', 'prices.length': 'Uzunlik', 'prices.refs': 'Referenslar',
-    'prices.search': 'Model qidirish…', 'prices.forRes': '{r} narxlari',
+    'prices.search': 'Model qidirish…', 'prices.forRes': '{r} narxlari', 'prices.channels': 'kanallar: {n}', 'prices.working': 'ishlayapti: {n}',
     'common.cancel': 'Bekor qilish', 'common.save': 'Saqlash', 'common.error': 'Xato', 'common.loading': 'Yuklanmoqda…', 'common.sec': 'son',
     'common.notConfigured': "Xizmat hali administrator tomonidan sozlanmagan (API kalit yo'q).",
     'err.INSUFFICIENT_FUNDS': "Balansda mablag' yetarli emas", 'err.AUTH_REQUIRED': 'Akkauntga kiring',
@@ -322,7 +332,7 @@ const I18N = {
     'exp.rate.funding': "Alipay to'ldirishlaringiz bo'yicha", 'exp.rate.cbu': "O'zbekiston MB", 'exp.rate.manual': "qo'lda kiritilgan",
     'exp.rateHint': "Alipay to'ldirishlarini kiriting — kurs ular bo'yicha hisoblanadi",
     'exp.budget': 'Oylik byudjet', 'exp.budgetLeft': '{n} qoldi', 'exp.budgetOver': '{n} ga oshdi', 'exp.noBudget': "Byudjet belgilanmagan",
-    'exp.daily': "Kunlar bo'yicha xarajatlar", 'exp.daily30': 'oxirgi 30 kun', 'exp.table': "Jadval ko'rinishida",
+    'exp.daily': "Kunlar bo'yicha xarajatlar", 'exp.noSpend': "Oxirgi 30 kunda xarajat yo'q", 'exp.daily30': 'oxirgi 30 kun', 'exp.table': "Jadval ko'rinishida",
     'exp.byModel': "Modellar bo'yicha", 'exp.noData': "Bu davrda hali xarajat yo'q",
     'exp.status': 'Tayyor: {ok} · xatolar: {fail} (yechilmagan) · jarayonda: {act}',
     'exp.funding': "Alipay to'ldirishlari", 'exp.fundingHint': "888API'ning har bir to'ldirishini yozing: necha yuan keldi va buning uchun necha so'm berdingiz.",
@@ -377,7 +387,20 @@ const credits = (n) => {
 };
 const isKie = (x) => x?.provider === 'kie';
 /** Display name: kie.ai models have a readable one, 888API ones show their id. */
-const modelName = (m) => m?.name || m?.id || '';
+/** "720P" → "720p" for names. */
+const resLabel = (r) => String(r || '').replace(/P$/, 'p');
+/**
+ * A readable model name: 888API channels of a known model read "Seedance 2.5 · 720p" instead of
+ * "C8-seedance2.5-720p"; channelName() gives the channel to show small under it.
+ */
+const modelName = (m) => {
+  if (!m) return '';
+  const line = m.lineName || m.line?.name;
+  if (line) return m.resolutions?.length === 1 ? `${line} · ${resLabel(m.resolutions[0])}` : line;
+  return m.name || m.id || '';
+};
+/** The 888API channel (model id) when modelName() hides it, else ''. */
+const channelName = (m) => (m && (m.lineName || m.line) ? m.id : '');
 const PROVIDER_NAMES = { '888': '888API', kie: 'kie.ai', brioi: 'Brioi' };
 const PROVIDERS = ['888', 'kie', 'brioi'];
 const isBrioi = (x) => x?.provider === 'brioi';
@@ -768,11 +791,20 @@ function currentModel() {
 // Video resolutions, lowest first (888API, kie.ai and Brioi spell them the same way).
 const RES_RANK = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 2.5, '1080P': 3, '2K': 4, '4K': 5 };
 const resRank = (r) => RES_RANK[String(r).toUpperCase()] ?? 0;
+/** The lowest resolution worth showing: 720P unless chosen otherwise ('all' — any). */
+const minRes = () => state.form.minRes || '720P';
+const resOk = (r) => minRes() === 'all' || resRank(r) >= resRank(minRes());
+/** Only the allowed resolutions, unless that leaves none (a model made only in 480p). */
+const okOnly = (list, resOf = (x) => x) => {
+  const ok = list.filter((x) => resOk(resOf(x)));
+  return ok.length ? ok : list;
+};
 
 /** Resolutions to choose from in the studio: the model's own, or its 888API variants (one model per resolution). */
 function resolutionOptions(m) {
-  if (m?.variants?.length) return m.variants.filter((v) => state.models.some((x) => x.id === v.id));
-  return (m?.resolutions || []).map((r) => ({ id: m.id, resolution: r }));
+  if (m?.line && autoOn()) return okOnly(lineResolutions(m), (o) => o.resolution);
+  if (m?.variants?.length) return okOnly(m.variants.filter((v) => state.models.some((x) => x.id === v.id)), (o) => o.resolution);
+  return okOnly((m?.resolutions || []).map((r) => ({ id: m.id, resolution: r })), (o) => o.resolution);
 }
 
 function priceFor(m, seconds, res = state.form.resolution) {
@@ -803,8 +835,46 @@ function costFor(m, seconds, res = state.form.resolution) {
 }
 const costText = (c) => (c.unit === 'credits' ? credits(c.value) : yuan(c.value));
 
+// ------------------------------------------------------------------ auto channel (888API)
+// One model is sold by 888API through many channels at different prices. With "auto" on, the studio
+// keeps the cheapest working channel of the model's line that can make this video (the server picks
+// again at create time, by the same rule).
+const MIN_CHANNEL_SCORE = 70;
+const autoOn = () => state.form.autoChannel !== false;
+const channelWorks = (x) => !x.down && !x.rating?.failing && (x.rating?.score == null || x.rating.score >= MIN_CHANNEL_SCORE);
+const lineOf = (m) => (m?.line ? state.models.filter((x) => x.line?.key === m.line.key) : []);
+
+/** The channel auto would take for this resolution (and duration, when one fits it). */
+function bestChannel(m, res, seconds = Number(state.form.seconds)) {
+  const f = state.form;
+  const fit = lineOf(m).filter((x) => x.resolutions.includes(res) && x.ratios.includes(f.ratio) && fitsRefs(x) && (!f.frames || x.firstLast));
+  if (!fit.length) return null;
+  const withDur = fit.filter((x) => x.durations.includes(seconds));
+  const list = withDur.length ? withDur : fit;
+  const sc = (x) => x.rating?.score ?? MIN_CHANNEL_SCORE + 10;
+  const cost = (x) => studioPrice(x, x.durations.includes(seconds) ? seconds : x.durations[0], res);
+  return list.slice().sort((a, b) => (channelWorks(b) - channelWorks(a)) || (cost(a) - cost(b)) || (sc(b) - sc(a)))[0];
+}
+
+/** Move the form to the channel auto would take now. */
+function applyAutoChannel() {
+  const m = currentModel();
+  if (!m?.line || !autoOn()) return;
+  const all = okOnly([...new Set(lineOf(m).flatMap((x) => x.resolutions))].sort((a, b) => resRank(a) - resRank(b)));
+  const res = all.includes(state.form.resolution) ? state.form.resolution : all.includes('720P') ? '720P' : all[0];
+  const best = bestChannel(m, res);
+  if (best && best.id !== m.id) state.form.model = best.id;
+}
+
+/** Resolutions of the whole line, each with the channel auto would take for it. */
+function lineResolutions(m) {
+  const all = [...new Set(lineOf(m).flatMap((x) => x.resolutions))].sort((a, b) => resRank(a) - resRank(b));
+  return all.map((r) => ({ resolution: r, id: bestChannel(m, r)?.id })).filter((o) => o.id);
+}
+
 /** Clamp the form to what the selected model supports. */
 function normalizeForm() {
+  applyAutoChannel();
   const m = currentModel();
   if (!m) return;
   const f = state.form;
@@ -816,7 +886,13 @@ function normalizeForm() {
   if (!m.ratios.includes(f.ratio)) f.ratio = m.defaultRatio || (m.ratios.includes('16:9') ? '16:9' : m.ratios[0]);
   if (!m.firstLast) f.frames = false;
   // 888API prices do not depend on the resolution (take the best); kie.ai ones do (start with 720P, else the cheapest).
-  if (!m.resolutions.includes(f.resolution)) f.resolution = (m.pricesByRes ? (m.resolutions.includes('720P') ? '720P' : m.resolutions[0]) : m.resolutions[m.resolutions.length - 1]) || null;
+  // A model sold one channel per resolution moves to its variant at an allowed resolution (720p+).
+  if (m.variants && !m.line && !resOk(m.resolutions[0])) {
+    const v = m.variants.find((x) => resOk(x.resolution) && state.models.some((y) => y.id === x.id));
+    if (v) { f.model = v.id; f.resolution = v.resolution; return normalizeForm(); }
+  }
+  const okRes = okOnly(m.resolutions);
+  if (!okRes.includes(f.resolution)) f.resolution = (m.pricesByRes ? (okRes.includes('720P') ? '720P' : okRes[0]) : okRes[okRes.length - 1]) || null;
   const frames = framesOn();
   for (const [kind, max] of [['images', frames ? Math.min(2, m.maxImages) : m.maxImages], ['videos', frames ? 0 : m.maxVideos], ['audios', m.maxAudios]]) {
     if (state.refs[kind].length > max) state.refs[kind] = state.refs[kind].slice(0, max);
@@ -891,10 +967,10 @@ function jobMedia(j) {
   }
   const generating = j.status === 'in_progress';
   if (j.retryAt) return `<div class="state"><div style="font-size:28px">⏳</div><div class="small">${esc(retryText(j))}</div></div>`;
-  return `<div class="state"><div class="spinner"></div><div>${generating ? t('job.generating') : t('job.waiting')}</div>
+  return `<div class="state"${j.taskId ? ` title="${esc(j.taskId)}"` : ''}><div class="spinner"></div><div>${generating ? t('job.generating') : t('job.waiting')}</div>
     <div class="progress ${j.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, j.progress)}%"></i></div>
     <div class="dim small" style="margin-top:6px"><span data-pct>${j.progress > 0 ? `${j.progress}% · ` : ''}</span><span data-elapsed>${elapsed(j)}</span></div>
-    ${j.taskId ? `<div class="dim small mono" style="margin-top:4px;opacity:.7">${esc(j.taskId)}</div>` : ''}</div>`;
+</div>`;
 }
 
 const refundedText = (j) => provText(t(PM() ? 'job.refundedPM' : 'job.refunded'), j?.provider);
@@ -931,6 +1007,17 @@ function moneyTag(j) {
   return `<span class="tag-s ${cls}" title="${hint}">${text}</span>`;
 }
 
+/** The channels a video went through: "⚡ авто" and "🔁 канал 2" with what failed before. */
+function attemptsTag(j) {
+  const tags = [];
+  if (j.params?.auto) tags.push(`<span class="tag-s" title="${esc(t('job.autoHint'))}">⚡ ${t('studio.autoShort')}</span>`);
+  if (j.attempts?.length) {
+    const hint = j.attempts.map((a, i) => `${i + 1}. ${a.model}: ${a.error || ''}`).join('\n');
+    tags.push(`<span class="tag-s mid" title="${esc(t('job.attemptsHint', { list: hint }))}">🔁 ${t('job.channelN', { n: j.attempts.length + 1 })}</span>`);
+  }
+  return tags.join('');
+}
+
 /** "идёт 3 мин" since the job was created. */
 function elapsed(j) {
   const s = Math.max(0, Math.floor(Date.now() / 1000) - j.createdAt);
@@ -945,7 +1032,7 @@ function aspectStyle(j) {
 
 function jobCard(j) {
   const p = j.params || {};
-  return `<article class="job" data-job="${j.id}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
+  return `<article class="job" data-job="${j.id}" data-att="${j.attempts?.length || 0}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
     <div class="job-media" style="${aspectStyle(j)}">${jobMedia(j)}</div>
     <div class="job-body">
       <div class="row" style="justify-content:space-between">
@@ -954,11 +1041,12 @@ function jobCard(j) {
       </div>
       <div class="job-prompt" title="${esc(j.prompt)}">${esc(j.prompt)}</div>
       <div class="job-meta">
-        <span class="tag-s">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)}</span>
+        <span class="tag-s" title="${esc(j.model)}">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)}</span>
         <span class="tag-s">${esc(p.seconds)} ${t('common.sec')}</span>
         <span class="tag-s">${esc(p.ratio)}</span>
         <span class="tag-s">${PM() ? '≈ ' : ''}${sum(j.costUzs)}</span>
         ${moneyTag(j)}
+        ${attemptsTag(j)}
       </div>
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1" target="_blank" rel="noopener">${t('job.download')}</a>` : ''}
@@ -966,7 +1054,7 @@ function jobCard(j) {
         ${j.status === 'review' && isKie(j) && !j.taskId ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${t('job.checkKie')}</a>` : ''}
         ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>
           <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
-        <button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>
+        ${ACTIVE.has(j.status) ? '' : `<button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>`}
         ${j.status === 'completed' && j.hasVideo && state.config?.providers?.['888'] ? `<button class="btn btn-sm btn-ghost" data-voice="${j.id}" title="${esc(t('job.voiceTitle'))}">🎙 ${t('job.voice')}</button>` : ''}
         ${['completed', 'failed'].includes(j.status) ? `<button class="btn btn-sm btn-ghost" data-delete="${j.id}" title="${t('job.delete')}" style="margin-left:auto">✕</button>` : ''}
       </div>
@@ -990,7 +1078,7 @@ function updateJobCards() {
   for (const j of jobs) {
     const el = existing.get(j.id);
     const progressEl = $('.progress > i', el);
-    if (el.dataset.status !== `${j.status}${j.retryAt ? '-retry' : ''}` || el.dataset.money !== String(j.money?.at || '') || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
+    if (el.dataset.status !== `${j.status}${j.retryAt ? '-retry' : ''}` || el.dataset.att !== String(j.attempts?.length || 0) || el.dataset.money !== String(j.money?.at || '') || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
       el.outerHTML = jobCard(j);
       continue;
     }
@@ -1023,8 +1111,9 @@ function typicalMin(modelId) {
 
 function nowItem(j) {
   const stage = j.status === 'in_progress' ? 2 : j.status === 'queued' && !j.retryAt ? 1 : 0;
-  const steps = [t('now.sent'), t('now.queue'), t('now.gen'), t('now.done')]
-    .map((s, i) => `<li class="${i < stage ? 'done' : i === stage ? 'cur' : ''}">${s}</li>`).join('');
+  // One short line per video: the stage now (1/4…), a thin bar and the time; the big cards below
+  // show the same videos, so this stays compact.
+  const stageName = [t('now.sent'), t('now.queue'), t('now.gen'), t('now.done')][stage];
   const typ = typicalMin(j.model);
   const mins = (Date.now() / 1000 - j.createdAt) / 60;
   let note;
@@ -1039,10 +1128,10 @@ function nowItem(j) {
   const p = j.params || {};
   return `<div class="now-item" data-now="${j.id}">
     <div class="now-head"><span class="now-prompt" title="${esc(cleanPrompt(j.prompt))}">${esc(cleanPrompt(j.prompt).slice(0, 90))}</span>
-      <span class="dim small nowrap">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)} · ${esc(p.seconds)} ${t('common.sec')}</span></div>
-    <ol class="now-steps">${steps}</ol>
-    ${j.retryAt || j.status === 'review' ? '' : `<div class="progress ${pct ? '' : 'indeterminate'}"><i style="width:${Math.max(4, pct)}%"></i></div>`}
-    <div class="dim small now-note">${note}</div>
+      <span class="dim small nowrap" title="${esc(j.model)}">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)} · ${esc(p.seconds)} ${t('common.sec')}</span></div>
+    <div class="now-line"><span class="now-stage" title="${esc(t('now.stageOf', { n: stage + 1 }))}">${stage + 1}/4 · ${stageName}</span>
+      ${j.retryAt || j.status === 'review' ? '' : `<div class="progress ${pct ? '' : 'indeterminate'}"><i style="width:${Math.max(4, pct)}%"></i></div>`}
+      <span class="dim small now-note">${note}</span></div>
   </div>`;
 }
 
@@ -1250,20 +1339,48 @@ document.addEventListener('click', async (e) => {
 });
 
 // ------------------------------------------------------------------ studio
-const EXAMPLES = {
-  ru: [
-    ['🏙 Ташкент ночью', 'Аэросъёмка ночного Ташкента, огни Tashkent City, плавный пролёт камеры, кинематографичный стиль'],
-    ['🍲 Плов', 'Повар готовит узбекский плов в большом казане на открытом огне, пар поднимается, крупный план, тёплый свет'],
-    ['🛍 Реклама товара', 'Флакон духов вращается на мраморном подиуме, мягкий студийный свет, отражения, премиальная реклама'],
-    ['🐎 Горы', 'Всадник скачет по горному плато на рассвете, туман в долине, камера следует сбоку, эпично'],
-  ],
-  uz: [
-    ['🏙 Toshkent kechasi', "Kechki Toshkentning havodan suratga olinishi, Tashkent City chiroqlari, kamera ravon uchadi, kinematografik uslub"],
-    ['🍲 Osh', "Oshpaz katta qozonda olov ustida o'zbek oshini pishirmoqda, bug' ko'tariladi, yaqin plan, iliq yorug'lik"],
-    ['🛍 Mahsulot reklamasi', "Atir shishasi marmar podiumda aylanadi, yumshoq studiya yorug'i, aks ettirishlar, premium reklama"],
-    ['🐎 Tog\'lar', "Chavandoz tong saharda tog' platosida chopmoqda, vodiyda tuman, kamera yon tomondan kuzatadi, epik"],
-  ],
-};
+// The studio form's width: drag the line between the form and the videos (kept between visits),
+// double-click for the default.
+const STUDIO_FORM_W = 560;
+function setStudioWidth(w, save = true) {
+  const el = $('.studio');
+  if (!el) return 0;
+  const max = Math.max(380, Math.min(960, Math.round(el.getBoundingClientRect().width * 0.65)));
+  const width = Math.round(Math.min(max, Math.max(380, Number(w) || STUDIO_FORM_W)));
+  el.style.setProperty('--studio-form-w', `${width}px`);
+  if (save) localStorage.setItem('vt_studio_form_w', String(width));
+  return width;
+}
+function bindStudioResize() {
+  const handle = $('#studioResize');
+  if (!handle) return;
+  setStudioWidth(localStorage.getItem('vt_studio_form_w') || STUDIO_FORM_W, false);
+  handle.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = $('#studioForm').getBoundingClientRect().width;
+    handle.setPointerCapture(e.pointerId);
+    document.body.classList.add('cv-resizing');
+    const move = (ev) => setStudioWidth(startW + ev.clientX - startX);
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      document.body.classList.remove('cv-resizing');
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  });
+  handle.addEventListener('dblclick', () => setStudioWidth(STUDIO_FORM_W));
+  handle.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      setStudioWidth($('#studioForm').getBoundingClientRect().width + (e.key === 'ArrowRight' ? 20 : -20));
+    }
+  });
+}
+window.addEventListener('resize', () => setStudioWidth(localStorage.getItem('vt_studio_form_w') || STUDIO_FORM_W, false));
 
 function ratioShape(r) {
   const [w, h] = r.split(':').map(Number);
@@ -1303,12 +1420,22 @@ function modelTags(m, resolutions = m.resolutions) {
 /** "★ 92" with where it comes from. */
 function ratingTag(m) {
   const r = m.rating;
-  if (!r || r.score == null) return `<span class="tag-s">★ ${t('models.noData')}</span>`;
+  if (!r || r.score == null) return ''; // no rating yet: say nothing rather than a «no data» tag on every model
   const own = r.own.ok + r.own.failed ? `${r.own.ok}/${r.own.ok + r.own.failed}` : '—';
   const hint = isKie(m) ? t('models.own', { ok: r.own.ok, n: r.own.ok + r.own.failed })
     : t('models.ratingHint', { api: r.rate888 != null ? `${Math.round(r.rate888)}%` : '—', own });
   const cls = r.score >= 85 ? 'good' : r.score >= 60 ? 'mid' : 'badtag';
   return `<span class="tag-s ${cls}" title="${esc(hint)}">★ ${t('models.rating', { n: r.score })}</span>`;
+}
+
+/** The "auto channel" switch under the model, with how many channels the line has and which one is on. */
+function autoChannelRow(m) {
+  const list = lineOf(m);
+  const working = list.filter(channelWorks).length;
+  return `<label class="row small check-row auto-channel"><span class="switch"><input type="checkbox" id="autoChannel" ${autoOn() ? 'checked' : ''} /><span></span></span>
+    <span>⚡ ${t('studio.auto')}<span class="dim">${autoOn()
+      ? t('studio.autoOn', { line: m.line.name, n: list.length, w: working, ch: m.id })
+      : t('studio.autoOff', { line: m.line.name, n: list.length })}</span></span></label>`;
 }
 
 /** Can the model take the references already added in the studio? */
@@ -1440,6 +1567,7 @@ function renderStudio() {
     </section>`}
     ${state.config && !state.config.apiConfigured ? `<div class="notice warn" style="margin-bottom:16px">${t('common.notConfigured')}</div>` : ''}
     <div class="studio">
+      <div class="studio-resize" id="studioResize" tabindex="0" role="separator" aria-orientation="vertical" title="${esc(t('studio.resize'))}"></div>
       <form class="card studio-form" id="studioForm">
         <div class="step">
           <div class="step-title"><label for="prompt">${t('studio.prompt')}</label><span class="hint" id="promptCount">${f.prompt.length}/${promptMax(m)}</span></div>
@@ -1454,9 +1582,6 @@ function renderStudio() {
               <button type="button" class="btn btn-sm btn-ghost" id="myPrompts">${t('studio.myPrompts')}</button>
             </span>
           </div>
-          <div class="examples"><span class="dim small" style="align-self:center">${t('studio.examples')}</span>
-            ${EXAMPLES[lang].map(([label, text], i) => `<button type="button" class="example" data-example="${i}">${esc(label)}</button>`).join('')}
-          </div>
         </div>
 
         <div class="step">
@@ -1465,11 +1590,13 @@ function renderStudio() {
             ${m ? familyBadge(m.family) : ''}
             <span style="min-width:0">
               <div class="name">${m ? esc(modelName(m)) : state.models.length ? t('studio.choose') : t('models.loading')}</div>
-              ${m ? `<div class="meta">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}</div>
+              ${channelName(m) ? `<div class="chan">${esc(channelName(m))}</div>` : ''}
+              ${m ? `<div class="meta">${channelName(m) ? '' : `${esc(m.family)} · ${esc(m.resolutions.join('/'))} · `}${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}</div>
               <div class="tags" style="margin-top:4px">${ratingTag(m)}</div>` : ''}
             </span>
             <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
           </button>
+          ${m?.line ? autoChannelRow(m) : ''}
           ${!m?.down && m?.rating?.score != null && m.rating.score < 60 ? `<div class="notice warn" style="margin-top:10px">${t('studio.lowRating', { n: m.rating.score })}</div>` : ''}
           ${m?.down ? `<div class="notice warn" style="margin-top:10px">${t('studio.modelDown', { t: new Date(m.down.since * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) })}</div>` : ''}
         </div>
@@ -1493,10 +1620,10 @@ function renderStudio() {
 
         ${resolutionOptions(m).length > 1 ? `
         <div class="step">
-          <div class="step-title">${t('studio.resolution')}${m.variants ? `<span class="hint">${esc(m.familyName)}</span>` : ''}</div>
+          <div class="step-title">${t('studio.resolution')}${m.line && autoOn() ? `<span class="hint">${esc(m.line.name)} · ${t('studio.autoShort')}</span>` : m.variants ? `<span class="hint">${esc(m.familyName)}</span>` : ''}</div>
           <div class="chips">${resolutionOptions(m).map((o) => {
             const vm = state.models.find((x) => x.id === o.id) || m;
-            const on = o.id === m.id && o.resolution === (m.variants ? m.resolutions[0] : f.resolution);
+            const on = o.id === m.id && o.resolution === (m.variants || (m.line && autoOn()) ? (m.resolutions.includes(f.resolution) ? f.resolution : m.resolutions[0]) : f.resolution);
             return `<button type="button" class="chip res-chip ${on ? 'active' : ''}" data-res="${esc(o.resolution)}" data-variant="${esc(o.id)}">${esc(o.resolution)}<small>${PM() ? '≈ ' : ''}${sum(studioPrice(vm, Number(f.seconds), o.resolution))}</small></button>`;
           }).join('')}</div>
         </div>` : ''}
@@ -1682,13 +1809,8 @@ function bindStudio() {
     }
   });
   $('#myPrompts').addEventListener('click', openPrompts);
-  $$('[data-example]').forEach((b) =>
-    b.addEventListener('click', () => {
-      prompt.value = EXAMPLES[lang][Number(b.dataset.example)][1];
-      prompt.dispatchEvent(new Event('input'));
-    }),
-  );
   $('#pickModel').addEventListener('click', openModelPicker);
+  bindStudioResize();
   const dur = $('#dur');
   if (dur) {
     const m = currentModel();
@@ -1701,7 +1823,8 @@ function bindStudio() {
       renderStudio();
     });
   }
-  $$('[data-ratio]').forEach((b) => b.addEventListener('click', () => { state.form.ratio = b.dataset.ratio; saveForm(); renderStudio(); }));
+  $$('[data-ratio]').forEach((b) => b.addEventListener('click', () => { state.form.ratio = b.dataset.ratio; normalizeForm(); renderStudio(); }));
+  $('#autoChannel')?.addEventListener('change', (e) => { state.form.autoChannel = e.target.checked; normalizeForm(); renderStudio(); });
   $$('[data-res]').forEach((b) => b.addEventListener('click', () => {
     // 888API variants are separate models: switching the resolution switches the model.
     if (b.dataset.variant && b.dataset.variant !== state.form.model) state.form.model = b.dataset.variant;
@@ -1836,6 +1959,7 @@ async function submitJob(e, confirmOverBudget = false) {
       resolution: f.resolution,
       ...(framesOn() ? { frames: true } : {}),
       ...(refVideoExtra(m) ? { refVideoSeconds: refVideoExtra(m) } : {}),
+      ...(m.line && autoOn() ? { autoChannel: true } : {}),
       ...links,
       refs,
       confirmOverBudget,
@@ -1871,7 +1995,7 @@ function openModelPicker() {
   // Each service is its own tab, with its own balance; opens on the service of the current model.
   const providers = PROVIDERS.filter((p) => state.models.some((m) => provOf(m) === p));
   const current = state.models.find((m) => m.id === state.form.model);
-  const filters = { family: 'all', photo: false, fit: hasRefs, rec: false, minRes: state.form.minRes || 'all', sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
+  const filters = { family: 'all', photo: false, fit: hasRefs, rec: false, minRes: minRes(), sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
   const RES_FILTERS = ['all', '720P', '1080P', '2K'];
   const fitsRes = (r) => filters.minRes === 'all' || resRank(r) >= resRank(filters.minRes);
   // A model and its 888API variants (one model per resolution) are one row: the variant shown is the
@@ -1912,8 +2036,8 @@ function openModelPicker() {
       <div class="chips"><button type="button" class="chip" data-sort="rating">★ ${t('models.sortRating')}</button><button type="button" class="chip" data-sort="price">${t('models.sortPrice')}</button><button type="button" class="chip" data-sort="quality">${t('models.sortQuality')}</button></div>
     </div>
     <div class="chips res-filter" style="margin-top:10px" id="mres"></div>
+    <div id="mauto"></div>
     <div class="chips" style="margin-top:8px" id="mfam"></div>
-    <div id="mbest"></div>
     <div class="model-list" id="mlist"></div>`,
     { wide: true },
   );
@@ -1923,21 +2047,26 @@ function openModelPicker() {
     const inTab = state.models.filter((m) => provOf(m) === filters.provider);
     // Resolution filter over every service: how many models each one has at that resolution.
     const countAt = (p) => rowsOf(state.models.filter((m) => provOf(m) === p)).length;
+    // One row of filters: quality, then the switches (with photo, recommended, fits the files).
     $('#mres', body).innerHTML = `<span class="dim small" style="align-self:center">${t('models.minRes')}</span>
-      ${RES_FILTERS.map((r) => `<button type="button" class="chip ${filters.minRes === r ? 'active' : ''}" data-minres="${r}">${r === 'all' ? t('models.anyRes') : `${r}+`}</button>`).join('')}`;
+      ${RES_FILTERS.map((r) => `<button type="button" class="chip ${filters.minRes === r ? 'active' : ''}" data-minres="${r}">${r === 'all' ? t('models.anyRes') : `${r}+`}</button>`).join('')}
+      <span class="chip-sep"></span>
+      ${inTab.some((m) => m.recommended) ? `<button type="button" class="chip" data-rec>✓ ${t('models.onlyRecommended')}</button>` : ''}
+      <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
+      ${hasRefs ? `<button type="button" class="chip" data-fit>📎 ${t('models.fit')}</button>` : ''}`;
     $$('[role=tab][data-prov]', body).forEach((b) => {
       const p = b.dataset.prov;
       const meta = b.querySelector('.prov-meta');
       if (meta) meta.textContent = `${walletText(p) ? `${walletText(p)} · ` : ''}${t('models.count', { n: countAt(p) })}`;
     });
+    // Family chips only where there is no auto choice by model (services other than 888API).
     const families = [...new Set(inTab.map((m) => m.family))];
     if (filters.family !== 'all' && !families.includes(filters.family)) filters.family = 'all';
-    $('#mfam', body).innerHTML = `
+    const hasLines = inTab.some((m) => m.line);
+    $('#mfam', body).innerHTML = !hasLines && families.length > 1 ? `
       <button type="button" class="chip" data-fam="all">${t('models.all')}</button>
-      ${families.length > 1 ? families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('') : ''}
-      ${inTab.some((m) => m.recommended) ? `<button type="button" class="chip" data-rec>✓ ${t('models.onlyRecommended')}</button>` : ''}
-      <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
-      ${hasRefs ? `<button type="button" class="chip" data-fit>📎 ${t('models.fit')}</button>` : ''}`;
+      ${families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('')}` : '';
+    $('#mfam', body).hidden = !$('#mfam', body).innerHTML.trim();
     $$('[data-fam]', body).forEach((b) => b.classList.toggle('active', b.dataset.fam === filters.family));
     $$('[data-sort]', body).forEach((b) => b.classList.toggle('active', b.dataset.sort === filters.sort));
     $('[data-photo]', body).classList.toggle('active', filters.photo);
@@ -1963,14 +2092,27 @@ function openModelPicker() {
           : (b.featured - a.featured) ||
             (filters.sort === 'price' ? price(a) - price(b) : b.resRank - a.resRank || price(a) - price(b)),
       );
-    // The cheapest of the models that work well right now.
-    const reliable = list.filter((m) => (m.rating?.score ?? 0) >= 90);
-    const pool = reliable.length ? reliable : list.filter((m) => (m.rating?.score ?? 0) >= 80);
-    const best = pool.sort((a, b) => price(a) - price(b))[0];
-    $('#mbest', body).innerHTML = best
-      ? `<button type="button" class="model-best" data-pick="${esc(best.id)}"><span class="lbl">${t('models.best')}</span>
-          <strong>${esc(modelName(best))}</strong><span class="dim">${t('models.bestText', { r: best.rating.score, p: sum(price(best)) })}</span></button>`
-      : '';
+    // Auto choice by model: one button per line (HappyWan, Seedance 2.5…), the cheapest working channel.
+    const lines = new Map();
+    for (const m of inTab) if (m.line && m.resolutions.some(fitsRes)) {
+      if (!lines.has(m.line.key)) lines.set(m.line.key, { line: m.line, list: [] });
+      lines.get(m.line.key).list.push(m);
+    }
+    const autoRows = [...lines.values()]
+      .filter((l) => !q || l.line.name.toLowerCase().includes(q) || l.list.some(matches))
+      .map((l) => {
+        const ok = l.list.filter((x) => channelWorks(x) && x.resolutions.some(fitsRes) && (!filters.fit || fitsRefs(x)));
+        const cheapest = ok.length ? Math.min(...ok.map((x) => priceFor(x, x.durations.includes(seconds) ? seconds : x.durations[0], x.resolutions.find(fitsRes)))) : null;
+        return { ...l, ok: ok.length, cheapest };
+      })
+      .filter((l) => l.ok)
+      .sort((a, b) => b.list.length - a.list.length);
+    const autoNow = autoOn() && current?.line;
+    $('#mauto', body).innerHTML = autoRows.length ? `
+      <div class="auto-lines"><span class="dim small">⚡ ${t('models.autoPick')}</span>
+        ${autoRows.map((l) => `<button type="button" class="chip auto-line ${autoNow && current.line.key === l.line.key ? 'active' : ''}" data-autoline="${esc(l.line.key)}" title="${esc(t('models.autoLineHint', { n: l.list.length, w: l.ok }))}">
+          <strong>${esc(l.line.name)}</strong><small>${t('models.from')} ${sum(l.cheapest)} · ${t('models.channels', { n: l.ok })}</small></button>`).join('')}
+      </div>` : '';
     $('#mlist', body).innerHTML = list.length
       ? list
         .map((m) => {
@@ -1978,7 +2120,7 @@ function openModelPicker() {
           const famRes = resOf.get(m.id) || m.resolutions;
           return `<button type="button" class="model-row ${m.variants?.some((v) => v.id === state.form.model) || m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
             ${familyBadge(m.family)}
-            <div class="info"><div class="title">${esc(m.familyName || modelName(m))}</div>${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}${m.hints?.length ? `<div class="desc hints">${esc(m.hints.join(' · '))}</div>` : ''}<div class="tags">${modelTags(m, famRes)}</div></div>
+            <div class="info"><div class="title">${esc(m.lineName ? (m.variants ? m.lineName : modelName(m)) : m.familyName || modelName(m))}</div>${m.lineName ? `<div class="chan">${esc(m.variants ? m.familyName : m.id)}</div>` : ''}${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}${m.hints?.length ? `<div class="desc hints">${esc(m.hints.join(' · '))}</div>` : ''}<div class="tags">${modelTags(m, famRes)}</div></div>
             <div class="price">${m.variants && famRes.length > 1 ? `<small>${t('models.from')}</small>` : ''}${sum(priceFor(m, d, m.resolutions[0]))}<small>${m.variants ? `${m.resolutions[0]} · ` : ''}${t('models.forDur', { n: d })}</small></div>
           </button>`;
         })
@@ -1999,12 +2141,29 @@ function openModelPicker() {
     if (e.target.closest('[data-photo]')) { filters.photo = !filters.photo; draw(); return; }
     if (e.target.closest('[data-rec]')) { filters.rec = !filters.rec; draw(); return; }
     const mr = e.target.closest('[data-minres]');
-    if (mr) { filters.minRes = mr.dataset.minres; state.form.minRes = filters.minRes; saveForm(); draw(); return; }
+    if (mr) { filters.minRes = mr.dataset.minres; state.form.minRes = filters.minRes; normalizeForm(); draw(); return; }
     if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
     const prov = e.target.closest('[data-prov]');
     if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; draw(); return; }
+    const al = e.target.closest('[data-autoline]');
+    if (al) {
+      // Auto by model: start from any channel of the line; the form moves to the best one.
+      const inLine = state.models.filter((m) => m.line?.key === al.dataset.autoline && m.resolutions.some(fitsRes));
+      const res = inLine.some((m) => m.resolutions.includes(state.form.resolution)) && fitsRes(state.form.resolution)
+        ? state.form.resolution
+        : [...new Set(inLine.flatMap((m) => m.resolutions))].filter(fitsRes).sort((a, b) => resRank(a) - resRank(b)).find((r) => r === '720P') || inLine[0]?.resolutions.find(fitsRes);
+      state.form.autoChannel = true;
+      state.form.resolution = res;
+      state.form.model = (inLine.find((m) => m.resolutions.includes(res)) || inLine[0]).id;
+      normalizeForm();
+      closeModal();
+      renderStudio();
+      return;
+    }
     const pick = e.target.closest('[data-pick]');
     if (pick) {
+      // A channel picked by hand stays: auto is off until it is switched back on.
+      state.form.autoChannel = false;
       state.form.model = pick.dataset.pick;
       // A model sold per resolution: keep the resolution chosen before, when the filter allows it.
       const fam = currentModel()?.variants;
@@ -2195,6 +2354,7 @@ async function renderWallet() {
 
 // ------------------------------------------------------------------ prices
 let pricesSort = 'rating';
+const openPriceGroups = new Set();
 function renderPrices() {
   const app = $('#app');
   if (PM() && !state.user) return renderNeedLogin();
@@ -2210,26 +2370,76 @@ function renderPrices() {
     const ql = q.toLowerCase();
     const list = state.models
       .filter((m) => !ql || m.id.toLowerCase().includes(ql) || modelName(m).toLowerCase().includes(ql) || m.family.toLowerCase().includes(ql))
+      .filter((m) => m.resolutions.some(resOk)) // nothing below the chosen quality (720p+ by default)
       .sort(sorts[pricesSort] || sorts.rating);
+    $$('[data-pminres]').forEach((b) => b.classList.toggle('active', b.dataset.pminres === minRes()));
     // Durations differ by model: a column shows the closest length within 2 s.
     const near = (m, c) => m.durations.reduce((best, x) => (Math.abs(x - c) < Math.abs(best - c) ? x : best), m.durations[0]);
+    const priceAt = (m, d) => m.pricesByRes?.[okOnly(m.resolutions)[0]]?.[d] ?? m.prices[d];
     const cell = (m, c) => {
       const d = near(m, c);
       if (Math.abs(d - c) > 2) return '<span class="dim">—</span>';
-      const cost = m.costs ? `<div class="dim small">${costText({ value: m.costs[d], unit: m.costUnit === 'credits' ? 'credits' : 'cny' })}</div>` : '';
-      return `${fmt(m.prices[d])}${d !== c ? ` <span class="dim small">· ${d}${t('common.sec')}</span>` : ''}${cost}`;
+      // Models priced by resolution show the price of the lowest allowed one.
+      const r = okOnly(m.resolutions)[0];
+      const costV = m.costsByRes?.[r]?.[d] ?? m.costs?.[d];
+      const cost = m.costs ? `<div class="dim small">${costText({ value: costV, unit: m.costUnit === 'credits' ? 'credits' : 'cny' })}</div>` : '';
+      return `${fmt(priceAt(m, d))}${d !== c ? ` <span class="dim small">· ${d}${t('common.sec')}</span>` : ''}${cost}`;
     };
     $$('[data-psort]').forEach((b) => b.classList.toggle('active', b.dataset.psort === pricesSort));
-    $('#ptable').innerHTML = list
-      .map((m) => `<tr>
-        <td><div class="row">${familyBadge(m.family)}<div><div style="font-weight:600">${esc(modelName(m))}</div><div class="dim small">${esc(m.family)}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}${m.perSecond ? ` · ${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
+    // One row per model: the channels of one 888API model (a line, or one model per resolution) are
+    // folded under it, with the lowest price; the row opens to show every channel.
+    const groups = new Map();
+    for (const m of list) {
+      const key = m.lineName ? `L:${m.lineName}` : m.variants ? `V:${m.familyName}` : `M:${m.id}`;
+      if (!groups.has(key)) groups.set(key, { key, name: m.lineName || m.familyName || modelName(m), list: [] });
+      groups.get(key).list.push(m);
+    }
+    const refsOf = (ms) => {
+      const mx = (k) => Math.max(...ms.map((m) => m[k] || 0));
+      return [mx('maxImages') ? `🖼${mx('maxImages')}` : '', mx('maxVideos') ? `🎬${mx('maxVideos')}` : '', mx('maxAudios') ? `🎵${mx('maxAudios')}` : ''].filter(Boolean).join(' ') || '—';
+    };
+    const lenOf = (ms) => {
+      const lo = Math.min(...ms.map((m) => m.durations[0]));
+      const hi = Math.max(...ms.map((m) => m.durations[m.durations.length - 1]));
+      return `${lo}${hi > lo ? `–${hi}` : ''} ${t('common.sec')}`;
+    };
+    const resOfGroup = (ms) => [...new Set(ms.flatMap((m) => m.resolutions))].filter(resOk).sort((x, y) => resRank(x) - resRank(y));
+    // The lowest price for a column among the channels that work.
+    const groupCell = (ms, c) => {
+      const ok = ms.filter((m) => !m.down);
+      const vals = (ok.length ? ok : ms).map((m) => {
+        const d = near(m, c);
+        return Math.abs(d - c) > 2 ? null : priceAt(m, d);
+      }).filter((v) => v != null);
+      if (!vals.length) return '<span class="dim">—</span>';
+      return `<small class="dim">${t('models.from')}</small> ${fmt(Math.min(...vals))}`;
+    };
+    const channelRow = (m, sub) => `<tr class="${sub ? 'ch-row' : ''}">
+        <td><div class="row">${sub ? '<span class="ch-indent"></span>' : familyBadge(m.family)}<div><div style="font-weight:600">${esc(sub ? m.id : modelName(m))}</div><div class="dim small">${sub ? '' : esc(m.family)}${!sub && channelName(m) ? ` · ${esc(m.id)}` : ''}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}${m.perSecond ? `${sub ? '' : ' · '}${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
           <div class="tags" style="margin-top:4px">${ratingTag(m)}</div></div></div></td>
-        <td>${esc(m.resolutions.join('/'))}${m.pricesByRes ? `<div class="dim small">${t('prices.forRes', { r: esc(m.resolutions[0]) })}</div>` : ''}</td>
-        <td class="nowrap">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</td>
-        <td class="nowrap small">${[m.maxImages ? `🖼${m.maxImages}` : '', m.maxVideos ? `🎬${m.maxVideos}` : '', m.maxAudios ? `🎵${m.maxAudios}` : ''].filter(Boolean).join(' ') || '—'}</td>
+        <td>${esc(okOnly(m.resolutions).join('/'))}${m.pricesByRes ? `<div class="dim small">${t('prices.forRes', { r: esc(okOnly(m.resolutions)[0]) })}</div>` : ''}</td>
+        <td class="nowrap">${lenOf([m])}</td>
+        <td class="nowrap small">${refsOf([m])}</td>
         ${cols.map((c) => `<td class="num">${cell(m, c)}</td>`).join('')}
         <td><a class="btn btn-sm btn-ghost" href="#/studio" data-use="${esc(m.id)}">→</a></td>
-      </tr>`)
+      </tr>`;
+    $('#ptable').innerHTML = [...groups.values()]
+      .map((g) => {
+        if (g.list.length === 1) return channelRow(g.list[0], false);
+        const open = openPriceGroups.has(g.key);
+        const best = [...g.list].sort((x, y) => score(y) - score(x))[0];
+        const working = g.list.filter((m) => !m.down).length;
+        return `<tr class="group-row ${open ? 'open' : ''}" data-group="${esc(g.key)}">
+          <td><div class="row">${familyBadge(best.family)}<div><div style="font-weight:600">${esc(g.name)}</div>
+            <div class="dim small">${best.family !== g.name ? `${esc(best.family)} · ` : ''}<button type="button" class="link-btn" data-group="${esc(g.key)}">${open ? '▾' : '▸'} ${t('prices.channels', { n: g.list.length })}</button>${working < g.list.length ? ` · ${t('prices.working', { n: working })}` : ''}</div>
+            <div class="tags" style="margin-top:4px">${ratingTag(best)}</div></div></div></td>
+          <td>${esc(resOfGroup(g.list).join('/'))}</td>
+          <td class="nowrap">${lenOf(g.list)}</td>
+          <td class="nowrap small">${refsOf(g.list)}</td>
+          ${cols.map((c) => `<td class="num">${groupCell(g.list, c)}</td>`).join('')}
+          <td>${g.key.startsWith('L:') ? `<a class="btn btn-sm btn-ghost" href="#/studio" data-useline="${esc(g.list[0].id)}" title="${esc(t('studio.auto'))}">⚡→</a>` : `<a class="btn btn-sm btn-ghost" href="#/studio" data-use="${esc(best.id)}">→</a>`}</td>
+        </tr>${open ? [...g.list].sort((x, y) => !!x.down - !!y.down || priceFor(x, 5) - priceFor(y, 5)).map((m) => channelRow(m, true)).join('') : ''}`;
+      })
       .join('');
   };
   app.innerHTML = `
@@ -2237,6 +2447,7 @@ function renderPrices() {
       <div><h1>${t('prices.title')}</h1><p class="muted">${t('prices.subtitle')}</p></div>
       <div class="exp-head-r">
         <div class="seg" role="group">${[['rating', t('models.sortRating')], ['price', t('models.sortPrice')], ['family', 'A–Z']].map(([k, l]) => `<button data-psort="${k}" class="${k === pricesSort ? 'active' : ''}">${l}</button>`).join('')}</div>
+        <div class="seg" role="group" title="${t('models.minRes')}">${['all', '720P', '1080P'].map((r) => `<button data-pminres="${r}" class="${r === minRes() ? 'active' : ''}">${r === 'all' ? t('models.anyRes') : `${r}+`}</button>`).join('')}</div>
         <input class="input input-sm" id="psearch" type="search" placeholder="${t('prices.search')}" />
       </div>
     </div>
@@ -2247,11 +2458,21 @@ function renderPrices() {
   draw();
   $('#psearch').addEventListener('input', (e) => { q = e.target.value; draw(); });
   $$('[data-psort]').forEach((b) => b.addEventListener('click', () => { pricesSort = b.dataset.psort; draw(); }));
+  $$('[data-pminres]').forEach((b) => b.addEventListener('click', () => { state.form.minRes = b.dataset.pminres; normalizeForm(); saveForm(); draw(); }));
   $('#ptable').addEventListener('click', (e) => {
-    const use = e.target.closest('[data-use]');
+    const use = e.target.closest('[data-use], [data-useline]');
     if (use) {
-      state.form.model = use.dataset.use;
+      // ⚡ on a model row: auto channel; a channel row: that very channel.
+      state.form.autoChannel = !!use.dataset.useline;
+      state.form.model = use.dataset.use || use.dataset.useline;
       normalizeForm();
+      return;
+    }
+    const g = e.target.closest('[data-group]');
+    if (g) {
+      const k = g.dataset.group;
+      if (openPriceGroups.has(k)) openPriceGroups.delete(k); else openPriceGroups.add(k);
+      draw();
     }
   });
 }
@@ -2523,15 +2744,25 @@ async function adminSettings(body) {
   body.innerHTML = PM()
     ? `
     <form class="card" id="setForm">
-      <h3>Курс и бюджет</h3>
-      <div class="spacer"></div>
-      <div class="form-grid">
-        <div class="field"><label class="label">Курс юаня для расчёта в сумах</label>${rateSelect}${rateNote}</div>
-        <div class="field"><label class="label">Ручной (и запасной) курс, сум за ¥</label><input class="input" name="manualRate" type="number" step="0.01" value="${s.manualRate}" /></div>
-        <div class="field"><label class="label">Бюджет на месяц, сум (0 — без лимита)</label><input class="input" name="monthlyBudget" type="number" step="10000" min="0" value="${s.monthlyBudget}" />
-          <div class="dim small" style="margin-top:4px">При превышении приложение спросит подтверждение</div></div>
-        <div class="field"><label class="label">Предупреждать, когда на 888API меньше, ¥</label><input class="input" name="lowBalanceCny" type="number" step="1" min="0" value="${s.lowBalanceCny}" /></div>
-        <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" min="1" value="${s.roundTo}" /></div>
+      <div class="set-groups">
+        <section class="set-group"><h3>💱 Курс</h3>
+          <div class="field"><label class="label">Курс юаня для расчёта в сумах</label>${rateSelect}${rateNote}</div>
+          <div class="field"><label class="label">Ручной (и запасной) курс, сум за ¥</label><input class="input" name="manualRate" type="number" step="0.01" value="${s.manualRate}" /></div>
+          <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" min="1" value="${s.roundTo}" /></div>
+        </section>
+        <section class="set-group"><h3>💰 Бюджет</h3>
+          <div class="field"><label class="label">Бюджет на месяц, сум</label><input class="input" name="monthlyBudget" type="number" step="10000" min="0" value="${s.monthlyBudget}" />
+            <div class="dim small" style="margin-top:4px">0 — без лимита. При превышении приложение спросит подтверждение</div></div>
+          <div class="field"><label class="label">Предупреждать, когда на 888API меньше, ¥</label><input class="input" name="lowBalanceCny" type="number" step="1" min="0" value="${s.lowBalanceCny}" /></div>
+        </section>
+        <section class="set-group"><h3>⚡ Каналы 888API</h3>
+          <div class="field"><label class="label">Если задача не удалась</label>
+            <select class="select" name="autoFailover">
+              <option value="on" ${s.autoFailover !== false ? 'selected' : ''}>Повторить на другом канале</option>
+              <option value="off" ${s.autoFailover === false ? 'selected' : ''}>Показать ошибку</option>
+            </select>
+            <div class="dim small" style="margin-top:4px">До 2 повторов на другом канале той же модели; не при отказе модерации. Неудачная задача 888API денег не стоит</div></div>
+        </section>
       </div>
       ${kieBlock}
       ${brioiBlock}
@@ -2547,6 +2778,12 @@ async function adminSettings(body) {
         <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" value="${s.roundTo}" /></div>
         <div class="field"><label class="label">Мин. пополнение, сум</label><input class="input" name="minTopup" type="number" step="1000" value="${s.minTopup}" /></div>
         <div class="field"><label class="label">Бонус за регистрацию, сум</label><input class="input" name="welcomeBonus" type="number" step="1000" value="${s.welcomeBonus}" /></div>
+        <div class="field"><label class="label">Если задача 888API не удалась</label>
+          <select class="select" name="autoFailover">
+            <option value="on" ${s.autoFailover !== false ? 'selected' : ''}>Повторить на другом канале</option>
+            <option value="off" ${s.autoFailover === false ? 'selected' : ''}>Показать ошибку</option>
+          </select>
+          <div class="dim small" style="margin-top:4px">До 2 повторов; не при отказе модерации. Неудачная задача 888API денег не стоит</div></div>
       </div>
       <div class="field" style="margin-top:14px"><label class="label">Инструкция по оплате (видят пользователи)</label>
         <textarea class="textarea" name="paymentInstructions" style="min-height:90px">${esc(s.paymentInstructions)}</textarea></div>
@@ -2586,6 +2823,8 @@ function keyStatusHtml(st) {
 
 async function adminKeys(body) {
   const { keys } = await api('GET', '/api/admin/keys');
+  // 888API is the main service and always shown; the others only once their key is set (else folded away).
+  const keyShown = (k) => k.id === '888' || k.set;
   const status = {};
   const card = (k) => `
     <section class="card key-card" data-key="${k.id}">
@@ -2609,7 +2848,13 @@ async function adminKeys(body) {
   body.innerHTML = `
     <p class="muted small" style="margin:0 0 14px">Ключи хранятся только на этом сервере и не показываются целиком. Новый ключ сначала проверяется у сервиса:
       если сервис его не принимает, он не сохраняется. Ключ, заданный здесь, важнее ключа из .env.</p>
-    <div class="key-list">${keys.map(card).join('')}</div>`;
+    <div class="key-list">${keys.filter(keyShown).map(card).join('')}</div>
+    ${keys.some((k) => !keyShown(k)) ? `
+    <details class="card key-more">
+      <summary><strong>+ ${lang === 'uz' ? 'Boshqa servisni ulash' : 'Подключить другой сервис'}</strong>
+        <span class="dim small">${keys.filter((k) => !keyShown(k)).map((k) => esc(k.name)).join(' · ')} — ${lang === 'uz' ? 'ixtiyoriy, asosiysi 888API' : 'необязательно, основной — 888API'}</span></summary>
+      <div class="key-list" style="margin-top:12px">${keys.filter((k) => !keyShown(k)).map(card).join('')}</div>
+    </details>` : ''}`;
 
   const paint = (id) => {
     const el = $(`[data-key="${id}"] [data-status]`, body);
@@ -3054,6 +3299,8 @@ function niceMax(v) {
 
 /** Column chart of daily spending: single series, hover tooltip, table fallback. */
 function dailyChart(daily, money = yuan) {
+  // Nothing spent in 30 days: a line of text, not an empty plot with a made-up axis.
+  if (!daily.some((d) => d.uzs > 0)) return `<div class="chart-empty muted">${t('exp.noSpend')}</div>`;
   const max = niceMax(Math.max(...daily.map((d) => d.uzs)));
   const ticks = [0, max / 2, max];
   const dayLabel = (d) => `${d.day.slice(8, 10)}.${d.day.slice(5, 7)}`;
@@ -3143,7 +3390,7 @@ function byModelCard(e, p, total, money) {
       <div class="section-title"><h3>${t('exp.byModel')}</h3><span class="pill">${t(`exp.${expPeriod}`)}</span></div>
       <div class="dim small" style="margin-bottom:12px">${sum(total.uzs)} · ${money(total.amount)} · ${t('exp.videos', { n: total.count })}</div>
       ${list.length ? `<div class="hbars">${list.map((m) => `
-        <div class="hbar"><div class="hbar-name" title="${esc(m.model)}">${esc(modelName(state.models.find((x) => x.id === m.model)) || m.model)}</div>
+        <div class="hbar"><div class="hbar-name" title="${esc(m.model)}">${esc(modelName(state.models.find((x) => x.id === m.model)) || m.model)}${channelName(state.models.find((x) => x.id === m.model)) ? ` <span class="dim small">${esc(m.model)}</span>` : ''}</div>
           <div class="hbar-track"><i style="width:calc((100% - 110px) * ${(m.uzs / max).toFixed(4)})"></i><span>${sum(m.uzs)} <span class="dim">· ${m.count}</span></span></div></div>`).join('')}</div>`
         : `<p class="muted">${t('exp.noData')}</p>`}
     </div>`;
@@ -3155,6 +3402,14 @@ function dailyCard(daily, money) {
       <div class="section-title"><h3>${t('exp.daily')}</h3><span class="dim small">${t('exp.daily30')}</span></div>
       ${dailyChart(daily, money)}
     </div>`;
+}
+
+/** The «all services» total tile, put into the provider's row when there is one provider only. */
+let expLead = '';
+
+/** Spending of the open provider for the chosen period (the period switch is at the top). */
+function periodStat(x, money) {
+  return `<div class="stat"><div class="k">${t(`exp.${expPeriod}`)}</div><div class="v">${sum(x.uzs)}</div><div class="dim small">${x.amount ? `${money(x.amount)} · ` : ''}${t('exp.videos', { n: x.count })}</div></div>`;
 }
 
 /** Balance tile of a provider. */
@@ -3176,9 +3431,9 @@ function tab888(e, today) {
   return `
     ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowBalance')}</div>` : ''}
     <div class="stats exp-stats">
+      ${expLead}
       ${balanceStat(t('exp.balance'), w, w?.cny != null ? yuan(w.cny) : null, w?.cny != null ? `≈ ${sum(w.uzs)}` : '', e.forecast)}
-      ${['today', 'week', 'month'].map((k) => `
-      <div class="stat"><div class="k">${t(`exp.${k}`)}</div><div class="v">${sum(by(k).uzs)}</div><div class="dim small">${yuan(by(k).amount)} · ${t('exp.videos', { n: by(k).count })}</div></div>`).join('')}
+      ${expLead ? '' : periodStat(by(expPeriod), yuan)}
       <div class="stat"><div class="k">${t('exp.rate')}</div><div class="v">${fmt(e.rate.rate)}</div>
         <div class="dim small">${t(`exp.rate.${e.rate.source}`)}${e.rate.source !== 'funding' ? `<br>${t('exp.rateHint')}` : ''}</div></div>
     </div>
@@ -3199,9 +3454,9 @@ function tabBrioi(e, today) {
   return `
     ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowBrioi')}</div>` : ''}
     <div class="stats exp-stats">
+      ${expLead}
       ${balanceStat(t('brioi.balance'), w, w?.cny != null ? yuan(w.cny) : null, w?.cny != null ? `≈ ${sum(w.uzs)}` : '', b.forecast)}
-      ${['today', 'week', 'month'].map((k) => `
-      <div class="stat"><div class="k">${t(`exp.${k}`)}</div><div class="v">${sum(by(k).uzs)}</div><div class="dim small">≈ ${yuan(by(k).amount)} · ${t('exp.videos', { n: by(k).count })}</div></div>`).join('')}
+      ${expLead ? '' : periodStat(by(expPeriod), (n) => `≈ ${yuan(n)}`)}
       <div class="stat"><div class="k">${t('brioi.rate')}</div><div class="v">${fmt(b.rate.rate)}</div>
         <div class="dim small">${t(`brioi.rate.${b.rate.source}`)}</div></div>
     </div>
@@ -3226,9 +3481,9 @@ function tabKie(e, today) {
   return `
       ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowKie')}</div>` : ''}
       <div class="stats exp-stats">
+        ${expLead}
         ${balanceStat(t('kie.balance'), w, w?.credits != null ? credits(w.credits) : null, w?.credits != null ? `$${w.usd.toFixed(2)} ≈ ${sum(w.uzs)}` : '', k.forecast)}
-        ${['today', 'week', 'month'].map((key) => `
-        <div class="stat"><div class="k">${t(`exp.${key}`)}</div><div class="v">${sum(by(key).uzs)}</div><div class="dim small">${credits(by(key).amount)} · ${t('exp.videos', { n: by(key).count })}</div></div>`).join('')}
+        ${expLead ? '' : periodStat(by(expPeriod), credits)}
         <div class="stat"><div class="k">${t('kie.rate')}</div><div class="v">${r.rate.toFixed(1)}</div>
           <div class="dim small">${t('kie.rateLine', { r: r.rate.toFixed(1), u: 1, usd: fmt(r.usdRate) })}<br>${t(`kie.rate.${r.source}`)}</div></div>
       </div>
@@ -3239,7 +3494,7 @@ function tabKie(e, today) {
           <thead><tr><th>${t('led.when')}</th><th>${t('led.what')}</th><th>${t('led.status')}</th><th class="num">${t('led.estimate')}</th><th class="num">${t('led.took')}</th></tr></thead>
           <tbody>${k.entries.slice(0, 50).map((x) => `<tr>
             <td class="nowrap dim small">${ledTime(x.at)}</td>
-            <td><div class="led-prompt" title="${esc(x.prompt)}">${LED_ICON[x.kind] || '•'} ${esc(x.prompt) || '—'}</div><div class="dim small">${esc(modelName(state.models.find((m) => m.id === x.model)) || x.model)}</div></td>
+            <td><div class="led-prompt" title="${esc(x.prompt)}">${LED_ICON[x.kind] || '•'} ${esc(x.prompt) || '—'}</div><div class="dim small" title="${esc(x.model)}">${esc(modelName(state.models.find((m) => m.id === x.model)) || x.model)}</div></td>
             <td><div class="small">${ledgerStatus(x.status)}</div>${pill(x)}</td>
             <td class="num dim">${x.estimate != null ? credits(x.estimate) : '—'}</td>
             <td class="num"><strong>${x.charged > 0 ? credits(x.charged) : '<span class="dim">—</span>'}</strong></td></tr>`).join('')}</tbody>
@@ -3363,6 +3618,16 @@ async function renderExpenses() {
   const wOf = (p) => (p === '888' ? e.wallet : e[p]?.wallet);
   const amountOf = (p, n) => (p === 'kie' ? credits(n) : p === 'brioi' ? `≈ ${yuan(n)}` : yuan(n));
 
+  const allTile = `      <div class="stat exp-all">
+        <div class="k">${t('exp.allTotal')} · ${t(`exp.${expPeriod}`).toLowerCase()}</div>
+        <div class="v">${sum(periodTotal.uzs)}</div>
+        <div class="dim small">${t('exp.allHint')}</div>
+        <div class="dim small">${t('exp.status', { ok: e.counts.completed, fail: e.counts.failed, act: e.counts.active + e.counts.review })}</div>
+        ${b ? `<div class="meter" style="margin-top:10px" title="${t('exp.budget')}"><i class="${budgetPct > 100 ? 'over' : budgetPct > 80 ? 'near' : ''}" style="width:${Math.min(100, budgetPct)}%"></i></div>
+          <div class="small" style="margin-top:4px">${t('exp.budget')}: ${sum(b.monthly)} · ${b.left >= 0 ? t('exp.budgetLeft', { n: sum(b.left) }) : `<span style="color:var(--bad)">⚠ ${t('exp.budgetOver', { n: sum(-b.left) })}</span>`}</div>`
+          : `<div class="dim small" style="margin-top:6px"><a href="#/admin" style="text-decoration:underline">${t('exp.noBudget')}</a></div>`}
+      </div>`;
+  expLead = provs.length > 1 ? '' : allTile;
   app.innerHTML = `
     <div id="expPage" class="exp-page">
     <div class="page-head exp-head">
@@ -3373,17 +3638,9 @@ async function renderExpenses() {
       </div>
     </div>
 
-    <div class="exp-overview">
-      <div class="stat exp-all">
-        <div class="k">${t('exp.allTotal')} · ${t(`exp.${expPeriod}`).toLowerCase()}</div>
-        <div class="v">${sum(periodTotal.uzs)}</div>
-        <div class="dim small">${t('exp.allHint')}</div>
-        <div class="dim small">${t('exp.status', { ok: e.counts.completed, fail: e.counts.failed, act: e.counts.active + e.counts.review })}</div>
-        ${b ? `<div class="meter" style="margin-top:10px" title="${t('exp.budget')}"><i class="${budgetPct > 100 ? 'over' : budgetPct > 80 ? 'near' : ''}" style="width:${Math.min(100, budgetPct)}%"></i></div>
-          <div class="small" style="margin-top:4px">${t('exp.budget')}: ${sum(b.monthly)} · ${b.left >= 0 ? t('exp.budgetLeft', { n: sum(b.left) }) : `<span style="color:var(--bad)">⚠ ${t('exp.budgetOver', { n: sum(-b.left) })}</span>`}</div>`
-          : `<div class="dim small" style="margin-top:6px"><a href="#/admin" style="text-decoration:underline">${t('exp.noBudget')}</a></div>`}
-      </div>
-      ${provs.length > 1 ? `<div class="tabs prov-tabs exp-prov-tabs" role="tablist" aria-label="${t('exp.title')}">
+    ${provs.length > 1 ? `<div class="exp-overview">
+      ${allTile}
+      <div class="tabs prov-tabs exp-prov-tabs" role="tablist" aria-label="${t('exp.title')}">
         ${provs.map((p) => {
           const pw = wOf(p);
           const x = periodTotal.by[p];
@@ -3392,8 +3649,8 @@ async function renderExpenses() {
             <span class="exp-prov-sum">${sum(x.uzs)}</span>
             <span class="prov-meta">${x.amount ? `${amountOf(p, x.amount)} · ` : ''}${t('exp.videos', { n: x.count })}</span>
             <span class="prov-meta exp-prov-bal">${t('exp.balanceP', { b: walletAmount(p, pw) || '—' })}</span></button>`;
-        }).join('')}</div>` : ''}
-    </div>
+        }).join('')}</div>
+    </div>` : ''}
 
     <div id="expTab" role="tabpanel">
       ${expProv === 'kie' && e.kie ? tabKie(e, today) : expProv === 'brioi' && e.brioi ? tabBrioi(e, today) : tab888(e, today)}
@@ -3488,6 +3745,9 @@ function render() {
   if (PM() && state.route === 'wallet') state.route = 'expenses';
   if (!PM() && state.route === 'expenses') state.route = 'wallet';
   $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === state.route));
+  $('#tabMore')?.classList.toggle('active', ['prices', 'admin'].includes(state.route));
+  $('#tabMoreMenu')?.setAttribute('hidden', '');
+  $('#tabMore')?.setAttribute('aria-expanded', 'false');
   ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses })[state.route]();
   schedulePoll();
 }
@@ -3504,6 +3764,16 @@ function measureTabbar() {
   document.documentElement.style.setProperty('--tabbar-h', `${h}px`);
 }
 window.addEventListener('resize', measureTabbar);
+// «Ещё» in the phone tab bar: opens the menu of less used pages; a tap elsewhere closes it.
+document.addEventListener('click', (e) => {
+  const menu = $('#tabMoreMenu');
+  if (!menu) return;
+  const btn = e.target.closest('#tabMore');
+  if (!btn && e.target.closest('#tabMoreMenu')) return;
+  const open = btn ? menu.hidden : false;
+  menu.hidden = !open;
+  $('#tabMore').setAttribute('aria-expanded', String(open));
+});
 
 (async function init() {
   applyStaticI18n();

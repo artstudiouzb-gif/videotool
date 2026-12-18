@@ -12,8 +12,9 @@ import * as brioi from './brioi.js';
 import { gateway, label, enabled as providerOn, openRemote } from './providers.js';
 import {
   findModel, priceUzs, costCny, costCredits, rateFor, getWallet, getKieWallet, getBrioiWallet, moneySettings, markModelDown, markModelUp,
-  invalidateRatings,
+  invalidateRatings, videoModels, modelRating, modelDown,
 } from './pricing.js';
+import { lineOf, retryableError } from './channels.js';
 import { saveAsset, sniffImage, sniffAudio } from './media.js';
 import { checkReferences } from './specRules.js';
 import { explainError } from './errorText.js';
@@ -172,8 +173,48 @@ export function buildRequest(input) {
   return { model, payload, prompt: fullPrompt, params };
 }
 
+// ---------------------------------------------------------------- channels of one model
+
+/** A channel counts as working when nothing says it fails and its success rate is not low. */
+export const MIN_CHANNEL_SCORE = 70;
+
+/**
+ * The 888API channels of the input's model line that can make exactly this video (duration, frame,
+ * resolution, references), cheapest working one first, then the others by how often they succeed.
+ * Each item: { model, payload, prompt, params, cny, score, working }.
+ */
+export function rankChannels(input, { exclude = [] } = {}) {
+  const base = findModel(String(input.model || ''));
+  const line = base?.line;
+  if (!line) return [];
+  const skip = new Set(exclude);
+  const out = [];
+  for (const m of videoModels()) {
+    if (m.line?.key !== line.key || skip.has(m.id)) continue;
+    let built;
+    try {
+      built = buildRequest({ ...input, model: m.id });
+    } catch {
+      continue; // this channel cannot make this video
+    }
+    const rating = modelRating(m, modelDown(m.id));
+    const cny = costCny(m, built.params.seconds, built.params.resolution, billOpts(built.params));
+    const working = !rating.failing && (rating.score == null || rating.score >= MIN_CHANNEL_SCORE);
+    out.push({ ...built, cny, score: rating.score, working });
+  }
+  const sc = (c) => (c.score == null ? MIN_CHANNEL_SCORE + 10 : c.score);
+  return out.sort((a, b) => (b.working - a.working) || (a.working ? a.cny - b.cny || sc(b) - sc(a) : sc(b) - sc(a) || a.cny - b.cny));
+}
+
+/** The channel "auto" picks for this input, or null when the model has no other channels. */
+export function pickChannel(input) {
+  return rankChannels(input)[0] || null;
+}
+
+
 export function quote(input) {
-  const { model, params } = buildRequest(input);
+  const picked = input.autoChannel ? pickChannel(input) : null;
+  const { model, params } = picked || buildRequest(input);
   return { model: model.id, provider: model.provider, seconds: params.seconds, priceUzs: priceUzs(model, params.seconds, undefined, params.resolution, billOpts(params)) };
 }
 
@@ -224,7 +265,10 @@ const fmtCredits = (n) => String(Math.round(n * 10) / 10);
  * returned automatically when 888api rejects the request or the task fails.
  */
 export async function createJob(userId, input) {
-  const { model, payload, prompt, params } = buildRequest(input);
+  // "Auto": the cheapest working 888API channel of this model that can make this video.
+  const picked = input.autoChannel ? pickChannel(input) : null;
+  const { model, payload, prompt, params } = picked || buildRequest(input);
+  if (picked) params.auto = true;
   // Library refs behind the 888API links, so the video can be repeated after the links expire.
   if (input.sourceRefs && typeof input.sourceRefs === 'object') {
     const refs = {};
@@ -348,9 +392,9 @@ async function submit(id, model, payload) {
     } else if (api.isOverloaded(err)) {
       failAndRefund(id, `${overloadedTwice(p)} (${err.message})`);
     } else if (api.isModelUnavailable(err)) {
-      // No working channel at the gateway right now: nothing was created.
+      // No working channel at the gateway right now: nothing was created. Another channel may have one.
       markModelDown(model.id, err.message);
-      failAndRefund(id, `${modelDownText(p)} (${err.message})`);
+      if (!(await failover(id, err.message))) failAndRefund(id, `${modelDownText(p)} (${err.message})`);
     } else if (api.isRejected(err)) {
       // Definitive rejection: nothing was created, give the money back.
       failAndRefund(id, gatewayRefusal(p, err));
@@ -362,6 +406,74 @@ async function submit(id, model, payload) {
   if (retried) {
     db.prepare(`UPDATE jobs SET retry_payload = NULL, retry_at = NULL, error = CASE WHEN status IN ('failed','review') THEN error END WHERE id = ?`).run(id);
   }
+}
+
+// ---------------------------------------------------------------- another channel after a failure
+
+/** How many more channels a failed video is sent to, and how much dearer such a channel may be (personal mode). */
+export const MAX_FAILOVER = 2;
+export const FAILOVER_PRICE_LIMIT = 1.5;
+
+const attemptsOf = (row) => {
+  try {
+    const a = JSON.parse(row?.attempts || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * A video failed on one 888API channel for a reason another channel may not have: send the same request
+ * to the next working channel of the same model, on the same job. The failed task costs nothing
+ * (888API refunds it), so only the new one is paid. Returns true when the video went on.
+ * Not for refusals of the text or the files: no channel would take them.
+ */
+async function failover(id, message) {
+  const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(id);
+  if (!job || (job.provider || '888') !== '888' || (job.kind || 'video') !== 'video') return false;
+  if (!moneySettings().autoFailover || !retryableError(message)) return false;
+  const tried = attemptsOf(job);
+  if (tried.length >= MAX_FAILOVER) return false;
+  const params = JSON.parse(job.params || '{}');
+  const input = {
+    model: job.model, prompt: job.prompt, seconds: params.seconds, ratio: params.ratio, resolution: params.resolution,
+    images: params.images, videos: params.videos, audios: params.audios, frames: params.frames, refVideoSeconds: params.refVideoSeconds,
+  };
+  let next;
+  try {
+    next = rankChannels(input, { exclude: [job.model, ...tried.map((a) => a.model)] }).find((c) => {
+      if (!c.working) return false;
+      // Never dearer than what the user paid (service) or than half as much again (personal mode).
+      if (!config.personalMode) return priceUzs(c.model, c.params.seconds, job.rate, c.params.resolution, billOpts(c.params)) <= job.cost_uzs;
+      return c.cny <= (job.cost_cny || 0) * FAILOVER_PRICE_LIMIT + 0.01;
+    });
+  } catch {
+    return false;
+  }
+  if (!next) return false;
+  if (config.personalMode) {
+    try {
+      await checkSpend(next.cny, 0, true, '888');
+    } catch {
+      return false; // not enough money on 888API for the next channel
+    }
+  }
+  const attempts = [...tried, { model: job.model, taskId: job.task_id || null, error: String(message || '').slice(0, 300), at: now() }];
+  const nextParams = { ...next.params, ...(params.refs ? { refs: params.refs } : {}), ...(params.auto ? { auto: true } : {}) };
+  const costUzs = config.personalMode
+    ? priceUzs(next.model, next.params.seconds, job.rate, next.params.resolution, billOpts(next.params))
+    : job.cost_uzs;
+  const r = db.prepare(
+    `UPDATE jobs SET attempts = ?, model = ?, prompt = ?, params = ?, cost_cny = ?, cost_uzs = ?, status = 'submitting', task_id = NULL,
+       request_id = NULL, progress = 0, poll_errors = 0, error = NULL, updated_at = ?
+     WHERE id = ? AND status IN ('submitting','queued','in_progress')`,
+  ).run(JSON.stringify(attempts), next.model.id, next.prompt, JSON.stringify(nextParams), next.cny, costUzs, now(), id);
+  if (!r.changes) return false;
+  invalidateRatings();
+  console.log(`[failover] ${id}: ${job.model} → ${next.model.id} (${String(message || '').slice(0, 120)})`);
+  await submit(id, next.model, next.payload);
+  return true;
 }
 
 /** Resend the videos that waited out an overload (once each). Survives restarts: the payload is stored. */
@@ -494,6 +606,8 @@ export function publicJob(row) {
     costCredits: config.personalMode && row.provider === 'kie' ? row.cost_credits : undefined,
     checkedAt: row.status === 'review' ? row.checked_at || null : null,
     taskId: row.task_id || null,
+    // Channels that failed before the one shown: the video was sent on by itself.
+    attempts: attemptsOf(row).map((a) => ({ model: a.model, error: explainError(a.error).text })),
     hasVideo: (row.kind || 'video') === 'video' && row.status === 'completed' && Boolean(row.local_file || row.remote_url),
     assetId: row.asset_id || null,
     createdAt: row.created_at,
@@ -880,6 +994,7 @@ async function pollOne(job) {
     } else notifyJob(job.id);
   } else if (status === 'failed') {
     const msg = task.error?.message || (typeof task.error === 'string' ? task.error : '') || task.message || 'Генерация не удалась';
+    if (await failover(job.id, msg)) return;
     failAndRefund(job.id, msg);
   } else {
     // Slow down polling for long-running tasks.

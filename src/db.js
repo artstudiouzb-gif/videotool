@@ -252,6 +252,8 @@ for (const [col, def] of [
   ['kie_ref_url_at', 'INTEGER'],
   ['brioi_ref_url', 'TEXT'], // Brioi upload link of the finished video (lives 6 h)
   ['brioi_ref_url_at', 'INTEGER'],
+  // Channels of the same model already tried for this video: [{ model, taskId, error, at }].
+  ['attempts', 'TEXT'],
 ]) {
   if (!jobCols.has(col)) db.exec(`ALTER TABLE jobs ADD COLUMN ${col} ${def}`);
 }
