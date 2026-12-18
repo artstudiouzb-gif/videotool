@@ -149,6 +149,23 @@ CREATE TABLE IF NOT EXISTS assets (
 );
 CREATE INDEX IF NOT EXISTS assets_user ON assets(user_id, created_at DESC);
 
+-- Folders of the media library. An item (an uploaded or generated file "a:<id>", or a finished
+-- video "j:<id>") is in at most one folder; deleting a folder keeps its files.
+CREATE TABLE IF NOT EXISTS media_folders (
+  id         TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS media_folders_user ON media_folders(user_id, created_at);
+CREATE TABLE IF NOT EXISTS media_folder_items (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ref        TEXT NOT NULL,
+  folder_id  TEXT NOT NULL REFERENCES media_folders(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, ref)
+);
+CREATE INDEX IF NOT EXISTS media_folder_items_folder ON media_folder_items(folder_id);
+
 CREATE TABLE IF NOT EXISTS canvases (
   id         TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

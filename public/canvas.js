@@ -45,6 +45,12 @@ const STR = {
     'cv.edgeDel': '✕ Удалить связь',
     'cv.media.all': 'Все', 'cv.media.image': 'Фото', 'cv.media.video': 'Видео', 'cv.media.audio': 'Аудио',
     'cv.media.empty': 'Здесь будут загруженные файлы, созданные картинки и видео.',
+    'cv.f.all': '🗂 Все файлы', 'cv.f.board': '🎨 Этот холст', 'cv.f.none': '📂 Без папки', 'cv.f.folders': 'Папки',
+    'cv.f.new': 'Новая папка', 'cv.f.newPrompt': 'Название папки (например, проект или клиент):', 'cv.f.rename': 'Переименовать папку',
+    'cv.f.delete': 'Удалить папку', 'cv.f.deleteConfirm': 'Удалить папку «{n}»? Файлы останутся в медиатеке, без папки.',
+    'cv.f.move': 'В папку…', 'cv.f.moveTo': 'Переместить в папку', 'cv.f.out': 'Убрать из папки', 'cv.f.moved': 'Перемещено в «{n}»',
+    'cv.f.emptyFolder': 'В этой папке пока пусто. Загрузите файл, пока папка открыта, или перенесите сюда файл кнопкой 📁.',
+    'cv.f.emptyBoard': 'На этом холсте пока нет файлов.', 'cv.f.uploadInto': 'Новые файлы и результаты этого холста попадут в «{n}»',
     'cv.media.hint': 'Перетащите на холст или нажмите, чтобы добавить',
     'cv.media.delConfirm': 'Удалить файл из медиатеки? Узлы на холстах, где он используется, станут пустыми.',
     'cv.media.delAll': 'Удалить все', 'cv.media.delAllDone': 'Удалено файлов: {n}',
@@ -106,6 +112,12 @@ const STR = {
     'cv.edgeDel': "✕ Bog'lanishni o'chirish",
     'cv.media.all': 'Hammasi', 'cv.media.image': 'Rasm', 'cv.media.video': 'Video', 'cv.media.audio': 'Audio',
     'cv.media.empty': 'Bu yerda yuklangan fayllar, yaratilgan rasmlar va videolar bo\'ladi.',
+    'cv.f.all': '🗂 Barcha fayllar', 'cv.f.board': '🎨 Shu kanvas', 'cv.f.none': '📂 Papkasiz', 'cv.f.folders': 'Papkalar',
+    'cv.f.new': 'Yangi papka', 'cv.f.newPrompt': 'Papka nomi (masalan, loyiha yoki mijoz):', 'cv.f.rename': "Papka nomini o'zgartirish",
+    'cv.f.delete': "Papkani o'chirish", 'cv.f.deleteConfirm': "«{n}» papkasi o'chirilsinmi? Fayllar mediatekada papkasiz qoladi.",
+    'cv.f.move': 'Papkaga…', 'cv.f.moveTo': "Papkaga ko'chirish", 'cv.f.out': 'Papkadan chiqarish', 'cv.f.moved': "«{n}» papkasiga ko'chirildi",
+    'cv.f.emptyFolder': "Bu papka hozircha bo'sh. Papka ochiq paytda fayl yuklang yoki 📁 tugmasi bilan fayl ko'chiring.",
+    'cv.f.emptyBoard': "Bu kanvasda hozircha fayl yo'q.", 'cv.f.uploadInto': "Yangi fayllar va shu kanvas natijalari «{n}» papkasiga tushadi",
     'cv.media.hint': "Kanvasga sudrang yoki qo'shish uchun bosing",
     'cv.media.delConfirm': "Fayl mediatekadan o'chirilsinmi? U ishlatilgan tugunlar bo'sh qoladi.",
     'cv.media.delAll': "Hammasini o'chirish", 'cv.media.delAllDone': "O'chirildi: {n} ta fayl",
@@ -183,6 +195,8 @@ export function mountCanvas(root, ctx) {
     textModel: null,
     media: [],
     mediaFilter: '',
+    folders: [],
+    folder: '', // '' all · 'board' files on this canvas · 'none' no folder · a folder id (kept per canvas)
     prompts: [],
     tab: localStorage.getItem('vt_cv_tab') || 'nodes',
     search: '',
@@ -478,6 +492,7 @@ export function mountCanvas(root, ctx) {
     if (S.dead) return;
     S.id = canvas.id;
     S.title = canvas.title;
+    restoreFolder();
     S.nodes = Array.isArray(canvas.data.nodes) ? canvas.data.nodes : [];
     // Flags of a request that was running when the board was saved would block the buttons forever.
     for (const n of S.nodes) {
@@ -1073,7 +1088,7 @@ export function mountCanvas(root, ctx) {
     if (file.size > 30 * 1024 * 1024) throw new Error(`${file.name}: > 30 MB`);
     const { asset } = await api('POST', '/api/assets', file, {
       raw: true,
-      headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name.slice(0, 100)) },
+      headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name.slice(0, 100)), ...(realFolder() ? { 'X-Folder-Id': realFolder() } : {}) },
     });
     S.media.unshift(asset);
     if (S.tab === 'media') renderSide();
@@ -1208,7 +1223,10 @@ export function mountCanvas(root, ctx) {
               const item = job.kind === 'image'
                 ? { ref: `a:${job.assetId}`, url: `/api/assets/${job.assetId}/file` }
                 : { ref: `j:${job.id}`, url: `/api/jobs/${job.id}/video` };
-              if (job.kind === 'image' ? job.assetId : job.hasVideo) setMedia(n, item, { fromJob: job.id });
+              if (job.kind === 'image' ? job.assetId : job.hasVideo) {
+                setMedia(n, item, { fromJob: job.id });
+                if (realFolder()) api('PUT', '/api/media-folders/items', { refs: [item.ref], folderId: realFolder() }).catch(() => {});
+              }
               toast(`✅ ${t(job.kind === 'image' ? 'cv.done.image' : 'cv.done.video', { n: n.title })}`, 'ok');
               ctx.notifyDone?.(job.id, true, n.title);
               S.media = [];
@@ -1622,10 +1640,36 @@ export function mountCanvas(root, ctx) {
   });
 
   // ---------------------------------------------------------------- sidebar
+  /** The open folder when it is a real one (not «all», «this canvas» or «no folder»). */
+  const realFolder = () => (S.folder && !['board', 'none'].includes(S.folder) && S.folders.some((f) => f.id === S.folder) ? S.folder : '');
+  const folderKey = () => `vt_cv_folder_${S.id || ''}`;
+  /** Each canvas remembers its folder: a canvas is a project, its folder holds the project's files. */
+  function restoreFolder() {
+    S.folder = localStorage.getItem(folderKey()) || '';
+  }
+  function setFolder(f) {
+    S.folder = f;
+    if (S.id) {
+      if (f) localStorage.setItem(folderKey(), f);
+      else localStorage.removeItem(folderKey());
+    }
+  }
+  /** Library refs used on the open canvas (now or earlier in a node's history). */
+  function boardRefs() {
+    const refs = new Set();
+    for (const n of S.nodes) {
+      if (n.data?.ref) refs.add(n.data.ref);
+      for (const h of n.data?.history || []) if (h.ref) refs.add(h.ref);
+    }
+    return refs;
+  }
+
   async function loadMedia() {
     try {
-      const { assets } = await api('GET', '/api/assets');
+      const [{ assets }, { folders }] = await Promise.all([api('GET', '/api/assets'), api('GET', '/api/media-folders')]);
       S.media = assets;
+      S.folders = folders;
+      if (S.folder && !['board', 'none'].includes(S.folder) && !folders.some((f) => f.id === S.folder)) setFolder('');
       if (S.tab === 'media') renderSide();
     } catch (err) {
       toast(errText(err), 'error');
@@ -1665,11 +1709,26 @@ export function mountCanvas(root, ctx) {
     }
     if (S.tab === 'media') {
       const kinds = ['', 'image', 'video', 'audio'];
-      const list = S.media.filter((m) => !S.mediaFilter || m.kind === S.mediaFilter);
-      body.innerHTML = `<div class="chips cv-pad-x cv-media-chips">${kinds.map((k) => `<button class="chip ${S.mediaFilter === k ? 'active' : ''}" data-mfilter="${k}">${t(`cv.media.${k || 'all'}`)}</button>`).join('')}</div>
+      const refs = S.folder === 'board' ? boardRefs() : null;
+      const inFolder = (m) => !S.folder || (S.folder === 'board' ? refs.has(m.ref) : S.folder === 'none' ? !m.folder : m.folder === S.folder);
+      const list = S.media.filter((m) => (!S.mediaFilter || m.kind === S.mediaFilter) && inFolder(m));
+      const cur = S.folders.find((f) => f.id === S.folder);
+      const opt = (v, label) => `<option value="${esc(v)}" ${S.folder === v ? 'selected' : ''}>${esc(label)}</option>`;
+      const emptyText = S.folder === 'board' ? t('cv.f.emptyBoard') : cur ? t('cv.f.emptyFolder') : t('cv.media.empty');
+      body.innerHTML = `<div class="cv-folder-bar cv-pad-x">
+          <select class="select cv-folder-select" data-fselect aria-label="${esc(t('cv.f.folders'))}">
+            ${opt('', t('cv.f.all'))}${opt('board', t('cv.f.board'))}${opt('none', t('cv.f.none'))}
+            ${S.folders.length ? `<optgroup label="${esc(t('cv.f.folders'))}">${S.folders.map((f) => opt(f.id, `📁 ${f.name} · ${f.count}`)).join('')}</optgroup>` : ''}
+          </select>
+          <button class="btn btn-sm btn-ghost cv-folder-btn" data-fnew title="${esc(t('cv.f.new'))}" aria-label="${esc(t('cv.f.new'))}">＋📁</button>
+          ${cur ? `<button class="btn btn-sm btn-ghost cv-folder-btn" data-frename title="${esc(t('cv.f.rename'))}" aria-label="${esc(t('cv.f.rename'))}">✎</button>
+            <button class="btn btn-sm btn-ghost cv-folder-btn" data-fdelete title="${esc(t('cv.f.delete'))}" aria-label="${esc(t('cv.f.delete'))}">🗑</button>` : ''}
+        </div>
+        ${cur ? `<div class="dim small cv-pad-x cv-folder-note">${esc(t('cv.f.uploadInto', { n: cur.name }))}</div>` : ''}
+        <div class="chips cv-pad-x cv-media-chips">${kinds.map((k) => `<button class="chip ${S.mediaFilter === k ? 'active' : ''}" data-mfilter="${k}">${t(`cv.media.${k || 'all'}`)}</button>`).join('')}</div>
         <div class="cv-media-actions cv-pad-x">
           <button class="btn btn-sm btn-ghost cv-upload-btn" data-side-upload>⬆ ${t('cv.upload')}</button>
-          ${list.some((m) => m.ref.startsWith('a:')) ? `<button class="btn btn-sm btn-ghost cv-media-delall" data-mdelall title="${esc(t('cv.media.delAll'))}" aria-label="${esc(t('cv.media.delAll'))}">🗑</button>` : ''}
+          ${S.folder !== 'board' && list.some((m) => m.ref.startsWith('a:')) ? `<button class="btn btn-sm btn-ghost cv-media-delall" data-mdelall title="${esc(t('cv.media.delAll'))}" aria-label="${esc(t('cv.media.delAll'))}">🗑</button>` : ''}
         </div>
         <div class="dim small cv-pad-x">${t('cv.media.hint')}</div>
         <div class="cv-scroll"><div class="cv-media-grid">${list.length
@@ -1678,8 +1737,10 @@ export function mountCanvas(root, ctx) {
                 : m.kind === 'video' ? `<video src="${esc(m.url)}#t=0.5" muted preload="metadata"></video><span class="cv-badge">🎬</span>`
                   : `<div class="cv-audio-thumb">🎵<small>${esc((m.name || '').slice(0, 24))}</small></div>`}
               ${m.ref.startsWith('a:') ? `<button class="cv-mini cv-media-del" data-mdel="${esc(m.id)}" title="${esc(t('cv.del'))}">✕</button>` : ''}
+              <button class="cv-mini cv-media-move" data-mmove="${esc(m.ref)}" title="${esc(t('cv.f.move'))}" aria-label="${esc(t('cv.f.move'))}">📁</button>
+              ${m.folder && S.folder !== m.folder ? `<span class="cv-folder-tag" title="${esc(S.folders.find((f) => f.id === m.folder)?.name || '')}">📁</span>` : ''}
             </div>`).join('')
-          : `<div class="dim small cv-pad" style="grid-column:1/-1">${t('cv.media.empty')}</div>`}</div></div>`;
+          : `<div class="dim small cv-pad" style="grid-column:1/-1">${esc(emptyText)}</div>`}</div></div>`;
       return;
     }
     body.innerHTML = `<div class="cv-list cv-scroll">
@@ -1713,6 +1774,72 @@ export function mountCanvas(root, ctx) {
       }
       return renderSide();
     }
+    if (e.target.closest('[data-fnew]')) {
+      // From an item's «move» menu: the new folder gets that item.
+      const ref = e.target.closest('#cvMoveMenu')?.dataset.ref || '';
+      closeMoveMenu();
+      const name = prompt(t('cv.f.newPrompt'));
+      if (!name || !name.trim()) return;
+      try {
+        const { folder } = await api('POST', '/api/media-folders', { name: name.trim() });
+        if (ref) {
+          await api('PUT', '/api/media-folders/items', { refs: [ref], folderId: folder.id });
+          toast(t('cv.f.moved', { n: folder.name }), 'ok', 1800);
+          return loadMedia();
+        }
+        S.folders.push(folder);
+        S.folders.sort((a, b) => a.name.localeCompare(b.name));
+        setFolder(folder.id);
+        renderSide();
+      } catch (err) {
+        toast(errText(err), 'error');
+      }
+      return;
+    }
+    if (e.target.closest('[data-frename]')) {
+      const cur = S.folders.find((f) => f.id === S.folder);
+      const name = cur && prompt(t('cv.f.rename'), cur.name);
+      if (!name || !name.trim()) return;
+      try {
+        await api('PATCH', `/api/media-folders/${cur.id}`, { name: name.trim() });
+        cur.name = name.trim().slice(0, 60);
+        renderSide();
+      } catch (err) {
+        toast(errText(err), 'error');
+      }
+      return;
+    }
+    if (e.target.closest('[data-fdelete]')) {
+      const cur = S.folders.find((f) => f.id === S.folder);
+      if (!cur || !confirm(t('cv.f.deleteConfirm', { n: cur.name }))) return;
+      try {
+        await api('DELETE', `/api/media-folders/${cur.id}`);
+        setFolder('');
+      } catch (err) {
+        toast(errText(err), 'error');
+      }
+      return loadMedia();
+    }
+    const mv = e.target.closest('[data-mmove]');
+    if (mv) {
+      e.stopPropagation();
+      return openMoveMenu(mv, mv.dataset.mmove);
+    }
+    const mto = e.target.closest('[data-moveto]');
+    if (mto) {
+      e.stopPropagation();
+      const ref = mto.dataset.ref;
+      const folderId = mto.dataset.moveto || null;
+      closeMoveMenu();
+      try {
+        await api('PUT', '/api/media-folders/items', { refs: [ref], folderId });
+        const name = S.folders.find((f) => f.id === folderId)?.name;
+        if (name) toast(t('cv.f.moved', { n: name }), 'ok', 1800);
+      } catch (err) {
+        toast(errText(err), 'error');
+      }
+      return loadMedia();
+    }
     const mf = e.target.closest('[data-mfilter]');
     if (mf) {
       S.mediaFilter = mf.dataset.mfilter;
@@ -1723,11 +1850,16 @@ export function mountCanvas(root, ctx) {
       return fileInput.click();
     }
     if (e.target.closest('[data-mdelall]')) {
+      // «Delete all» deletes what is shown: this kind, in this folder.
       const kind = S.mediaFilter;
-      const n = S.media.filter((m) => m.ref.startsWith('a:') && (!kind || m.kind === kind)).length;
-      if (!n || !confirm(t('cv.media.delAllConfirm', { n, k: kind ? ` · ${t(`cv.media.${kind}`)}` : '' }))) return;
+      const folder = S.folder === 'board' ? '' : S.folder;
+      const inF = (m) => !folder || (folder === 'none' ? !m.folder : m.folder === folder);
+      const n = S.media.filter((m) => m.ref.startsWith('a:') && (!kind || m.kind === kind) && inF(m)).length;
+      const fname = folder === 'none' ? t('cv.f.none') : S.folders.find((f) => f.id === folder)?.name;
+      if (!n || !confirm(t('cv.media.delAllConfirm', { n, k: `${kind ? ` · ${t(`cv.media.${kind}`)}` : ''}${fname ? ` · ${fname}` : ''}` }))) return;
+      const qs = new URLSearchParams({ ...(kind ? { kind } : {}), ...(folder ? { folder } : {}) }).toString();
       try {
-        const { deleted } = await api('DELETE', `/api/assets${kind ? `?kind=${kind}` : ''}`);
+        const { deleted } = await api('DELETE', `/api/assets${qs ? `?${qs}` : ''}`);
         toast(t('cv.media.delAllDone', { n: deleted }), 'ok');
       } catch (err) {
         toast(errText(err), 'error');
@@ -1758,6 +1890,37 @@ export function mountCanvas(root, ctx) {
     }
     const p = e.target.closest('[data-ptext]');
     if (p) addNode('text', { text: p.dataset.ptext }, null, p.dataset.ptitle.replace(/^\p{Extended_Pictographic}\s*/u, '').slice(0, 40) || null);
+  });
+
+  on($('#cvSide'), 'change', (e) => {
+    if (!e.target.matches('[data-fselect]')) return;
+    setFolder(e.target.value);
+    renderSide();
+  });
+
+  // The «move to folder» menu of a library item.
+  function closeMoveMenu() {
+    $('#cvMoveMenu')?.remove();
+  }
+  function openMoveMenu(btn, ref) {
+    closeMoveMenu();
+    const item = S.media.find((m) => m.ref === ref);
+    const menu = document.createElement('div');
+    menu.id = 'cvMoveMenu';
+    menu.className = 'cv-move-menu';
+    menu.dataset.ref = ref;
+    menu.innerHTML = `<div class="dim small cv-move-title">${esc(t('cv.f.moveTo'))}</div>
+      ${S.folders.map((f) => `<button data-moveto="${esc(f.id)}" data-ref="${esc(ref)}" class="${item?.folder === f.id ? 'active' : ''}">📁 ${esc(f.name)}</button>`).join('')}
+      ${item?.folder ? `<button data-moveto="" data-ref="${esc(ref)}">↩ ${esc(t('cv.f.out'))}</button>` : ''}
+      <button data-fnew>＋ ${esc(t('cv.f.new'))}</button>`;
+    $('#cvSide').appendChild(menu);
+    const side = $('#cvSide').getBoundingClientRect();
+    const r = btn.getBoundingClientRect();
+    menu.style.top = `${Math.min(r.bottom - side.top + 4, side.height - menu.offsetHeight - 8)}px`;
+    menu.style.left = `${Math.max(8, Math.min(r.left - side.left, side.width - menu.offsetWidth - 8))}px`;
+  }
+  on(document, 'pointerdown', (e) => {
+    if (!e.target.closest('#cvMoveMenu') && !e.target.closest('[data-mmove]')) closeMoveMenu();
   });
 
   on($('#cvSide'), 'input', (e) => {

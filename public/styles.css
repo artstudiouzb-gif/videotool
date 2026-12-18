@@ -470,6 +470,20 @@ body.cv-resizing { cursor: col-resize; user-select: none; }
 .cv-audio-thumb small { font-size: 11px; word-break: break-all; }
 .cv-media-del { position: absolute; top: 4px; right: 4px; opacity: 0; background: rgba(0, 0, 0, .7) !important; }
 .cv-media-item:hover .cv-media-del { opacity: 1; }
+/* Media folders */
+.cv-folder-bar { display: flex; gap: 6px; align-items: center; }
+.cv-folder-select { flex: 1; min-width: 0; padding: 6px 8px; font-size: 13px; }
+.cv-folder-btn { flex: none; padding-left: 8px; padding-right: 8px; }
+.cv-folder-note { margin-top: -4px; }
+.cv-media-move { position: absolute; top: 4px; left: 4px; opacity: 0; background: rgba(0, 0, 0, .7) !important; }
+.cv-media-item:hover .cv-media-move, .cv-media-move:focus-visible { opacity: 1; }
+.cv-folder-tag { position: absolute; left: 4px; bottom: 4px; font-size: 11px; line-height: 1; padding: 3px 4px; border-radius: 4px; background: rgba(0, 0, 0, .6); pointer-events: none; }
+.cv-move-menu { position: absolute; z-index: 30; min-width: 190px; max-width: calc(100% - 16px); max-height: 60%; overflow: auto; padding: 6px; background: var(--card-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm); box-shadow: var(--shadow); }
+.cv-move-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 7px 10px; border-radius: 5px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.cv-move-menu button:hover { background: var(--accent-soft); }
+.cv-move-menu button.active { color: var(--accent); }
+.cv-move-title { padding: 4px 10px 6px; }
+@media (hover: none) { .cv-media-move, .cv-media-del { opacity: .85; } }
 .cv-side-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); padding: 10px 6px 4px; }
 .cv-prompt-item { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 7px; background: var(--card); border: 1px solid var(--line); cursor: pointer; }
 .cv-prompt-item:hover { border-color: var(--accent); }

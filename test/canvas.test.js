@@ -252,3 +252,46 @@ test('delete all media: one kind or everything, finished videos stay', async () 
   assert.ok(lib.every((a) => a.ref.startsWith('j:')), 'only finished videos remain');
   assert.ok(lib.length > 0, 'finished videos are not deleted');
 });
+
+test('media folders: create, upload into, move, filter, delete keeps files', async () => {
+  let r = await call('POST', '/api/media-folders', { name: '  Клиент   А ' });
+  assert.equal(r.status, 200);
+  const fa = r.data.folder;
+  assert.equal(fa.name, 'Клиент А');
+  assert.equal((await call('POST', '/api/media-folders', { name: '   ' })).status, 400, 'a name is needed');
+  const fb = (await call('POST', '/api/media-folders', { name: 'Б' })).data.folder;
+
+  // Uploaded while folder A is open: the file is in A.
+  r = await call('POST', '/api/assets', PNG_BYTES, { 'Content-Type': 'image/png', 'X-Folder-Id': fa.id });
+  assert.equal(r.data.asset.folder, fa.id);
+  const one = r.data.asset;
+  const two = (await call('POST', '/api/assets', PNG_BYTES, { 'Content-Type': 'image/png' })).data.asset;
+  let lib = (await call('GET', '/api/assets')).data.assets;
+  assert.equal(lib.find((a) => a.ref === one.ref).folder, fa.id);
+  assert.equal(lib.find((a) => a.ref === two.ref).folder, null);
+
+  // Move: into B, unknown refs are skipped; then out of any folder.
+  r = await call('PUT', '/api/media-folders/items', { refs: [one.ref, two.ref, 'a:nope', 'x:bad'], folderId: fb.id });
+  assert.equal(r.data.moved, 2);
+  let folders = (await call('GET', '/api/media-folders')).data.folders;
+  assert.deepEqual(folders.map((f) => [f.name, f.count]), [['Б', 2], ['Клиент А', 0]]);
+  await call('PUT', '/api/media-folders/items', { refs: [two.ref], folderId: null });
+  assert.equal((await call('PUT', '/api/media-folders/items', { refs: [two.ref], folderId: 'no-such' })).status, 404);
+
+  // Rename; delete-all in one folder deletes only its files.
+  assert.equal((await call('PATCH', `/api/media-folders/${fb.id}`, { name: 'Проект Б' })).status, 200);
+  r = await call('DELETE', `/api/assets?folder=${fb.id}`);
+  assert.equal(r.data.deleted, 1);
+  lib = (await call('GET', '/api/assets')).data.assets;
+  assert.ok(!lib.some((a) => a.ref === one.ref));
+  assert.ok(lib.some((a) => a.ref === two.ref));
+
+  // Deleting a folder keeps its files, without a folder.
+  await call('PUT', '/api/media-folders/items', { refs: [two.ref], folderId: fa.id });
+  assert.equal((await call('DELETE', `/api/media-folders/${fa.id}`)).status, 200);
+  lib = (await call('GET', '/api/assets')).data.assets;
+  assert.equal(lib.find((a) => a.ref === two.ref).folder, null);
+  folders = (await call('GET', '/api/media-folders')).data.folders;
+  assert.deepEqual(folders.map((f) => f.name), ['Проект Б']);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM media_folder_items').get().n, 0);
+});
