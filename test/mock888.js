@@ -257,8 +257,9 @@ export function createMock() {
       }
       const payload = JSON.parse(body.toString());
       const id = `task_${String(++seq).padStart(6, '0')}mk`;
-      tasks.set(id, { id, payload, polls: 0, fail: behaviour.failNext });
+      tasks.set(id, { id, payload, polls: 0, fail: behaviour.failNext, failMessage: behaviour.failMessage });
       behaviour.failNext = false;
+      behaviour.failMessage = null;
       if (behaviour.logCharges) addLog({ type: 2, model_name: payload.model, request_id: requestId, content: `异步任务 ${id} 预扣费`, quota: 600000 });
       return json(200, { id, object: 'video', status: 'queued' });
     }
@@ -306,7 +307,7 @@ export function createMock() {
           task.refundLogged = true;
           addLog({ type: 6, model_name: task.payload.model, content: `异步任务 ${task.id} 失败，补偿`, quota: 600000 });
         }
-        return json(200, { id: task.id, status: 'failed', error: { message: 'content policy' } });
+        return json(200, { id: task.id, status: 'failed', error: { message: task.failMessage || 'content policy' } });
       }
       return json(200, { id: task.id, status: 'completed', progress: 100, url: `/v1/videos/${task.id}/content` });
     }

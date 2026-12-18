@@ -512,6 +512,7 @@ admin.put('/settings', wrap(async (req, res) => {
     if (!numIn(b.lowBalanceBrioi, 0, 1e7)) return res.status(400).json({ message: 'Неверный порог Brioi' });
     setSetting('low_balance_brioi', Number(b.lowBalanceBrioi));
   }
+  if (b.autoFailover !== undefined) setSetting('auto_failover', b.autoFailover === true || b.autoFailover === 'true' || b.autoFailover === 'on');
   if (b.kieRateSource !== undefined) setSetting('kie_rate_source', ['manual', 'cbu', 'funding'].includes(b.kieRateSource) ? b.kieRateSource : 'cbu');
   if (b.manualUsdRate !== undefined) {
     if (!numIn(b.manualUsdRate, 1, 1e7)) return res.status(400).json({ message: 'Неверный курс доллара' });

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
 import { db, getSetting } from './db.js';
+import { linkLines } from './channels.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
 import { KIE_VIDEO_MODELS, KIE_IMAGE_MODELS, USD_PER_CREDIT } from './kieCatalog.js';
@@ -70,6 +71,8 @@ export function moneySettings() {
     featuredModels: getSetting('featured_models', []),
     modelDescriptions: getSetting('model_descriptions', {}),
     monthlyBudget: Number(getSetting('monthly_budget', config.monthlyBudget)),
+    // A failed 888API task is sent once or twice more to another channel of the same model.
+    autoFailover: getSetting('auto_failover', true) !== false,
     lowBalanceCny: Number(getSetting('low_balance_cny', config.lowBalanceCny)),
     // kie.ai: warn below this many credits; dollar rate when there are no top-ups and no CBU rate.
     lowBalanceKie: Number(getSetting('low_balance_kie', config.lowBalanceKie)),
@@ -585,6 +588,7 @@ export function videoModels({ includeHidden = false } = {}) {
     });
   }
   linkResolutionVariants(out);
+  linkLines(out);
   if (kie.enabled()) {
     for (const k of KIE_VIDEO_MODELS) {
       const hidden = s.hiddenModels.includes(k.id);

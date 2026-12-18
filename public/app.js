@@ -29,6 +29,13 @@ const I18N = {
     'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
     'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
     'job.errorOriginal': 'Ответ сервиса', 'job.requestId': 'номер запроса',
+    'models.autoPick': 'Автовыбор канала:', 'models.channels': 'каналов: {n}',
+    'models.autoLineHint': 'Всего каналов: {n}, работают: {w}. Берётся самый дешёвый рабочий, при сбое — следующий',
+    'studio.auto': 'Авто-канал', 'studio.autoShort': 'авто',
+    'studio.autoOn': ' — самый дешёвый рабочий из {n} каналов «{line}» (работают {w}). Сейчас: {ch}',
+    'studio.autoOff': ' — выключен: берётся только выбранный канал. У «{line}» {n} каналов',
+    'job.autoHint': 'Канал выбран автоматически: самый дешёвый из работающих',
+    'job.channelN': 'канал {n}', 'job.attemptsHint': 'Не получилось на других каналах, видео отправлено дальше само:\n{list}',
     'studio.frames': 'Первый и последний кадр', 'studio.framesHint': ' — картинка 1 начинает видео, картинка 2 заканчивает',
     'studio.firstFrame': 'начало', 'studio.lastFrame': 'конец',
     'models.recommended': '888 рекомендует', 'models.onlyRecommended': 'Стабильные (888)',
@@ -204,6 +211,13 @@ const I18N = {
     'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
     'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
     'job.errorOriginal': 'Xizmat javobi', 'job.requestId': "so'rov raqami",
+    'models.autoPick': 'Kanalni avto tanlash:', 'models.channels': 'kanallar: {n}',
+    'models.autoLineHint': 'Jami kanallar: {n}, ishlayapti: {w}. Eng arzon ishlayotgani olinadi, xato bo‘lsa — keyingisi',
+    'studio.auto': 'Avto-kanal', 'studio.autoShort': 'avto',
+    'studio.autoOn': ' — «{line}» ning {n} ta kanalidan eng arzon ishlayotgani (ishlayapti: {w}). Hozir: {ch}',
+    'studio.autoOff': ' — o‘chiq: faqat tanlangan kanal. «{line}» da {n} ta kanal bor',
+    'job.autoHint': 'Kanal avtomatik tanlandi: ishlayotganlarning eng arzoni',
+    'job.channelN': '{n}-kanal', 'job.attemptsHint': 'Boshqa kanallarda chiqmadi, video o‘zi keyingisiga yuborildi:\n{list}',
     'studio.frames': 'Birinchi va oxirgi kadr', 'studio.framesHint': ' — 1-rasm videoni boshlaydi, 2-rasm tugatadi',
     'studio.firstFrame': 'boshi', 'studio.lastFrame': 'oxiri',
     'models.recommended': '888 tavsiya qiladi', 'models.onlyRecommended': 'Barqaror (888)',
@@ -771,6 +785,7 @@ const resRank = (r) => RES_RANK[String(r).toUpperCase()] ?? 0;
 
 /** Resolutions to choose from in the studio: the model's own, or its 888API variants (one model per resolution). */
 function resolutionOptions(m) {
+  if (m?.line && autoOn()) return lineResolutions(m);
   if (m?.variants?.length) return m.variants.filter((v) => state.models.some((x) => x.id === v.id));
   return (m?.resolutions || []).map((r) => ({ id: m.id, resolution: r }));
 }
@@ -803,8 +818,45 @@ function costFor(m, seconds, res = state.form.resolution) {
 }
 const costText = (c) => (c.unit === 'credits' ? credits(c.value) : yuan(c.value));
 
+// ------------------------------------------------------------------ auto channel (888API)
+// One model is sold by 888API through many channels at different prices. With "auto" on, the studio
+// keeps the cheapest working channel of the model's line that can make this video (the server picks
+// again at create time, by the same rule).
+const MIN_CHANNEL_SCORE = 70;
+const autoOn = () => state.form.autoChannel !== false;
+const channelWorks = (x) => !x.down && !x.rating?.failing && (x.rating?.score == null || x.rating.score >= MIN_CHANNEL_SCORE);
+const lineOf = (m) => (m?.line ? state.models.filter((x) => x.line?.key === m.line.key) : []);
+
+/** The channel auto would take for this resolution (and duration, when one fits it). */
+function bestChannel(m, res, seconds = Number(state.form.seconds)) {
+  const f = state.form;
+  const fit = lineOf(m).filter((x) => x.resolutions.includes(res) && x.ratios.includes(f.ratio) && fitsRefs(x) && (!f.frames || x.firstLast));
+  if (!fit.length) return null;
+  const withDur = fit.filter((x) => x.durations.includes(seconds));
+  const list = withDur.length ? withDur : fit;
+  const sc = (x) => x.rating?.score ?? MIN_CHANNEL_SCORE + 10;
+  const cost = (x) => studioPrice(x, x.durations.includes(seconds) ? seconds : x.durations[0], res);
+  return list.slice().sort((a, b) => (channelWorks(b) - channelWorks(a)) || (cost(a) - cost(b)) || (sc(b) - sc(a)))[0];
+}
+
+/** Move the form to the channel auto would take now. */
+function applyAutoChannel() {
+  const m = currentModel();
+  if (!m?.line || !autoOn()) return;
+  const res = state.form.resolution && lineOf(m).some((x) => x.resolutions.includes(state.form.resolution)) ? state.form.resolution : m.resolutions[0];
+  const best = bestChannel(m, res);
+  if (best && best.id !== m.id) state.form.model = best.id;
+}
+
+/** Resolutions of the whole line, each with the channel auto would take for it. */
+function lineResolutions(m) {
+  const all = [...new Set(lineOf(m).flatMap((x) => x.resolutions))].sort((a, b) => resRank(a) - resRank(b));
+  return all.map((r) => ({ resolution: r, id: bestChannel(m, r)?.id })).filter((o) => o.id);
+}
+
 /** Clamp the form to what the selected model supports. */
 function normalizeForm() {
+  applyAutoChannel();
   const m = currentModel();
   if (!m) return;
   const f = state.form;
@@ -931,6 +983,17 @@ function moneyTag(j) {
   return `<span class="tag-s ${cls}" title="${hint}">${text}</span>`;
 }
 
+/** The channels a video went through: "⚡ авто" and "🔁 канал 2" with what failed before. */
+function attemptsTag(j) {
+  const tags = [];
+  if (j.params?.auto) tags.push(`<span class="tag-s" title="${esc(t('job.autoHint'))}">⚡ ${t('studio.autoShort')}</span>`);
+  if (j.attempts?.length) {
+    const hint = j.attempts.map((a, i) => `${i + 1}. ${a.model}: ${a.error || ''}`).join('\n');
+    tags.push(`<span class="tag-s mid" title="${esc(t('job.attemptsHint', { list: hint }))}">🔁 ${t('job.channelN', { n: j.attempts.length + 1 })}</span>`);
+  }
+  return tags.join('');
+}
+
 /** "идёт 3 мин" since the job was created. */
 function elapsed(j) {
   const s = Math.max(0, Math.floor(Date.now() / 1000) - j.createdAt);
@@ -945,7 +1008,7 @@ function aspectStyle(j) {
 
 function jobCard(j) {
   const p = j.params || {};
-  return `<article class="job" data-job="${j.id}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
+  return `<article class="job" data-job="${j.id}" data-att="${j.attempts?.length || 0}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
     <div class="job-media" style="${aspectStyle(j)}">${jobMedia(j)}</div>
     <div class="job-body">
       <div class="row" style="justify-content:space-between">
@@ -959,6 +1022,7 @@ function jobCard(j) {
         <span class="tag-s">${esc(p.ratio)}</span>
         <span class="tag-s">${PM() ? '≈ ' : ''}${sum(j.costUzs)}</span>
         ${moneyTag(j)}
+        ${attemptsTag(j)}
       </div>
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1" target="_blank" rel="noopener">${t('job.download')}</a>` : ''}
@@ -990,7 +1054,7 @@ function updateJobCards() {
   for (const j of jobs) {
     const el = existing.get(j.id);
     const progressEl = $('.progress > i', el);
-    if (el.dataset.status !== `${j.status}${j.retryAt ? '-retry' : ''}` || el.dataset.money !== String(j.money?.at || '') || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
+    if (el.dataset.status !== `${j.status}${j.retryAt ? '-retry' : ''}` || el.dataset.att !== String(j.attempts?.length || 0) || el.dataset.money !== String(j.money?.at || '') || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
       el.outerHTML = jobCard(j);
       continue;
     }
@@ -1311,6 +1375,16 @@ function ratingTag(m) {
   return `<span class="tag-s ${cls}" title="${esc(hint)}">★ ${t('models.rating', { n: r.score })}</span>`;
 }
 
+/** The "auto channel" switch under the model, with how many channels the line has and which one is on. */
+function autoChannelRow(m) {
+  const list = lineOf(m);
+  const working = list.filter(channelWorks).length;
+  return `<label class="row small check-row auto-channel"><span class="switch"><input type="checkbox" id="autoChannel" ${autoOn() ? 'checked' : ''} /><span></span></span>
+    <span>⚡ ${t('studio.auto')}<span class="dim">${autoOn()
+      ? t('studio.autoOn', { line: m.line.name, n: list.length, w: working, ch: modelName(m) })
+      : t('studio.autoOff', { line: m.line.name, n: list.length })}</span></span></label>`;
+}
+
 /** Can the model take the references already added in the studio? */
 function fitsRefs(m) {
   const r = state.refs;
@@ -1470,6 +1544,7 @@ function renderStudio() {
             </span>
             <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
           </button>
+          ${m?.line ? autoChannelRow(m) : ''}
           ${!m?.down && m?.rating?.score != null && m.rating.score < 60 ? `<div class="notice warn" style="margin-top:10px">${t('studio.lowRating', { n: m.rating.score })}</div>` : ''}
           ${m?.down ? `<div class="notice warn" style="margin-top:10px">${t('studio.modelDown', { t: new Date(m.down.since * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) })}</div>` : ''}
         </div>
@@ -1493,10 +1568,10 @@ function renderStudio() {
 
         ${resolutionOptions(m).length > 1 ? `
         <div class="step">
-          <div class="step-title">${t('studio.resolution')}${m.variants ? `<span class="hint">${esc(m.familyName)}</span>` : ''}</div>
+          <div class="step-title">${t('studio.resolution')}${m.line && autoOn() ? `<span class="hint">${esc(m.line.name)} · ${t('studio.autoShort')}</span>` : m.variants ? `<span class="hint">${esc(m.familyName)}</span>` : ''}</div>
           <div class="chips">${resolutionOptions(m).map((o) => {
             const vm = state.models.find((x) => x.id === o.id) || m;
-            const on = o.id === m.id && o.resolution === (m.variants ? m.resolutions[0] : f.resolution);
+            const on = o.id === m.id && o.resolution === (m.variants || (m.line && autoOn()) ? (m.resolutions.includes(f.resolution) ? f.resolution : m.resolutions[0]) : f.resolution);
             return `<button type="button" class="chip res-chip ${on ? 'active' : ''}" data-res="${esc(o.resolution)}" data-variant="${esc(o.id)}">${esc(o.resolution)}<small>${PM() ? '≈ ' : ''}${sum(studioPrice(vm, Number(f.seconds), o.resolution))}</small></button>`;
           }).join('')}</div>
         </div>` : ''}
@@ -1701,7 +1776,8 @@ function bindStudio() {
       renderStudio();
     });
   }
-  $$('[data-ratio]').forEach((b) => b.addEventListener('click', () => { state.form.ratio = b.dataset.ratio; saveForm(); renderStudio(); }));
+  $$('[data-ratio]').forEach((b) => b.addEventListener('click', () => { state.form.ratio = b.dataset.ratio; normalizeForm(); renderStudio(); }));
+  $('#autoChannel')?.addEventListener('change', (e) => { state.form.autoChannel = e.target.checked; normalizeForm(); renderStudio(); });
   $$('[data-res]').forEach((b) => b.addEventListener('click', () => {
     // 888API variants are separate models: switching the resolution switches the model.
     if (b.dataset.variant && b.dataset.variant !== state.form.model) state.form.model = b.dataset.variant;
@@ -1836,6 +1912,7 @@ async function submitJob(e, confirmOverBudget = false) {
       resolution: f.resolution,
       ...(framesOn() ? { frames: true } : {}),
       ...(refVideoExtra(m) ? { refVideoSeconds: refVideoExtra(m) } : {}),
+      ...(m.line && autoOn() ? { autoChannel: true } : {}),
       ...links,
       refs,
       confirmOverBudget,
@@ -1913,6 +1990,7 @@ function openModelPicker() {
     </div>
     <div class="chips res-filter" style="margin-top:10px" id="mres"></div>
     <div class="chips" style="margin-top:8px" id="mfam"></div>
+    <div id="mauto"></div>
     <div id="mbest"></div>
     <div class="model-list" id="mlist"></div>`,
     { wide: true },
@@ -1963,6 +2041,27 @@ function openModelPicker() {
           : (b.featured - a.featured) ||
             (filters.sort === 'price' ? price(a) - price(b) : b.resRank - a.resRank || price(a) - price(b)),
       );
+    // Auto choice by model: one button per line (HappyWan, Seedance 2.5…), the cheapest working channel.
+    const lines = new Map();
+    for (const m of inTab) if (m.line && m.resolutions.some(fitsRes)) {
+      if (!lines.has(m.line.key)) lines.set(m.line.key, { line: m.line, list: [] });
+      lines.get(m.line.key).list.push(m);
+    }
+    const autoRows = [...lines.values()]
+      .filter((l) => !q || l.line.name.toLowerCase().includes(q) || l.list.some(matches))
+      .map((l) => {
+        const ok = l.list.filter((x) => channelWorks(x) && x.resolutions.some(fitsRes) && (!filters.fit || fitsRefs(x)));
+        const cheapest = ok.length ? Math.min(...ok.map((x) => priceFor(x, x.durations.includes(seconds) ? seconds : x.durations[0], x.resolutions.find(fitsRes)))) : null;
+        return { ...l, ok: ok.length, cheapest };
+      })
+      .filter((l) => l.ok)
+      .sort((a, b) => b.list.length - a.list.length);
+    const autoNow = autoOn() && current?.line;
+    $('#mauto', body).innerHTML = autoRows.length ? `
+      <div class="auto-lines"><span class="dim small">⚡ ${t('models.autoPick')}</span>
+        ${autoRows.map((l) => `<button type="button" class="chip auto-line ${autoNow && current.line.key === l.line.key ? 'active' : ''}" data-autoline="${esc(l.line.key)}" title="${esc(t('models.autoLineHint', { n: l.list.length, w: l.ok }))}">
+          <strong>${esc(l.line.name)}</strong><small>${t('models.from')} ${sum(l.cheapest)} · ${t('models.channels', { n: l.ok })}</small></button>`).join('')}
+      </div>` : '';
     // The cheapest of the models that work well right now.
     const reliable = list.filter((m) => (m.rating?.score ?? 0) >= 90);
     const pool = reliable.length ? reliable : list.filter((m) => (m.rating?.score ?? 0) >= 80);
@@ -2003,8 +2102,25 @@ function openModelPicker() {
     if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
     const prov = e.target.closest('[data-prov]');
     if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; draw(); return; }
+    const al = e.target.closest('[data-autoline]');
+    if (al) {
+      // Auto by model: start from any channel of the line; the form moves to the best one.
+      const inLine = state.models.filter((m) => m.line?.key === al.dataset.autoline && m.resolutions.some(fitsRes));
+      const res = inLine.some((m) => m.resolutions.includes(state.form.resolution)) && fitsRes(state.form.resolution)
+        ? state.form.resolution
+        : [...new Set(inLine.flatMap((m) => m.resolutions))].filter(fitsRes).sort((a, b) => resRank(a) - resRank(b)).find((r) => r === '720P') || inLine[0]?.resolutions.find(fitsRes);
+      state.form.autoChannel = true;
+      state.form.resolution = res;
+      state.form.model = (inLine.find((m) => m.resolutions.includes(res)) || inLine[0]).id;
+      normalizeForm();
+      closeModal();
+      renderStudio();
+      return;
+    }
     const pick = e.target.closest('[data-pick]');
     if (pick) {
+      // A channel picked by hand stays: auto is off until it is switched back on.
+      state.form.autoChannel = false;
       state.form.model = pick.dataset.pick;
       // A model sold per resolution: keep the resolution chosen before, when the filter allows it.
       const fam = currentModel()?.variants;
@@ -2532,6 +2648,12 @@ async function adminSettings(body) {
           <div class="dim small" style="margin-top:4px">При превышении приложение спросит подтверждение</div></div>
         <div class="field"><label class="label">Предупреждать, когда на 888API меньше, ¥</label><input class="input" name="lowBalanceCny" type="number" step="1" min="0" value="${s.lowBalanceCny}" /></div>
         <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" min="1" value="${s.roundTo}" /></div>
+        <div class="field"><label class="label">Если задача 888API не удалась</label>
+          <select class="select" name="autoFailover">
+            <option value="on" ${s.autoFailover !== false ? 'selected' : ''}>Повторить на другом канале той же модели</option>
+            <option value="off" ${s.autoFailover === false ? 'selected' : ''}>Показать ошибку</option>
+          </select>
+          <div class="dim small" style="margin-top:4px">До 2 повторов; не при отказе модерации. Неудачная задача 888API денег не стоит</div></div>
       </div>
       ${kieBlock}
       ${brioiBlock}
@@ -2547,6 +2669,12 @@ async function adminSettings(body) {
         <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" value="${s.roundTo}" /></div>
         <div class="field"><label class="label">Мин. пополнение, сум</label><input class="input" name="minTopup" type="number" step="1000" value="${s.minTopup}" /></div>
         <div class="field"><label class="label">Бонус за регистрацию, сум</label><input class="input" name="welcomeBonus" type="number" step="1000" value="${s.welcomeBonus}" /></div>
+        <div class="field"><label class="label">Если задача 888API не удалась</label>
+          <select class="select" name="autoFailover">
+            <option value="on" ${s.autoFailover !== false ? 'selected' : ''}>Повторить на другом канале той же модели</option>
+            <option value="off" ${s.autoFailover === false ? 'selected' : ''}>Показать ошибку</option>
+          </select>
+          <div class="dim small" style="margin-top:4px">До 2 повторов; не при отказе модерации. Неудачная задача 888API денег не стоит</div></div>
       </div>
       <div class="field" style="margin-top:14px"><label class="label">Инструкция по оплате (видят пользователи)</label>
         <textarea class="textarea" name="paymentInstructions" style="min-height:90px">${esc(s.paymentInstructions)}</textarea></div>
@@ -2586,6 +2714,8 @@ function keyStatusHtml(st) {
 
 async function adminKeys(body) {
   const { keys } = await api('GET', '/api/admin/keys');
+  // 888API is the main service and always shown; the others only once their key is set (else folded away).
+  const keyShown = (k) => k.id === '888' || k.set;
   const status = {};
   const card = (k) => `
     <section class="card key-card" data-key="${k.id}">
@@ -2609,7 +2739,13 @@ async function adminKeys(body) {
   body.innerHTML = `
     <p class="muted small" style="margin:0 0 14px">Ключи хранятся только на этом сервере и не показываются целиком. Новый ключ сначала проверяется у сервиса:
       если сервис его не принимает, он не сохраняется. Ключ, заданный здесь, важнее ключа из .env.</p>
-    <div class="key-list">${keys.map(card).join('')}</div>`;
+    <div class="key-list">${keys.filter(keyShown).map(card).join('')}</div>
+    ${keys.some((k) => !keyShown(k)) ? `
+    <details class="card key-more">
+      <summary><strong>+ ${lang === 'uz' ? 'Boshqa servisni ulash' : 'Подключить другой сервис'}</strong>
+        <span class="dim small">${keys.filter((k) => !keyShown(k)).map((k) => esc(k.name)).join(' · ')} — ${lang === 'uz' ? 'ixtiyoriy, asosiysi 888API' : 'необязательно, основной — 888API'}</span></summary>
+      <div class="key-list" style="margin-top:12px">${keys.filter((k) => !keyShown(k)).map(card).join('')}</div>
+    </details>` : ''}`;
 
   const paint = (id) => {
     const el = $(`[data-key="${id}"] [data-status]`, body);

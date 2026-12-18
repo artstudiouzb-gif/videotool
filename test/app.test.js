@@ -359,6 +359,8 @@ test('lost create reply: the 888API usage log finds the task or shows it failed'
 });
 
 test('no working channel at 888API: refused at once, model flagged, old reviews settled', async () => {
+  // Here the refusal itself is checked: no other channel of the model is tried (channels.test.js covers that).
+  await admin('PUT', '/api/admin/settings', { autoFailover: 'off' });
   const start = (await alice('GET', '/api/wallet')).data.balance;
   const noChannel = {
     error: { message: 'No available channel for model DM-sd2.5 under group vip (distributor)', type: 'new_api_error', code: 'model_not_found' },
@@ -390,6 +392,7 @@ test('no working channel at 888API: refused at once, model flagged, old reviews 
   r = await alice('POST', '/api/jobs/old-review/check');
   assert.equal(r.data.job.status, 'failed');
   assert.match(r.data.job.error, /недоступна/);
+  await admin('PUT', '/api/admin/settings', { autoFailover: 'on' });
 });
 
 test('admin settings change prices; admin balance adjustments', async () => {
