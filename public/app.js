@@ -4,7 +4,7 @@ import { checkReferences } from './specRules.js';
 // ------------------------------------------------------------------ i18n
 const I18N = {
   ru: {
-    'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
+    'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
     'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
     'auth.welcome': 'Добро пожаловать', 'auth.subtitle': 'Войдите, чтобы создавать видео и пополнять баланс.',
@@ -50,7 +50,7 @@ const I18N = {
     'studio.refVideoUnknown': 'Цена вырастет на длину референс-видео (считаю её…).',
     'studio.refVideoHold': 'При запуске 888API держит ¥{cny} (видео до {n} с), лишнее сразу возвращает.',
     'studio.started': 'Задача создана. Видео появится справа, обычно это 2–10 минут.',
-    'now.title': 'Сейчас создаётся', 'now.sent': 'Отправлено', 'now.queue': 'В очереди', 'now.gen': 'Генерация', 'now.done': 'Готово',
+    'now.stageOf': 'Этап {n} из 4', 'now.title': 'Сейчас создаётся', 'now.sent': 'Отправлено', 'now.queue': 'В очереди', 'now.gen': 'Генерация', 'now.done': 'Готово',
     'now.typical': 'обычно ~{n} мин', 'now.slow': 'дольше обычного — у 888API очередь, ждём',
     'now.retry': '888API перегружен и задачу не принял (денег не взял). Отправим ещё раз сами через {t}.',
     'now.retryNow': '888API перегружен — отправляем ещё раз…',
@@ -68,7 +68,7 @@ const I18N = {
     'studio.use': 'Вставить', 'studio.needText': 'Сначала напишите описание', 'studio.promptDelete': 'Удалить промпт?',
     'models.title': 'Выбор модели', 'models.all': 'Все', 'models.withPhoto': 'С фото', 'models.sortPrice': 'Дешевле',
     'models.down': 'сейчас недоступна', 'models.failing': 'сбои за 24 ч',
-    'models.sortRating': 'Надёжные', 'models.fit': 'Подходят к референсам', 'models.rating': 'рейтинг {n}', 'models.noData': 'нет данных',
+    'models.sortRating': 'Надёжные', 'models.fit': 'Подходят к референсам', 'models.rating': 'рейтинг {n}',
     'models.own': 'у вас {ok} из {n}', 'models.ratingHint': '888API за 24 ч: {api}. У вас за 30 дней: {own}.',
     'studio.lowRating': 'У этой модели рейтинг {n} из 100: многие видео сейчас не получаются. За неудачные 888API денег не берёт, но время уйдёт. Посмотрите модели с рейтингом выше 85.',
     'studio.modelDown': '888API в {t} ответил, что у этой модели сейчас нет рабочего канала, и задачу не принял. Деньги не списаны. Выберите другую модель или попробуйте позже.',
@@ -152,7 +152,7 @@ const I18N = {
     'exp.rate.funding': 'по вашим пополнениям Alipay', 'exp.rate.cbu': 'ЦБ Узбекистана', 'exp.rate.manual': 'задан вручную',
     'exp.rateHint': 'Внесите пополнения Alipay — курс будет считаться по ним',
     'exp.budget': 'Бюджет месяца', 'exp.budgetLeft': 'осталось {n}', 'exp.budgetOver': 'превышен на {n}', 'exp.noBudget': 'Бюджет не задан',
-    'exp.daily': 'Расходы по дням', 'exp.daily30': 'последние 30 дней', 'exp.table': 'Показать таблицей',
+    'exp.daily': 'Расходы по дням', 'exp.noSpend': 'Пока нет трат за последние 30 дней', 'exp.daily30': 'последние 30 дней', 'exp.table': 'Показать таблицей',
     'exp.byModel': 'По моделям', 'exp.noData': 'Пока нет расходов за этот период',
     'exp.status': 'Готово: {ok} · ошибок: {fail} (не списаны) · в работе: {act}',
     'exp.funding': 'Пополнения Alipay', 'exp.fundingHint': 'Записывайте каждое пополнение 888API: сколько юаней пришло и сколько сумов вы за них отдали.',
@@ -184,7 +184,7 @@ const I18N = {
     'led.type': 'Тип', 'led.model': 'Модель', 'led.money': 'Деньги', 'led.prompt': 'Промпт',
   },
   uz: {
-    'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
     'auth.welcome': 'Xush kelibsiz', 'auth.subtitle': "Video yaratish va balansni to'ldirish uchun kiring.",
@@ -230,7 +230,7 @@ const I18N = {
     'studio.refVideoUnknown': 'Narx referens-video uzunligiga qarab oshadi (hisoblanmoqda…).',
     'studio.refVideoHold': 'Ishga tushirishda 888API ¥{cny} ushlab turadi (video {n} s gacha), ortig‘ini darhol qaytaradi.',
     'studio.started': "Vazifa yaratildi. Video o'ng tomonda paydo bo'ladi, odatda 2–10 daqiqa.",
-    'now.title': 'Hozir yaratilmoqda', 'now.sent': 'Yuborildi', 'now.queue': 'Navbatda', 'now.gen': 'Generatsiya', 'now.done': 'Tayyor',
+    'now.stageOf': '{n}-bosqich (4 tadan)', 'now.title': 'Hozir yaratilmoqda', 'now.sent': 'Yuborildi', 'now.queue': 'Navbatda', 'now.gen': 'Generatsiya', 'now.done': 'Tayyor',
     'now.typical': 'odatda ~{n} daq', 'now.slow': "odatdagidan uzoqroq — 888API'da navbat, kutamiz",
     'now.retry': "888API ortiqcha yuklangan va vazifani qabul qilmadi (pul olmadi). {t} dan keyin o'zimiz qayta yuboramiz.",
     'now.retryNow': '888API ortiqcha yuklangan — qayta yuboryapmiz…',
@@ -248,7 +248,7 @@ const I18N = {
     'studio.use': "Qo'yish", 'studio.needText': 'Avval tavsif yozing', 'studio.promptDelete': "Prompt o'chirilsinmi?",
     'models.title': 'Model tanlash', 'models.all': 'Hammasi', 'models.withPhoto': 'Rasm bilan', 'models.sortPrice': 'Arzonroq',
     'models.down': 'hozir ishlamayapti', 'models.failing': '24 soatda nosozlik',
-    'models.sortRating': 'Ishonchli', 'models.fit': 'Referenslarga mos', 'models.rating': 'reyting {n}', 'models.noData': "ma'lumot yo'q",
+    'models.sortRating': 'Ishonchli', 'models.fit': 'Referenslarga mos', 'models.rating': 'reyting {n}',
     'models.own': 'sizda {n} tadan {ok}', 'models.ratingHint': '888API 24 soatda: {api}. Sizda 30 kunda: {own}.',
     'studio.lowRating': "Bu modelning reytingi 100 dan {n}: hozir ko'p videolar chiqmayapti. Muvaffaqiyatsizlari uchun 888API pul olmaydi, lekin vaqt ketadi. Reytingi 85 dan yuqori modellarni ko'ring.",
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
@@ -332,7 +332,7 @@ const I18N = {
     'exp.rate.funding': "Alipay to'ldirishlaringiz bo'yicha", 'exp.rate.cbu': "O'zbekiston MB", 'exp.rate.manual': "qo'lda kiritilgan",
     'exp.rateHint': "Alipay to'ldirishlarini kiriting — kurs ular bo'yicha hisoblanadi",
     'exp.budget': 'Oylik byudjet', 'exp.budgetLeft': '{n} qoldi', 'exp.budgetOver': '{n} ga oshdi', 'exp.noBudget': "Byudjet belgilanmagan",
-    'exp.daily': "Kunlar bo'yicha xarajatlar", 'exp.daily30': 'oxirgi 30 kun', 'exp.table': "Jadval ko'rinishida",
+    'exp.daily': "Kunlar bo'yicha xarajatlar", 'exp.noSpend': "Oxirgi 30 kunda xarajat yo'q", 'exp.daily30': 'oxirgi 30 kun', 'exp.table': "Jadval ko'rinishida",
     'exp.byModel': "Modellar bo'yicha", 'exp.noData': "Bu davrda hali xarajat yo'q",
     'exp.status': 'Tayyor: {ok} · xatolar: {fail} (yechilmagan) · jarayonda: {act}',
     'exp.funding': "Alipay to'ldirishlari", 'exp.fundingHint': "888API'ning har bir to'ldirishini yozing: necha yuan keldi va buning uchun necha so'm berdingiz.",
@@ -967,10 +967,10 @@ function jobMedia(j) {
   }
   const generating = j.status === 'in_progress';
   if (j.retryAt) return `<div class="state"><div style="font-size:28px">⏳</div><div class="small">${esc(retryText(j))}</div></div>`;
-  return `<div class="state"><div class="spinner"></div><div>${generating ? t('job.generating') : t('job.waiting')}</div>
+  return `<div class="state"${j.taskId ? ` title="${esc(j.taskId)}"` : ''}><div class="spinner"></div><div>${generating ? t('job.generating') : t('job.waiting')}</div>
     <div class="progress ${j.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, j.progress)}%"></i></div>
     <div class="dim small" style="margin-top:6px"><span data-pct>${j.progress > 0 ? `${j.progress}% · ` : ''}</span><span data-elapsed>${elapsed(j)}</span></div>
-    ${j.taskId ? `<div class="dim small mono" style="margin-top:4px;opacity:.7">${esc(j.taskId)}</div>` : ''}</div>`;
+</div>`;
 }
 
 const refundedText = (j) => provText(t(PM() ? 'job.refundedPM' : 'job.refunded'), j?.provider);
@@ -1054,7 +1054,7 @@ function jobCard(j) {
         ${j.status === 'review' && isKie(j) && !j.taskId ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${t('job.checkKie')}</a>` : ''}
         ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>
           <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
-        <button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>
+        ${ACTIVE.has(j.status) ? '' : `<button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>`}
         ${j.status === 'completed' && j.hasVideo && state.config?.providers?.['888'] ? `<button class="btn btn-sm btn-ghost" data-voice="${j.id}" title="${esc(t('job.voiceTitle'))}">🎙 ${t('job.voice')}</button>` : ''}
         ${['completed', 'failed'].includes(j.status) ? `<button class="btn btn-sm btn-ghost" data-delete="${j.id}" title="${t('job.delete')}" style="margin-left:auto">✕</button>` : ''}
       </div>
@@ -1111,8 +1111,9 @@ function typicalMin(modelId) {
 
 function nowItem(j) {
   const stage = j.status === 'in_progress' ? 2 : j.status === 'queued' && !j.retryAt ? 1 : 0;
-  const steps = [t('now.sent'), t('now.queue'), t('now.gen'), t('now.done')]
-    .map((s, i) => `<li class="${i < stage ? 'done' : i === stage ? 'cur' : ''}">${s}</li>`).join('');
+  // One short line per video: the stage now (1/4…), a thin bar and the time; the big cards below
+  // show the same videos, so this stays compact.
+  const stageName = [t('now.sent'), t('now.queue'), t('now.gen'), t('now.done')][stage];
   const typ = typicalMin(j.model);
   const mins = (Date.now() / 1000 - j.createdAt) / 60;
   let note;
@@ -1128,9 +1129,9 @@ function nowItem(j) {
   return `<div class="now-item" data-now="${j.id}">
     <div class="now-head"><span class="now-prompt" title="${esc(cleanPrompt(j.prompt))}">${esc(cleanPrompt(j.prompt).slice(0, 90))}</span>
       <span class="dim small nowrap" title="${esc(j.model)}">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)} · ${esc(p.seconds)} ${t('common.sec')}</span></div>
-    <ol class="now-steps">${steps}</ol>
-    ${j.retryAt || j.status === 'review' ? '' : `<div class="progress ${pct ? '' : 'indeterminate'}"><i style="width:${Math.max(4, pct)}%"></i></div>`}
-    <div class="dim small now-note">${note}</div>
+    <div class="now-line"><span class="now-stage" title="${esc(t('now.stageOf', { n: stage + 1 }))}">${stage + 1}/4 · ${stageName}</span>
+      ${j.retryAt || j.status === 'review' ? '' : `<div class="progress ${pct ? '' : 'indeterminate'}"><i style="width:${Math.max(4, pct)}%"></i></div>`}
+      <span class="dim small now-note">${note}</span></div>
   </div>`;
 }
 
@@ -1419,7 +1420,7 @@ function modelTags(m, resolutions = m.resolutions) {
 /** "★ 92" with where it comes from. */
 function ratingTag(m) {
   const r = m.rating;
-  if (!r || r.score == null) return `<span class="tag-s">★ ${t('models.noData')}</span>`;
+  if (!r || r.score == null) return ''; // no rating yet: say nothing rather than a «no data» tag on every model
   const own = r.own.ok + r.own.failed ? `${r.own.ok}/${r.own.ok + r.own.failed}` : '—';
   const hint = isKie(m) ? t('models.own', { ok: r.own.ok, n: r.own.ok + r.own.failed })
     : t('models.ratingHint', { api: r.rate888 != null ? `${Math.round(r.rate888)}%` : '—', own });
@@ -2743,21 +2744,25 @@ async function adminSettings(body) {
   body.innerHTML = PM()
     ? `
     <form class="card" id="setForm">
-      <h3>Курс и бюджет</h3>
-      <div class="spacer"></div>
-      <div class="form-grid">
-        <div class="field"><label class="label">Курс юаня для расчёта в сумах</label>${rateSelect}${rateNote}</div>
-        <div class="field"><label class="label">Ручной (и запасной) курс, сум за ¥</label><input class="input" name="manualRate" type="number" step="0.01" value="${s.manualRate}" /></div>
-        <div class="field"><label class="label">Бюджет на месяц, сум (0 — без лимита)</label><input class="input" name="monthlyBudget" type="number" step="10000" min="0" value="${s.monthlyBudget}" />
-          <div class="dim small" style="margin-top:4px">При превышении приложение спросит подтверждение</div></div>
-        <div class="field"><label class="label">Предупреждать, когда на 888API меньше, ¥</label><input class="input" name="lowBalanceCny" type="number" step="1" min="0" value="${s.lowBalanceCny}" /></div>
-        <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" min="1" value="${s.roundTo}" /></div>
-        <div class="field"><label class="label">Если задача 888API не удалась</label>
-          <select class="select" name="autoFailover">
-            <option value="on" ${s.autoFailover !== false ? 'selected' : ''}>Повторить на другом канале той же модели</option>
-            <option value="off" ${s.autoFailover === false ? 'selected' : ''}>Показать ошибку</option>
-          </select>
-          <div class="dim small" style="margin-top:4px">До 2 повторов; не при отказе модерации. Неудачная задача 888API денег не стоит</div></div>
+      <div class="set-groups">
+        <section class="set-group"><h3>💱 Курс</h3>
+          <div class="field"><label class="label">Курс юаня для расчёта в сумах</label>${rateSelect}${rateNote}</div>
+          <div class="field"><label class="label">Ручной (и запасной) курс, сум за ¥</label><input class="input" name="manualRate" type="number" step="0.01" value="${s.manualRate}" /></div>
+          <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" min="1" value="${s.roundTo}" /></div>
+        </section>
+        <section class="set-group"><h3>💰 Бюджет</h3>
+          <div class="field"><label class="label">Бюджет на месяц, сум</label><input class="input" name="monthlyBudget" type="number" step="10000" min="0" value="${s.monthlyBudget}" />
+            <div class="dim small" style="margin-top:4px">0 — без лимита. При превышении приложение спросит подтверждение</div></div>
+          <div class="field"><label class="label">Предупреждать, когда на 888API меньше, ¥</label><input class="input" name="lowBalanceCny" type="number" step="1" min="0" value="${s.lowBalanceCny}" /></div>
+        </section>
+        <section class="set-group"><h3>⚡ Каналы 888API</h3>
+          <div class="field"><label class="label">Если задача не удалась</label>
+            <select class="select" name="autoFailover">
+              <option value="on" ${s.autoFailover !== false ? 'selected' : ''}>Повторить на другом канале</option>
+              <option value="off" ${s.autoFailover === false ? 'selected' : ''}>Показать ошибку</option>
+            </select>
+            <div class="dim small" style="margin-top:4px">До 2 повторов на другом канале той же модели; не при отказе модерации. Неудачная задача 888API денег не стоит</div></div>
+        </section>
       </div>
       ${kieBlock}
       ${brioiBlock}
@@ -2775,7 +2780,7 @@ async function adminSettings(body) {
         <div class="field"><label class="label">Бонус за регистрацию, сум</label><input class="input" name="welcomeBonus" type="number" step="1000" value="${s.welcomeBonus}" /></div>
         <div class="field"><label class="label">Если задача 888API не удалась</label>
           <select class="select" name="autoFailover">
-            <option value="on" ${s.autoFailover !== false ? 'selected' : ''}>Повторить на другом канале той же модели</option>
+            <option value="on" ${s.autoFailover !== false ? 'selected' : ''}>Повторить на другом канале</option>
             <option value="off" ${s.autoFailover === false ? 'selected' : ''}>Показать ошибку</option>
           </select>
           <div class="dim small" style="margin-top:4px">До 2 повторов; не при отказе модерации. Неудачная задача 888API денег не стоит</div></div>
@@ -3294,6 +3299,8 @@ function niceMax(v) {
 
 /** Column chart of daily spending: single series, hover tooltip, table fallback. */
 function dailyChart(daily, money = yuan) {
+  // Nothing spent in 30 days: a line of text, not an empty plot with a made-up axis.
+  if (!daily.some((d) => d.uzs > 0)) return `<div class="chart-empty muted">${t('exp.noSpend')}</div>`;
   const max = niceMax(Math.max(...daily.map((d) => d.uzs)));
   const ticks = [0, max / 2, max];
   const dayLabel = (d) => `${d.day.slice(8, 10)}.${d.day.slice(5, 7)}`;
@@ -3397,6 +3404,14 @@ function dailyCard(daily, money) {
     </div>`;
 }
 
+/** The «all services» total tile, put into the provider's row when there is one provider only. */
+let expLead = '';
+
+/** Spending of the open provider for the chosen period (the period switch is at the top). */
+function periodStat(x, money) {
+  return `<div class="stat"><div class="k">${t(`exp.${expPeriod}`)}</div><div class="v">${sum(x.uzs)}</div><div class="dim small">${x.amount ? `${money(x.amount)} · ` : ''}${t('exp.videos', { n: x.count })}</div></div>`;
+}
+
 /** Balance tile of a provider. */
 function balanceStat(label, w, main, sub, forecast, warn) {
   return `
@@ -3416,9 +3431,9 @@ function tab888(e, today) {
   return `
     ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowBalance')}</div>` : ''}
     <div class="stats exp-stats">
+      ${expLead}
       ${balanceStat(t('exp.balance'), w, w?.cny != null ? yuan(w.cny) : null, w?.cny != null ? `≈ ${sum(w.uzs)}` : '', e.forecast)}
-      ${['today', 'week', 'month'].map((k) => `
-      <div class="stat"><div class="k">${t(`exp.${k}`)}</div><div class="v">${sum(by(k).uzs)}</div><div class="dim small">${yuan(by(k).amount)} · ${t('exp.videos', { n: by(k).count })}</div></div>`).join('')}
+      ${expLead ? '' : periodStat(by(expPeriod), yuan)}
       <div class="stat"><div class="k">${t('exp.rate')}</div><div class="v">${fmt(e.rate.rate)}</div>
         <div class="dim small">${t(`exp.rate.${e.rate.source}`)}${e.rate.source !== 'funding' ? `<br>${t('exp.rateHint')}` : ''}</div></div>
     </div>
@@ -3439,9 +3454,9 @@ function tabBrioi(e, today) {
   return `
     ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowBrioi')}</div>` : ''}
     <div class="stats exp-stats">
+      ${expLead}
       ${balanceStat(t('brioi.balance'), w, w?.cny != null ? yuan(w.cny) : null, w?.cny != null ? `≈ ${sum(w.uzs)}` : '', b.forecast)}
-      ${['today', 'week', 'month'].map((k) => `
-      <div class="stat"><div class="k">${t(`exp.${k}`)}</div><div class="v">${sum(by(k).uzs)}</div><div class="dim small">≈ ${yuan(by(k).amount)} · ${t('exp.videos', { n: by(k).count })}</div></div>`).join('')}
+      ${expLead ? '' : periodStat(by(expPeriod), (n) => `≈ ${yuan(n)}`)}
       <div class="stat"><div class="k">${t('brioi.rate')}</div><div class="v">${fmt(b.rate.rate)}</div>
         <div class="dim small">${t(`brioi.rate.${b.rate.source}`)}</div></div>
     </div>
@@ -3466,9 +3481,9 @@ function tabKie(e, today) {
   return `
       ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowKie')}</div>` : ''}
       <div class="stats exp-stats">
+        ${expLead}
         ${balanceStat(t('kie.balance'), w, w?.credits != null ? credits(w.credits) : null, w?.credits != null ? `$${w.usd.toFixed(2)} ≈ ${sum(w.uzs)}` : '', k.forecast)}
-        ${['today', 'week', 'month'].map((key) => `
-        <div class="stat"><div class="k">${t(`exp.${key}`)}</div><div class="v">${sum(by(key).uzs)}</div><div class="dim small">${credits(by(key).amount)} · ${t('exp.videos', { n: by(key).count })}</div></div>`).join('')}
+        ${expLead ? '' : periodStat(by(expPeriod), credits)}
         <div class="stat"><div class="k">${t('kie.rate')}</div><div class="v">${r.rate.toFixed(1)}</div>
           <div class="dim small">${t('kie.rateLine', { r: r.rate.toFixed(1), u: 1, usd: fmt(r.usdRate) })}<br>${t(`kie.rate.${r.source}`)}</div></div>
       </div>
@@ -3603,6 +3618,16 @@ async function renderExpenses() {
   const wOf = (p) => (p === '888' ? e.wallet : e[p]?.wallet);
   const amountOf = (p, n) => (p === 'kie' ? credits(n) : p === 'brioi' ? `≈ ${yuan(n)}` : yuan(n));
 
+  const allTile = `      <div class="stat exp-all">
+        <div class="k">${t('exp.allTotal')} · ${t(`exp.${expPeriod}`).toLowerCase()}</div>
+        <div class="v">${sum(periodTotal.uzs)}</div>
+        <div class="dim small">${t('exp.allHint')}</div>
+        <div class="dim small">${t('exp.status', { ok: e.counts.completed, fail: e.counts.failed, act: e.counts.active + e.counts.review })}</div>
+        ${b ? `<div class="meter" style="margin-top:10px" title="${t('exp.budget')}"><i class="${budgetPct > 100 ? 'over' : budgetPct > 80 ? 'near' : ''}" style="width:${Math.min(100, budgetPct)}%"></i></div>
+          <div class="small" style="margin-top:4px">${t('exp.budget')}: ${sum(b.monthly)} · ${b.left >= 0 ? t('exp.budgetLeft', { n: sum(b.left) }) : `<span style="color:var(--bad)">⚠ ${t('exp.budgetOver', { n: sum(-b.left) })}</span>`}</div>`
+          : `<div class="dim small" style="margin-top:6px"><a href="#/admin" style="text-decoration:underline">${t('exp.noBudget')}</a></div>`}
+      </div>`;
+  expLead = provs.length > 1 ? '' : allTile;
   app.innerHTML = `
     <div id="expPage" class="exp-page">
     <div class="page-head exp-head">
@@ -3613,17 +3638,9 @@ async function renderExpenses() {
       </div>
     </div>
 
-    <div class="exp-overview">
-      <div class="stat exp-all">
-        <div class="k">${t('exp.allTotal')} · ${t(`exp.${expPeriod}`).toLowerCase()}</div>
-        <div class="v">${sum(periodTotal.uzs)}</div>
-        <div class="dim small">${t('exp.allHint')}</div>
-        <div class="dim small">${t('exp.status', { ok: e.counts.completed, fail: e.counts.failed, act: e.counts.active + e.counts.review })}</div>
-        ${b ? `<div class="meter" style="margin-top:10px" title="${t('exp.budget')}"><i class="${budgetPct > 100 ? 'over' : budgetPct > 80 ? 'near' : ''}" style="width:${Math.min(100, budgetPct)}%"></i></div>
-          <div class="small" style="margin-top:4px">${t('exp.budget')}: ${sum(b.monthly)} · ${b.left >= 0 ? t('exp.budgetLeft', { n: sum(b.left) }) : `<span style="color:var(--bad)">⚠ ${t('exp.budgetOver', { n: sum(-b.left) })}</span>`}</div>`
-          : `<div class="dim small" style="margin-top:6px"><a href="#/admin" style="text-decoration:underline">${t('exp.noBudget')}</a></div>`}
-      </div>
-      ${provs.length > 1 ? `<div class="tabs prov-tabs exp-prov-tabs" role="tablist" aria-label="${t('exp.title')}">
+    ${provs.length > 1 ? `<div class="exp-overview">
+      ${allTile}
+      <div class="tabs prov-tabs exp-prov-tabs" role="tablist" aria-label="${t('exp.title')}">
         ${provs.map((p) => {
           const pw = wOf(p);
           const x = periodTotal.by[p];
@@ -3632,8 +3649,8 @@ async function renderExpenses() {
             <span class="exp-prov-sum">${sum(x.uzs)}</span>
             <span class="prov-meta">${x.amount ? `${amountOf(p, x.amount)} · ` : ''}${t('exp.videos', { n: x.count })}</span>
             <span class="prov-meta exp-prov-bal">${t('exp.balanceP', { b: walletAmount(p, pw) || '—' })}</span></button>`;
-        }).join('')}</div>` : ''}
-    </div>
+        }).join('')}</div>
+    </div>` : ''}
 
     <div id="expTab" role="tabpanel">
       ${expProv === 'kie' && e.kie ? tabKie(e, today) : expProv === 'brioi' && e.brioi ? tabBrioi(e, today) : tab888(e, today)}
@@ -3728,6 +3745,9 @@ function render() {
   if (PM() && state.route === 'wallet') state.route = 'expenses';
   if (!PM() && state.route === 'expenses') state.route = 'wallet';
   $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === state.route));
+  $('#tabMore')?.classList.toggle('active', ['prices', 'admin'].includes(state.route));
+  $('#tabMoreMenu')?.setAttribute('hidden', '');
+  $('#tabMore')?.setAttribute('aria-expanded', 'false');
   ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses })[state.route]();
   schedulePoll();
 }
@@ -3744,6 +3764,16 @@ function measureTabbar() {
   document.documentElement.style.setProperty('--tabbar-h', `${h}px`);
 }
 window.addEventListener('resize', measureTabbar);
+// «Ещё» in the phone tab bar: opens the menu of less used pages; a tap elsewhere closes it.
+document.addEventListener('click', (e) => {
+  const menu = $('#tabMoreMenu');
+  if (!menu) return;
+  const btn = e.target.closest('#tabMore');
+  if (!btn && e.target.closest('#tabMoreMenu')) return;
+  const open = btn ? menu.hidden : false;
+  menu.hidden = !open;
+  $('#tabMore').setAttribute('aria-expanded', String(open));
+});
 
 (async function init() {
   applyStaticI18n();
