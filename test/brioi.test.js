@@ -81,7 +81,7 @@ const lastCreate = () => JSON.parse(creates().at(-1).body.toString());
 test('Brioi has its own balance and a catalog with prices by resolution', async () => {
   assert.equal((await call('POST', '/api/auth/login', { login: 'me@example.com', password: 'mypassword' })).status, 200);
   const cfg = (await call('GET', '/api/config')).data;
-  assert.deepEqual(cfg.providers, { '888': true, kie: false, brioi: true, yunhui: false });
+  assert.deepEqual(cfg.providers, { '888': true, kie: false, brioi: true });
   assert.equal(cfg.wallets.brioi.cny, 100);
   assert.equal(cfg.wallets.brioi.uzs, 170000, 'no Brioi top-ups yet: the 888API yuan rate');
   assert.equal(cfg.wallets.brioi.low, false);
@@ -306,7 +306,7 @@ test('«Расходы»: Brioi has its own section with ledger, top-ups and rat
 
 test('Settings: API keys per provider, checked before saving', async () => {
   let k = (await call('GET', '/api/admin/keys')).data.keys;
-  assert.deepEqual(k.map((x) => x.id), ['888', 'kie', 'brioi', 'yunhui']);
+  assert.deepEqual(k.map((x) => x.id), ['888', 'kie', 'brioi']);
   const b = k.find((x) => x.id === 'brioi');
   assert.equal(b.set, true);
   assert.equal(b.source, 'env');

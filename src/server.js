@@ -9,7 +9,6 @@ import * as auth from './auth.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
 import * as brioi from './brioi.js';
-import * as yunhui from './yunhui.js';
 import * as keys from './keys.js';
 import { enabled as providerOn, label, openRemote, directLink, PROVIDERS } from './providers.js';
 import * as pricing from './pricing.js';
@@ -74,7 +73,6 @@ app.get('/api/config', wrap(async (req, res) => {
     wallets,
     kieRate: owner && kie.enabled() ? pricing.kieRateInfo() : undefined,
     brioiRate: owner && brioi.enabled() ? pricing.brioiRateInfo() : undefined,
-    yunhuiRate: owner && yunhui.enabled() ? pricing.yunhuiRateInfo() : undefined,
     providers: Object.fromEntries(PROVIDERS.map((p) => [p, providerOn(p)])),
     monthlyBudget: config.personalMode && req.user ? s.monthlyBudget : undefined,
     monthSpent: config.personalMode && req.user ? expenses.spentSince(expenses.periodStart('month')) : undefined,
@@ -473,7 +471,6 @@ admin.get('/overview', wrap(async (_req, res) => {
     wallet,
     kieWallet: kie.enabled() ? (await pricing.getKieWallet(true), pricing.kieWalletSummary()) : null,
     brioiWallet: brioi.enabled() ? (await pricing.getBrioiWallet(true), pricing.brioiWalletSummary()) : null,
-    yunhuiWallet: yunhui.enabled() ? (await pricing.getYunhuiWallet(true), pricing.yunhuiWalletSummary()) : null,
     rate: pricing.rateInfo(),
     kieRate: kie.enabled() ? pricing.kieRateInfo() : null,
     apiConfigured: Boolean(config.apiKey),
@@ -487,8 +484,6 @@ const settingsReply = () => ({
   kieEnabled: kie.enabled(),
   brioiRate: brioi.enabled() ? pricing.brioiRateInfo() : null,
   brioiEnabled: brioi.enabled(),
-  yunhuiRate: yunhui.enabled() ? pricing.yunhuiRateInfo() : null,
-  yunhuiEnabled: yunhui.enabled(),
 });
 
 admin.get('/settings', (_req, res) => res.json(settingsReply()));
@@ -516,10 +511,6 @@ admin.put('/settings', wrap(async (req, res) => {
   if (b.lowBalanceBrioi !== undefined) {
     if (!numIn(b.lowBalanceBrioi, 0, 1e7)) return res.status(400).json({ message: 'Неверный порог Brioi' });
     setSetting('low_balance_brioi', Number(b.lowBalanceBrioi));
-  }
-  if (b.lowBalanceYunhui !== undefined) {
-    if (!numIn(b.lowBalanceYunhui, 0, 1e7)) return res.status(400).json({ message: 'Неверный порог 云绘API' });
-    setSetting('low_balance_yunhui', Number(b.lowBalanceYunhui));
   }
   if (b.kieRateSource !== undefined) setSetting('kie_rate_source', ['manual', 'cbu', 'funding'].includes(b.kieRateSource) ? b.kieRateSource : 'cbu');
   if (b.manualUsdRate !== undefined) {
@@ -578,7 +569,6 @@ admin.get('/models', wrap(async (req, res) => {
     rate: pricing.rateInfo(),
     kieRate: kie.enabled() ? pricing.kieRateInfo() : null,
     brioiRate: brioi.enabled() ? pricing.brioiRateInfo() : null,
-    yunhuiRate: yunhui.enabled() ? pricing.yunhuiRateInfo() : null,
   });
 }));
 
@@ -773,28 +763,6 @@ admin.delete('/brioi-funding/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-// ---- personal mode: top-ups of the 云绘API account (yuan, and what they cost in UZS)
-admin.post('/yunhui-funding', (req, res) => {
-  const cny = Number(req.body.cny);
-  const uzs = Math.round(Number(req.body.uzs));
-  if (!(cny > 0) || cny > 1e7) return res.status(400).json({ message: 'Укажите, сколько юаней пришло на 云绘API' });
-  if (!(uzs >= 0) || uzs > 1e12) return res.status(400).json({ message: 'Укажите, сколько сумов потрачено' });
-  let at = now();
-  if (req.body.date) {
-    const d = Date.parse(String(req.body.date));
-    if (Number.isFinite(d)) at = Math.floor(d / 1000);
-  }
-  const r = db
-    .prepare('INSERT INTO yunhui_funding(created_at, cny, uzs, note) VALUES(?, ?, ?, ?)')
-    .run(at, cny, uzs, String(req.body.note || '').slice(0, 200));
-  res.json({ id: Number(r.lastInsertRowid), yunhuiRate: pricing.yunhuiRateInfo() });
-});
-
-admin.delete('/yunhui-funding/:id', (req, res) => {
-  db.prepare('DELETE FROM yunhui_funding WHERE id = ?').run(Number(req.params.id));
-  res.json({ ok: true });
-});
-
 // ---- API keys of the providers (Settings): add, replace, remove, check
 admin.get('/keys', (_req, res) => res.json({ keys: keys.list() }));
 
@@ -831,12 +799,7 @@ admin.delete('/keys/:provider', wrap(async (req, res) => {
 /** Keys changed: forget old balances, load the catalogs of services that just got a key. */
 async function afterKeyChange() {
   pricing.resetWallets();
-  await Promise.allSettled([
-    pricing.refreshPricing(true),
-    brioi.enabled() ? pricing.refreshBrioiPricing(true) : null,
-    yunhui.enabled() ? pricing.refreshYunhuiPricing(true) : null,
-    pricing.refreshStatus(true),
-  ]);
+  await Promise.allSettled([pricing.refreshPricing(true), brioi.enabled() ? pricing.refreshBrioiPricing(true) : null, pricing.refreshStatus(true)]);
 }
 
 // Telegram bot for login codes. Changing it would cut off codes, so 2FA must be off first.
@@ -923,7 +886,6 @@ export async function start() {
       if (!config.apiKey) console.warn('API_KEY is not set: 888API models are off.');
       if (!kie.enabled()) console.warn('KIE_API_KEY is not set: kie.ai models are off.');
       if (!brioi.enabled()) console.warn('BRIOI_API_KEY is not set: Brioi models are off.');
-      if (!yunhui.enabled()) console.warn('YUNHUI_API_KEY is not set: 云绘API models are off.');
       resolve(s);
     });
   });
@@ -931,7 +893,6 @@ export async function start() {
   await Promise.allSettled([
     pricing.refreshPricing(true),
     brioi.enabled() ? pricing.refreshBrioiPricing(true) : null,
-    yunhui.enabled() ? pricing.refreshYunhuiPricing(true) : null,
     pricing.refreshCbuRate(true),
     pricing.refreshStatus(true),
   ]);

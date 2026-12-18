@@ -6,12 +6,11 @@ import { getSetting, setSetting } from './db.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
 import * as brioi from './brioi.js';
-import * as yunhui from './yunhui.js';
 import { PROVIDERS, label } from './providers.js';
 
-const FIELD = { '888': 'apiKey', kie: 'kieApiKey', brioi: 'brioiApiKey', yunhui: 'yunhuiApiKey' };
-export const ENV_NAME = { '888': 'API_KEY', kie: 'KIE_API_KEY', brioi: 'BRIOI_API_KEY', yunhui: 'YUNHUI_API_KEY' };
-const SITE = { '888': 'https://888api.xin', kie: 'https://kie.ai/api-key', brioi: 'https://vip.brioi.com', yunhui: 'https://ai.yunhuiart.cn' };
+const FIELD = { '888': 'apiKey', kie: 'kieApiKey', brioi: 'brioiApiKey' };
+export const ENV_NAME = { '888': 'API_KEY', kie: 'KIE_API_KEY', brioi: 'BRIOI_API_KEY' };
+const SITE = { '888': 'https://888api.xin', kie: 'https://kie.ai/api-key', brioi: 'https://vip.brioi.com' };
 const fromEnv = Object.fromEntries(PROVIDERS.map((p) => [p, config[FIELD[p]] || '']));
 
 const saved = (p) => String(getSetting(`key_${p}`, '') || '');
@@ -62,8 +61,8 @@ export async function checkKey(p, key = config[FIELD[p]]) {
       const credits = await kie.getCredits(key);
       return { ok: true, at, balance: { credits: Math.round(credits * 100) / 100 } };
     }
-    if (p === 'brioi' || p === 'yunhui') {
-      const b = await (p === 'brioi' ? brioi : yunhui).getBalance(key);
+    if (p === 'brioi') {
+      const b = await brioi.getBalance(key);
       return { ok: true, at, balance: { cny: Math.round(b.cny * 100) / 100 }, keyName: b.keyName || undefined };
     }
     const r = await api.getWalletBalance(key);

@@ -4,11 +4,9 @@ import { config } from './config.js';
 import { db, now } from './db.js';
 import {
   rateInfo, walletSummary, moneySettings, kieWalletSummary, kieRateInfo, brioiWalletSummary, brioiRateInfo,
-  yunhuiWalletSummary, yunhuiRateInfo,
 } from './pricing.js';
 import * as kie from './kie.js';
 import * as brioi from './brioi.js';
-import * as yunhui from './yunhui.js';
 
 const OFF = () => config.tzOffsetHours * 3600;
 
@@ -46,7 +44,7 @@ export function spentSince(from, to = 2 ** 31) {
               FROM jobs WHERE ${COUNTED} AND created_at >= ? AND created_at < ? GROUP BY provider`)
     .all(from, to);
   const by = {};
-  for (const p of ['888', 'kie', 'brioi', 'yunhui']) {
+  for (const p of ['888', 'kie', 'brioi']) {
     const r = rows.find((x) => (x.provider || '888') === p);
     by[p] = { uzs: Math.round(r?.uzs || 0), count: r?.count || 0, amount: round2(p === 'kie' ? r?.credits : r?.cny) };
   }
@@ -54,9 +52,8 @@ export function spentSince(from, to = 2 ** 31) {
     cny: by['888'].amount,
     credits: by.kie.amount,
     brioi: by.brioi.amount,
-    yunhui: by.yunhui.amount,
-    uzs: by['888'].uzs + by.kie.uzs + by.brioi.uzs + by.yunhui.uzs,
-    count: by['888'].count + by.kie.count + by.brioi.count + by.yunhui.count,
+    uzs: by['888'].uzs + by.kie.uzs + by.brioi.uzs,
+    count: by['888'].count + by.kie.count + by.brioi.count,
     by,
   };
 }
@@ -75,11 +72,6 @@ export function brioiFundingList() {
     .map((f) => ({ ...f, rate: f.cny > 0 ? Math.round((f.uzs / f.cny) * 100) / 100 : null }));
 }
 
-export function yunhuiFundingList() {
-  return db.prepare('SELECT id, created_at, cny, uzs, note FROM yunhui_funding ORDER BY created_at DESC, id DESC').all()
-    .map((f) => ({ ...f, rate: f.cny > 0 ? Math.round((f.uzs / f.cny) * 100) / 100 : null }));
-}
-
 export function fundingList() {
   return db.prepare('SELECT id, created_at, cny, uzs, note FROM funding ORDER BY created_at DESC, id DESC').all()
     .map((f) => ({ ...f, rate: f.cny > 0 ? Math.round((f.uzs / f.cny) * 100) / 100 : null }));
@@ -90,8 +82,8 @@ const LOG_ERROR = 5;
 const LOG_REFUND = 6;
 
 // Tables of each gateway: its top-ups and its daily balance readings.
-const FUNDING = { '888': 'funding', brioi: 'brioi_funding', yunhui: 'yunhui_funding' };
-const SNAPSHOTS = { '888': 'wallet_snapshots', brioi: 'brioi_wallet_snapshots', yunhui: 'yunhui_wallet_snapshots' };
+const FUNDING = { '888': 'funding', brioi: 'brioi_funding' };
+const SNAPSHOTS = { '888': 'wallet_snapshots', brioi: 'brioi_wallet_snapshots' };
 
 /** Money moved between two moments, from the ledger and the top-ups list. */
 function movement(a, b, p = '888') {
@@ -273,7 +265,7 @@ export function report({ period = 'month' } = {}) {
   for (let i = 0; i < 30; i++) {
     const day = localDay(start30 + i * 86400 + 3600);
     // `p`: the same day per provider, `amount` in its own money (CNY or credits).
-    const p = Object.fromEntries(['888', 'kie', 'brioi', 'yunhui'].map((x) => [x, { uzs: 0, amount: 0, count: 0 }]));
+    const p = Object.fromEntries(['888', 'kie', 'brioi'].map((x) => [x, { uzs: 0, amount: 0, count: 0 }]));
     byDay.set(day, { day, cny: 0, credits: 0, uzs: 0, count: 0, p });
   }
   for (const r of rows) {
@@ -342,8 +334,7 @@ export function report({ period = 'month' } = {}) {
     rate,
     wallet,
     kie: kie.enabled() || hasJobs('kie') ? kieReport(from, t, settings) : null,
-    brioi: brioi.enabled() || hasJobs('brioi') ? gatewayReport('brioi', from, t, settings) : null,
-    yunhui: yunhui.enabled() || hasJobs('yunhui') ? gatewayReport('yunhui', from, t, settings) : null,
+    brioi: brioi.enabled() || hasJobs('brioi') ? brioiReport(from, t, settings) : null,
     lowBalanceCny: settings.lowBalanceCny,
     totals,
     budget: settings.monthlyBudget > 0
@@ -367,34 +358,27 @@ export function report({ period = 'month' } = {}) {
 
 const hasJobs = (p) => Boolean(db.prepare('SELECT 1 FROM jobs WHERE provider = ? LIMIT 1').get(p));
 
-// Brioi and 云绘API: their own wallet, rate, warning level and top-ups.
-const GATEWAY = {
-  brioi: { wallet: brioiWalletSummary, rate: brioiRateInfo, low: (s) => s.lowBalanceBrioi, funding: brioiFundingList },
-  yunhui: { wallet: yunhuiWalletSummary, rate: yunhuiRateInfo, low: (s) => s.lowBalanceYunhui, funding: yunhuiFundingList },
-};
-
-/** A yuan gateway's part of «Расходы» (Brioi, 云绘API): balance, top-ups, rate, spending and the usage-log ledger. */
-function gatewayReport(p, from, t, settings) {
-  const g = GATEWAY[p];
-  const wallet = g.wallet();
+/** Brioi part of «Расходы»: its own balance, top-ups, rate, spending and the usage-log ledger. */
+function brioiReport(from, t, settings) {
+  const wallet = brioiWalletSummary();
   const sum = (a, b = t + 1) =>
     db
       .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(cost_cny),0) AS cny, COALESCE(SUM(cost_uzs),0) AS uzs
-                  FROM jobs WHERE provider = ? AND ${COUNTED} AND created_at >= ? AND created_at < ?`)
-      .get(p, a, b);
+                  FROM jobs WHERE provider = 'brioi' AND ${COUNTED} AND created_at >= ? AND created_at < ?`)
+      .get(a, b);
   const period = sum(from);
   const week = sum(periodStart('week', t));
   const videos = db
     .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(cost_cny),0) AS cny FROM jobs
-              WHERE provider = ? AND kind = 'video' AND status = 'completed' AND created_at >= ?`)
-    .get(p, from);
+              WHERE provider = 'brioi' AND kind = 'video' AND status = 'completed' AND created_at >= ?`)
+    .get(from);
   const avg = videos.c ? videos.cny / videos.c : null;
   const perDay = week.cny / 7;
-  const funding = g.funding();
+  const funding = brioiFundingList();
   return {
     wallet,
-    rate: g.rate(),
-    lowBalance: g.low(settings),
+    rate: brioiRateInfo(),
+    lowBalance: settings.lowBalanceBrioi,
     period: { count: period.c, cny: round2(period.cny), uzs: Math.round(period.uzs) },
     forecast: wallet?.cny != null
       ? { videosLeft: avg ? Math.floor(wallet.cny / avg) : null, daysLeft: perDay > 0 ? Math.floor(wallet.cny / perDay) : null }
@@ -404,7 +388,7 @@ function gatewayReport(p, from, t, settings) {
       totalCny: round2(funding.reduce((s, f) => s + f.cny, 0)),
       totalUzs: funding.reduce((s, f) => s + f.uzs, 0),
     },
-    ledger: ledgerReport(from, t + 1, wallet, p),
+    ledger: ledgerReport(from, t + 1, wallet, 'brioi'),
   };
 }
 

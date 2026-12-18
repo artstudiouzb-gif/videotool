@@ -204,24 +204,6 @@ CREATE TABLE IF NOT EXISTS brioi_wallet_snapshots (
   last_cny  REAL NOT NULL
 );
 
--- Personal mode: top-ups of the 云绘API account (CNY that arrived and what they cost in UZS).
-CREATE TABLE IF NOT EXISTS yunhui_funding (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  created_at INTEGER NOT NULL,
-  cny        REAL NOT NULL,
-  uzs        INTEGER NOT NULL,
-  note       TEXT NOT NULL DEFAULT ''
-);
-
--- 云绘API wallet balance, first and last reading of each local day.
-CREATE TABLE IF NOT EXISTS yunhui_wallet_snapshots (
-  day       TEXT PRIMARY KEY,
-  first_at  INTEGER NOT NULL,
-  first_cny REAL NOT NULL,
-  last_at   INTEGER NOT NULL,
-  last_cny  REAL NOT NULL
-);
-
 -- 888API wallet balance, first and last reading of each local day.
 CREATE TABLE IF NOT EXISTS wallet_snapshots (
   day       TEXT PRIMARY KEY,
@@ -270,8 +252,6 @@ for (const [col, def] of [
   ['kie_ref_url_at', 'INTEGER'],
   ['brioi_ref_url', 'TEXT'], // Brioi upload link of the finished video (lives 6 h)
   ['brioi_ref_url_at', 'INTEGER'],
-  ['yunhui_ref_url', 'TEXT'], // 云绘API upload link of the finished video (lives 24 h)
-  ['yunhui_ref_url_at', 'INTEGER'],
 ]) {
   if (!jobCols.has(col)) db.exec(`ALTER TABLE jobs ADD COLUMN ${col} ${def}`);
 }
@@ -281,8 +261,6 @@ for (const [col, def] of [
   ['kie_ref_url_at', 'INTEGER'],
   ['brioi_ref_url', 'TEXT'], // Brioi upload link (lives 6 h)
   ['brioi_ref_url_at', 'INTEGER'],
-  ['yunhui_ref_url', 'TEXT'], // 云绘API upload link (lives 24 h)
-  ['yunhui_ref_url_at', 'INTEGER'],
 ]) {
   if (!assetCols.has(col)) db.exec(`ALTER TABLE assets ADD COLUMN ${col} ${def}`);
 }

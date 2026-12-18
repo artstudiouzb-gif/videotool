@@ -336,7 +336,7 @@ export function mountCanvas(root, ctx) {
     return secs.every((v) => v > 0) ? secs.reduce((a, b) => a + b, 0) : 0;
   }
   const nameOf = (m) => m.name || m.id;
-  const VIA = { kie: ' · kie.ai', brioi: ' · Brioi', yunhui: ' · 云绘' };
+  const VIA = { kie: ' · kie.ai', brioi: ' · Brioi' };
   const via = (m) => VIA[m.provider] || '';
 
   function defaultImageModel() {
