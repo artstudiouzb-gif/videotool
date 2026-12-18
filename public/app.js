@@ -793,12 +793,20 @@ function currentModel() {
 // Video resolutions, lowest first (888API, kie.ai and Brioi spell them the same way).
 const RES_RANK = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 2.5, '1080P': 3, '2K': 4, '4K': 5 };
 const resRank = (r) => RES_RANK[String(r).toUpperCase()] ?? 0;
+/** The lowest resolution worth showing: 720P unless chosen otherwise ('all' — any). */
+const minRes = () => state.form.minRes || '720P';
+const resOk = (r) => minRes() === 'all' || resRank(r) >= resRank(minRes());
+/** Only the allowed resolutions, unless that leaves none (a model made only in 480p). */
+const okOnly = (list, resOf = (x) => x) => {
+  const ok = list.filter((x) => resOk(resOf(x)));
+  return ok.length ? ok : list;
+};
 
 /** Resolutions to choose from in the studio: the model's own, or its 888API variants (one model per resolution). */
 function resolutionOptions(m) {
-  if (m?.line && autoOn()) return lineResolutions(m);
-  if (m?.variants?.length) return m.variants.filter((v) => state.models.some((x) => x.id === v.id));
-  return (m?.resolutions || []).map((r) => ({ id: m.id, resolution: r }));
+  if (m?.line && autoOn()) return okOnly(lineResolutions(m), (o) => o.resolution);
+  if (m?.variants?.length) return okOnly(m.variants.filter((v) => state.models.some((x) => x.id === v.id)), (o) => o.resolution);
+  return okOnly((m?.resolutions || []).map((r) => ({ id: m.id, resolution: r })), (o) => o.resolution);
 }
 
 function priceFor(m, seconds, res = state.form.resolution) {
@@ -854,7 +862,8 @@ function bestChannel(m, res, seconds = Number(state.form.seconds)) {
 function applyAutoChannel() {
   const m = currentModel();
   if (!m?.line || !autoOn()) return;
-  const res = state.form.resolution && lineOf(m).some((x) => x.resolutions.includes(state.form.resolution)) ? state.form.resolution : m.resolutions[0];
+  const all = okOnly([...new Set(lineOf(m).flatMap((x) => x.resolutions))].sort((a, b) => resRank(a) - resRank(b)));
+  const res = all.includes(state.form.resolution) ? state.form.resolution : all.includes('720P') ? '720P' : all[0];
   const best = bestChannel(m, res);
   if (best && best.id !== m.id) state.form.model = best.id;
 }
@@ -879,7 +888,13 @@ function normalizeForm() {
   if (!m.ratios.includes(f.ratio)) f.ratio = m.defaultRatio || (m.ratios.includes('16:9') ? '16:9' : m.ratios[0]);
   if (!m.firstLast) f.frames = false;
   // 888API prices do not depend on the resolution (take the best); kie.ai ones do (start with 720P, else the cheapest).
-  if (!m.resolutions.includes(f.resolution)) f.resolution = (m.pricesByRes ? (m.resolutions.includes('720P') ? '720P' : m.resolutions[0]) : m.resolutions[m.resolutions.length - 1]) || null;
+  // A model sold one channel per resolution moves to its variant at an allowed resolution (720p+).
+  if (m.variants && !m.line && !resOk(m.resolutions[0])) {
+    const v = m.variants.find((x) => resOk(x.resolution) && state.models.some((y) => y.id === x.id));
+    if (v) { f.model = v.id; f.resolution = v.resolution; return normalizeForm(); }
+  }
+  const okRes = okOnly(m.resolutions);
+  if (!okRes.includes(f.resolution)) f.resolution = (m.pricesByRes ? (okRes.includes('720P') ? '720P' : okRes[0]) : okRes[okRes.length - 1]) || null;
   const frames = framesOn();
   for (const [kind, max] of [['images', frames ? Math.min(2, m.maxImages) : m.maxImages], ['videos', frames ? 0 : m.maxVideos], ['audios', m.maxAudios]]) {
     if (state.refs[kind].length > max) state.refs[kind] = state.refs[kind].slice(0, max);
@@ -1960,7 +1975,7 @@ function openModelPicker() {
   // Each service is its own tab, with its own balance; opens on the service of the current model.
   const providers = PROVIDERS.filter((p) => state.models.some((m) => provOf(m) === p));
   const current = state.models.find((m) => m.id === state.form.model);
-  const filters = { family: 'all', photo: false, fit: hasRefs, rec: false, minRes: state.form.minRes || 'all', sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
+  const filters = { family: 'all', photo: false, fit: hasRefs, rec: false, minRes: minRes(), sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
   const RES_FILTERS = ['all', '720P', '1080P', '2K'];
   const fitsRes = (r) => filters.minRes === 'all' || resRank(r) >= resRank(filters.minRes);
   // A model and its 888API variants (one model per resolution) are one row: the variant shown is the
@@ -2106,7 +2121,7 @@ function openModelPicker() {
     if (e.target.closest('[data-photo]')) { filters.photo = !filters.photo; draw(); return; }
     if (e.target.closest('[data-rec]')) { filters.rec = !filters.rec; draw(); return; }
     const mr = e.target.closest('[data-minres]');
-    if (mr) { filters.minRes = mr.dataset.minres; state.form.minRes = filters.minRes; saveForm(); draw(); return; }
+    if (mr) { filters.minRes = mr.dataset.minres; state.form.minRes = filters.minRes; normalizeForm(); draw(); return; }
     if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
     const prov = e.target.closest('[data-prov]');
     if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; draw(); return; }
@@ -2335,14 +2350,20 @@ function renderPrices() {
     const ql = q.toLowerCase();
     const list = state.models
       .filter((m) => !ql || m.id.toLowerCase().includes(ql) || modelName(m).toLowerCase().includes(ql) || m.family.toLowerCase().includes(ql))
+      .filter((m) => m.resolutions.some(resOk)) // nothing below the chosen quality (720p+ by default)
       .sort(sorts[pricesSort] || sorts.rating);
+    $$('[data-pminres]').forEach((b) => b.classList.toggle('active', b.dataset.pminres === minRes()));
     // Durations differ by model: a column shows the closest length within 2 s.
     const near = (m, c) => m.durations.reduce((best, x) => (Math.abs(x - c) < Math.abs(best - c) ? x : best), m.durations[0]);
+    const priceAt = (m, d) => m.pricesByRes?.[okOnly(m.resolutions)[0]]?.[d] ?? m.prices[d];
     const cell = (m, c) => {
       const d = near(m, c);
       if (Math.abs(d - c) > 2) return '<span class="dim">—</span>';
-      const cost = m.costs ? `<div class="dim small">${costText({ value: m.costs[d], unit: m.costUnit === 'credits' ? 'credits' : 'cny' })}</div>` : '';
-      return `${fmt(m.prices[d])}${d !== c ? ` <span class="dim small">· ${d}${t('common.sec')}</span>` : ''}${cost}`;
+      // Models priced by resolution show the price of the lowest allowed one.
+      const r = okOnly(m.resolutions)[0];
+      const costV = m.costsByRes?.[r]?.[d] ?? m.costs?.[d];
+      const cost = m.costs ? `<div class="dim small">${costText({ value: costV, unit: m.costUnit === 'credits' ? 'credits' : 'cny' })}</div>` : '';
+      return `${fmt(priceAt(m, d))}${d !== c ? ` <span class="dim small">· ${d}${t('common.sec')}</span>` : ''}${cost}`;
     };
     $$('[data-psort]').forEach((b) => b.classList.toggle('active', b.dataset.psort === pricesSort));
     // One row per model: the channels of one 888API model (a line, or one model per resolution) are
@@ -2362,13 +2383,13 @@ function renderPrices() {
       const hi = Math.max(...ms.map((m) => m.durations[m.durations.length - 1]));
       return `${lo}${hi > lo ? `–${hi}` : ''} ${t('common.sec')}`;
     };
-    const resOfGroup = (ms) => [...new Set(ms.flatMap((m) => m.resolutions))].sort((x, y) => resRank(x) - resRank(y));
+    const resOfGroup = (ms) => [...new Set(ms.flatMap((m) => m.resolutions))].filter(resOk).sort((x, y) => resRank(x) - resRank(y));
     // The lowest price for a column among the channels that work.
     const groupCell = (ms, c) => {
       const ok = ms.filter((m) => !m.down);
       const vals = (ok.length ? ok : ms).map((m) => {
         const d = near(m, c);
-        return Math.abs(d - c) > 2 ? null : m.prices[d];
+        return Math.abs(d - c) > 2 ? null : priceAt(m, d);
       }).filter((v) => v != null);
       if (!vals.length) return '<span class="dim">—</span>';
       return `<small class="dim">${t('models.from')}</small> ${fmt(Math.min(...vals))}`;
@@ -2376,7 +2397,7 @@ function renderPrices() {
     const channelRow = (m, sub) => `<tr class="${sub ? 'ch-row' : ''}">
         <td><div class="row">${sub ? '<span class="ch-indent"></span>' : familyBadge(m.family)}<div><div style="font-weight:600">${esc(sub ? m.id : modelName(m))}</div><div class="dim small">${sub ? '' : esc(m.family)}${!sub && channelName(m) ? ` · ${esc(m.id)}` : ''}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}${m.perSecond ? `${sub ? '' : ' · '}${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
           <div class="tags" style="margin-top:4px">${ratingTag(m)}</div></div></div></td>
-        <td>${esc(m.resolutions.join('/'))}${m.pricesByRes ? `<div class="dim small">${t('prices.forRes', { r: esc(m.resolutions[0]) })}</div>` : ''}</td>
+        <td>${esc(okOnly(m.resolutions).join('/'))}${m.pricesByRes ? `<div class="dim small">${t('prices.forRes', { r: esc(okOnly(m.resolutions)[0]) })}</div>` : ''}</td>
         <td class="nowrap">${lenOf([m])}</td>
         <td class="nowrap small">${refsOf([m])}</td>
         ${cols.map((c) => `<td class="num">${cell(m, c)}</td>`).join('')}
@@ -2406,6 +2427,7 @@ function renderPrices() {
       <div><h1>${t('prices.title')}</h1><p class="muted">${t('prices.subtitle')}</p></div>
       <div class="exp-head-r">
         <div class="seg" role="group">${[['rating', t('models.sortRating')], ['price', t('models.sortPrice')], ['family', 'A–Z']].map(([k, l]) => `<button data-psort="${k}" class="${k === pricesSort ? 'active' : ''}">${l}</button>`).join('')}</div>
+        <div class="seg" role="group" title="${t('models.minRes')}">${['all', '720P', '1080P'].map((r) => `<button data-pminres="${r}" class="${r === minRes() ? 'active' : ''}">${r === 'all' ? t('models.anyRes') : `${r}+`}</button>`).join('')}</div>
         <input class="input input-sm" id="psearch" type="search" placeholder="${t('prices.search')}" />
       </div>
     </div>
@@ -2416,6 +2438,7 @@ function renderPrices() {
   draw();
   $('#psearch').addEventListener('input', (e) => { q = e.target.value; draw(); });
   $$('[data-psort]').forEach((b) => b.addEventListener('click', () => { pricesSort = b.dataset.psort; draw(); }));
+  $$('[data-pminres]').forEach((b) => b.addEventListener('click', () => { state.form.minRes = b.dataset.pminres; normalizeForm(); saveForm(); draw(); }));
   $('#ptable').addEventListener('click', (e) => {
     const use = e.target.closest('[data-use], [data-useline]');
     if (use) {
