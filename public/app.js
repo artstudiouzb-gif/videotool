@@ -60,7 +60,6 @@ const I18N = {
     'now.open': 'Показать',
     'notify.done': '✅ Видео готово', 'notify.failed': '⚠️ Видео не получилось',
     'studio.retryLater': '888API сейчас перегружен и задачу не принял, денег не взял. Через 2 минуты отправим ещё раз автоматически.',
-    'studio.examples': 'Идеи:',
     'studio.enhance': '✨ Улучшить', 'studio.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт для видео',
     'studio.translate': 'EN', 'studio.translateTitle': 'Перевести на английский — модели лучше понимают английский',
     'studio.savePrompt': '💾 Сохранить', 'studio.myPrompts': '📚 Мои промпты', 'studio.undoEnhance': '↶ Вернуть',
@@ -241,7 +240,6 @@ const I18N = {
     'now.open': "Ko'rsatish",
     'notify.done': '✅ Video tayyor', 'notify.failed': '⚠️ Video chiqmadi',
     'studio.retryLater': "888API hozir ortiqcha yuklangan va vazifani qabul qilmadi, pul olmadi. 2 daqiqadan keyin avtomatik qayta yuboramiz.",
-    'studio.examples': "G'oyalar:",
     'studio.enhance': '✨ Yaxshilash', 'studio.enhanceTitle': "Sun'iy intellekt g'oyani video uchun batafsil inglizcha promptga aylantiradi",
     'studio.translate': 'EN', 'studio.translateTitle': 'Ingliz tiliga tarjima — modellar inglizchani yaxshiroq tushunadi',
     'studio.savePrompt': '💾 Saqlash', 'studio.myPrompts': '📚 Promptlarim', 'studio.undoEnhance': '↶ Qaytarish',
@@ -1340,21 +1338,6 @@ document.addEventListener('click', async (e) => {
 });
 
 // ------------------------------------------------------------------ studio
-const EXAMPLES = {
-  ru: [
-    ['🏙 Ташкент ночью', 'Аэросъёмка ночного Ташкента, огни Tashkent City, плавный пролёт камеры, кинематографичный стиль'],
-    ['🍲 Плов', 'Повар готовит узбекский плов в большом казане на открытом огне, пар поднимается, крупный план, тёплый свет'],
-    ['🛍 Реклама товара', 'Флакон духов вращается на мраморном подиуме, мягкий студийный свет, отражения, премиальная реклама'],
-    ['🐎 Горы', 'Всадник скачет по горному плато на рассвете, туман в долине, камера следует сбоку, эпично'],
-  ],
-  uz: [
-    ['🏙 Toshkent kechasi', "Kechki Toshkentning havodan suratga olinishi, Tashkent City chiroqlari, kamera ravon uchadi, kinematografik uslub"],
-    ['🍲 Osh', "Oshpaz katta qozonda olov ustida o'zbek oshini pishirmoqda, bug' ko'tariladi, yaqin plan, iliq yorug'lik"],
-    ['🛍 Mahsulot reklamasi', "Atir shishasi marmar podiumda aylanadi, yumshoq studiya yorug'i, aks ettirishlar, premium reklama"],
-    ['🐎 Tog\'lar', "Chavandoz tong saharda tog' platosida chopmoqda, vodiyda tuman, kamera yon tomondan kuzatadi, epik"],
-  ],
-};
-
 function ratioShape(r) {
   const [w, h] = r.split(':').map(Number);
   if (!w || !h) return '';
@@ -1553,9 +1536,6 @@ function renderStudio() {
               <button type="button" class="btn btn-sm btn-ghost" id="savePrompt">${t('studio.savePrompt')}</button>
               <button type="button" class="btn btn-sm btn-ghost" id="myPrompts">${t('studio.myPrompts')}</button>
             </span>
-          </div>
-          <div class="examples"><span class="dim small" style="align-self:center">${t('studio.examples')}</span>
-            ${EXAMPLES[lang].map(([label, text], i) => `<button type="button" class="example" data-example="${i}">${esc(label)}</button>`).join('')}
           </div>
         </div>
 
@@ -1784,12 +1764,6 @@ function bindStudio() {
     }
   });
   $('#myPrompts').addEventListener('click', openPrompts);
-  $$('[data-example]').forEach((b) =>
-    b.addEventListener('click', () => {
-      prompt.value = EXAMPLES[lang][Number(b.dataset.example)][1];
-      prompt.dispatchEvent(new Event('input'));
-    }),
-  );
   $('#pickModel').addEventListener('click', openModelPicker);
   const dur = $('#dur');
   if (dur) {

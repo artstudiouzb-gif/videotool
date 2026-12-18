@@ -296,9 +296,6 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .hero h1 { font-size: 34px; }
 .hero h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero p { color: var(--muted); margin: 10px auto 0; max-width: 560px; }
-.examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.example { font-size: 12px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
-.example:hover { color: var(--text); border-color: var(--line-2); }
 
 .tabbar { display: none; }
 
