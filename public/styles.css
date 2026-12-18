@@ -125,8 +125,9 @@ h3 { font-size: 16px; }
 .section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
 
 .studio { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 24px; align-items: start; }
-.studio-form { position: sticky; top: 86px; max-height: calc(100vh - 106px); max-height: calc(100dvh - 106px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0; scrollbar-width: thin; }
-/* Price and «Создать» always in reach: pinned to the bottom of the form. */
+.studio-form { padding-bottom: 0; }
+/* The form scrolls with the page (no inner scroll that hides the lower steps); the price and
+   «Создать» stay pinned to the bottom of the window while the form is on screen. */
 .create-bar { position: sticky; bottom: 0; z-index: 2; margin: 12px -20px 0; padding: 12px 20px 16px; background: linear-gradient(to bottom, transparent, var(--card) 14px); }
 .create-bar .btn { box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
 .step { padding: 16px 0; border-bottom: 1px solid var(--line); }
@@ -304,7 +305,6 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 /* ---------- responsive ---------- */
 @media (max-width: 980px) {
   .studio, .wallet-grid { grid-template-columns: minmax(0, 1fr); }
-  .studio-form { position: static; max-height: none; overflow: visible; }
 }
 @media (max-width: 720px) {
   .topbar { padding: 10px 14px; gap: 10px; }
@@ -568,9 +568,16 @@ body.cv-resizing { cursor: col-resize; user-select: none; }
 .lib-item span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* model picker: the cheapest of the models that work well now */
-.model-best { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; width: 100%; margin: 12px 0 2px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(47, 209, 139, .35); background: rgba(47, 209, 139, .08); color: var(--text); text-align: left; cursor: pointer; font-size: 14px; }
-.model-best:hover { border-color: rgba(47, 209, 139, .7); }
-.model-best .lbl { color: var(--ok); font-weight: 600; }
+/* The 888API channel under a readable model name. */
+.chan { color: var(--dim); font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-sep { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--line); }
+/* Prices: one row per model, its channels open under it. */
+.link-btn { background: none; border: 0; padding: 0; color: var(--accent, #7c5cff); cursor: pointer; font: inherit; }
+.link-btn:hover { text-decoration: underline; }
+.group-row.open td { border-bottom-color: transparent; }
+.ch-row td { background: rgba(255, 255, 255, .02); font-size: 13px; }
+.ch-row td:first-child div[style*="font-weight"] { font-weight: 500 !important; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+.ch-indent { width: 28px; flex: none; border-left: 2px solid var(--line); align-self: stretch; margin-left: 12px; }
 .auto-lines { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(124, 92, 255, .35); background: rgba(124, 92, 255, .08); }
 .auto-line { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 12px; line-height: 1.2; }
 .auto-line small { color: var(--muted, #9aa0b4); font-size: 11px; }

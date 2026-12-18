@@ -30,6 +30,7 @@ export function linkLines(models) {
   for (const m of models) {
     const l = lineOf(m);
     if (!l) continue;
+    m.lineName = l.name; // a readable name even for a model sold through one channel only
     if (!byLine.has(l.key)) byLine.set(l.key, []);
     byLine.get(l.key).push(m);
   }

@@ -71,7 +71,6 @@ const I18N = {
     'models.down': 'сейчас недоступна', 'models.failing': 'сбои за 24 ч',
     'models.sortRating': 'Надёжные', 'models.fit': 'Подходят к референсам', 'models.rating': 'рейтинг {n}', 'models.noData': 'нет данных',
     'models.own': 'у вас {ok} из {n}', 'models.ratingHint': '888API за 24 ч: {api}. У вас за 30 дней: {own}.',
-    'models.best': '💡 Надёжно и недорого', 'models.bestText': 'рейтинг {r} · {p}',
     'studio.lowRating': 'У этой модели рейтинг {n} из 100: многие видео сейчас не получаются. За неудачные 888API денег не берёт, но время уйдёт. Посмотрите модели с рейтингом выше 85.',
     'studio.modelDown': '888API в {t} ответил, что у этой модели сейчас нет рабочего канала, и задачу не принял. Деньги не списаны. Выберите другую модель или попробуйте позже.',
     'job.refundedPM': 'За неудавшуюся задачу 888API деньги не берёт',
@@ -112,7 +111,7 @@ const I18N = {
     'col.date': 'Дата', 'col.type': 'Операция', 'col.amount': 'Сумма', 'col.balance': 'Баланс', 'col.status': 'Статус', 'col.method': 'Способ',
     'prices.title': 'Цены', 'prices.subtitle': 'Стоимость одного ролика в сумах. Если генерация не удалась — деньги возвращаются автоматически.',
     'prices.model': 'Модель', 'prices.quality': 'Качество', 'prices.length': 'Длина', 'prices.refs': 'Референсы',
-    'prices.search': 'Поиск модели…', 'prices.forRes': 'цены за {r}',
+    'prices.search': 'Поиск модели…', 'prices.forRes': 'цены за {r}', 'prices.channels': 'каналов: {n}', 'prices.working': 'работают: {n}',
     'common.cancel': 'Отмена', 'common.save': 'Сохранить', 'common.error': 'Ошибка', 'common.loading': 'Загрузка…', 'common.sec': 'сек',
     'common.notConfigured': 'Сервис ещё не настроен администратором (нет API-ключа).',
     'err.INSUFFICIENT_FUNDS': 'Недостаточно средств на балансе', 'err.AUTH_REQUIRED': 'Войдите в аккаунт',
@@ -253,7 +252,6 @@ const I18N = {
     'models.down': 'hozir ishlamayapti', 'models.failing': '24 soatda nosozlik',
     'models.sortRating': 'Ishonchli', 'models.fit': 'Referenslarga mos', 'models.rating': 'reyting {n}', 'models.noData': "ma'lumot yo'q",
     'models.own': 'sizda {n} tadan {ok}', 'models.ratingHint': '888API 24 soatda: {api}. Sizda 30 kunda: {own}.',
-    'models.best': '💡 Ishonchli va arzon', 'models.bestText': 'reyting {r} · {p}',
     'studio.lowRating': "Bu modelning reytingi 100 dan {n}: hozir ko'p videolar chiqmayapti. Muvaffaqiyatsizlari uchun 888API pul olmaydi, lekin vaqt ketadi. Reytingi 85 dan yuqori modellarni ko'ring.",
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
@@ -294,7 +292,7 @@ const I18N = {
     'col.date': 'Sana', 'col.type': 'Operatsiya', 'col.amount': 'Summa', 'col.balance': 'Balans', 'col.status': 'Holat', 'col.method': 'Usul',
     'prices.title': 'Narxlar', 'prices.subtitle': "Bitta video narxi so'mda. Generatsiya amalga oshmasa — pul avtomatik qaytariladi.",
     'prices.model': 'Model', 'prices.quality': 'Sifat', 'prices.length': 'Uzunlik', 'prices.refs': 'Referenslar',
-    'prices.search': 'Model qidirish…', 'prices.forRes': '{r} narxlari',
+    'prices.search': 'Model qidirish…', 'prices.forRes': '{r} narxlari', 'prices.channels': 'kanallar: {n}', 'prices.working': 'ishlayapti: {n}',
     'common.cancel': 'Bekor qilish', 'common.save': 'Saqlash', 'common.error': 'Xato', 'common.loading': 'Yuklanmoqda…', 'common.sec': 'son',
     'common.notConfigured': "Xizmat hali administrator tomonidan sozlanmagan (API kalit yo'q).",
     'err.INSUFFICIENT_FUNDS': "Balansda mablag' yetarli emas", 'err.AUTH_REQUIRED': 'Akkauntga kiring',
@@ -391,7 +389,20 @@ const credits = (n) => {
 };
 const isKie = (x) => x?.provider === 'kie';
 /** Display name: kie.ai models have a readable one, 888API ones show their id. */
-const modelName = (m) => m?.name || m?.id || '';
+/** "720P" → "720p" for names. */
+const resLabel = (r) => String(r || '').replace(/P$/, 'p');
+/**
+ * A readable model name: 888API channels of a known model read "Seedance 2.5 · 720p" instead of
+ * "C8-seedance2.5-720p"; channelName() gives the channel to show small under it.
+ */
+const modelName = (m) => {
+  if (!m) return '';
+  const line = m.lineName || m.line?.name;
+  if (line) return m.resolutions?.length === 1 ? `${line} · ${resLabel(m.resolutions[0])}` : line;
+  return m.name || m.id || '';
+};
+/** The 888API channel (model id) when modelName() hides it, else ''. */
+const channelName = (m) => (m && (m.lineName || m.line) ? m.id : '');
 const PROVIDER_NAMES = { '888': '888API', kie: 'kie.ai', brioi: 'Brioi' };
 const PROVIDERS = ['888', 'kie', 'brioi'];
 const isBrioi = (x) => x?.provider === 'brioi';
@@ -1017,7 +1028,7 @@ function jobCard(j) {
       </div>
       <div class="job-prompt" title="${esc(j.prompt)}">${esc(j.prompt)}</div>
       <div class="job-meta">
-        <span class="tag-s">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)}</span>
+        <span class="tag-s" title="${esc(j.model)}">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)}</span>
         <span class="tag-s">${esc(p.seconds)} ${t('common.sec')}</span>
         <span class="tag-s">${esc(p.ratio)}</span>
         <span class="tag-s">${PM() ? '≈ ' : ''}${sum(j.costUzs)}</span>
@@ -1103,7 +1114,7 @@ function nowItem(j) {
   const p = j.params || {};
   return `<div class="now-item" data-now="${j.id}">
     <div class="now-head"><span class="now-prompt" title="${esc(cleanPrompt(j.prompt))}">${esc(cleanPrompt(j.prompt).slice(0, 90))}</span>
-      <span class="dim small nowrap">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)} · ${esc(p.seconds)} ${t('common.sec')}</span></div>
+      <span class="dim small nowrap" title="${esc(j.model)}">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)} · ${esc(p.seconds)} ${t('common.sec')}</span></div>
     <ol class="now-steps">${steps}</ol>
     ${j.retryAt || j.status === 'review' ? '' : `<div class="progress ${pct ? '' : 'indeterminate'}"><i style="width:${Math.max(4, pct)}%"></i></div>`}
     <div class="dim small now-note">${note}</div>
@@ -1381,7 +1392,7 @@ function autoChannelRow(m) {
   const working = list.filter(channelWorks).length;
   return `<label class="row small check-row auto-channel"><span class="switch"><input type="checkbox" id="autoChannel" ${autoOn() ? 'checked' : ''} /><span></span></span>
     <span>⚡ ${t('studio.auto')}<span class="dim">${autoOn()
-      ? t('studio.autoOn', { line: m.line.name, n: list.length, w: working, ch: modelName(m) })
+      ? t('studio.autoOn', { line: m.line.name, n: list.length, w: working, ch: m.id })
       : t('studio.autoOff', { line: m.line.name, n: list.length })}</span></span></label>`;
 }
 
@@ -1539,7 +1550,8 @@ function renderStudio() {
             ${m ? familyBadge(m.family) : ''}
             <span style="min-width:0">
               <div class="name">${m ? esc(modelName(m)) : state.models.length ? t('studio.choose') : t('models.loading')}</div>
-              ${m ? `<div class="meta">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}</div>
+              ${channelName(m) ? `<div class="chan">${esc(channelName(m))}</div>` : ''}
+              ${m ? `<div class="meta">${channelName(m) ? '' : `${esc(m.family)} · ${esc(m.resolutions.join('/'))} · `}${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}</div>
               <div class="tags" style="margin-top:4px">${ratingTag(m)}</div>` : ''}
             </span>
             <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
@@ -1989,9 +2001,8 @@ function openModelPicker() {
       <div class="chips"><button type="button" class="chip" data-sort="rating">★ ${t('models.sortRating')}</button><button type="button" class="chip" data-sort="price">${t('models.sortPrice')}</button><button type="button" class="chip" data-sort="quality">${t('models.sortQuality')}</button></div>
     </div>
     <div class="chips res-filter" style="margin-top:10px" id="mres"></div>
-    <div class="chips" style="margin-top:8px" id="mfam"></div>
     <div id="mauto"></div>
-    <div id="mbest"></div>
+    <div class="chips" style="margin-top:8px" id="mfam"></div>
     <div class="model-list" id="mlist"></div>`,
     { wide: true },
   );
@@ -2001,21 +2012,26 @@ function openModelPicker() {
     const inTab = state.models.filter((m) => provOf(m) === filters.provider);
     // Resolution filter over every service: how many models each one has at that resolution.
     const countAt = (p) => rowsOf(state.models.filter((m) => provOf(m) === p)).length;
+    // One row of filters: quality, then the switches (with photo, recommended, fits the files).
     $('#mres', body).innerHTML = `<span class="dim small" style="align-self:center">${t('models.minRes')}</span>
-      ${RES_FILTERS.map((r) => `<button type="button" class="chip ${filters.minRes === r ? 'active' : ''}" data-minres="${r}">${r === 'all' ? t('models.anyRes') : `${r}+`}</button>`).join('')}`;
+      ${RES_FILTERS.map((r) => `<button type="button" class="chip ${filters.minRes === r ? 'active' : ''}" data-minres="${r}">${r === 'all' ? t('models.anyRes') : `${r}+`}</button>`).join('')}
+      <span class="chip-sep"></span>
+      ${inTab.some((m) => m.recommended) ? `<button type="button" class="chip" data-rec>✓ ${t('models.onlyRecommended')}</button>` : ''}
+      <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
+      ${hasRefs ? `<button type="button" class="chip" data-fit>📎 ${t('models.fit')}</button>` : ''}`;
     $$('[role=tab][data-prov]', body).forEach((b) => {
       const p = b.dataset.prov;
       const meta = b.querySelector('.prov-meta');
       if (meta) meta.textContent = `${walletText(p) ? `${walletText(p)} · ` : ''}${t('models.count', { n: countAt(p) })}`;
     });
+    // Family chips only where there is no auto choice by model (services other than 888API).
     const families = [...new Set(inTab.map((m) => m.family))];
     if (filters.family !== 'all' && !families.includes(filters.family)) filters.family = 'all';
-    $('#mfam', body).innerHTML = `
+    const hasLines = inTab.some((m) => m.line);
+    $('#mfam', body).innerHTML = !hasLines && families.length > 1 ? `
       <button type="button" class="chip" data-fam="all">${t('models.all')}</button>
-      ${families.length > 1 ? families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('') : ''}
-      ${inTab.some((m) => m.recommended) ? `<button type="button" class="chip" data-rec>✓ ${t('models.onlyRecommended')}</button>` : ''}
-      <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
-      ${hasRefs ? `<button type="button" class="chip" data-fit>📎 ${t('models.fit')}</button>` : ''}`;
+      ${families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('')}` : '';
+    $('#mfam', body).hidden = !$('#mfam', body).innerHTML.trim();
     $$('[data-fam]', body).forEach((b) => b.classList.toggle('active', b.dataset.fam === filters.family));
     $$('[data-sort]', body).forEach((b) => b.classList.toggle('active', b.dataset.sort === filters.sort));
     $('[data-photo]', body).classList.toggle('active', filters.photo);
@@ -2062,14 +2078,6 @@ function openModelPicker() {
         ${autoRows.map((l) => `<button type="button" class="chip auto-line ${autoNow && current.line.key === l.line.key ? 'active' : ''}" data-autoline="${esc(l.line.key)}" title="${esc(t('models.autoLineHint', { n: l.list.length, w: l.ok }))}">
           <strong>${esc(l.line.name)}</strong><small>${t('models.from')} ${sum(l.cheapest)} · ${t('models.channels', { n: l.ok })}</small></button>`).join('')}
       </div>` : '';
-    // The cheapest of the models that work well right now.
-    const reliable = list.filter((m) => (m.rating?.score ?? 0) >= 90);
-    const pool = reliable.length ? reliable : list.filter((m) => (m.rating?.score ?? 0) >= 80);
-    const best = pool.sort((a, b) => price(a) - price(b))[0];
-    $('#mbest', body).innerHTML = best
-      ? `<button type="button" class="model-best" data-pick="${esc(best.id)}"><span class="lbl">${t('models.best')}</span>
-          <strong>${esc(modelName(best))}</strong><span class="dim">${t('models.bestText', { r: best.rating.score, p: sum(price(best)) })}</span></button>`
-      : '';
     $('#mlist', body).innerHTML = list.length
       ? list
         .map((m) => {
@@ -2077,7 +2085,7 @@ function openModelPicker() {
           const famRes = resOf.get(m.id) || m.resolutions;
           return `<button type="button" class="model-row ${m.variants?.some((v) => v.id === state.form.model) || m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
             ${familyBadge(m.family)}
-            <div class="info"><div class="title">${esc(m.familyName || modelName(m))}</div>${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}${m.hints?.length ? `<div class="desc hints">${esc(m.hints.join(' · '))}</div>` : ''}<div class="tags">${modelTags(m, famRes)}</div></div>
+            <div class="info"><div class="title">${esc(m.lineName ? (m.variants ? m.lineName : modelName(m)) : m.familyName || modelName(m))}</div>${m.lineName ? `<div class="chan">${esc(m.variants ? m.familyName : m.id)}</div>` : ''}${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}${m.hints?.length ? `<div class="desc hints">${esc(m.hints.join(' · '))}</div>` : ''}<div class="tags">${modelTags(m, famRes)}</div></div>
             <div class="price">${m.variants && famRes.length > 1 ? `<small>${t('models.from')}</small>` : ''}${sum(priceFor(m, d, m.resolutions[0]))}<small>${m.variants ? `${m.resolutions[0]} · ` : ''}${t('models.forDur', { n: d })}</small></div>
           </button>`;
         })
@@ -2311,6 +2319,7 @@ async function renderWallet() {
 
 // ------------------------------------------------------------------ prices
 let pricesSort = 'rating';
+const openPriceGroups = new Set();
 function renderPrices() {
   const app = $('#app');
   if (PM() && !state.user) return renderNeedLogin();
@@ -2336,16 +2345,60 @@ function renderPrices() {
       return `${fmt(m.prices[d])}${d !== c ? ` <span class="dim small">· ${d}${t('common.sec')}</span>` : ''}${cost}`;
     };
     $$('[data-psort]').forEach((b) => b.classList.toggle('active', b.dataset.psort === pricesSort));
-    $('#ptable').innerHTML = list
-      .map((m) => `<tr>
-        <td><div class="row">${familyBadge(m.family)}<div><div style="font-weight:600">${esc(modelName(m))}</div><div class="dim small">${esc(m.family)}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}${m.perSecond ? ` · ${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
+    // One row per model: the channels of one 888API model (a line, or one model per resolution) are
+    // folded under it, with the lowest price; the row opens to show every channel.
+    const groups = new Map();
+    for (const m of list) {
+      const key = m.lineName ? `L:${m.lineName}` : m.variants ? `V:${m.familyName}` : `M:${m.id}`;
+      if (!groups.has(key)) groups.set(key, { key, name: m.lineName || m.familyName || modelName(m), list: [] });
+      groups.get(key).list.push(m);
+    }
+    const refsOf = (ms) => {
+      const mx = (k) => Math.max(...ms.map((m) => m[k] || 0));
+      return [mx('maxImages') ? `🖼${mx('maxImages')}` : '', mx('maxVideos') ? `🎬${mx('maxVideos')}` : '', mx('maxAudios') ? `🎵${mx('maxAudios')}` : ''].filter(Boolean).join(' ') || '—';
+    };
+    const lenOf = (ms) => {
+      const lo = Math.min(...ms.map((m) => m.durations[0]));
+      const hi = Math.max(...ms.map((m) => m.durations[m.durations.length - 1]));
+      return `${lo}${hi > lo ? `–${hi}` : ''} ${t('common.sec')}`;
+    };
+    const resOfGroup = (ms) => [...new Set(ms.flatMap((m) => m.resolutions))].sort((x, y) => resRank(x) - resRank(y));
+    // The lowest price for a column among the channels that work.
+    const groupCell = (ms, c) => {
+      const ok = ms.filter((m) => !m.down);
+      const vals = (ok.length ? ok : ms).map((m) => {
+        const d = near(m, c);
+        return Math.abs(d - c) > 2 ? null : m.prices[d];
+      }).filter((v) => v != null);
+      if (!vals.length) return '<span class="dim">—</span>';
+      return `<small class="dim">${t('models.from')}</small> ${fmt(Math.min(...vals))}`;
+    };
+    const channelRow = (m, sub) => `<tr class="${sub ? 'ch-row' : ''}">
+        <td><div class="row">${sub ? '<span class="ch-indent"></span>' : familyBadge(m.family)}<div><div style="font-weight:600">${esc(sub ? m.id : modelName(m))}</div><div class="dim small">${sub ? '' : esc(m.family)}${!sub && channelName(m) ? ` · ${esc(m.id)}` : ''}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}${m.perSecond ? `${sub ? '' : ' · '}${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
           <div class="tags" style="margin-top:4px">${ratingTag(m)}</div></div></div></td>
         <td>${esc(m.resolutions.join('/'))}${m.pricesByRes ? `<div class="dim small">${t('prices.forRes', { r: esc(m.resolutions[0]) })}</div>` : ''}</td>
-        <td class="nowrap">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</td>
-        <td class="nowrap small">${[m.maxImages ? `🖼${m.maxImages}` : '', m.maxVideos ? `🎬${m.maxVideos}` : '', m.maxAudios ? `🎵${m.maxAudios}` : ''].filter(Boolean).join(' ') || '—'}</td>
+        <td class="nowrap">${lenOf([m])}</td>
+        <td class="nowrap small">${refsOf([m])}</td>
         ${cols.map((c) => `<td class="num">${cell(m, c)}</td>`).join('')}
         <td><a class="btn btn-sm btn-ghost" href="#/studio" data-use="${esc(m.id)}">→</a></td>
-      </tr>`)
+      </tr>`;
+    $('#ptable').innerHTML = [...groups.values()]
+      .map((g) => {
+        if (g.list.length === 1) return channelRow(g.list[0], false);
+        const open = openPriceGroups.has(g.key);
+        const best = [...g.list].sort((x, y) => score(y) - score(x))[0];
+        const working = g.list.filter((m) => !m.down).length;
+        return `<tr class="group-row ${open ? 'open' : ''}" data-group="${esc(g.key)}">
+          <td><div class="row">${familyBadge(best.family)}<div><div style="font-weight:600">${esc(g.name)}</div>
+            <div class="dim small">${best.family !== g.name ? `${esc(best.family)} · ` : ''}<button type="button" class="link-btn" data-group="${esc(g.key)}">${open ? '▾' : '▸'} ${t('prices.channels', { n: g.list.length })}</button>${working < g.list.length ? ` · ${t('prices.working', { n: working })}` : ''}</div>
+            <div class="tags" style="margin-top:4px">${ratingTag(best)}</div></div></div></td>
+          <td>${esc(resOfGroup(g.list).join('/'))}</td>
+          <td class="nowrap">${lenOf(g.list)}</td>
+          <td class="nowrap small">${refsOf(g.list)}</td>
+          ${cols.map((c) => `<td class="num">${groupCell(g.list, c)}</td>`).join('')}
+          <td>${g.key.startsWith('L:') ? `<a class="btn btn-sm btn-ghost" href="#/studio" data-useline="${esc(g.list[0].id)}" title="${esc(t('studio.auto'))}">⚡→</a>` : `<a class="btn btn-sm btn-ghost" href="#/studio" data-use="${esc(best.id)}">→</a>`}</td>
+        </tr>${open ? [...g.list].sort((x, y) => !!x.down - !!y.down || priceFor(x, 5) - priceFor(y, 5)).map((m) => channelRow(m, true)).join('') : ''}`;
+      })
       .join('');
   };
   app.innerHTML = `
@@ -2364,10 +2417,19 @@ function renderPrices() {
   $('#psearch').addEventListener('input', (e) => { q = e.target.value; draw(); });
   $$('[data-psort]').forEach((b) => b.addEventListener('click', () => { pricesSort = b.dataset.psort; draw(); }));
   $('#ptable').addEventListener('click', (e) => {
-    const use = e.target.closest('[data-use]');
+    const use = e.target.closest('[data-use], [data-useline]');
     if (use) {
-      state.form.model = use.dataset.use;
+      // ⚡ on a model row: auto channel; a channel row: that very channel.
+      state.form.autoChannel = !!use.dataset.useline;
+      state.form.model = use.dataset.use || use.dataset.useline;
       normalizeForm();
+      return;
+    }
+    const g = e.target.closest('[data-group]');
+    if (g) {
+      const k = g.dataset.group;
+      if (openPriceGroups.has(k)) openPriceGroups.delete(k); else openPriceGroups.add(k);
+      draw();
     }
   });
 }
@@ -3279,7 +3341,7 @@ function byModelCard(e, p, total, money) {
       <div class="section-title"><h3>${t('exp.byModel')}</h3><span class="pill">${t(`exp.${expPeriod}`)}</span></div>
       <div class="dim small" style="margin-bottom:12px">${sum(total.uzs)} · ${money(total.amount)} · ${t('exp.videos', { n: total.count })}</div>
       ${list.length ? `<div class="hbars">${list.map((m) => `
-        <div class="hbar"><div class="hbar-name" title="${esc(m.model)}">${esc(modelName(state.models.find((x) => x.id === m.model)) || m.model)}</div>
+        <div class="hbar"><div class="hbar-name" title="${esc(m.model)}">${esc(modelName(state.models.find((x) => x.id === m.model)) || m.model)}${channelName(state.models.find((x) => x.id === m.model)) ? ` <span class="dim small">${esc(m.model)}</span>` : ''}</div>
           <div class="hbar-track"><i style="width:calc((100% - 110px) * ${(m.uzs / max).toFixed(4)})"></i><span>${sum(m.uzs)} <span class="dim">· ${m.count}</span></span></div></div>`).join('')}</div>`
         : `<p class="muted">${t('exp.noData')}</p>`}
     </div>`;
@@ -3375,7 +3437,7 @@ function tabKie(e, today) {
           <thead><tr><th>${t('led.when')}</th><th>${t('led.what')}</th><th>${t('led.status')}</th><th class="num">${t('led.estimate')}</th><th class="num">${t('led.took')}</th></tr></thead>
           <tbody>${k.entries.slice(0, 50).map((x) => `<tr>
             <td class="nowrap dim small">${ledTime(x.at)}</td>
-            <td><div class="led-prompt" title="${esc(x.prompt)}">${LED_ICON[x.kind] || '•'} ${esc(x.prompt) || '—'}</div><div class="dim small">${esc(modelName(state.models.find((m) => m.id === x.model)) || x.model)}</div></td>
+            <td><div class="led-prompt" title="${esc(x.prompt)}">${LED_ICON[x.kind] || '•'} ${esc(x.prompt) || '—'}</div><div class="dim small" title="${esc(x.model)}">${esc(modelName(state.models.find((m) => m.id === x.model)) || x.model)}</div></td>
             <td><div class="small">${ledgerStatus(x.status)}</div>${pill(x)}</td>
             <td class="num dim">${x.estimate != null ? credits(x.estimate) : '—'}</td>
             <td class="num"><strong>${x.charged > 0 ? credits(x.charged) : '<span class="dim">—</span>'}</strong></td></tr>`).join('')}</tbody>
