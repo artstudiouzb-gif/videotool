@@ -126,6 +126,14 @@ const I18N = {
     'brioi.rate.funding': 'по вашим пополнениям Brioi', 'brioi.rate.yuan': 'как у 888API — пополнений Brioi пока нет',
     'brioi.funding': 'Пополнения Brioi', 'brioi.fundingHint': 'Записывайте каждое пополнение Brioi: сколько юаней пришло и сколько сумов вы отдали — курс Brioi будет считаться по ним.',
     'brioi.noFunding': 'Пополнений Brioi пока нет.', 'brioi.estimate': 'Цены Brioi в студии — оценка по его прайсу; точное списание — в журнале ниже.',
+    'err.INSUFFICIENT_YUNHUI': 'Недостаточно денег на балансе 云绘API',
+    'pm.lowYunhui': 'На балансе 云绘API мало денег — пополните 云绘API и внесите пополнение в «Расходы».',
+    'pm.notEnoughYunhui': 'На 云绘API ¥{have}, а нужно ≈ ¥{need}',
+    'pm.costYunhui': 'себестоимость ≈ ¥{cny} (прайс 云绘API) · курс {rate}',
+    'yunhui.balance': 'Баланс 云绘API', 'yunhui.rate': 'Курс юаня 云绘API',
+    'yunhui.rate.funding': 'по вашим пополнениям 云绘API', 'yunhui.rate.yuan': 'как у 888API — пополнений 云绘API пока нет',
+    'yunhui.funding': 'Пополнения 云绘API', 'yunhui.fundingHint': 'Записывайте каждое пополнение 云绘API: сколько юаней пришло и сколько сумов вы отдали — так цены считаются по вашему реальному курсу.',
+    'yunhui.noFunding': 'Пополнений 云绘API пока нет.', 'yunhui.estimate': 'Цены 云绘API в студии — по его прайсу; точное списание — в журнале ниже.',
     'exp.allTotal': 'Всего за период', 'exp.allHint': 'все сервисы, в сумах', 'exp.spentP': 'Потрачено · {p}', 'exp.balanceP': 'Баланс: {b}',
     'models.via': 'через {p}', 'models.count': 'моделей: {n}', 'models.foundIn': 'Ещё в {p}: {n}',
     'money.credits': 'списано {n} кр.', 'money.hintKie': 'По данным задачи kie.ai, обновлено в {t}',
@@ -310,6 +318,14 @@ const I18N = {
     'brioi.rate.funding': "Brioi to'ldirishlaringiz bo'yicha", 'brioi.rate.yuan': "888API kabi — Brioi to'ldirishlari hali yo'q",
     'brioi.funding': "Brioi to'ldirishlari", 'brioi.fundingHint': "Brioi ning har bir to'ldirishini yozing: necha yuan keldi va necha so'm berdingiz.",
     'brioi.noFunding': "Brioi to'ldirishlari hozircha yo'q.", 'brioi.estimate': "Studiyadagi Brioi narxlari — taxminiy; aniq yechim quyidagi jurnalda.",
+    'err.INSUFFICIENT_YUNHUI': "云绘API balansida mablag' yetarli emas",
+    'pm.lowYunhui': "云绘API balansida mablag' kam — 云绘API ni to'ldiring va «Xarajatlar»ga yozib qo'ying.",
+    'pm.notEnoughYunhui': "云绘API da ¥{have}, kerak ≈ ¥{need}",
+    'pm.costYunhui': 'tannarx ≈ ¥{cny} (云绘API narxi) · kurs {rate}',
+    'yunhui.balance': '云绘API balansi', 'yunhui.rate': '云绘API yuan kursi',
+    'yunhui.rate.funding': "云绘API to'ldirishlaringiz bo'yicha", 'yunhui.rate.yuan': "888API kabi — 云绘API to'ldirishlari hali yo'q",
+    'yunhui.funding': "云绘API to'ldirishlari", 'yunhui.fundingHint': "云绘API ning har bir to'ldirishini yozing: necha yuan keldi va necha so'm berdingiz.",
+    'yunhui.noFunding': "云绘API to'ldirishlari hozircha yo'q.", 'yunhui.estimate': "Studiyadagi 云绘API narxlari — uning narxlar ro'yxati bo'yicha; aniq yechim quyidagi jurnalda.",
     'exp.allTotal': 'Davr uchun jami', 'exp.allHint': "barcha xizmatlar, so'mda", 'exp.spentP': 'Sarflangan · {p}', 'exp.balanceP': 'Balans: {b}',
     'pm.notEnough888': "888API'da ¥{have}, kerak ¥{need}", 'pm.addFunding': "To'ldirishni yozish",
     'pm.overBudget': "Bu video oylik byudjetdan oshadi ({spent} / {budget}). Baribir yaratilsinmi?",
@@ -378,11 +394,15 @@ const credits = (n) => {
 const isKie = (x) => x?.provider === 'kie';
 /** Display name: kie.ai models have a readable one, 888API ones show their id. */
 const modelName = (m) => m?.name || m?.id || '';
-const PROVIDER_NAMES = { '888': '888API', kie: 'kie.ai', brioi: 'Brioi' };
-const PROVIDERS = ['888', 'kie', 'brioi'];
+const PROVIDER_NAMES = { '888': '888API', kie: 'kie.ai', brioi: 'Brioi', yunhui: '云绘API' };
+const PROVIDERS = ['888', 'kie', 'brioi', 'yunhui'];
 const isBrioi = (x) => x?.provider === 'brioi';
-/** Texts written for 888API, said about another gateway (Brioi has the same usage log). */
-const provText = (text, p) => (p === 'brioi' ? String(text).replace(/888API/g, 'Brioi').replace(/888api\.xin/g, 'vip.brioi.com') : text);
+/** Yuan gateways besides 888API (Brioi, 云绘API): their own balance, rate and top-ups. */
+const YUAN_GW = ['brioi', 'yunhui'];
+const isYuanGw = (x) => YUAN_GW.includes(x?.provider);
+const GW_SITE = { brioi: 'vip.brioi.com', yunhui: 'ai.yunhuiart.cn' };
+/** Texts written for 888API, said about another gateway (Brioi and 云绘API have the same usage log). */
+const provText = (text, p) => (GW_SITE[p] ? String(text).replace(/888API/g, PROVIDER_NAMES[p]).replace(/888api\.xin/g, GW_SITE[p]) : text);
 /** A provider's balance in its own money: ¥ for 888API and Brioi, credits for kie.ai. */
 const walletOf = (p) => (p === '888' ? state.config?.wallet : state.config?.wallets?.[p]);
 const walletAmount = (p, w = walletOf(p)) => (p === 'kie' ? (w?.credits != null ? credits(w.credits) : '') : w?.cny != null ? yuan(w.cny) : '');
@@ -501,6 +521,7 @@ function setUser(user) {
   $('#balancePill').hidden = !user;
   $('#kiePill').hidden = true; // shown by paintBalance when kie.ai is on
   $('#brioiPill').hidden = true; // …and Brioi
+  $('#yunhuiPill').hidden = true; // …and 云绘API
   $$('.admin-only').forEach((el) => (el.hidden = !user?.isAdmin));
   $$('.pm-only').forEach((el) => (el.hidden = !PM() || !user));
   $$('.rs-only').forEach((el) => (el.hidden = PM()));
@@ -515,18 +536,20 @@ function setBalance(balance) {
  * Personal mode: each provider's own wallet is a balance (888API in yuan, kie.ai in credits).
  * `kie` is the kie.ai wallet when the caller has it (/api/me, «Расходы»).
  */
-function setWallet(wallet, monthSpent, kie, brioi) {
+function setWallet(wallet, monthSpent, kie, brioi, yunhui) {
   if (!state.config) return;
   if (wallet !== undefined) state.config.wallet = wallet;
   if (monthSpent !== undefined) state.config.monthSpent = monthSpent;
   if (kie !== undefined) state.config.wallets = { ...(state.config.wallets || {}), kie };
   if (brioi !== undefined) state.config.wallets = { ...(state.config.wallets || {}), brioi };
+  if (yunhui !== undefined) state.config.wallets = { ...(state.config.wallets || {}), yunhui };
   paintBalance();
 }
 /** The wallets from /api/me in one call. */
-const setWalletsFrom = (me) => setWallet(me.wallet, me.monthSpent, me.wallets ? me.wallets.kie : undefined, me.wallets ? me.wallets.brioi : undefined);
+const setWalletsFrom = (me) => setWallet(me.wallet, me.monthSpent, me.wallets ? me.wallets.kie : undefined, me.wallets ? me.wallets.brioi : undefined, me.wallets ? me.wallets.yunhui : undefined);
 const kieOn = () => Boolean(state.config?.providers?.kie);
 const brioiOn = () => Boolean(state.config?.providers?.brioi);
+const yunhuiOn = () => Boolean(state.config?.providers?.yunhui);
 const on888 = () => state.config?.providers?.['888'] !== false;
 function paintBalance() {
   const pill = $('#balancePill');
@@ -562,7 +585,17 @@ function paintBalance() {
     $('#brioiSub').hidden = !bKnown;
     bp.title = bKnown ? `Brioi: ${yuan(bw.cny)} ≈ ${sum(bw.uzs)}${bw.stale ? ' (Brioi не ответил, баланс может быть устаревшим)' : ''}` : bw?.error || '';
     bp.classList.toggle('low', Boolean(bw?.low));
-    const shown = [on888(), kieOn(), brioiOn()].filter(Boolean).length;
+    // 云绘API: its own balance in yuan.
+    const yp = $('#yunhuiPill');
+    const yw = state.config.wallets?.yunhui;
+    yp.hidden = !yunhuiOn();
+    const yKnown = yw?.cny != null;
+    $('#yunhuiValue').textContent = yKnown ? yuan(yw.cny) : '—';
+    $('#yunhuiSub').textContent = yKnown ? `≈ ${sum(yw.uzs)}` : '';
+    $('#yunhuiSub').hidden = !yKnown;
+    yp.title = yKnown ? `云绘API: ${yuan(yw.cny)} ≈ ${sum(yw.uzs)}${yw.stale ? ' (云绘API не ответил, баланс может быть устаревшим)' : ''}` : yw?.error || '';
+    yp.classList.toggle('low', Boolean(yw?.low));
+    const shown = [on888(), kieOn(), brioiOn(), yunhuiOn()].filter(Boolean).length;
     document.body.classList.toggle('two-wallets', shown >= 2);
     document.body.classList.toggle('three-wallets', shown >= 3);
   } else {
@@ -1421,6 +1454,7 @@ function renderStudio() {
   // The balance of the provider that makes this model: 888API and Brioi (¥) or kie.ai (credits).
   const onKie = isKie(m);
   const onBrioi = isBrioi(m);
+  const onYunhui = m?.provider === 'yunhui';
   const wallet = walletOf(m?.provider || '888');
   const have = onKie ? wallet?.credits : wallet?.cny;
   const lack = !loggedIn || !m ? 0 : PM() ? 0 : Math.max(0, price - state.user.balance);
@@ -1433,7 +1467,7 @@ function renderStudio() {
 
   app.innerHTML = `
     ${PM()
-      ? (wallet?.low ? `<div class="notice warn" style="margin-bottom:16px">${t(onKie ? 'pm.lowKie' : onBrioi ? 'pm.lowBrioi' : 'pm.lowBalance')} <a href="#/expenses" style="text-decoration:underline">${t('pm.addFunding')} →</a></div>` : '')
+      ? (wallet?.low ? `<div class="notice warn" style="margin-bottom:16px">${t(onKie ? 'pm.lowKie' : onBrioi ? 'pm.lowBrioi' : onYunhui ? 'pm.lowYunhui' : 'pm.lowBalance')} <a href="#/expenses" style="text-decoration:underline">${t('pm.addFunding')} →</a></div>` : '')
       : `<section class="hero">
       <h1>${t('hero.title')}</h1>
       <p>${t('hero.text')}</p>
@@ -1532,12 +1566,13 @@ function renderStudio() {
           ${PM() ? `<div class="dim small" style="text-align:right">${onKie
             ? t('pm.costKie', { c: Math.round(cost * 10) / 10, usd: (cost * (kieRate?.usdPerCredit || 0.005)).toFixed(2), rate: (kieRate?.rate || 0).toFixed(1) })
             : onBrioi ? t('pm.costBrioi', { cny: cost.toFixed(2), rate: fmt(state.config.brioiRate?.rate) })
+              : onYunhui ? t('pm.costYunhui', { cny: cost.toFixed(2), rate: fmt(state.config.yunhuiRate?.rate) })
               : t('pm.cost', { cny: cost.toFixed(2), rate: fmt(state.config.rate?.rate) })}</div>
             <div class="dim small summary-month" style="margin-top:8px">${budget ? t('pm.monthBudget', { spent: sum(monthSpent), budget: sum(budget) }) : t('pm.monthSpent', { spent: sum(monthSpent) })}</div>
             ${budget ? `<div class="meter" style="margin-top:8px"><i class="${monthSpent + price > budget ? 'over' : monthSpent + price > budget * 0.8 ? 'near' : ''}" style="width:${Math.min(100, ((monthSpent + price) / budget) * 100)}%"></i></div>` : ''}
             ${lack888 ? `<div class="small" style="color:var(--warn);margin-top:8px">⚠ ${onKie
               ? t('pm.notEnoughKie', { have: Math.round(have * 10) / 10, need: Math.round(cost * 10) / 10 })
-              : t(onBrioi ? 'pm.notEnoughBrioi' : 'pm.notEnough888', { have: have.toFixed(2), need: holdCost.toFixed(2) })}</div>` : ''}` : ''}
+              : t(onBrioi ? 'pm.notEnoughBrioi' : onYunhui ? 'pm.notEnoughYunhui' : 'pm.notEnough888', { have: have.toFixed(2), need: holdCost.toFixed(2) })}</div>` : ''}` : ''}
           ${lack > 0 ? `<div class="small" style="color:var(--warn);text-align:right">${t('studio.notEnough', { n: sum(lack) })}</div>` : ''}
         </div>
         <div class="create-bar">
@@ -2430,7 +2465,7 @@ async function adminUsers(body) {
 }
 
 async function adminModels(body, ov, refresh = false) {
-  const [{ models, rate, kieRate, brioiRate }, { settings }] = await Promise.all([
+  const [{ models, rate, kieRate, brioiRate, yunhuiRate }, { settings }] = await Promise.all([
     api('GET', `/api/admin/models${refresh ? '?refresh=1' : ''}`),
     api('GET', '/api/admin/settings'),
   ]);
@@ -2444,14 +2479,16 @@ async function adminModels(body, ov, refresh = false) {
       <tbody>${models.sort((a, b) => a.family.localeCompare(b.family) || a.samplePriceUzs - b.samplePriceUzs).map((m) => {
         const kieM = m.provider === 'kie';
         const brioiM = m.provider === 'brioi';
-        const cost = kieM ? (m.sampleCostCredits || 0) * (kieRate?.rate || 0) : m.sampleCostCny * (brioiM ? brioiRate?.rate || rate.rate : rate.rate);
+        const yunhuiM = m.provider === 'yunhui';
+        const cost = kieM ? (m.sampleCostCredits || 0) * (kieRate?.rate || 0)
+          : m.sampleCostCny * (brioiM ? brioiRate?.rate || rate.rate : yunhuiM ? yunhuiRate?.rate || rate.rate : rate.rate);
         return `<tr>
         <td><label class="switch"><input type="checkbox" data-show="${esc(m.id)}" ${m.hidden ? '' : 'checked'} /><span></span></label></td>
         <td><label class="switch"><input type="checkbox" data-feat="${esc(m.id)}" ${settings.featuredModels.includes(m.id) ? 'checked' : ''} /><span></span></label></td>
-        <td style="max-width:360px"><div style="font-weight:600">${esc(modelName(m))}${kieM || brioiM ? ` <span class="tag-s via">${PROVIDER_NAMES[m.provider]}</span>` : ''} <button class="icon-btn" style="display:inline-grid;padding:2px" title="Описание для пользователей" data-desc="${esc(m.id)}" data-text="${esc(m.description)}">✎</button></div>
+        <td style="max-width:360px"><div style="font-weight:600">${esc(modelName(m))}${kieM || brioiM || yunhuiM ? ` <span class="tag-s via">${PROVIDER_NAMES[m.provider]}</span>` : ''} <button class="icon-btn" style="display:inline-grid;padding:2px" title="Описание для пользователей" data-desc="${esc(m.id)}" data-text="${esc(m.description)}">✎</button></div>
           <div class="dim small">${esc(m.family)} · ${esc(m.resolutions.join('/'))} · ${m.durations[0]}–${m.durations[m.durations.length - 1]}с</div>
           ${m.description ? `<div class="small">${esc(m.description)}</div>` : ''}
-          ${m.sourceDescription ? `<details class="dim small"><summary>Описание ${kieM ? 'kie.ai' : '888API'}</summary>${esc(m.sourceDescription)}</details>` : ''}</td>
+          ${m.sourceDescription ? `<details class="dim small"><summary>Описание ${PROVIDER_NAMES[m.provider] || '888API'}</summary>${esc(m.sourceDescription)}</details>` : ''}</td>
         <td class="small nowrap">${kieM ? `${credits(m.sampleCostCredits)}` : brioiM ? `≈ ¥${m.sampleCostCny}` : `¥${m.priceCny} ${m.perSecond ? '/ сек' : '/ ролик'}`}</td>
         <td class="num">${m.sampleSeconds}с</td>
         <td class="num dim">${fmt(cost)}</td>
@@ -2491,7 +2528,15 @@ async function adminModels(body, ov, refresh = false) {
 }
 
 async function adminSettings(body) {
-  const { settings: s, rate, kieRate: kr, kieEnabled, brioiRate: br, brioiEnabled } = await api('GET', '/api/admin/settings');
+  const { settings: s, rate, kieRate: kr, kieEnabled, brioiRate: br, brioiEnabled, yunhuiRate: yr, yunhuiEnabled } = await api('GET', '/api/admin/settings');
+  const yunhuiBlock = yunhuiEnabled && yr ? `
+      <h3 style="margin-top:22px">云绘API</h3>
+      <div class="spacer"></div>
+      <div class="form-grid">
+        <div class="field"><label class="label">Курс юаня 云绘API</label>
+          <div class="dim small" style="margin-top:4px">Сейчас ${fmt(yr.rate)} сум/¥ (${t(`yunhui.rate.${yr.source}`)}). Пополнения 云绘API вносятся в «Расходы» → 云绘API.</div></div>
+        <div class="field"><label class="label">Предупреждать, когда на 云绘API меньше, ¥</label><input class="input" name="lowBalanceYunhui" type="number" step="1" min="0" value="${s.lowBalanceYunhui}" /></div>
+      </div>` : '';
   const brioiBlock = brioiEnabled && br ? `
       <h3 style="margin-top:22px">Brioi</h3>
       <div class="spacer"></div>
@@ -2535,6 +2580,7 @@ async function adminSettings(body) {
       </div>
       ${kieBlock}
       ${brioiBlock}
+      ${yunhuiBlock}
       <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn btn-primary" type="submit">Сохранить</button>
         <button class="btn btn-ghost" type="button" id="rateRefresh">↻ Обновить курс ЦБ</button></div>
     </form>`
@@ -2570,6 +2616,7 @@ const KEY_ABOUT = {
   '888': 'Видео Seedance, Wan, Kling и др., картинки GPT Image / Gemini, помощь с текстом. Баланс в юанях (Alipay).',
   kie: 'Gemini Omni, Kling 4.0, Nano Banana. Баланс в кредитах.',
   brioi: 'Seedance 2.5, Kling 4.0, Gemini Omni, Wan 3.0, MiniMax H3, Grok и др., картинки Nano Banana / Seedream / GPT Image. Баланс в юанях.',
+  yunhui: 'Только видео: много дешёвых Seedance 2.0 / 2.5, HappyWan, Kling 4.5, PixVerse V7, MAGI-2, Muse. Список меняется почти каждый день. Баланс в юанях.',
 };
 
 /** Status line of a key check: working with the balance, or what is wrong. */
@@ -2966,7 +3013,7 @@ function ledgerCsv(L) {
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${ledProv === 'brioi' ? 'brioi' : '888api'}-${expPeriod}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `${YUAN_GW.includes(ledProv) ? ledProv : '888api'}-${expPeriod}-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -3105,21 +3152,23 @@ function expProviders(e) {
   return PROVIDERS.filter((p) => state.config?.providers?.[p] || (p === '888' ? e.totals.all.by['888'].count > 0 : Boolean(e[p])));
 }
 
-/** Top-ups of a gateway in yuan (888API via Alipay, Brioi): form + list. */
+/** Top-ups of a gateway in yuan (888API via Alipay, Brioi, 云绘API): form + list. */
+const FUND_FORM = { '888': 'f', brioi: 'bf', yunhui: 'yf' };
 function cnyFundingCard(p, f, today) {
-  const brioi = p === 'brioi';
+  const gw = YUAN_GW.includes(p);
   const open = !f.list.length;
-  const pre = brioi ? 'bf' : 'f';
+  const pre = FUND_FORM[p] || 'f';
+  const endpoint = gw ? `/api/admin/${p}-funding` : '/api/admin/funding';
   return `
     <div class="card">
-      <div class="section-title"><h3>${t(brioi ? 'brioi.funding' : 'exp.funding')}</h3>
+      <div class="section-title"><h3>${t(gw ? `${p}.funding` : 'exp.funding')}</h3>
         <button class="btn btn-sm ${open ? 'btn-ghost' : 'btn-primary'}" id="${pre}Toggle" aria-expanded="${open}" aria-controls="${pre}Form">${t('exp.addFunding')}</button></div>
-      <p class="dim small" style="margin:0 0 12px">${t(brioi ? 'brioi.fundingHint' : 'exp.fundingHint')}</p>
-      <form id="${pre}Form" class="fund-form" data-endpoint="${brioi ? '/api/admin/brioi-funding' : '/api/admin/funding'}" ${open ? '' : 'hidden'}>
+      <p class="dim small" style="margin:0 0 12px">${t(gw ? `${p}.fundingHint` : 'exp.fundingHint')}</p>
+      <form id="${pre}Form" class="fund-form" data-endpoint="${endpoint}" ${open ? '' : 'hidden'}>
         <div class="field"><label class="label">${t('exp.cny')}</label><input class="input" name="cny" type="number" step="0.01" min="0.01" required placeholder="500" inputmode="decimal" /></div>
         <div class="field"><label class="label">${t('exp.uzs')}</label><input class="input" name="uzs" type="number" step="1" min="0" required placeholder="900000" inputmode="numeric" /></div>
         <div class="field"><label class="label">${t('exp.date')}</label><input class="input" name="date" type="date" value="${today}" /></div>
-        <div class="field"><label class="label">${t('exp.note')}</label><input class="input" name="note" maxlength="200" placeholder="${brioi ? 'Brioi' : 'Alipay'}" /></div>
+        <div class="field"><label class="label">${t('exp.note')}</label><input class="input" name="note" maxlength="200" placeholder="${gw ? PROVIDER_NAMES[p] : 'Alipay'}" /></div>
         <div class="fund-foot"><span class="dim small" data-rate></span><button class="btn btn-primary" type="submit">${t('exp.add')}</button></div>
       </form>
       ${f.list.length ? `
@@ -3127,10 +3176,10 @@ function cnyFundingCard(p, f, today) {
           <thead><tr><th>${t('exp.date')}</th><th class="num">¥</th><th class="num">${t('sum')}</th><th class="num">${t('exp.rateShort')}</th><th></th></tr></thead>
           <tbody>${f.list.map((x) => `<tr><td class="nowrap">${new Date(x.created_at * 1000).toLocaleDateString(lang === 'uz' ? 'uz-UZ' : 'ru-RU')}${x.note ? `<div class="dim small">${esc(x.note)}</div>` : ''}</td>
             <td class="num">${x.cny.toFixed(2)}</td><td class="num">${fmt(x.uzs)}</td><td class="num dim">${x.rate ? fmt(x.rate) : '—'}</td>
-            <td><button class="icon-btn" data-del-fund="${x.id}" data-endpoint="${brioi ? '/api/admin/brioi-funding' : '/api/admin/funding'}" title="✕" aria-label="✕">✕</button></td></tr>`).join('')}</tbody>
+            <td><button class="icon-btn" data-del-fund="${x.id}" data-endpoint="${endpoint}" title="✕" aria-label="✕">✕</button></td></tr>`).join('')}</tbody>
         </table></div>
         <div class="dim small" style="margin-top:8px">${t('exp.total', { c: f.totalCny.toFixed(2), u: sum(f.totalUzs) })}</div>`
-        : `<p class="muted small" style="margin-top:12px">${t(brioi ? 'brioi.noFunding' : 'exp.noFunding')}</p>`}
+        : `<p class="muted small" style="margin-top:12px">${t(gw ? `${p}.noFunding` : 'exp.noFunding')}</p>`}
     </div>`;
 }
 
@@ -3190,27 +3239,28 @@ function tab888(e, today) {
     </div>`;
 }
 
-/** «Расходы» → Brioi: like 888API (same usage log), its own balance, top-ups and rate. */
-function tabBrioi(e, today) {
-  const b = e.brioi;
+/** «Расходы» → Brioi or 云绘API: like 888API (same usage log), its own balance, top-ups and rate. */
+function tabYuanGw(e, today, p) {
+  const b = e[p];
   const w = b.wallet;
-  const by = (k) => e.totals[k].by.brioi;
+  const by = (k) => e.totals[k].by[p];
   const total = by(expPeriod);
+  const low = p === 'brioi' ? 'pm.lowBrioi' : 'pm.lowYunhui';
   return `
-    ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t('pm.lowBrioi')}</div>` : ''}
+    ${w?.low ? `<div class="notice warn" style="margin-bottom:16px">${t(low)}</div>` : ''}
     <div class="stats exp-stats">
-      ${balanceStat(t('brioi.balance'), w, w?.cny != null ? yuan(w.cny) : null, w?.cny != null ? `≈ ${sum(w.uzs)}` : '', b.forecast)}
+      ${balanceStat(t(`${p}.balance`), w, w?.cny != null ? yuan(w.cny) : null, w?.cny != null ? `≈ ${sum(w.uzs)}` : '', b.forecast)}
       ${['today', 'week', 'month'].map((k) => `
       <div class="stat"><div class="k">${t(`exp.${k}`)}</div><div class="v">${sum(by(k).uzs)}</div><div class="dim small">≈ ${yuan(by(k).amount)} · ${t('exp.videos', { n: by(k).count })}</div></div>`).join('')}
-      <div class="stat"><div class="k">${t('brioi.rate')}</div><div class="v">${fmt(b.rate.rate)}</div>
-        <div class="dim small">${t(`brioi.rate.${b.rate.source}`)}</div></div>
+      <div class="stat"><div class="k">${t(`${p}.rate`)}</div><div class="v">${fmt(b.rate.rate)}</div>
+        <div class="dim small">${t(`${p}.rate.${b.rate.source}`)}</div></div>
     </div>
-    <p class="dim small" style="margin:0 0 16px">${t('brioi.estimate')}</p>
-    ${ledgerCard(b.ledger, 'brioi')}
-    ${dailyCard(dailyOf(e.daily, 'brioi'), yuan)}
+    <p class="dim small" style="margin:0 0 16px">${t(`${p}.estimate`)}</p>
+    ${ledgerCard(b.ledger, p)}
+    ${dailyCard(dailyOf(e.daily, p), yuan)}
     <div class="exp-grid">
-      ${byModelCard(e, 'brioi', total, (n) => `≈ ${yuan(n)}`)}
-      ${cnyFundingCard('brioi', b.funding, today)}
+      ${byModelCard(e, p, total, (n) => `≈ ${yuan(n)}`)}
+      ${cnyFundingCard(p, b.funding, today)}
     </div>`;
 }
 
@@ -3305,9 +3355,9 @@ function bindKieSection() {
   }));
 }
 
-/** Yuan top-up forms (888API, Brioi). */
+/** Yuan top-up forms (888API, Brioi, 云绘API). */
 function bindCnyFunding() {
-  for (const pre of ['f', 'bf']) {
+  for (const pre of Object.values(FUND_FORM)) {
     const form = $(`#${pre}Form`);
     if (!form) continue;
     $(`#${pre}Toggle`).addEventListener('click', (ev) => {
@@ -3350,7 +3400,7 @@ async function renderExpenses() {
     app.innerHTML = `<div class="empty">${esc(errText(err))}</div>`;
     return;
   }
-  setWallet(e.wallet, e.totals.month, e.kie ? e.kie.wallet : undefined, e.brioi ? e.brioi.wallet : undefined);
+  setWallet(e.wallet, e.totals.month, e.kie ? e.kie.wallet : undefined, e.brioi ? e.brioi.wallet : undefined, e.yunhui ? e.yunhui.wallet : undefined);
   const provs = expProviders(e);
   if (!provs.includes(expProv)) expProv = provs[0] || '888';
   const periodTotal = e.totals[expPeriod];
@@ -3361,7 +3411,7 @@ async function renderExpenses() {
   const w = e.wallet;
   const checked = w?.checkedAt ? new Date(w.checkedAt * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
   const wOf = (p) => (p === '888' ? e.wallet : e[p]?.wallet);
-  const amountOf = (p, n) => (p === 'kie' ? credits(n) : p === 'brioi' ? `≈ ${yuan(n)}` : yuan(n));
+  const amountOf = (p, n) => (p === 'kie' ? credits(n) : YUAN_GW.includes(p) ? `≈ ${yuan(n)}` : yuan(n));
 
   app.innerHTML = `
     <div id="expPage" class="exp-page">
@@ -3396,16 +3446,16 @@ async function renderExpenses() {
     </div>
 
     <div id="expTab" role="tabpanel">
-      ${expProv === 'kie' && e.kie ? tabKie(e, today) : expProv === 'brioi' && e.brioi ? tabBrioi(e, today) : tab888(e, today)}
+      ${expProv === 'kie' && e.kie ? tabKie(e, today) : YUAN_GW.includes(expProv) && e[expProv] ? tabYuanGw(e, today, expProv) : tab888(e, today)}
     </div>
     </div>`;
 
-  const shown = expProv === 'kie' && e.kie ? 'kie' : expProv === 'brioi' && e.brioi ? 'brioi' : '888';
+  const shown = expProv === 'kie' && e.kie ? 'kie' : YUAN_GW.includes(expProv) && e[expProv] ? expProv : '888';
   bindDailyChart(dailyOf(e.daily, shown), shown === 'kie' ? credits : yuan);
   if (shown === 'kie') bindKieSection();
   bindCnyFunding();
   if (shown === '888' && e.ledger) bindLedger(e.ledger, '888');
-  if (shown === 'brioi') bindLedger(e.brioi.ledger, 'brioi');
+  if (YUAN_GW.includes(shown)) bindLedger(e[shown].ledger, shown);
   $$('[data-exp-prov]').forEach((btn) => btn.addEventListener('click', () => {
     if (expProv === btn.dataset.expProv) return;
     expProv = btn.dataset.expProv;

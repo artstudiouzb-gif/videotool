@@ -9,9 +9,11 @@ import { db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
 import * as brioi from './brioi.js';
+import * as yunhui from './yunhui.js';
+import { buildPayload as yunhuiPayload } from './yunhuiCatalog.js';
 import { gateway, label, enabled as providerOn, openRemote } from './providers.js';
 import {
-  findModel, priceUzs, costCny, costCredits, rateFor, getWallet, getKieWallet, getBrioiWallet, moneySettings, markModelDown, markModelUp,
+  findModel, priceUzs, costCny, costCredits, rateFor, getWallet, getKieWallet, getBrioiWallet, getYunhuiWallet, moneySettings, markModelDown, markModelUp,
   invalidateRatings,
 } from './pricing.js';
 import { saveAsset, sniffImage, sniffAudio } from './media.js';
@@ -151,6 +153,10 @@ export function buildRequest(input) {
     return { model, payload, prompt: text, params };
   }
 
+  if (model.provider === 'yunhui') {
+    return { model, payload: yunhuiPayload(model, { prompt: fullPrompt, seconds, ratio, resolution, images, videos, audios }), prompt: fullPrompt, params };
+  }
+
   const payload = {
     model: model.id,
     prompt: fullPrompt,
@@ -198,6 +204,12 @@ export async function checkSpend(cny, price, confirmOverBudget = false, provider
     const w = await getBrioiWallet();
     if (Number.isFinite(w?.cny) && w.cny < cny) {
       throw new UserError('INSUFFICIENT_BRIOI', `На балансе Brioi ¥${w.cny.toFixed(2)}, нужно около ¥${cny.toFixed(2)}. Пополните Brioi.`, 402);
+    }
+  } else if (provider === 'yunhui') {
+    const w = await getYunhuiWallet();
+    const need = Math.max(cny, holdCny || 0);
+    if (Number.isFinite(w?.cny) && w.cny < need) {
+      throw new UserError('INSUFFICIENT_YUNHUI', `На балансе 云绘API ¥${w.cny.toFixed(2)}, нужно около ¥${need.toFixed(2)}. Пополните 云绘API.`, 402);
     }
   } else {
     const wallet = await getWallet();
@@ -314,7 +326,7 @@ export const RETRY_AFTER = Number(process.env.OVERLOAD_RETRY_SEC) || 120;
 /** Fresh balance of a provider after something was spent. */
 function refreshWallet(p) {
   if (!config.personalMode) return;
-  const f = p === 'kie' ? getKieWallet : p === 'brioi' ? getBrioiWallet : getWallet;
+  const f = p === 'kie' ? getKieWallet : p === 'brioi' ? getBrioiWallet : p === 'yunhui' ? getYunhuiWallet : getWallet;
   f(true).catch(() => {});
 }
 
@@ -368,7 +380,7 @@ async function submit(id, model, payload) {
 async function resendDue() {
   const due = db
     .prepare(
-      `SELECT * FROM jobs WHERE kind = 'video' AND provider IN ('888','brioi') AND status = 'queued' AND task_id IS NULL AND retry_at IS NOT NULL AND retry_at <= ? LIMIT 5`,
+      `SELECT * FROM jobs WHERE kind = 'video' AND provider IN ('888','brioi','yunhui') AND status = 'queued' AND task_id IS NULL AND retry_at IS NOT NULL AND retry_at <= ? LIMIT 5`,
     )
     .all(now())
     .filter((j) => providerOn(j.provider));
@@ -397,11 +409,12 @@ const overloadedTwice = (p) =>
 
 /** Plain-language reason a gateway gave for not creating a task (nothing was charged). */
 function gatewayRefusal(p, err) {
-  if (p !== 'brioi') return err.message;
-  if (err.status === 401) return `Brioi не принял API-ключ — проверьте его в Настройках. Задача не создана (${err.message})`;
-  if (err.status === 403) return `Brioi: не хватает денег на балансе или нет доступа к модели. Задача не создана (${err.message})`;
-  if (err.status === 429) return `Brioi: слишком много запросов подряд. Задача не создана — нажмите «Повторить» через минуту (${err.message})`;
-  return `Brioi: ${err.message}`;
+  if (p === '888') return err.message;
+  const name = label(p);
+  if (err.status === 401) return `${name} не принял API-ключ — проверьте его в Настройках. Задача не создана (${err.message})`;
+  if (err.status === 403) return `${name}: не хватает денег на балансе или нет доступа к модели. Задача не создана (${err.message})`;
+  if (err.status === 429) return `${name}: слишком много запросов подряд. Задача не создана — нажмите «Повторить» через минуту (${err.message})`;
+  return `${name}: ${err.message}`;
 }
 
 /** Plain-language reason why the outcome of a create call is unknown. */
@@ -525,7 +538,7 @@ async function tokenLog(p, maxAge, newerThan = 0) {
 }
 
 /** The model name the gateway's log uses (Brioi models are kept here as brioi/<name>). */
-const remoteModel = (job) => (job.provider === 'brioi' ? String(job.model).replace(/^brioi\//, '') : job.model);
+const remoteModel = (job) => (['brioi', 'yunhui'].includes(job.provider) ? String(job.model).replace(/^(brioi|yunhui)\//, '') : job.model);
 
 const logTime = (r) => {
   const t = Number(r?.created_at);
@@ -679,7 +692,7 @@ async function checkOne(job, logs, reviewJobs) {
  * (on request); otherwise every recent job not checked in the last 2 minutes.
  */
 export async function checkReview({ jobId = null } = {}) {
-  for (const p of ['888', 'brioi']) {
+  for (const p of ['888', 'brioi', 'yunhui']) {
     if (!providerOn(p)) continue;
     const reviewJobs = db
       .prepare(`SELECT * FROM jobs WHERE kind = 'video' AND provider = ? AND status = 'review' AND task_id IS NULL AND created_at > ?`)
@@ -705,6 +718,7 @@ export async function checkReview({ jobId = null } = {}) {
 let quotaUnit = { value: 500000, at: 0 }; // docs: currently 500000 points = 1 CNY
 async function quotaPerUnit(p = '888') {
   if (p === 'brioi') return brioi.quotaPerUnit();
+  if (p === 'yunhui') return yunhui.quotaPerUnit();
   if (Date.now() - quotaUnit.at > 86400000) {
     quotaUnit.at = Date.now();
     try {
@@ -791,7 +805,7 @@ const LEDGER_EVERY = 300; // read the log for the ledger at least every 5 minute
 /** Read new usage-log records of every gateway with a key (888API, Brioi). */
 export async function syncMoney({ force = false, jobId = null } = {}) {
   if (!config.personalMode) return;
-  for (const p of ['888', 'brioi']) {
+  for (const p of ['888', 'brioi', 'yunhui']) {
     if (!providerOn(p)) continue;
     try {
       await syncMoneyOf(p, { force, jobId });
@@ -867,7 +881,9 @@ async function pollOne(job) {
   if (status === 'completed') {
     const url = job.provider === 'brioi'
       ? brioi.videoUrl(task, job.task_id)
-      : task.url || task.video_url || task.data?.url || `/v1/videos/${encodeURIComponent(job.task_id)}/content`;
+      : job.provider === 'yunhui'
+        ? yunhui.videoUrl(job.task_id)
+        : task.url || task.video_url || task.data?.url || `/v1/videos/${encodeURIComponent(job.task_id)}/content`;
     db.prepare(
       `UPDATE jobs SET status = 'completed', progress = 100, remote_url = ?, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
     ).run(url, now(), now(), job.id);
@@ -1083,7 +1099,7 @@ async function finishImage(job, url) {
 
 let polling = false;
 export async function pollTick() {
-  if (polling || !['888', 'kie', 'brioi'].some(providerOn)) return;
+  if (polling || !['888', 'kie', 'brioi', 'yunhui'].some(providerOn)) return;
   polling = true;
   try {
     // Videos, and the pictures of kie.ai and Brioi (they are tasks too).
@@ -1096,7 +1112,7 @@ export async function pollTick() {
       .all(now())
       .filter((j) => providerOn(j.provider));
     await Promise.all(due.map(pollOne));
-    if (providerOn('888') || providerOn('brioi')) {
+    if (providerOn('888') || providerOn('brioi') || providerOn('yunhui')) {
       await resendDue().catch((e) => console.warn('[resend]', e.message));
       await checkReview().catch((e) => console.warn('[review]', e.message));
       await syncMoney().catch((e) => console.warn('[money]', e.message));

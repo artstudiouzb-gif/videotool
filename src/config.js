@@ -44,7 +44,12 @@ export const config = {
   brioiApiKey: process.env.BRIOI_API_KEY || '',
   brioiApiBase: (process.env.BRIOI_API_BASE || 'https://vip.brioi.com').replace(/\/+$/, ''),
   brioiGroup: process.env.BRIOI_GROUP || 'auto', // the key's group; 'auto' picks the first that has the model
+  // 云绘API (ai.yunhuiart.cn) — fourth provider, the new-api engine too (prices in CNY). Off without a key.
+  yunhuiApiKey: process.env.YUNHUI_API_KEY || '',
+  yunhuiApiBase: (process.env.YUNHUI_API_BASE || 'https://ai.yunhuiart.cn').replace(/\/+$/, ''),
+  yunhuiGroup: process.env.YUNHUI_GROUP || 'default',
   lowBalanceBrioi: num(process.env.LOW_BALANCE_BRIOI, 20), // CNY
+  lowBalanceYunhui: num(process.env.LOW_BALANCE_YUNHUI, 20), // CNY
 
   // Fallback rate when there are no kie.ai top-ups recorded and the CBU rate is unavailable.
   usdUzsRate: num(process.env.USD_UZS_RATE, 12800),

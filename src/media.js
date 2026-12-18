@@ -8,6 +8,7 @@ import { db, now } from './db.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
 import * as brioi from './brioi.js';
+import * as yunhui from './yunhui.js';
 import { openRemote } from './providers.js';
 import { UserError, localVideoPath } from './jobs.js';
 
@@ -31,6 +32,8 @@ const REF_TTL = 5 * 3600;
 const KIE_REF_TTL = 20 * 3600;
 // Brioi keeps uploads 20 h (docs.brioi.com, 2026-12); reuse them for 18 h.
 const BRIOI_REF_TTL = 18 * 3600;
+// 云绘API signs upload links for 24 h; reuse them for 20.
+const YUNHUI_REF_TTL = 20 * 3600;
 
 const dir = () => path.join(config.dataDir, 'assets');
 
@@ -171,8 +174,8 @@ const uploading = new Map();
 export async function referenceUrl(r, provider = '888') {
   const table = r.type === 'asset' ? 'assets' : 'jobs';
   const { row } = r;
-  const col = { kie: 'kie_ref_url', brioi: 'brioi_ref_url' }[provider] || 'ref_url';
-  const ttl = { kie: KIE_REF_TTL, brioi: BRIOI_REF_TTL }[provider] || REF_TTL;
+  const col = { kie: 'kie_ref_url', brioi: 'brioi_ref_url', yunhui: 'yunhui_ref_url' }[provider] || 'ref_url';
+  const ttl = { kie: KIE_REF_TTL, brioi: BRIOI_REF_TTL, yunhui: YUNHUI_REF_TTL }[provider] || REF_TTL;
   if (row[col] && now() - (row[`${col}_at`] || 0) < ttl) return row[col];
   const key = `${provider}:${table}:${row.id}`;
   if (uploading.has(key)) return uploading.get(key);
@@ -197,6 +200,8 @@ export async function referenceUrl(r, provider = '888') {
       ? await kie.uploadFile(buffer, mime, name)
       : provider === 'brioi'
         ? await brioi.uploadMedia(buffer, mime, name)
+        : provider === 'yunhui'
+          ? await yunhui.uploadMedia(buffer, mime, name)
         : await api.uploadReference(buffer, mime);
     db.prepare(`UPDATE ${table} SET ${col} = ?, ${col}_at = ? WHERE id = ?`).run(url, now(), row.id);
     return url;

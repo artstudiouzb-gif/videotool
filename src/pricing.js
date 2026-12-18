@@ -9,9 +9,12 @@ import { KIE_VIDEO_MODELS, KIE_IMAGE_MODELS, USD_PER_CREDIT } from './kieCatalog
 import * as brioi from './brioi.js';
 import { BRIOI_VIDEO_MODELS, BRIOI_IMAGE_MODELS } from './brioiCatalog.js';
 import * as rules from './specRules.js';
+import * as yunhui from './yunhui.js';
+import { videoModelsOf as yunhuiModelsOf } from './yunhuiCatalog.js';
 
 const CACHE_FILE = path.join(config.dataDir, 'pricing-cache.json');
 const BRIOI_CACHE_FILE = path.join(config.dataDir, 'brioi-pricing-cache.json');
+const YUNHUI_CACHE_FILE = path.join(config.dataDir, 'yunhui-pricing-cache.json');
 const PRICING_TTL = 10 * 60 * 1000;
 const STATUS_TTL = 5 * 60 * 1000;
 // The pricing page of 888API re-reads its picks every 5 minutes: so do we.
@@ -41,6 +44,11 @@ const state = {
   brioiWallet: null, // { cny, used, keyName }
   brioiAt: 0,
   brioiError: null,
+  yunhuiPricing: null, // raw 云绘API /api/pricing
+  yunhuiPricingAt: 0,
+  yunhuiWallet: null, // { cny, used, keyName }
+  yunhuiAt: 0,
+  yunhuiError: null,
 };
 
 // Seed from disk so the catalog works right after a restart even if 888api is slow.
@@ -51,6 +59,11 @@ try {
 }
 try {
   state.brioiPricing = JSON.parse(fs.readFileSync(BRIOI_CACHE_FILE, 'utf8'));
+} catch {
+  /* no cache yet */
+}
+try {
+  state.yunhuiPricing = JSON.parse(fs.readFileSync(YUNHUI_CACHE_FILE, 'utf8'));
 } catch {
   /* no cache yet */
 }
@@ -77,6 +90,8 @@ export function moneySettings() {
     manualUsdRate: Number(getSetting('manual_usd_rate', config.usdUzsRate)),
     // Brioi: warn below this many yuan.
     lowBalanceBrioi: Number(getSetting('low_balance_brioi', config.lowBalanceBrioi)),
+    // 云绘API: warn below this many yuan.
+    lowBalanceYunhui: Number(getSetting('low_balance_yunhui', config.lowBalanceYunhui)),
   };
 }
 
@@ -216,8 +231,8 @@ export function kieWalletSummary() {
 
 /** Every provider's balance, for the header: each has its own. */
 export async function wallets() {
-  await Promise.all([getWallet(), getKieWallet(), getBrioiWallet()]);
-  return { '888': config.apiKey ? walletSummary() : null, kie: kieWalletSummary(), brioi: brioiWalletSummary() };
+  await Promise.all([getWallet(), getKieWallet(), getBrioiWallet(), getYunhuiWallet()]);
+  return { '888': config.apiKey ? walletSummary() : null, kie: kieWalletSummary(), brioi: brioiWalletSummary(), yunhui: yunhuiWalletSummary() };
 }
 
 // ---------------------------------------------------------------- Brioi money
@@ -261,9 +276,67 @@ export function brioiWalletSummary() {
   return { cny, uzs: Math.round(cny * brioiRate()), low: cny < moneySettings().lowBalanceBrioi, stale: Boolean(state.brioiError) };
 }
 
+// ---------------------------------------------------------------- 云绘API money
+
+/** Weighted average UZS per CNY over the recorded 云绘API top-ups, or null. */
+export function yunhuiFundingRate() {
+  const row = db.prepare('SELECT SUM(uzs) AS uzs, SUM(cny) AS cny FROM yunhui_funding WHERE cny > 0 AND uzs > 0').get();
+  return row?.cny > 0 ? row.uzs / row.cny : null;
+}
+
+/** UZS per 1 云绘API yuan: own top-ups, else the 888API yuan rate. */
+export function yunhuiRate() {
+  return yunhuiFundingRate() || currentRate();
+}
+
+export function yunhuiRateInfo() {
+  const f = yunhuiFundingRate();
+  return { rate: yunhuiRate(), source: f ? 'funding' : 'yuan', fundingRate: f };
+}
+
+/** 云绘API balance (CNY), cached for 30 s. */
+export async function getYunhuiWallet(force = false) {
+  if (!yunhui.enabled()) return null;
+  if (!force && state.yunhuiWallet && Date.now() - state.yunhuiAt < 30000) return state.yunhuiWallet;
+  try {
+    state.yunhuiWallet = await yunhui.getBalance();
+    state.yunhuiError = null;
+    recordSnapshot(state.yunhuiWallet.cny, 'yunhui_wallet_snapshots');
+  } catch (err) {
+    state.yunhuiError = err.message;
+  }
+  state.yunhuiAt = Date.now();
+  return state.yunhuiWallet;
+}
+
+export function yunhuiWalletSummary() {
+  if (!yunhui.enabled()) return null;
+  const w = state.yunhuiWallet;
+  if (!w) return state.yunhuiError ? { error: state.yunhuiError } : null;
+  const cny = Math.round(w.cny * 100) / 100;
+  return { cny, uzs: Math.round(cny * yunhuiRate()), low: cny < moneySettings().lowBalanceYunhui, stale: Boolean(state.yunhuiError) };
+}
+
+export async function refreshYunhuiPricing(force = false) {
+  if (!force && state.yunhuiPricing && Date.now() - state.yunhuiPricingAt < PRICING_TTL) return state.yunhuiPricing;
+  if (!yunhui.enabled() && state.yunhuiPricing) return state.yunhuiPricing;
+  try {
+    const [data] = await Promise.all([yunhui.getPricing(), yunhui.quotaPerUnit().catch(() => {})]);
+    if (Array.isArray(data?.data)) {
+      state.yunhuiPricing = data;
+      state.yunhuiPricingAt = Date.now();
+      fs.writeFileSync(YUNHUI_CACHE_FILE, JSON.stringify(data));
+    }
+  } catch (err) {
+    console.warn('[pricing] 云绘API refresh failed:', err.message);
+    state.yunhuiPricingAt = Date.now() - PRICING_TTL + 60000;
+  }
+  return state.yunhuiPricing;
+}
+
 /** Provider keys changed: forget cached balances. */
 export function resetWallets() {
-  Object.assign(state, { wallet: null, walletAt: 0, walletError: null, kieCredits: null, kieAt: 0, kieError: null, brioiWallet: null, brioiAt: 0, brioiError: null, statusAt: 0 });
+  Object.assign(state, { wallet: null, walletAt: 0, walletError: null, kieCredits: null, kieAt: 0, kieError: null, brioiWallet: null, brioiAt: 0, brioiError: null, yunhuiWallet: null, yunhuiAt: 0, yunhuiError: null, statusAt: 0 });
 }
 
 export async function refreshBrioiPricing(force = false) {
@@ -406,6 +479,7 @@ export function walletSummary() {
 
 export async function refreshPricing(force = false) {
   if (brioi.enabled()) refreshBrioiPricing(force).catch(() => {});
+  if (yunhui.enabled()) refreshYunhuiPricing(force).catch(() => {});
   if (!force && state.pricing && Date.now() - state.pricingAt < PRICING_TTL) return state.pricing;
   try {
     const data = await api.getPricing();
@@ -621,6 +695,27 @@ export function videoModels({ includeHidden = false } = {}) {
       });
     }
   }
+  if (yunhui.enabled() && state.yunhuiPricing?.data) {
+    const k = yunhui.yuanPerPriceUnit();
+    for (const y of yunhuiModelsOf(state.yunhuiPricing, { group: config.yunhuiGroup })) {
+      const hidden = s.hiddenModels.includes(y.id);
+      if (hidden && !includeHidden) continue;
+      const scale = (o) => (o ? Object.fromEntries(Object.entries(o).map(([r, v]) => [r, v * k])) : null);
+      out.push({
+        ...y,
+        priceCny: y.priceCny * k,
+        cnyByRes: scale(y.cnyByRes),
+        cnyWithVideo: scale(y.cnyWithVideo),
+        description: s.modelDescriptions[y.id] || '',
+        resRank: Math.max(0, ...y.resolutions.map((r) => RES_ORDER[r] || 0)),
+        recommended: false,
+        pick: null,
+        featured: s.featuredModels.includes(y.id),
+        hidden,
+        stats: null,
+      });
+    }
+  }
   return out;
 }
 
@@ -654,6 +749,7 @@ export function costCredits(model, seconds, resolution) {
 export function rateFor(model) {
   if (model.provider === 'kie') return kieRate();
   if (model.provider === 'brioi') return brioiRate();
+  if (model.provider === 'yunhui') return yunhuiRate();
   return currentRate();
 }
 
@@ -732,6 +828,7 @@ export function publicCatalog() {
   return videoModels().map((m) => {
     const down = modelDown(m.id);
     m = { ...m, rating: modelRating(m, down) };
+    const rateM = m.provider === 'yunhui' ? yunhuiRate() : rate; // 888API and 云绘API share the yuan tables below
     const prices = {};
     const costs = {};
     if (m.provider === 'kie') {
@@ -777,7 +874,7 @@ export function publicCatalog() {
         pricesByRes[r] = {};
         costsByRes[r] = {};
         for (const d of m.durations) {
-          pricesByRes[r][d] = priceUzs(m, d, rate, r);
+          pricesByRes[r][d] = priceUzs(m, d, rateM, r);
           costsByRes[r][d] = Math.round(costCny(m, d, r) * 100) / 100;
         }
       }
@@ -791,7 +888,7 @@ export function publicCatalog() {
           pricesWithVideo[r] = {};
           costsWithVideo[r] = {};
           for (const d of m.durations) {
-            pricesWithVideo[r][d] = priceUzs(m, d, rate, r, { withVideo: true });
+            pricesWithVideo[r][d] = priceUzs(m, d, rateM, r, { withVideo: true });
             costsWithVideo[r][d] = Math.round(costCny(m, d, r, { withVideo: true }) * 100) / 100;
           }
         }
@@ -802,7 +899,7 @@ export function publicCatalog() {
       return { ...out, priceCny: undefined };
     }
     for (const d of m.durations) {
-      prices[d] = priceUzs(m, d, rate);
+      prices[d] = priceUzs(m, d, rateM);
       costs[d] = Math.round(costCny(m, d) * 100) / 100;
     }
     // The owner sees the real CNY cost; resold catalogs keep wholesale prices private.
