@@ -864,3 +864,7 @@ label.btn input[type=file] { display: none; }
 @media (max-width: 420px) { .tabbar a { font-size: 9.5px; letter-spacing: -.02em; } .tabbar { padding-left: 2px; padding-right: 2px; } }
 .tags:empty { display: none; }
 .chart-empty { padding: 36px 0; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius-sm, 8px); }
+/* Studio: «from library» and the project (media folder) in one row. */
+.studio-lib-row { gap: 8px; margin-top: 8px; align-items: center; }
+.studio-project { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
+.studio-project .select { max-width: 210px; padding-top: 5px; padding-bottom: 5px; font-size: 13px; }

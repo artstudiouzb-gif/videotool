@@ -295,3 +295,26 @@ test('media folders: create, upload into, move, filter, delete keeps files', asy
   assert.deepEqual(folders.map((f) => f.name), ['Проект Б']);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM media_folder_items').get().n, 0);
 });
+
+test('studio project: uploads and the finished video go into its folder; counts show ready items only', async () => {
+  const f = (await call('POST', '/api/media-folders', { name: 'Студийный проект' })).data.folder;
+  let r = await call('POST', '/api/uploads', PNG_BYTES, { 'Content-Type': 'image/png', 'X-Folder-Id': f.id });
+  assert.equal(r.status, 200);
+  const up = r.data.ref;
+  r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'В проект', seconds: 5, ratio: '16:9', folderId: f.id });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const id = r.data.job.id;
+  const count = () => (call('GET', '/api/media-folders')).then((x) => x.data.folders.find((y) => y.id === f.id).count);
+  assert.equal(await count(), 1, 'the video counts once it is ready');
+  for (let i = 0; i < 4; i++) {
+    db.prepare('UPDATE jobs SET next_poll_at = 0 WHERE id = ?').run(id);
+    await jobs.pollTick();
+  }
+  assert.equal(await count(), 2);
+  const lib = (await call('GET', '/api/assets')).data.assets;
+  assert.equal(lib.find((a) => a.ref === up).folder, f.id);
+  assert.equal(lib.find((a) => a.ref === `j:${id}`).folder, f.id);
+  // A folder that is gone does not stop the video.
+  r = await call('POST', '/api/jobs', { model: 'seedance2.5-720p-mix', prompt: 'без папки', seconds: 5, ratio: '16:9', folderId: 'gone' });
+  assert.equal(r.status, 200);
+});
