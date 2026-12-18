@@ -75,6 +75,8 @@ const I18N = {
     'job.refundedPM': 'За неудавшуюся задачу 888API деньги не берёт',
     'studio.fromLibrary': 'Из медиатеки', 'studio.libraryTitle': 'Медиатека', 'studio.libraryEmpty': 'Здесь появятся загруженные файлы, картинки с Холста и готовые видео.',
     'studio.libraryHint': 'Все загруженные файлы хранятся на вашем сервере. Нажмите, чтобы добавить.',
+    'studio.project': 'Проект', 'studio.noProject': 'Без проекта', 'studio.newProject': 'Новый проект…', 'studio.newProjectPrompt': 'Название проекта (папка в медиатеке):',
+    'studio.projectMade': 'Проект «{n}» создан', 'studio.projectHint': 'Загруженные здесь файлы и готовые видео попадут в папку проекта в медиатеке',
     'studio.libAll': 'Все', 'studio.libNone': 'Без папки', 'studio.libFolderEmpty': 'В этой папке нет подходящих файлов.',
     'studio.refsExpired': 'Референсов не вернуть: {n}. Это видео создано до того, как файлы стали храниться на сервере, а ссылки 888API живут 6 часов. Загрузите их заново.',
     'studio.refsMixed': 'Старые ссылки 888API нельзя смешивать с новыми файлами в одном ряду — уберите их и загрузите файлы заново.',
@@ -256,6 +258,8 @@ const I18N = {
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
     'studio.fromLibrary': 'Mediatekadan', 'studio.libraryTitle': 'Mediateka', 'studio.libraryEmpty': "Bu yerda yuklangan fayllar, Kanvasdagi rasmlar va tayyor videolar paydo bo'ladi.",
     'studio.libraryHint': "Barcha yuklangan fayllar serveringizda saqlanadi. Qo'shish uchun bosing.",
+    'studio.project': 'Loyiha', 'studio.noProject': 'Loyihasiz', 'studio.newProject': 'Yangi loyiha…', 'studio.newProjectPrompt': 'Loyiha nomi (mediatekadagi papka):',
+    'studio.projectMade': '«{n}» loyihasi yaratildi', 'studio.projectHint': "Bu yerda yuklangan fayllar va tayyor videolar mediatekadagi loyiha papkasiga tushadi",
     'studio.libAll': 'Hammasi', 'studio.libNone': 'Papkasiz', 'studio.libFolderEmpty': "Bu papkada mos fayl yo'q.",
     'studio.refsExpired': "{n} ta referensni qaytarib bo'lmaydi: bu video fayllar serverda saqlanishidan oldin yaratilgan, 888API havolalari esa 6 soat yashaydi. Ularni qayta yuklang.",
     'studio.refsMixed': "Eski 888API havolalarini bir qatorda yangi fayllar bilan aralashtirib bo'lmaydi — ularni olib tashlab, fayllarni qayta yuklang.",
@@ -1642,7 +1646,11 @@ function renderStudio() {
               m.maxAudios ? `🎵 ≤ ${m.maxAudios}` : '',
             ].filter(Boolean).join(' · ')} · ≤ 30 MB</div>
           </label>
-          <button type="button" class="btn btn-sm btn-ghost" id="fromLibrary" style="margin-top:8px">📁 ${t('studio.fromLibrary')}</button>
+          <div class="row wrap studio-lib-row">
+            <button type="button" class="btn btn-sm btn-ghost" id="fromLibrary">📁 ${t('studio.fromLibrary')}</button>
+            <label class="studio-project" title="${esc(t('studio.projectHint'))}"><span class="dim small">${t('studio.project')}</span>
+              <select class="select select-sm" id="projectSelect">${projectOptions()}</select></label>
+          </div>
           ${m.firstLast ? `<label class="row small check-row"><span class="switch"><input type="checkbox" id="framesMode" ${f.frames ? 'checked' : ''} /><span></span></span><span>🎞 ${t('studio.frames')}<span class="dim">${t('studio.framesHint')}</span></span></label>` : ''}
           <div class="refs" id="refs">${renderRefs()}</div>
           <div id="refProblem">${refProblemHtml()}</div>
@@ -1845,6 +1853,9 @@ function bindStudio() {
     drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); });
   }
   $('#fromLibrary')?.addEventListener('click', pickFromLibrary);
+  $('#projectSelect')?.addEventListener('change', onProjectChange);
+  // Folders can be made on the canvas too: read them again when the list is older than 30 s.
+  if (state.user && Date.now() - (state.foldersAt || 0) > 30000) { state.foldersAt = Date.now(); loadFolders(); }
   $('#refs')?.addEventListener('click', (e) => {
     const rm = e.target.closest('[data-remove]');
     if (rm) {
@@ -1865,6 +1876,51 @@ function bindStudio() {
   form.addEventListener('submit', submitJob);
 }
 
+// ------------------------------------------------------------------ project (media folder)
+// The studio's project is a media folder (made here or on the canvas): files uploaded here and the
+// finished videos go into it.
+const projectId = () => (state.folders || []).some((x) => x.id === state.form.folder) ? state.form.folder : '';
+
+function projectOptions() {
+  const list = state.folders || [];
+  return `<option value="">${esc(t('studio.noProject'))}</option>
+    ${list.map((x) => `<option value="${esc(x.id)}" ${x.id === projectId() ? 'selected' : ''}>📁 ${esc(x.name)}</option>`).join('')}
+    <option value="__new">＋ ${esc(t('studio.newProject'))}</option>`;
+}
+
+async function loadFolders() {
+  if (!state.user) return;
+  try {
+    ({ folders: state.folders } = await api('GET', '/api/media-folders'));
+  } catch {
+    state.folders = state.folders || [];
+  }
+  const sel = $('#projectSelect');
+  if (sel) sel.innerHTML = projectOptions();
+}
+
+async function onProjectChange(e) {
+  const sel = e.target;
+  if (sel.value !== '__new') {
+    state.form.folder = sel.value;
+    saveForm();
+    return;
+  }
+  const name = prompt(t('studio.newProjectPrompt'));
+  if (name && name.trim()) {
+    try {
+      const { folder } = await api('POST', '/api/media-folders', { name: name.trim() });
+      state.folders = [...(state.folders || []), folder].sort((a, b) => a.name.localeCompare(b.name));
+      state.form.folder = folder.id;
+      saveForm();
+      toast(t('studio.projectMade', { n: folder.name }), 'ok');
+    } catch (err) {
+      toast(errText(err), 'error');
+    }
+  }
+  sel.innerHTML = projectOptions();
+}
+
 /** Pick references from the media library kept on this server. */
 async function pickFromLibrary() {
   const m = currentModel();
@@ -1881,7 +1937,8 @@ async function pickFromLibrary() {
   if (framesOn()) Object.assign(max, { images: Math.min(2, max.images), videos: 0 });
   const usable = assets.filter((a) => max[slots[a.kind]] > 0);
   // Folders made on the canvas (projects): one chip each, the last one used is kept.
-  let folder = localStorage.getItem('vt_lib_folder') || '';
+  state.folders = folders;
+  let folder = projectId() || localStorage.getItem('vt_lib_folder') || '';
   if (folder && folder !== 'none' && !folders.some((f) => f.id === folder)) folder = '';
   const picked = () => new Set(Object.values(state.refs).flat().map((r) => r.ref));
   const body = openModal(`
@@ -1942,7 +1999,7 @@ async function addFiles(files) {
     const ref = { preview: URL.createObjectURL(file), loading: true, size: file.size, mime: file.type };
     state.refs[kind].push(ref);
     renderStudio();
-    api('POST', '/api/uploads', file, { raw: true, headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name.slice(0, 120)) } })
+    api('POST', '/api/uploads', file, { raw: true, headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name.slice(0, 120)), ...(projectId() ? { 'X-Folder-Id': projectId() } : {}) } })
       .then((res) => { ref.ref = res.ref; ref.loading = false; })
       .catch((err) => {
         toast(`${file.name}: ${errText(err)}`, 'error');
@@ -1985,6 +2042,7 @@ async function submitJob(e, confirmOverBudget = false) {
       ...(framesOn() ? { frames: true } : {}),
       ...(refVideoExtra(m) ? { refVideoSeconds: refVideoExtra(m) } : {}),
       ...(m.line && autoOn() ? { autoChannel: true } : {}),
+      ...(projectId() ? { folderId: projectId() } : {}),
       ...links,
       refs,
       confirmOverBudget,

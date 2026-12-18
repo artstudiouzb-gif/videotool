@@ -190,6 +190,9 @@ app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
   if (!PROVIDERS.some(providerOn)) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
   if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
   const input = { ...req.body };
+  // The studio's project: the finished video goes into this media folder.
+  const folderId = input.folderId ? String(input.folderId) : '';
+  delete input.folderId;
   // References are uploaded to the provider of the chosen model.
   const provider = pricing.findModel(String(input.model || ''))?.provider || '888';
   // References kept on this server: files of the media library ("a:<id>") or finished
@@ -212,6 +215,13 @@ app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
   }
   notify.rememberOrigin(req.get('origin'));
   const job = await jobs.createJob(req.user.id, input);
+  if (folderId && job.kind !== 'image' && job.kind !== 'audio') {
+    try {
+      media.moveToFolder(req.user.id, [`j:${job.id}`], folderId); // shown in the folder once it is ready
+    } catch {
+      /* the folder is gone: the video is made all the same */
+    }
+  }
   const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
   res.json({ job, balance });
 }));
@@ -347,6 +357,14 @@ app.post(
       /* keep empty */
     }
     const row = media.saveAsset(req.user.id, req.body, mime, { name });
+    // Uploaded while a project is chosen in the studio: the file goes into its folder.
+    if (req.headers['x-folder-id']) {
+      try {
+        media.moveToFolder(req.user.id, [`a:${row.id}`], String(req.headers['x-folder-id']));
+      } catch {
+        /* the folder is gone: keep the file anyway */
+      }
+    }
     // Get the 888API link now so that "create" is quick (it is renewed when it expires).
     // `url` also keeps pages opened before an update working.
     let url = null;

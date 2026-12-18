@@ -110,7 +110,14 @@ export function publicVideoJob(row) {
 const MAX_FOLDERS = 100;
 
 export function listFolders(userId) {
-  const counts = new Map(db.prepare('SELECT folder_id, COUNT(*) AS n FROM media_folder_items WHERE user_id = ? GROUP BY folder_id').all(userId).map((r) => [r.folder_id, r.n]));
+  // Count only what the library shows: files that exist and videos that are ready (a video goes into
+  // its folder when it is ordered, and may still be in work or have failed).
+  const counts = new Map(db.prepare(
+    `SELECT folder_id, COUNT(*) AS n FROM media_folder_items i WHERE user_id = ? AND (
+       (ref LIKE 'a:%' AND EXISTS (SELECT 1 FROM assets a WHERE a.id = substr(i.ref, 3)))
+       OR (ref LIKE 'j:%' AND EXISTS (SELECT 1 FROM jobs j WHERE j.id = substr(i.ref, 3) AND j.kind = 'video' AND j.status = 'completed')))
+     GROUP BY folder_id`,
+  ).all(userId).map((r) => [r.folder_id, r.n]));
   return db.prepare('SELECT * FROM media_folders WHERE user_id = ? ORDER BY name COLLATE NOCASE').all(userId)
     .map((f) => ({ id: f.id, name: f.name, count: counts.get(f.id) || 0 }));
 }
