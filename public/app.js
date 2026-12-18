@@ -18,7 +18,7 @@ const I18N = {
     'sum': 'сум',
     'hero.title': 'Создавайте <span>AI-видео</span> за минуту',
     'hero.text': 'Опишите сцену или загрузите фото — нейросеть снимет ролик. Seedance, Wan, MiniMax, Sora. Оплата в сумах.',
-    'studio.prompt': 'Описание видео', 'studio.promptHint': 'Опишите сцену, действие, камеру и стиль',
+    'studio.resize': 'Потяните, чтобы изменить ширину (двойной клик — по умолчанию)', 'studio.prompt': 'Описание видео', 'studio.promptHint': 'Опишите сцену, действие, камеру и стиль',
     'studio.promptPh': 'Например: Девушка в национальном платье идёт по Регистану на закате, камера плавно отъезжает, кинематографичный свет',
     'studio.model': 'Модель', 'studio.choose': 'Выбрать модель', 'studio.duration': 'Длительность', 'studio.ratio': 'Формат кадра',
     'studio.resolution': 'Качество', 'studio.refs': 'Референсы', 'studio.refsHint': 'необязательно',
@@ -198,7 +198,7 @@ const I18N = {
     'sum': "so'm",
     'hero.title': '<span>AI-video</span>ni bir daqiqada yarating',
     'hero.text': "Sahnani tasvirlang yoki rasm yuklang — neyrotarmoq video tayyorlaydi. Seedance, Wan, MiniMax, Sora. To'lov so'mda.",
-    'studio.prompt': 'Video tavsifi', 'studio.promptHint': 'Sahna, harakat, kamera va uslubni yozing',
+    'studio.resize': "Kenglikni o'zgartirish uchun torting (ikki marta bosish — standart)", 'studio.prompt': 'Video tavsifi', 'studio.promptHint': 'Sahna, harakat, kamera va uslubni yozing',
     'studio.promptPh': "Masalan: Milliy libosdagi qiz quyosh botayotganda Registon bo'ylab yuradi, kamera sekin uzoqlashadi, kinematografik yorug'lik",
     'studio.model': 'Model', 'studio.choose': 'Modelni tanlang', 'studio.duration': 'Davomiyligi', 'studio.ratio': 'Kadr formati',
     'studio.resolution': 'Sifat', 'studio.refs': 'Referenslar', 'studio.refsHint': 'ixtiyoriy',
@@ -1338,6 +1338,49 @@ document.addEventListener('click', async (e) => {
 });
 
 // ------------------------------------------------------------------ studio
+// The studio form's width: drag the line between the form and the videos (kept between visits),
+// double-click for the default.
+const STUDIO_FORM_W = 560;
+function setStudioWidth(w, save = true) {
+  const el = $('.studio');
+  if (!el) return 0;
+  const max = Math.max(380, Math.min(960, Math.round(el.getBoundingClientRect().width * 0.65)));
+  const width = Math.round(Math.min(max, Math.max(380, Number(w) || STUDIO_FORM_W)));
+  el.style.setProperty('--studio-form-w', `${width}px`);
+  if (save) localStorage.setItem('vt_studio_form_w', String(width));
+  return width;
+}
+function bindStudioResize() {
+  const handle = $('#studioResize');
+  if (!handle) return;
+  setStudioWidth(localStorage.getItem('vt_studio_form_w') || STUDIO_FORM_W, false);
+  handle.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = $('#studioForm').getBoundingClientRect().width;
+    handle.setPointerCapture(e.pointerId);
+    document.body.classList.add('cv-resizing');
+    const move = (ev) => setStudioWidth(startW + ev.clientX - startX);
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      document.body.classList.remove('cv-resizing');
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  });
+  handle.addEventListener('dblclick', () => setStudioWidth(STUDIO_FORM_W));
+  handle.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      setStudioWidth($('#studioForm').getBoundingClientRect().width + (e.key === 'ArrowRight' ? 20 : -20));
+    }
+  });
+}
+window.addEventListener('resize', () => setStudioWidth(localStorage.getItem('vt_studio_form_w') || STUDIO_FORM_W, false));
+
 function ratioShape(r) {
   const [w, h] = r.split(':').map(Number);
   if (!w || !h) return '';
@@ -1523,6 +1566,7 @@ function renderStudio() {
     </section>`}
     ${state.config && !state.config.apiConfigured ? `<div class="notice warn" style="margin-bottom:16px">${t('common.notConfigured')}</div>` : ''}
     <div class="studio">
+      <div class="studio-resize" id="studioResize" tabindex="0" role="separator" aria-orientation="vertical" title="${esc(t('studio.resize'))}"></div>
       <form class="card studio-form" id="studioForm">
         <div class="step">
           <div class="step-title"><label for="prompt">${t('studio.prompt')}</label><span class="hint" id="promptCount">${f.prompt.length}/${promptMax(m)}</span></div>
@@ -1765,6 +1809,7 @@ function bindStudio() {
   });
   $('#myPrompts').addEventListener('click', openPrompts);
   $('#pickModel').addEventListener('click', openModelPicker);
+  bindStudioResize();
   const dur = $('#dur');
   if (dur) {
     const m = currentModel();
