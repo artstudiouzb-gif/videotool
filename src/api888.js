@@ -93,8 +93,10 @@ export function connection({ name, base, key }) {
    * like the links on its task page), or null when the file is only reachable with the key.
    * Follows redirects by hand; the key goes to the gateway's origin only, and the final link
    * is checked with a one-byte request so an expired one is never handed out.
+   * With { attachment: true } only a link that the storage serves as a download (Content-Disposition:
+   * attachment) — a video shown inline would replace the app instead of being saved.
    */
-  async function directLink(url) {
+  async function directLink(url, opts = {}) {
     let current = new URL(url, base());
     const apiOrigin = new URL(base()).origin;
     for (let hop = 0; hop < 5; hop++) {
@@ -113,6 +115,7 @@ export function connection({ name, base, key }) {
         current = new URL(res.headers.get('location'), current);
         continue;
       }
+      if ((opts.attachment && !/attachment/i.test(res.headers.get('content-disposition') || ''))) return null;
       return res.ok && !own ? current.href : null;
     }
     return null;

@@ -160,7 +160,11 @@ export function createMock() {
     if (url.pathname === '/storage/video.mp4') {
       // External storage: must NOT receive our API key.
       if (req.headers.authorization) return json(400, { error: 'auth header leaked to storage' });
-      res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': VIDEO_BYTES.length });
+      res.writeHead(200, {
+        'Content-Type': 'video/mp4',
+        'Content-Length': VIDEO_BYTES.length,
+        ...(behaviour.storageInline ? {} : { 'Content-Disposition': 'attachment; filename="video.mp4"' }),
+      });
       return res.end(VIDEO_BYTES);
     }
     if (url.pathname === '/storage/image.png') {
