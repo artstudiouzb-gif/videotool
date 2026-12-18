@@ -218,6 +218,13 @@ test('upload reference, generate, poll, store and stream the video', async () =>
   assert.equal(r.status, 302);
   assert.match(r.headers.get('location'), /^http:\/\/localhost:\d+\/storage\/video\.mp4$/);
   assert.equal((await bob('GET', `/api/jobs/${job.id}/video?download=1`)).status, 404, 'no link for other users');
+  // Storage that shows the video inline (no attachment): the browser would open it instead of saving,
+  // so the download comes from this server as a file.
+  mock.behaviour.storageInline = true;
+  r = await alice('GET', `/api/jobs/${job.id}/video?download=1`);
+  mock.behaviour.storageInline = false;
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-disposition') || '', /attachment/);
   // Direct links off: the copy on this server, as a file.
   config.directDownloads = false;
   r = await alice('GET', `/api/jobs/${job.id}/video?download=1`);

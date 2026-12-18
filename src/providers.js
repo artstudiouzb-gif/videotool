@@ -29,7 +29,7 @@ export function openRemote(provider, url, opts) {
 }
 
 /** A link the browser can fetch the result from directly (faster than through this server), or null. */
-export function directLink(provider, url) {
-  if (provider === 'kie') return kie.directLink(url);
-  return gateway(provider).directLink(url);
+export function directLink(provider, url, opts) {
+  if (provider === 'kie') return kie.directLink(url, opts);
+  return gateway(provider).directLink(url, opts);
 }

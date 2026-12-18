@@ -849,7 +849,7 @@ export function mountCanvas(root, ctx) {
         ${hist.length > 1 ? `<button class="cv-mini" data-act="hist" data-dir="-1" ${idx <= 0 ? 'disabled' : ''}>‹</button>
           <span class="dim small">${t('cv.hist', { i: idx + 1, n: hist.length })}</span>
           <button class="cv-mini" data-act="hist" data-dir="1" ${idx >= hist.length - 1 ? 'disabled' : ''}>›</button>` : ''}
-        <a class="cv-mini" href="${esc(dl)}" ${n.type === 'video' ? 'target="_blank" rel="noopener"' : ''} title="${esc(t('cv.download'))}" style="margin-left:auto">⬇</a>
+        <a class="cv-mini" href="${esc(dl)}" download title="${esc(t('cv.download'))}" style="margin-left:auto">⬇</a>
         ${n.type === 'image' ? `<button class="cv-mini" data-act="open" title="${esc(t('cv.open'))}">⤢</button>` : ''}
       </div>`;
   }
@@ -1503,7 +1503,7 @@ export function mountCanvas(root, ctx) {
     if (a === 'open' && n.data.url) {
       openModal(`<div class="cv-lightbox"><img src="${esc(n.data.url)}" alt="" /></div>
         <div class="row" style="margin-top:12px;justify-content:space-between"><b>${esc(n.title)}</b>
-        <a class="btn btn-sm btn-primary" href="${esc(n.data.url)}?download=1">${t('cv.download')}</a></div>`, { wide: true });
+        <a class="btn btn-sm btn-primary" href="${esc(n.data.url)}${n.data.url.includes('?') ? '&' : '?'}download=1" download>${t('cv.download')}</a></div>`, { wide: true });
       return;
     }
     if (a === 'toLibrary') {

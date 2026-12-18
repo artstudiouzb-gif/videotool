@@ -315,10 +315,10 @@ app.get('/api/jobs/:id/video', auth.requireUser, wrap(async (req, res) => {
   if (row.kind !== 'video') return res.status(404).json({ error: 'NOT_FOUND', message: 'Не найдено' });
   if (row.status !== 'completed') return res.status(409).json({ error: 'NOT_READY', message: 'Видео ещё не готово' });
   const filename = `video-${row.id.slice(0, 8)}.mp4`;
-  // Straight from the provider's storage: much faster than through this server.
-  // An expired or key-only link falls back to the copy here.
+  // Straight from the provider's storage: much faster than through this server — but only when the
+  // storage itself serves it as a download. An expired, key-only or inline link falls back to the copy here.
   if (req.query.download && config.directDownloads && row.remote_url) {
-    const link = await directLink(row.provider, row.remote_url).catch(() => null);
+    const link = await directLink(row.provider, row.remote_url, { attachment: true }).catch(() => null);
     if (link) return res.redirect(302, link);
   }
   if (req.query.download) res.attachment(filename);

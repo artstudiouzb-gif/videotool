@@ -138,12 +138,13 @@ export async function openResult(url, { range } = {}) {
 }
 
 /** Result links are public: hand the link itself to the browser if it still answers. */
-export async function directLink(url) {
+export async function directLink(url, opts = {}) {
   try {
     const u = new URL(url);
     if (!/^https?:$/.test(u.protocol)) return null;
     const res = await fetch(u, { headers: { Range: 'bytes=0-0' }, signal: AbortSignal.timeout(10000) });
     res.body?.cancel().catch(() => {});
+    if ((opts.attachment && !/attachment/i.test(res.headers.get('content-disposition') || ''))) return null;
     return res.ok ? res.url || u.href : null;
   } catch {
     return null;

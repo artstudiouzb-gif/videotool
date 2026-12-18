@@ -42,7 +42,11 @@ export function createKieMock() {
         return res.end();
       }
       const png = url.pathname.endsWith('.png');
-      res.writeHead(200, { 'Content-Type': png ? 'image/png' : 'video/mp4', 'Content-Length': png ? PNG_BYTES.length : VIDEO_BYTES.length });
+      res.writeHead(200, {
+        'Content-Type': png ? 'image/png' : 'video/mp4',
+        'Content-Length': png ? PNG_BYTES.length : VIDEO_BYTES.length,
+        ...(png ? {} : { 'Content-Disposition': 'attachment' }),
+      });
       return res.end(png ? PNG_BYTES : VIDEO_BYTES);
     }
     if (req.headers.authorization !== `Bearer ${MOCK_KIE_KEY}`) return fail(401, 'You do not have access permissions');
