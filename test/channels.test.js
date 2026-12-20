@@ -73,6 +73,10 @@ test('channels of one model are one line; Flash and Fast are other lines', async
   assert.equal(lineOf({ id: 'sd-2.5-f2-480' }).key, 'seedance-2.5');
   assert.equal(lineOf({ id: 'C8-seedance2.5flash-720p' }).key, 'seedance-2.5-flash');
   assert.equal(lineOf({ id: 'cc-sd2.5-flash-720p' }).key, 'seedance-2.5-flash');
+  assert.equal(lineOf({ id: 'C11-seedance2.6-720pSpecialCall' }).key, 'seedance-2.6');
+  assert.equal(lineOf({ id: 'MF-seedance2.6-4K' }).key, 'seedance-2.6');
+  assert.equal(lineOf({ id: 'C4-seedance2.6flash-C' }).key, 'seedance-2.6-flash');
+  assert.equal(lineOf({ id: 'C3-seedance2.6flash-720pSec' }).key, 'seedance-2.6-flash');
   assert.equal(lineOf({ id: 'C4-seedance2.0-fast-720p-omni' }).key, 'seedance-2.0-fast');
   assert.equal(lineOf({ id: 'AZ-Happywan' }).key, 'happywan');
   assert.equal(lineOf({ id: 'C3-happywan4-720p-sec' }).key, 'happywan');

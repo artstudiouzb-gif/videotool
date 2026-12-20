@@ -11,6 +11,11 @@ import * as brioi from './brioi.js';
 import { BRIOI_VIDEO_MODELS, BRIOI_IMAGE_MODELS } from './brioiCatalog.js';
 import * as rules from './specRules.js';
 
+/** 888API marks a model it stopped taking tasks for in its description: maintenance, paused, removed. */
+const OFF_SALE = /维护|暂停提供|暂停接收|下架/;
+/** Tools that change a finished video (upscaling), not generators: they need a video and no prompt. */
+const NOT_GENERATOR = /upscale|超分/i;
+
 const CACHE_FILE = path.join(config.dataDir, 'pricing-cache.json');
 const BRIOI_CACHE_FILE = path.join(config.dataDir, 'brioi-pricing-cache.json');
 const PRICING_TTL = 10 * 60 * 1000;
@@ -528,7 +533,8 @@ export function videoModels({ includeHidden = false } = {}) {
     if (!(raw.model_price > 0)) continue;
     const st = state.status.get(raw.model_name);
     if (st && st.on_sale === false) continue;
-    if (/维护|暂停提供|下架/.test(raw.description || '')) continue;
+    if (OFF_SALE.test(raw.description || '')) continue;
+    if (NOT_GENERATOR.test(`${raw.model_name} ${raw.description || ''}`)) continue;
     const hidden = s.hiddenModels.includes(raw.model_name);
     if (hidden && !includeHidden) continue;
 
@@ -610,7 +616,7 @@ export function videoModels({ includeHidden = false } = {}) {
       const raw = brioiRaw(b.remote);
       // Not on Brioi's list any more, or not for our group: leave it out.
       if (!raw && !b.perSecTable) continue;
-      if (/维护|暂停提供|下架/.test(raw?.description || '')) continue;
+      if (OFF_SALE.test(raw?.description || '')) continue;
       const hidden = s.hiddenModels.includes(b.id);
       if (hidden && !includeHidden) continue;
       out.push({
@@ -825,7 +831,7 @@ function sellable(raw, s) {
   if (Array.isArray(raw.enable_groups) && !raw.enable_groups.includes(config.apiGroup)) return false;
   const st = state.status.get(raw.model_name);
   if (st && st.on_sale === false) return false;
-  if (/维护|暂停提供|下架/.test(raw.description || '')) return false;
+  if (OFF_SALE.test(raw.description || '')) return false;
   return !s.hiddenModels.includes(raw.model_name);
 }
 
@@ -912,7 +918,7 @@ export function audioModels({ includeHidden = false } = {}) {
     if (!(raw.model_price > 0)) continue;
     const st = state.status.get(raw.model_name);
     if (st && st.on_sale === false) continue;
-    if (/维护|暂停提供|下架/.test(raw.description || '')) continue;
+    if (OFF_SALE.test(raw.description || '')) continue;
     if (s.hiddenModels.includes(raw.model_name) && !includeHidden) continue;
     out.push({
       id: raw.model_name,
