@@ -6,6 +6,8 @@
 /** Lines by the model name. `not` keeps out other models whose names look alike (Flash, Fast, Mini). */
 export const LINES = [
   { key: 'happywan', name: 'HappyWan', re: /happy\s*wan/i, not: /prime/i },
+  { key: 'seedance-2.6-flash', name: 'Seedance 2.6 Flash', re: /(seedance|sd)[\s_-]?2\.?6[\s_-]?flash/i },
+  { key: 'seedance-2.6', name: 'Seedance 2.6', re: /(seedance|sd)[\s_-]?2\.?6/i, not: /flash|fast|mini|draft/i },
   { key: 'seedance-2.5-flash', name: 'Seedance 2.5 Flash', re: /(seedance|sd)[\s_-]?2\.?5[\s_-]?flash/i },
   { key: 'seedance-2.5', name: 'Seedance 2.5', re: /(seedance|sd)[\s_-]?2\.?5/i, not: /flash|fast|mini|draft/i },
   { key: 'seedance-2.0-fast', name: 'Seedance 2.0 Fast', re: /(seedance|sd)[\s_-]?2\.0.*fast/i, not: /mini/i },
