@@ -984,12 +984,12 @@ export function mountCanvas(root, ctx) {
           ${m.hints?.length ? `<div class="dim small" style="margin:2px 0 6px">${esc(m.hints.join(' · '))}</div>` : ''}
           ${m.down ? `<div class="cv-warn">${ic('ban')}${t('cv.modelDown')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
           <div class="cv-tags">${[
-            m.resolutions.join('/'),
-            m.maxImages ? `${ic('image')}${m.maxImages}` : '',
-            m.maxVideos ? `${ic('video')}${m.maxVideos}` : '',
-            m.maxAudios ? `${ic('music')}${m.maxAudios}` : '',
+            esc(m.resolutions.join('/')),
+            m.maxImages ? `${ic('image')}${esc(m.maxImages)}` : '',
+            m.maxVideos ? `${ic('video')}${esc(m.maxVideos)}` : '',
+            m.maxAudios ? `${ic('music')}${esc(m.maxAudios)}` : '',
             m.sound ? ic('volume') : '',
-          ].filter(Boolean).map((x) => `<span class="tag-s">${esc(x)}</span>`).join('')}</div>
+          ].filter(Boolean).map((x) => `<span class="tag-s">${x}</span>`).join('')}</div>
           <div class="cv-grid3">
             <label class="cv-field"><span>${t('cv.duration')}</span>${sel('seconds', m.durations.map((s) => [s, `${s} ${t('common.sec')}`]), d.seconds)}</label>
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r === 'adaptive' ? 'auto' : r]), d.ratio)}</label>
