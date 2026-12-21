@@ -157,6 +157,7 @@ export function checkReferences(rules, files, { frames = false } = {}) {
   const names = { image: 'Картинка', video: 'Видео', audio: 'Аудио' };
   for (const [kind, list] of [['image', images], ['video', videos], ['audio', audios]]) {
     const r = rules[kind] || {};
+    if (r.minCount && list.length && list.length < r.minCount) return `${names[kind]}: нужно ни одного или не меньше ${r.minCount}`;
     let bytes = 0;
     for (const f of list) {
       bytes += f.size || 0;

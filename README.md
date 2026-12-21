@@ -4,7 +4,7 @@
 
 Аккаунт 888API пополняется через Alipay в юанях. Вы записываете каждое пополнение (сколько юаней получили и сколько сум отдали), и приложение считает ваш **реальный курс** и по нему переводит все расходы в сумы.
 
-Второй, необязательный сервис — [kie.ai](https://kie.ai) (Gemini Omni 1.2 Flash, Kling 4.0, Kling 4.5 Preview, Nano Banana, Seedream 5.5). Его модели стоят в общем списке рядом с моделями 888API с пометкой «kie.ai»; куда отправить задачу, приложение решает само по выбранной модели. У kie.ai **свой баланс в кредитах** и свой учёт: см. [kie.ai](#kieai). Третий сервис — [Brioi](https://vip.brioi.com) (Seedance 2.5, Kling 4.0, Gemini Omni, Wan 3.0, MiniMax H3, Grok и картинки): см. [Brioi](#brioi).
+Второй, необязательный сервис — [kie.ai](https://kie.ai) (Gemini Omni 1.2 Flash, Kling 4.0, Kling 4.5 Preview, Nano Banana, Seedream 5.5). Его модели стоят в общем списке рядом с моделями 888API с пометкой «kie.ai»; куда отправить задачу, приложение решает само по выбранной модели. У kie.ai **свой баланс в кредитах** и свой учёт: см. [kie.ai](#kieai). Третий сервис — [Brioi](https://vip.brioi.com) (Seedance 2.6 и 2.5, Kling 4.0 и 4.5, Muse Video 2.0, Gemini Omni, Wan 3.0, MiniMax H3, Grok и картинки): см. [Brioi](#brioi).
 
 ## Возможности
 

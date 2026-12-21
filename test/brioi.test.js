@@ -162,6 +162,20 @@ test('a Brioi video: reference upload, @图片 tags, polling, stored file, charg
   assert.equal(b.payload.resolution, '1080P');
   b = jobs.buildRequest({ model: 'brioi/omni-fast', prompt: 'city', seconds: 10, ratio: '9:16', resolution: '720P' });
   assert.equal(b.payload.size, '720x1280');
+  // Seedance 2.6: lower-case 4k; Muse Video 2.0: fixed 720p, @图片 tags; Kling 4.5 Multi: 16:9 and plain refs.
+  b = jobs.buildRequest({ model: 'brioi/seedance-2-6', prompt: '@image1 runs', seconds: 8, ratio: '21:9', resolution: '4K', images: ['https://x.example/a.png'] });
+  assert.equal(b.payload.resolution, '4k');
+  assert.equal(b.payload.prompt, '@图片1 runs');
+  b = jobs.buildRequest({ model: 'brioi/muse-video-2.0', prompt: '@image1 smiles', seconds: 10, ratio: '21:9', resolution: '720P', images: ['https://x.example/a.png'] });
+  assert.deepEqual([b.payload.resolution, b.payload.aspect_ratio, b.payload.prompt], ['720p', '21:9', '@图片1 smiles']);
+  b = jobs.buildRequest({ model: 'brioi/kling-4.5-multi', prompt: 'bike at the store', seconds: 5, ratio: '16:9', resolution: '1080P', images: ['https://x.example/a.png', 'https://x.example/b.png'] });
+  assert.deepEqual([b.payload.aspect_ratio, b.payload.resolution, b.payload.ref.length], ['16:9', '1080p', 2]);
+  const { checkReferences } = await import('../src/specRules.js');
+  const { BRIOI_VIDEO_MODELS } = await import('../src/brioiCatalog.js');
+  const multi = BRIOI_VIDEO_MODELS.find((m) => m.remote === 'kling-4.5-multi');
+  assert.match(checkReferences(multi.refRules, [{ kind: 'image' }]), /не меньше 2/);
+  assert.equal(checkReferences(multi.refRules, [{ kind: 'image' }, { kind: 'image' }]), null);
+  assert.equal(checkReferences(multi.refRules, []), null);
 });
 
 test('a failed Brioi video is refunded; a refusal costs nothing', async () => {
