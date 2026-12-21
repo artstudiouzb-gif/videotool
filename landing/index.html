@@ -21,6 +21,8 @@
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
+  <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="glow" aria-hidden="true"></div>
   <a class="skip" href="#main" data-i18n="skip">К содержимому</a>
 
   <header class="nav" id="nav">
@@ -66,7 +68,7 @@
           <a class="btn btn-lg btn-ghost" href="#showcase"><span data-i18n="cta.look">Посмотреть интерфейс</span></a>
         </div>
         <p class="live" aria-hidden="true"><span class="live-dot"></span><span data-i18n="hero.live">Сейчас генерируется:</span> <b id="liveModel">Seedance 2.5</b></p>
-        <p class="hero-note" data-i18n="hero.note">Программа — от 690&nbsp;000 сум, разовая покупка. Кадры на стене — иллюстрации, цены — для примера.</p>
+        <p class="hero-note" data-i18n="hero.note">Программа — от 345&nbsp;000 сум, разовая покупка. Кадры на стене — иллюстрации, цены — для примера.</p>
       </div>
     </section>
 
@@ -205,11 +207,13 @@
         <div class="sec-head">
           <h2 data-i18n="pr.title">Платите один раз — программа ваша</h2>
           <p class="sub" data-i18n="pr.sub">Без подписки на программу. Генерации оплачиваются отдельно — напрямую провайдеру, по его ценам.</p>
+          <p class="launch"><span class="launch-dot"></span><span data-i18n="pr.launch">Цена запуска: −50% для первых покупателей</span></p>
         </div>
         <div class="plans">
         <article class="plan">
           <h3 data-i18n="p1.n">Старт</h3>
-          <p class="plan-price"><b>690&nbsp;000</b> <span data-i18n="pr.cur">сум</span></p>
+          <p class="plan-was"><s>690&nbsp;000 <span data-i18n="pr.cur">сум</span></s><span class="off">−50%</span></p>
+          <p class="plan-price"><b>345&nbsp;000</b> <span data-i18n="pr.cur">сум</span></p>
           <p class="plan-d" data-i18n="p1.d">Чтобы попробовать и делать ролики для себя.</p>
           <ul class="plan-list">
             <li data-i18n="f.one">Программа на 1 компьютер</li>
@@ -222,7 +226,8 @@
         <article class="plan hot">
           <span class="plan-badge" data-i18n="pr.badge">Рекомендуем</span>
           <h3 data-i18n="p2.n">Про</h3>
-          <p class="plan-price"><b>1&nbsp;290&nbsp;000</b> <span data-i18n="pr.cur">сум</span></p>
+          <p class="plan-was"><s>1&nbsp;290&nbsp;000 <span data-i18n="pr.cur">сум</span></s><span class="off">−50%</span></p>
+          <p class="plan-price"><b>645&nbsp;000</b> <span data-i18n="pr.cur">сум</span></p>
           <p class="plan-d" data-i18n="p2.d">Для блогеров и тех, кто делает видео каждую неделю.</p>
           <ul class="plan-list">
             <li data-i18n="f.one">Программа на 1 компьютер</li>
@@ -234,7 +239,8 @@
         </article>
         <article class="plan">
           <h3 data-i18n="p3.n">Студия</h3>
-          <p class="plan-price"><b>2&nbsp;490&nbsp;000</b> <span data-i18n="pr.cur">сум</span></p>
+          <p class="plan-was"><s>2&nbsp;490&nbsp;000 <span data-i18n="pr.cur">сум</span></s><span class="off">−50%</span></p>
+          <p class="plan-price"><b>1&nbsp;245&nbsp;000</b> <span data-i18n="pr.cur">сум</span></p>
           <p class="plan-d" data-i18n="p3.d">Для команды или студии.</p>
           <ul class="plan-list">
             <li data-i18n="f.three">До 3 компьютеров</li>
@@ -245,7 +251,7 @@
           <a class="btn btn-ghost" data-bot href="https://t.me/artstudiouzbot?start=site_ru" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg><span data-i18n="pr.cta">Выбрать</span></a>
         </article>
         </div>
-        <p class="plans-note" data-i18n="pr.renew">Продление обновлений — 390&nbsp;000 сум в год. Без продления программа продолжает работать, просто без новых версий.</p>
+        <p class="plans-note" data-i18n="pr.renew">Продление обновлений — 195&nbsp;000 сум в год. Без продления программа продолжает работать, просто без новых версий.</p>
       </div>
     </section>
 
@@ -256,7 +262,7 @@
           <h2 data-i18n="faq.title">Частые вопросы</h2>
         </div>
         <div class="faq">
-          <details><summary data-i18n="q1">Сколько стоит программа?</summary><p data-i18n="a1">Это разовая покупка: Старт — 690&nbsp;000 сум, Про — 1&nbsp;290&nbsp;000 сум, Студия — 2&nbsp;490&nbsp;000 сум. Генерации оплачиваются отдельно — провайдеру, по его ценам.</p></details>
+          <details><summary data-i18n="q1">Сколько стоит программа?</summary><p data-i18n="a1">Это разовая покупка: Старт — 345&nbsp;000 сум, Про — 645&nbsp;000 сум, Студия — 1&nbsp;245&nbsp;000 сум. Генерации оплачиваются отдельно — провайдеру, по его ценам.</p></details>
           <details><summary data-i18n="q2">Как оплачиваются сами генерации?</summary><p data-i18n="a2">Вы пополняете баланс у провайдера (888API, по желанию Brioi или kie.ai) и вставляете свой API-ключ. Программа показывает цену каждой генерации в сумах до запуска и ведёт учёт расходов.</p></details>
           <details><summary data-i18n="q3">На каких компьютерах работает?</summary><p data-i18n="a3">Windows, macOS и Linux. Нужен интернет — генерация идёт на серверах нейросетей, поэтому мощная видеокарта не нужна.</p></details>
           <details><summary data-i18n="q4">Нужны ли технические навыки?</summary><p data-i18n="a4">Нет. Программа запускается двойным кликом и открывается в браузере. Если что-то не получится — поможем в боте.</p></details>
