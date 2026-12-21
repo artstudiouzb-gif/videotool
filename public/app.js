@@ -46,7 +46,8 @@ const I18N = {
     'refs.auto': 'Метки {tags} добавятся в конец описания автоматически — так модель поймёт, какой файл чей. Можно вставить их в нужное место текста.',
     'refs.allTagged': '✓ Все референсы упомянуты в описании',
     'refs.badTag': 'В описании есть {tag}, а такого референса нет — уберите метку или добавьте файл.',
-    'studio.perSec': '{p} / сек', 'studio.perVideo': 'за ролик',
+    'studio.perSec': '{p} / сек', 'studio.perSecUnit': 'за секунду', 'studio.perVideo': 'за ролик',
+    'studio.autoNow': 'самый дешёвый рабочий · работают {w} из {n}', 'studio.autoOffShort': 'только выбранный канал',
     'studio.refVideoBilled': 'Цена за {n} с ролика + {v} с референс-видео.',
     'studio.refVideoUnknown': 'Цена вырастет на длину референс-видео (считаю её…).',
     'studio.refVideoHold': 'При запуске 888API держит ¥{cny} (видео до {n} с), лишнее сразу возвращает.',
@@ -229,7 +230,8 @@ const I18N = {
     'refs.auto': "{tags} belgilari tavsif oxiriga avtomatik qo'shiladi — model qaysi fayl nima ekanini tushunadi. Ularni matnning kerakli joyiga qo'yish mumkin.",
     'refs.allTagged': '✓ Barcha referenslar tavsifda tilga olingan',
     'refs.badTag': "Tavsifda {tag} bor, lekin bunday referens yo'q — belgini olib tashlang yoki fayl qo'shing.",
-    'studio.perSec': '{p} / soniya', 'studio.perVideo': 'bitta video',
+    'studio.perSec': '{p} / soniya', 'studio.perSecUnit': 'soniyasiga', 'studio.perVideo': 'bitta video',
+    'studio.autoNow': 'eng arzon ishlayotgani · {n} tadan {w} tasi ishlayapti', 'studio.autoOffShort': 'faqat tanlangan kanal',
     'studio.refVideoBilled': 'Narx: {n} s video + {v} s referens-video.',
     'studio.refVideoUnknown': 'Narx referens-video uzunligiga qarab oshadi (hisoblanmoqda…).',
     'studio.refVideoHold': 'Ishga tushirishda 888API ¥{cny} ushlab turadi (video {n} s gacha), ortig‘ini darhol qaytaradi.',
@@ -1470,10 +1472,10 @@ function ratingTag(m) {
 function autoChannelRow(m) {
   const list = lineOf(m);
   const working = list.filter(channelWorks).length;
-  return `<label class="row small check-row auto-channel"><span class="switch"><input type="checkbox" id="autoChannel" ${autoOn() ? 'checked' : ''} /><span></span></span>
-    <span>${ic('zap')}${t('studio.auto')}<span class="dim">${autoOn()
-      ? t('studio.autoOn', { line: m.line.name, n: list.length, w: working, ch: m.id })
-      : t('studio.autoOff', { line: m.line.name, n: list.length })}</span></span></label>`;
+  return `<label class="auto-channel" title="${esc(autoOn() ? t('studio.autoOn', { line: m.line.name, n: list.length, w: working, ch: m.id }) : t('studio.autoOff', { line: m.line.name, n: list.length }))}">
+    <span class="ac-ico">${ic('zap')}</span>
+    <span class="ac-text"><b>${t('studio.auto')}</b><small>${autoOn() ? t('studio.autoNow', { w: working, n: list.length }) : t('studio.autoOffShort')}</small></span>
+    <span class="switch"><input type="checkbox" id="autoChannel" ${autoOn() ? 'checked' : ''} /><span></span></span></label>`;
 }
 
 /** Can the model take the references already added in the studio? */
@@ -1640,17 +1642,18 @@ function renderStudio() {
 
         <div class="step">
           <div class="step-title">${t('studio.model')}</div>
-          <button type="button" class="model-btn" id="pickModel">
-            ${m ? familyBadge(m.family) : ''}
-            <span style="min-width:0">
-              <div class="name">${m ? esc(modelName(m)) : state.models.length ? t('studio.choose') : t('models.loading')}</div>
-              ${channelName(m) ? `<div class="chan">${esc(channelName(m))}</div>` : ''}
-              ${m ? `<div class="meta">${channelName(m) ? '' : `${esc(m.family)} · ${esc(m.resolutions.join('/'))} · `}${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}</div>
-              <div class="tags" style="margin-top:4px">${ratingTag(m)}</div>` : ''}
-            </span>
-            <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
-          </button>
-          ${m?.line ? autoChannelRow(m) : ''}
+          <div class="model-card${m?.line ? ' has-auto' : ''}">
+            <button type="button" class="model-btn" id="pickModel">
+              ${m ? familyBadge(m.family) : ''}
+              <span class="mb-main">
+                <span class="name">${m ? esc(modelName(m)) : state.models.length ? t('studio.choose') : t('models.loading')}</span>
+                ${m ? `<span class="mb-sub">${ratingTag(m)}${m.provider && m.provider !== '888' ? `<span class="tag-s">${t('models.via', { p: PROVIDER_NAMES[m.provider] })}</span>` : ''}${channelName(m) ? `<span class="chan" title="${esc(channelName(m))}">${esc(channelName(m))}</span>` : `<span class="mb-fam">${esc(m.family)} · ${esc(m.resolutions.join('/'))}</span>`}</span>` : ''}
+              </span>
+              ${m ? `<span class="mb-price">${m.perSecond ? `<b>${sum(priceFor(m, f.seconds) / f.seconds)}</b><small>${t('studio.perSecUnit')}</small>` : `<small>${t('studio.perVideo')}</small>`}</span>` : ''}
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+            ${m?.line ? autoChannelRow(m) : ''}
+          </div>
           ${!m?.down && m?.rating?.score != null && m.rating.score < 60 ? `<div class="notice warn" style="margin-top:10px">${t('studio.lowRating', { n: m.rating.score })}</div>` : ''}
           ${m?.down ? `<div class="notice warn" style="margin-top:10px">${t('studio.modelDown', { t: new Date(m.down.since * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) })}</div>` : ''}
         </div>
