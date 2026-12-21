@@ -15,6 +15,7 @@ export const LINES = [
   { key: 'seedance-2.0', name: 'Seedance 2.0', re: /(seedance|sd)[\s_-]?2\.0/i, not: /fast|mini/i },
   { key: 'wan-3', name: 'Wan 3', re: /(^|[^a-z])wan[\s_.-]?3|^w3-/i, not: /happy/i },
   { key: 'kling-4.5', name: 'Kling 4.5', re: /kling[\s_-]?4\.5/i },
+  { key: 'magi-2', name: 'Magi 2', re: /magi[\s_-]?2/i },
   { key: 'minimax-h3', name: 'MiniMax H3', re: /minimax[\s_-]?h3|h3video|^mx-h3$|minimax-h3/i },
 ];
 
