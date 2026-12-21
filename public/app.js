@@ -30,7 +30,7 @@ const I18N = {
     'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
     'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
     'job.errorOriginal': 'Ответ сервиса', 'job.requestId': 'номер запроса',
-    'models.autoPick': 'Модель:', 'models.autoCard': 'Авто — лучший канал', 'models.autoCardDesc': 'Сайт сам берёт самый дешёвый из работающих каналов ({w} из {n}), при сбое — следующий', 'models.channels': 'каналов: {n}',
+    'models.autoPick': 'Модель:', 'models.autoCard': 'Авто — лучший канал', 'models.autoCardDesc': 'Сайт сам берёт самый дешёвый из работающих каналов ({w} из {n}), при сбое — следующий', 'models.channels': 'каналов: {n}', 'models.more': 'Ещё {n} ▾', 'models.less': 'Свернуть ▴',
     'models.autoLineHint': 'Всего каналов: {n}, работают: {w}. Берётся самый дешёвый рабочий, при сбое — следующий',
     'studio.auto': 'Авто-канал', 'studio.autoShort': 'авто',
     'studio.autoOn': ' — самый дешёвый рабочий из {n} каналов «{line}» (работают {w}). Сейчас: {ch}',
@@ -214,7 +214,7 @@ const I18N = {
     'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
     'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
     'job.errorOriginal': 'Xizmat javobi', 'job.requestId': "so'rov raqami",
-    'models.autoPick': 'Model:', 'models.autoCard': 'Avto — eng yaxshi kanal', 'models.autoCardDesc': 'Sayt ishlayotgan kanallardan eng arzonini o‘zi oladi ({w} / {n}), xato bo‘lsa — keyingisini', 'models.channels': 'kanallar: {n}',
+    'models.autoPick': 'Model:', 'models.autoCard': 'Avto — eng yaxshi kanal', 'models.autoCardDesc': 'Sayt ishlayotgan kanallardan eng arzonini o‘zi oladi ({w} / {n}), xato bo‘lsa — keyingisini', 'models.channels': 'kanallar: {n}', 'models.more': 'Yana {n} ▾', 'models.less': 'Yig‘ish ▴',
     'models.autoLineHint': 'Jami kanallar: {n}, ishlayapti: {w}. Eng arzon ishlayotgani olinadi, xato bo‘lsa — keyingisi',
     'studio.auto': 'Avto-kanal', 'studio.autoShort': 'avto',
     'studio.autoOn': ' — «{line}» ning {n} ta kanalidan eng arzon ishlayotgani (ishlayapti: {w}). Hozir: {ch}',
@@ -2134,7 +2134,7 @@ function openModelPicker() {
   // Each service is its own tab, with its own balance; opens on the service of the current model.
   const providers = PROVIDERS.filter((p) => state.models.some((m) => provOf(m) === p));
   const current = state.models.find((m) => m.id === state.form.model);
-  const filters = { family: 'all', line: current?.line?.key || 'all', photo: false, fit: hasRefs, rec: false, minRes: minRes(), sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
+  const filters = { family: 'all', line: current?.line?.key || 'all', linesOpen: false, photo: false, fit: hasRefs, rec: false, minRes: minRes(), sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
   const RES_FILTERS = ['all', '720P', '1080P', '2K'];
   const fitsRes = (r) => filters.minRes === 'all' || resRank(r) >= resRank(filters.minRes);
   // A model and its 888API variants (one model per resolution) are one row: the variant shown is the
@@ -2252,11 +2252,20 @@ function openModelPicker() {
     const autoNow = autoOn() && current?.line;
     // The models with several channels are a filter: a click shows only that model's channels,
     // and on top of them the «auto» row, which picks the cheapest working channel by itself.
+    // The chips wrap instead of scrolling: the first ones are shown, the rest behind «Ещё N»
+    // (the chosen model always stays in sight). Channel counts are in the hint.
+    const LINES_SHOWN = 6;
+    let shownRows = filters.linesOpen ? autoRows : autoRows.slice(0, LINES_SHOWN);
+    const picked = autoRows.find((l) => l.line.key === filters.line);
+    if (picked && !shownRows.includes(picked)) shownRows = [...shownRows, picked];
+    const hiddenN = autoRows.length - shownRows.length;
     $('#mauto', body).innerHTML = autoRows.length ? `
       <div class="auto-lines"><span class="dim small">${ic('zap')}${t('models.autoPick')}</span>
-        <button type="button" class="chip auto-line ${filters.line === 'all' ? 'active' : ''}" data-line="all"><strong>${t('models.all')}</strong><small>${t('models.count', { n: rowsOf(inTab).length })}</small></button>
-        ${autoRows.map((l) => `<button type="button" class="chip auto-line ${filters.line === l.line.key ? 'active' : ''}" data-line="${esc(l.line.key)}" title="${esc(t('models.autoLineHint', { n: l.list.length, w: l.ok }))}">
-          <strong>${esc(l.line.name)}</strong><small>${l.ok ? `${t('models.from')} ${sum(l.cheapest)} · ` : ''}${t('models.channels', { n: l.ok })}</small></button>`).join('')}
+        <button type="button" class="chip auto-line ${filters.line === 'all' ? 'active' : ''}" data-line="all"><strong>${t('models.all')}</strong><small>${rowsOf(inTab).length}</small></button>
+        ${shownRows.map((l) => `<button type="button" class="chip auto-line ${filters.line === l.line.key ? 'active' : ''}" data-line="${esc(l.line.key)}" title="${esc(`${t('models.channels', { n: l.ok })}. ${t('models.autoLineHint', { n: l.list.length, w: l.ok })}`)}">
+          <strong>${esc(l.line.name)}</strong>${l.ok ? `<small>${t('models.from')}${sum(l.cheapest)}</small>` : ''}</button>`).join('')}
+        ${hiddenN > 0 ? `<button type="button" class="chip auto-line more" data-lines-more>${t('models.more', { n: hiddenN })}</button>`
+          : filters.linesOpen && autoRows.length > LINES_SHOWN ? `<button type="button" class="chip auto-line more" data-lines-more>${t('models.less')}</button>` : ''}
       </div>` : '';
     const sel = filters.line !== 'all' ? autoRows.find((l) => l.line.key === filters.line) : null;
     // While auto is on, the «auto» row is the one marked chosen, not the channel it last went to.
@@ -2305,6 +2314,7 @@ function openModelPicker() {
     if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
     const prov = e.target.closest('[data-prov]');
     if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; filters.line = 'all'; draw(); return; }
+    if (e.target.closest('[data-lines-more]')) { filters.linesOpen = !filters.linesOpen; draw(); return; }
     const ln = e.target.closest('[data-line]');
     if (ln) { filters.line = ln.dataset.line === filters.line ? 'all' : ln.dataset.line; draw(); return; }
     const al = e.target.closest('[data-autoline]');
