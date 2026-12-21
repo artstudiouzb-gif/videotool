@@ -438,3 +438,22 @@ test('reference tags are tied to the prompt', async () => {
   assert.throws(() => linkRefTags('как @image3', { image: 2 }), (e) => e.code === 'BAD_REF_TAG' && /@image3/.test(e.message));
   assert.throws(() => linkRefTags('под @audio1', { image: 1 }), (e) => e.code === 'BAD_REF_TAG');
 });
+
+test('888 video models without specs are read from their description (kk-muse)', async () => {
+  const { specsOf } = await import('../src/pricing.js');
+  const s = specsOf({
+    model_name: 'kk-muse-10s',
+    tags: 'kk-muse,video,720p',
+    supported_endpoint_types: ['openai', 'video-create', 'task-query'],
+    description: 'kk-muse 视频模型，720P，时长固定 10 秒；最多 4 张参考图，不支持参考视频/参考音频；支持 16:9 / 9:16；支持真人写实（不卡脸）；0.8 元/条。',
+  });
+  assert.deepEqual(s.durations, [10]);
+  assert.deepEqual(s.resolutions, ['720P']);
+  assert.deepEqual(s.ratios, ['16:9', '9:16']);
+  assert.equal(s.max_images, 4);
+  assert.equal(s.type, 'video');
+  // Not a video model: nothing is made up.
+  assert.deepEqual(specsOf({ model_name: 'x', tags: 'chat', description: '720P，时长固定 10 秒' }), {});
+  // Real specs win.
+  assert.equal(specsOf({ specs: { type: 'image' }, tags: 'video' }).type, 'image');
+});

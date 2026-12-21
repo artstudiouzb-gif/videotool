@@ -76,6 +76,11 @@ test('channels of one model are one line; Flash and Fast are other lines', async
   assert.equal(lineOf({ id: 'C11-seedance2.6-720pSpecialCall' }).key, 'seedance-2.6');
   assert.equal(lineOf({ id: 'MF-seedance2.6-4K' }).key, 'seedance-2.6');
   assert.equal(lineOf({ id: 'C4-seedance2.6flash-C' }).key, 'seedance-2.6-flash');
+  // 888API's new ids: code, optional tier letter, series and version — no resolution.
+  assert.equal(lineOf({ id: 'QC-D-Seedance2.6' }).key, 'seedance-2.6');
+  assert.equal(lineOf({ id: 'C11-seedance2.5-SpecialB' }).key, 'seedance-2.5');
+  assert.equal(lineOf({ id: 'C11-Magi-2' }).key, 'magi-2');
+  assert.equal(lineOf({ id: 'MF-Magi2' }).key, 'magi-2');
   assert.equal(lineOf({ id: 'C3-seedance2.6flash-720pSec' }).key, 'seedance-2.6-flash');
   assert.equal(lineOf({ id: 'C4-seedance2.0-fast-720p-omni' }).key, 'seedance-2.0-fast');
   assert.equal(lineOf({ id: 'AZ-Happywan' }).key, 'happywan');
