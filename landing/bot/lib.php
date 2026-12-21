@@ -15,7 +15,7 @@ function bot_config(): array
 function tg(string $method, array $params = []): array
 {
     $cfg = $GLOBALS['CFG'];
-    $url = 'https://api.telegram.org/bot' . $cfg['token'] . '/' . $method;
+    $url = rtrim($cfg['api'] ?? 'https://api.telegram.org', '/') . '/bot' . $cfg['token'] . '/' . $method;
     $body = json_encode($params, JSON_UNESCAPED_UNICODE);
     if (function_exists('curl_init')) {
         $ch = curl_init($url);

@@ -171,7 +171,8 @@
     $('link[rel="canonical"]')?.setAttribute('href', `https://artstudio.uz/videotool/${lang === 'ru' ? '?lang=ru' : ''}`);
     $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     // The bot greets the visitor in the language of the page they came from.
-    $$('[data-bot]').forEach((a) => { a.href = `https://t.me/${BOT}?start=site_${lang}`; });
+    // A price card's button opens the bot right on that package: site-pro_uz.
+    $$('[data-bot]').forEach((a) => { a.href = `https://t.me/${BOT}?start=site${a.dataset.bot ? '-' + a.dataset.bot : ''}_${lang}`; });
     // Texts the script drew: captions on the wall, units, channel states.
     $$('.tile[data-i]').forEach((tile) => {
       const s = SCENES[tile.dataset.i];
