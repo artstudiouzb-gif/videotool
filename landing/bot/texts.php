@@ -47,7 +47,7 @@ return [
             . "• <b>Yangilanishlar</b> — yangi versiya chiqsa, dastur o‘zi xabar beradi\n\n"
             . "Akkaunt, balans va kalit — provayderda (888API va boshqalar), sizning nomingizda. Generatsiyalar uning o‘z narxida, ustamasiz.",
         'price_head' => "💰 <b>Narxlar</b> — bir marta to‘laysiz, dastur sizniki.\n🔥 Ilk xaridorlarga −50%",
-        'price_foot' => "ℹ️ Generatsiya narxga kirmaydi: u uchun provayderga uning narxida to‘laysiz, bizdan ustama yo‘q.\n\nPaketni tanlang 👇",
+        'price_foot' => "ℹ️ Generatsiya narxga kirmaydi: u uchun provayderga uning narxida to‘laysiz, bizdan ustama yo‘q.\n\nTarifni tanlang 👇",
         'chosen' => "✅ <b>%s</b> — %s\n\nAjoyib tanlov! Muallif to‘lov ma’lumotlarini shu yerga yuboradi.\n\n"
             . "Ishni tezlashtirish uchun bitta xabarda yozing: kompyuteringiz qanaqa (Windows yoki Mac) va dastur nima uchun kerak (biznes, blog, studiya).",
         'ask' => "💬 Savolingizni bitta xabarda yozing — rasm yoki ovozli xabar yuborsangiz ham bo‘ladi. Javob shu yerga keladi.",
@@ -78,7 +78,7 @@ return [
             . "• <b>Обновления</b> — программа сама сообщает о новой версии\n\n"
             . "Аккаунт, баланс и ключ — у провайдера (888API и др.), на ваше имя. Генерации — по его ценам, без наценки.",
         'price_head' => "💰 <b>Цены</b> — платите один раз, программа ваша.\n🔥 Первым покупателям −50%",
-        'price_foot' => "ℹ️ Генерации в цену не входят: их вы оплачиваете провайдеру по его ценам, без нашей наценки.\n\nВыберите пакет 👇",
+        'price_foot' => "ℹ️ Генерации в цену не входят: их вы оплачиваете провайдеру по его ценам, без нашей наценки.\n\nВыберите тариф 👇",
         'chosen' => "✅ <b>%s</b> — %s\n\nОтличный выбор! Автор пришлёт сюда данные для оплаты.\n\n"
             . "Чтобы было быстрее, напишите одним сообщением: какой у вас компьютер (Windows или Mac) и для чего программа (бизнес, блог, студия).",
         'ask' => "💬 Напишите вопрос одним сообщением — можно с фото или голосовым. Ответ придёт сюда.",
