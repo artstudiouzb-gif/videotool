@@ -28,7 +28,7 @@ try {
 /* ------------------------------------------------------------------ */
 
 /**
- * The /start payload: <source>[-<plan>][_<lang>], e.g. site_uz, site-pro_uz, insta, blogger1_ru.
+ * The /start payload: <source>[-<plan>|-topup][_<lang>], e.g. site_uz, site-pro_uz, site-topup_uz, insta, blogger1_ru.
  * Telegram allows A-Z a-z 0-9 _ - in it, up to 64 characters.
  */
 function parse_payload(string $p): array
@@ -37,7 +37,7 @@ function parse_payload(string $p): array
     $lang = null;
     if (preg_match('/^(.*)_(ru|uz)$/', $p, $m)) { $p = $m[1]; $lang = $m[2]; }
     [$source, $plan] = array_pad(explode('-', $p, 2), 2, null);
-    if ($plan !== null && !isset($T['plans'][$plan])) $plan = null;
+    if ($plan !== null && $plan !== 'topup' && !isset($T['plans'][$plan])) $plan = null;
     return ['source' => $source !== '' ? $source : null, 'plan' => $plan, 'lang' => $lang];
 }
 
@@ -199,7 +199,8 @@ function on_message(array $msg): void
         $isNew = remember($from, $lang, $pl['source'] ? ['source' => $pl['source']] : []);
         if ($isNew) tell_owner($from, '🆕 <b>Новый посетитель</b>' . ($pl['source'] === 'site' ? ' с сайта' : ''), $lang);
         show($chat, $lang, 'hello');
-        if ($pl['plan']) act($from, $chat, $lang, 'plan:' . $pl['plan']); // «Tanlash» on the site's price card
+        // «Tanlash» on a price card opens its package; the site's top-up block opens the top-up request.
+        if ($pl['plan']) act($from, $chat, $lang, $pl['plan'] === 'topup' ? 'topup' : 'plan:' . $pl['plan']);
         return;
     }
     $lang = lang_of($from);

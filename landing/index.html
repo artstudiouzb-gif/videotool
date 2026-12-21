@@ -91,7 +91,7 @@
         "name": "Generatsiya uchun qanday to‘lanadi?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Provayderdagi balansingizni to‘ldirasiz (888API, xohlasangiz Brioi yoki kie.ai) va API-kalitni dasturga kiritasiz. Dastur har bir generatsiya narxini so‘mda oldindan ko‘rsatadi va xarajatlarni hisoblab boradi."
+          "text": "Provayderdagi balansingizni to‘ldirasiz (888API, xohlasangiz Brioi yoki kie.ai) va API-kalitni dasturga kiritasiz. Alipay noqulay bo‘lsa, balansni so‘mda biz to‘ldirib beramiz. Dastur har bir generatsiya narxini so‘mda oldindan ko‘rsatadi va xarajatlarni hisoblab boradi."
         }
       },
       {
@@ -407,7 +407,7 @@
               <h4 data-i18n="buy.no.t">Alohida to‘lanadi</h4>
               <ul>
                 <li data-i18n="buy.n1">Generatsiyaning o‘zi — provayderga, uning tarifi bo‘yicha</li>
-                <li data-i18n="buy.n2">Provayderdagi akkaunt va balans — uni o‘zingiz to‘ldirasiz</li>
+                <li data-i18n="buy.n2">Provayderdagi akkaunt va balans — o‘zingiz yoki biz orqali so‘mda to‘ldirasiz</li>
                 <li data-i18n="buy.n3">Internet: neyrotarmoqlar provayder serverlarida ishlaydi</li>
               </ul>
             </div>
@@ -415,6 +415,32 @@
           <p class="buy-note" data-i18n="buy.note">ArtStudio neyrotarmoq yaratmaydi va sotmaydi. U shunchaki qulay oyna: so‘rovlaringizni sizning kalitingiz bilan provayderga yuboradi, narxni ko‘rsatadi va natijalarni bir joyga jamlaydi.</p>
         </div>
         <p class="plans-note" data-i18n="pr.renew">Yangilanishlarni uzaytirish — yiliga 195&nbsp;000 so‘m. Uzaytirmasangiz ham dastur ishlashda davom etadi, faqat yangi versiyalar kelmaydi.</p>
+      </div>
+    </section>
+
+    <!-- Top-up in sums -->
+    <section class="sec" id="topup">
+      <div class="wrap">
+        <div class="topup">
+          <div class="topup-copy">
+            <p class="tp-kicker"><span class="tp-new" data-i18n="tp.kicker">Yangi xizmat</span></p>
+            <h2 data-i18n="tp.title">Balansni so‘mda to‘ldiramiz</h2>
+            <p class="sub" data-i18n="tp.sub">888API’ni Alipay orqali to‘ldirish noqulaymi? Siz so‘mda to‘laysiz — provayderdagi balansingizni biz to‘ldiramiz.</p>
+            <ol class="tp-steps">
+              <li><b>1</b><span data-i18n="tp.s1">Botga summa va provayderni yozasiz</span></li>
+              <li><b>2</b><span data-i18n="tp.s2">So‘mda to‘laysiz — xizmat haqini oldindan aytamiz</span></li>
+              <li><b>3</b><span data-i18n="tp.s3">Balans to‘ldiriladi — video yaratishda davom etasiz</span></li>
+            </ol>
+            <a class="btn btn-lg btn-primary" data-bot="topup" href="https://t.me/artstudiouzbot?start=site-topup_uz" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z"/></svg><span data-i18n="tp.cta">Balansni to‘ldirish</span></a>
+          </div>
+          <div class="tp-flow" aria-hidden="true">
+            <div class="tp-node"><span class="tp-ic" data-i18n="tp.cur">so‘m</span><span class="tp-t"><b data-i18n="tp.n1">Siz</b><small data-i18n="tp.n1s">so‘mda to‘laysiz</small></span></div>
+            <div class="tp-line"><i></i></div>
+            <div class="tp-node acc"><span class="tp-ic"><img src="img/favicon.svg" alt="" width="26" height="26" /></span><span class="tp-t"><b>ArtStudio</b><small data-i18n="tp.n2s">balansni to‘ldiradi</small></span></div>
+            <div class="tp-line"><i></i></div>
+            <div class="tp-node"><span class="tp-ic">¥&nbsp;$</span><span class="tp-t"><b>888API · Brioi · kie.ai</b><small data-i18n="tp.n3s">balans tayyor ✓</small></span></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -427,7 +453,7 @@
         <div class="faq">
           <details><summary data-i18n="q0">Men aslida nima sotib olaman?</summary><p data-i18n="a0">Video yaratuvchi neyrotarmoqlar bilan ishlash uchun qulay dasturni. Neyrotarmoqlarning o‘zi provayder serverlarida ishlaydi (888API, Brioi, kie.ai): u yerda akkaunt ochib, balansni to‘ldirasiz va API-kalit olasiz. ArtStudio shu kalit orqali ulanadi, narxlarni so‘mda ko‘rsatadi va hamma ishni bitta oynada jamlaydi.</p></details>
           <details><summary data-i18n="q1">Dastur qancha turadi?</summary><p data-i18n="a1">Dastur bir marta sotib olinadi: Start — 345&nbsp;000 so‘m, Pro — 645&nbsp;000 so‘m, Studiya — 1&nbsp;245&nbsp;000 so‘m. Generatsiya bu narxga kirmaydi — u uchun provayderga uning narxida to‘laysiz.</p></details>
-          <details><summary data-i18n="q2">Generatsiya uchun qanday to‘lanadi?</summary><p data-i18n="a2">Provayderdagi balansingizni to‘ldirasiz (888API, xohlasangiz Brioi yoki kie.ai) va API-kalitni dasturga kiritasiz. Dastur har bir generatsiya narxini so‘mda oldindan ko‘rsatadi va xarajatlarni hisoblab boradi.</p></details>
+          <details><summary data-i18n="q2">Generatsiya uchun qanday to‘lanadi?</summary><p data-i18n="a2">Provayderdagi balansingizni to‘ldirasiz (888API, xohlasangiz Brioi yoki kie.ai) va API-kalitni dasturga kiritasiz. Alipay noqulay bo‘lsa, balansni so‘mda biz to‘ldirib beramiz. Dastur har bir generatsiya narxini so‘mda oldindan ko‘rsatadi va xarajatlarni hisoblab boradi.</p></details>
           <details><summary data-i18n="q7">Dasturda qaysi video AI’lar bor?</summary><p data-i18n="a7">Seedance 2.0–2.6, Kling 4.0 va 4.5, HappyWan, Wan 3, MiniMax H3, Gemini Omni, Grok Imagine, PixVerse, Magi va Muse. Ro‘yxat provayderlar va dastur yangilanishlari bilan to‘ldirib boriladi.</p></details>
           <details><summary data-i18n="q8">Rasm ham yaratish mumkinmi?</summary><p data-i18n="a8">Ha, holstda. «Rasm» bloki Nano Banana, Seedream, GPT Image va Muse Image bilan ishlaydi — muqova, referens va videoning birinchi kadri uchun.</p></details>
           <details><summary data-i18n="q9">Boshqa provayderni ulasa bo‘ladimi?</summary><p data-i18n="a9">Ha. Provayderda video yoki rasm yaratish uchun API bo‘lsa, uni so‘rovingiz bo‘yicha dasturga qo‘shamiz. Qaysi provayder kerakligini botga yozing.</p></details>
