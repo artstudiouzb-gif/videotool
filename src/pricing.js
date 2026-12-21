@@ -521,13 +521,42 @@ function linkResolutionVariants(models) {
 }
 
 /** Normalised list of video models available to our API group. */
+/**
+ * The model's specs. A few 888API video models come without them (kk-muse-10s…): their description
+ * says it in words ("720P，时长固定 10 秒；最多 4 张参考图…支持 16:9 / 9:16"), so read it from there.
+ */
+export function specsOf(raw) {
+  if (raw.specs) return raw.specs;
+  const tags = String(raw.tags || '').toLowerCase().split(/[,，\s]+/);
+  if (!tags.includes('video') || !(raw.supported_endpoint_types || []).includes('video-create')) return {};
+  const d = String(raw.description || '');
+  const fixed = /时长固定\s*(\d+)\s*秒/.exec(d);
+  const range = /(\d+)\s*[–~-]\s*(\d+)\s*秒/.exec(d);
+  const durations = fixed
+    ? [Number(fixed[1])]
+    : range && Number(range[2]) >= Number(range[1])
+      ? Array.from({ length: Number(range[2]) - Number(range[1]) + 1 }, (_, i) => Number(range[1]) + i)
+      : [];
+  const resolutions = [...new Set((d.match(/\b(?:360|480|720|768|1080)p\b|\b[24]k\b/gi) || []).map((r) => r.toUpperCase()))];
+  const ratios = [...new Set(d.match(/\b(?:16:9|9:16|1:1|4:3|3:4|21:9|3:2|2:3)\b/g) || [])];
+  const images = Number(/最多\s*(\d+)\s*张(?:参考)?图/.exec(d)?.[1] || 0);
+  return {
+    type: 'video',
+    durations,
+    resolutions,
+    ...(ratios.length ? { ratios } : {}),
+    max_images: images,
+    generation_modes: images ? ['text_to_video', 'image_to_video', 'multi_image'] : ['text_to_video'],
+  };
+}
+
 export function videoModels({ includeHidden = false } = {}) {
   const pricing = state.pricing;
   if (!pricing?.data) return [];
   const s = moneySettings();
   const out = [];
   for (const raw of pricing.data) {
-    const specs = raw.specs || {};
+    const specs = specsOf(raw);
     if (specs.type !== 'video') continue;
     if (Array.isArray(raw.enable_groups) && !raw.enable_groups.includes(config.apiGroup)) continue;
     if (!(raw.model_price > 0)) continue;
@@ -553,7 +582,8 @@ export function videoModels({ includeHidden = false } = {}) {
       : null;
     out.push({
       id: raw.model_name,
-      family: vendorName(pricing, raw.vendor_id),
+      // Models without specs sit under the vendor «Other»: their own name says the family (kk-muse → Muse).
+      family: !raw.specs && /muse/i.test(raw.model_name) ? 'Muse' : vendorName(pricing, raw.vendor_id),
       // 888api descriptions are Chinese; users see the admin's own text (if any) plus feature tags.
       description: s.modelDescriptions[raw.model_name] || '',
       sourceDescription: desc,
