@@ -30,7 +30,7 @@ const I18N = {
     'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
     'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
     'job.errorOriginal': 'Ответ сервиса', 'job.requestId': 'номер запроса',
-    'models.autoPick': 'Автовыбор канала:', 'models.channels': 'каналов: {n}',
+    'models.autoPick': 'Модель:', 'models.autoCard': 'Авто — лучший канал', 'models.autoCardDesc': 'Сайт сам берёт самый дешёвый из работающих каналов ({w} из {n}), при сбое — следующий', 'models.channels': 'каналов: {n}',
     'models.autoLineHint': 'Всего каналов: {n}, работают: {w}. Берётся самый дешёвый рабочий, при сбое — следующий',
     'studio.auto': 'Авто-канал', 'studio.autoShort': 'авто',
     'studio.autoOn': ' — самый дешёвый рабочий из {n} каналов «{line}» (работают {w}). Сейчас: {ch}',
@@ -214,7 +214,7 @@ const I18N = {
     'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
     'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
     'job.errorOriginal': 'Xizmat javobi', 'job.requestId': "so'rov raqami",
-    'models.autoPick': 'Kanalni avto tanlash:', 'models.channels': 'kanallar: {n}',
+    'models.autoPick': 'Model:', 'models.autoCard': 'Avto — eng yaxshi kanal', 'models.autoCardDesc': 'Sayt ishlayotgan kanallardan eng arzonini o‘zi oladi ({w} / {n}), xato bo‘lsa — keyingisini', 'models.channels': 'kanallar: {n}',
     'models.autoLineHint': 'Jami kanallar: {n}, ishlayapti: {w}. Eng arzon ishlayotgani olinadi, xato bo‘lsa — keyingisi',
     'studio.auto': 'Avto-kanal', 'studio.autoShort': 'avto',
     'studio.autoOn': ' — «{line}» ning {n} ta kanalidan eng arzon ishlayotgani (ishlayapti: {w}). Hozir: {ch}',
@@ -2134,7 +2134,7 @@ function openModelPicker() {
   // Each service is its own tab, with its own balance; opens on the service of the current model.
   const providers = PROVIDERS.filter((p) => state.models.some((m) => provOf(m) === p));
   const current = state.models.find((m) => m.id === state.form.model);
-  const filters = { family: 'all', photo: false, fit: hasRefs, rec: false, minRes: minRes(), sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
+  const filters = { family: 'all', line: current?.line?.key || 'all', photo: false, fit: hasRefs, rec: false, minRes: minRes(), sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
   const RES_FILTERS = ['all', '720P', '1080P', '2K'];
   const fitsRes = (r) => filters.minRes === 'all' || resRank(r) >= resRank(filters.minRes);
   // A model and its 888API variants (one model per resolution) are one row: the variant shown is the
@@ -2222,6 +2222,7 @@ function openModelPicker() {
     const list = rowsOf(state.models.filter((m) => provOf(m) === filters.provider))
       .map(({ m, resolutions }) => (resOf.set(m.id, resolutions), m))
       .filter((m) => filters.family === 'all' || m.family === filters.family)
+      .filter((m) => filters.line === 'all' || m.line?.key === filters.line)
       .filter((m) => !filters.photo || m.maxImages > 0)
       .filter((m) => !filters.rec || m.recommended)
       .filter((m) => !filters.fit || fitsRefs(m))
@@ -2237,27 +2238,43 @@ function openModelPicker() {
       if (!lines.has(m.line.key)) lines.set(m.line.key, { line: m.line, list: [] });
       lines.get(m.line.key).list.push(m);
     }
+    // A model picked above that is gone (another resolution, another service) lets the list show all.
+    if (filters.line !== 'all' && !lines.has(filters.line)) filters.line = 'all';
     const autoRows = [...lines.values()]
-      .filter((l) => !q || l.line.name.toLowerCase().includes(q) || l.list.some(matches))
+      .filter((l) => l.line.key === filters.line || !q || l.line.name.toLowerCase().includes(q) || l.list.some(matches))
       .map((l) => {
         const ok = l.list.filter((x) => channelWorks(x) && x.resolutions.some(fitsRes) && (!filters.fit || fitsRefs(x)));
         const cheapest = ok.length ? Math.min(...ok.map((x) => priceFor(x, x.durations.includes(seconds) ? seconds : x.durations[0], x.resolutions.find(fitsRes)))) : null;
         return { ...l, ok: ok.length, cheapest };
       })
-      .filter((l) => l.ok)
+      .filter((l) => l.ok || l.line.key === filters.line)
       .sort((a, b) => b.list.length - a.list.length);
     const autoNow = autoOn() && current?.line;
+    // The models with several channels are a filter: a click shows only that model's channels,
+    // and on top of them the «auto» row, which picks the cheapest working channel by itself.
     $('#mauto', body).innerHTML = autoRows.length ? `
       <div class="auto-lines"><span class="dim small">${ic('zap')}${t('models.autoPick')}</span>
-        ${autoRows.map((l) => `<button type="button" class="chip auto-line ${autoNow && current.line.key === l.line.key ? 'active' : ''}" data-autoline="${esc(l.line.key)}" title="${esc(t('models.autoLineHint', { n: l.list.length, w: l.ok }))}">
-          <strong>${esc(l.line.name)}</strong><small>${t('models.from')} ${sum(l.cheapest)} · ${t('models.channels', { n: l.ok })}</small></button>`).join('')}
+        <button type="button" class="chip auto-line ${filters.line === 'all' ? 'active' : ''}" data-line="all"><strong>${t('models.all')}</strong><small>${t('models.count', { n: rowsOf(inTab).length })}</small></button>
+        ${autoRows.map((l) => `<button type="button" class="chip auto-line ${filters.line === l.line.key ? 'active' : ''}" data-line="${esc(l.line.key)}" title="${esc(t('models.autoLineHint', { n: l.list.length, w: l.ok }))}">
+          <strong>${esc(l.line.name)}</strong><small>${l.ok ? `${t('models.from')} ${sum(l.cheapest)} · ` : ''}${t('models.channels', { n: l.ok })}</small></button>`).join('')}
       </div>` : '';
+    const sel = filters.line !== 'all' ? autoRows.find((l) => l.line.key === filters.line) : null;
+    // While auto is on, the «auto» row is the one marked chosen, not the channel it last went to.
+    const autoPicked = Boolean(sel?.ok && autoNow && current.line.key === sel.line.key);
+    const autoCard = sel?.ok ? `<button type="button" class="model-row auto-row ${autoPicked ? 'active' : ''}" data-autoline="${esc(sel.line.key)}">
+            <span class="model-icon auto-icon">${ic('zap')}</span>
+            <div class="info">
+              <div class="title-row"><span class="title">${esc(sel.line.name)}</span><span class="chan">${t('models.autoCard')}</span></div>
+              <div class="desc">${t('models.autoCardDesc', { n: sel.list.length, w: sel.ok })}</div>
+            </div>
+            <div class="price"><small class="from">${t('models.from')}</small><b>${sum(sel.cheapest)}</b><small>${t('models.forDur', { n: seconds })}</small></div>
+          </button>` : '';
     $('#mlist', body).innerHTML = list.length
-      ? list
+      ? autoCard + list
         .map((m) => {
           const d = m.durations.includes(seconds) ? seconds : m.durations.reduce((best, x) => (Math.abs(x - seconds) < Math.abs(best - seconds) ? x : best), m.durations[0]);
           const famRes = resOf.get(m.id) || m.resolutions;
-          return `<button type="button" class="model-row ${m.variants?.some((v) => v.id === state.form.model) || m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
+          return `<button type="button" class="model-row ${!autoPicked && (m.variants?.some((v) => v.id === state.form.model) || m.id === state.form.model) ? 'active' : ''}" data-pick="${esc(m.id)}">
             ${familyBadge(m.family)}
             <div class="info">
               <div class="title-row"><span class="title">${esc(m.lineName ? (m.variants ? m.lineName : modelName(m)) : m.familyName || modelName(m))}</span>${m.lineName ? `<span class="chan">${esc(m.variants ? m.familyName : m.id)}</span>` : ''}</div>
@@ -2287,7 +2304,9 @@ function openModelPicker() {
     if (mr) { filters.minRes = mr.dataset.minres; state.form.minRes = filters.minRes; normalizeForm(); draw(); return; }
     if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
     const prov = e.target.closest('[data-prov]');
-    if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; draw(); return; }
+    if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; filters.line = 'all'; draw(); return; }
+    const ln = e.target.closest('[data-line]');
+    if (ln) { filters.line = ln.dataset.line === filters.line ? 'all' : ln.dataset.line; draw(); return; }
     const al = e.target.closest('[data-autoline]');
     if (al) {
       // Auto by model: start from any channel of the line; the form moves to the best one.

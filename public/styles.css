@@ -999,3 +999,8 @@ body.signed-out .nav, body.signed-out .tabbar, body.signed-out #loginBtn { displ
   .model-row .tags { gap: 4px 10px; }
   .model-row .price { flex-basis: 100%; flex-direction: row; align-items: baseline; gap: 6px; padding-left: 52px; }
 }
+
+/* model picker: the «auto» row on top of one model's channels */
+.model-row.auto-row { border-style: dashed; border-color: rgba(124, 92, 255, .55); }
+.model-row.auto-row.active { border-style: solid; }
+.model-row .model-icon.auto-icon { display: inline-flex; align-items: center; justify-content: center; background: var(--accent, #7c5cff); color: #fff; }
