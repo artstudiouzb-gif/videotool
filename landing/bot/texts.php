@@ -33,6 +33,7 @@ return [
     'uz' => [
         'hello' => "👋 Assalomu alaykum! Bu <b>ArtStudio</b> boti.\n\n"
             . "ArtStudio — Seedance, Kling, HappyWan, MiniMax, Gemini Omni va boshqa video AI’larni bitta qulay oynaga jamlaydigan dastur.\n\n"
+            . "🔌 Provayderga sizning kalitingiz bilan to‘g‘ridan-to‘g‘ri ulanadi\n"
             . "💰 Har bir rolik narxini so‘mda oldindan ko‘rasiz\n"
             . "🖥 Kompyuteringizda ishlaydi: Windows, macOS, Linux\n"
             . "🔥 Ilk xaridorlarga −50%\n\n"
@@ -44,7 +45,7 @@ return [
             . "• <b>Xarajatlar</b> — yuan kursi va barcha sarflar so‘mda\n"
             . "• <b>Ovoz, kutubxona, papkalar</b> — hammasi bitta dasturda\n"
             . "• <b>Yangilanishlar</b> — yangi versiya chiqsa, dastur o‘zi xabar beradi\n\n"
-            . "ArtStudio neyrotarmoq sotmaydi: bu ularga sizning kalitingiz orqali ulanadigan qulay dastur. Generatsiya uchun provayderga (888API va boshqalar) alohida to‘laysiz.",
+            . "Akkaunt, balans va kalit — provayderda (888API va boshqalar), sizning nomingizda. Generatsiyalar uning o‘z narxida, ustamasiz.",
         'price_head' => "💰 <b>Narxlar</b> — bir marta to‘laysiz, dastur sizniki.\n🔥 Ilk xaridorlarga −50%",
         'price_foot' => "ℹ️ Generatsiya narxga kirmaydi: u uchun provayderga uning narxida to‘laysiz, bizdan ustama yo‘q.\n\nPaketni tanlang 👇",
         'chosen' => "✅ <b>%s</b> — %s\n\nAjoyib tanlov! Muallif to‘lov ma’lumotlarini shu yerga yuboradi.\n\n"
@@ -63,6 +64,7 @@ return [
     'ru' => [
         'hello' => "👋 Здравствуйте! Это бот <b>ArtStudio</b>.\n\n"
             . "ArtStudio — программа, которая собирает Seedance, Kling, HappyWan, MiniMax, Gemini Omni и другие видео-нейросети в одном удобном окне.\n\n"
+            . "🔌 Работает с провайдером напрямую, по вашему ключу\n"
             . "💰 Цена каждого ролика в сумах — заранее\n"
             . "🖥 Работает на вашем компьютере: Windows, macOS, Linux\n"
             . "🔥 Первым покупателям −50%\n\n"
@@ -74,7 +76,7 @@ return [
             . "• <b>Расходы</b> — курс юаня и все траты в сумах\n"
             . "• <b>Озвучка, библиотека, папки</b> — всё в одной программе\n"
             . "• <b>Обновления</b> — программа сама сообщает о новой версии\n\n"
-            . "ArtStudio не продаёт нейросети: это удобная оболочка, которая подключается к ним по вашему ключу. Генерации оплачиваются провайдеру (888API и др.) отдельно.",
+            . "Аккаунт, баланс и ключ — у провайдера (888API и др.), на ваше имя. Генерации — по его ценам, без наценки.",
         'price_head' => "💰 <b>Цены</b> — платите один раз, программа ваша.\n🔥 Первым покупателям −50%",
         'price_foot' => "ℹ️ Генерации в цену не входят: их вы оплачиваете провайдеру по его ценам, без нашей наценки.\n\nВыберите пакет 👇",
         'chosen' => "✅ <b>%s</b> — %s\n\nОтличный выбор! Автор пришлёт сюда данные для оплаты.\n\n"
