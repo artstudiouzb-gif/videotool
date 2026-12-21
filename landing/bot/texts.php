@@ -3,7 +3,7 @@
 return [
     'ru' => [
         'hello' => "👋 Здравствуйте! Это бот <b>ArtStudio</b> — программы для создания видео нейросетями.\n\n"
-            . "🎬 Seedance, Kling, Veo, HappyWan, Muse и другие модели в одном окне\n"
+            . "🎬 Seedance, Kling, HappyWan, MiniMax, Gemini Omni и другие модели в одном окне\n"
             . "💰 Цена каждой генерации в сумах — заранее\n"
             . "🖥 Работает на вашем компьютере: Windows, macOS, Linux\n\n"
             . "Напишите вопрос прямо сюда — автор ответит лично. Или выберите кнопку ниже 👇",
@@ -28,7 +28,7 @@ return [
     ],
     'uz' => [
         'hello' => "👋 Assalomu alaykum! Bu <b>ArtStudio</b> boti — neyrotarmoqlar yordamida video yaratish dasturi.\n\n"
-            . "🎬 Seedance, Kling, Veo, HappyWan, Muse va boshqa modellar bitta oynada\n"
+            . "🎬 Seedance, Kling, HappyWan, MiniMax, Gemini Omni va boshqa modellar bitta oynada\n"
             . "💰 Har bir generatsiya narxi so‘mda — oldindan\n"
             . "🖥 Kompyuteringizda ishlaydi: Windows, macOS, Linux\n\n"
             . "Savolingizni shu yerga yozing — muallif shaxsan javob beradi. Yoki quyidagi tugmani tanlang 👇",
@@ -56,14 +56,14 @@ return [
         'name' => 'ArtStudio',
         'ru' => [
             'short' => 'ArtStudio — своя ИИ-видеостудия на вашем компьютере. Цена, вопросы, помощь с установкой.',
-            'description' => "Программа для создания видео нейросетями: Seedance, Kling, Veo, HappyWan, Muse и другие модели в одном окне.\n\n"
+            'description' => "Программа для создания видео нейросетями: Seedance, Kling, HappyWan, MiniMax, Gemini Omni и другие модели в одном окне.\n\n"
                 . "• Цена каждой генерации в сумах — заранее\n• Работает на вашем компьютере\n• Интерфейс на русском и узбекском\n\n"
                 . "Нажмите «Старт», чтобы узнать цену или задать вопрос автору.",
             'commands' => ['start' => 'Начать', 'price' => 'Узнать цену', 'features' => 'Что умеет программа', 'lang' => "O‘zbekcha / Русский"],
         ],
         'uz' => [
             'short' => 'ArtStudio — kompyuteringizdagi o‘z AI-videostudiyangiz. Narx, savollar, o‘rnatishda yordam.',
-            'description' => "Neyrotarmoqlar yordamida video yaratish dasturi: Seedance, Kling, Veo, HappyWan, Muse va boshqa modellar bitta oynada.\n\n"
+            'description' => "Neyrotarmoqlar yordamida video yaratish dasturi: Seedance, Kling, HappyWan, MiniMax, Gemini Omni va boshqa modellar bitta oynada.\n\n"
                 . "• Har bir generatsiya narxi so‘mda — oldindan\n• Kompyuteringizda ishlaydi\n• Interfeys rus va o‘zbek tillarida\n\n"
                 . "Narxini bilish yoki muallifga savol berish uchun «Start»ni bosing.",
             'commands' => ['start' => 'Boshlash', 'price' => 'Narxini bilish', 'features' => 'Dastur imkoniyatlari', 'lang' => "Русский / O‘zbekcha"],

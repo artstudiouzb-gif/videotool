@@ -251,6 +251,7 @@ h1 > span.h1-2 { animation-delay: 0.32s; }
 
 /* ---------- faq ---------- */
 .faq-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 48px; }
+.faq-wrap::before { grid-column: 1 / -1; margin-bottom: calc(clamp(70px, 9vw, 130px) - 48px) !important; }
 .faq details { border-bottom: 1px solid var(--line); }
 .faq summary { list-style: none; cursor: pointer; padding: 22px 44px 22px 0; position: relative; font-weight: 600; font-size: 18px; }
 .faq summary::-webkit-details-marker { display: none; }
