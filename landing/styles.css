@@ -55,8 +55,7 @@ button { font: inherit; color: inherit; }
 .nav.scrolled { background: rgba(12, 10, 23, 0.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom-color: var(--line); }
 .nav-in { display: flex; align-items: center; gap: 24px; height: 72px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 17px var(--head); letter-spacing: -0.02em; }
-.logo-mark { width: 32px; height: 32px; border-radius: 10px; background: var(--acc); display: grid; place-items: center; flex: none; }
-.logo-mark svg { width: 22px; height: 22px; }
+.logo-mark { width: 32px; height: 32px; border-radius: 9px; flex: none; box-shadow: 0 6px 20px -6px rgba(124, 92, 255, 0.85); }
 .nav-links { display: flex; gap: 26px; margin-left: 20px; font-size: 15px; color: var(--mute); }
 .nav-links a:hover { color: var(--ink); }
 .nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
