@@ -6,6 +6,7 @@ import { ic } from './icons.js';
 const I18N = {
   ru: {
     'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
+    'nav.notices': 'Уведомления', 'notices.title': 'Уведомления 888API', 'notices.subtitle': 'Новые модели, цены, технические работы и снятые каналы — переведено с китайского. Видны только админу.', 'notices.refresh': 'Обновить', 'notices.empty': 'Уведомлений пока нет', 'notices.translating': 'Переводим {n}…', 'notices.original': 'Оригинал', 'notices.hideOriginal': 'Скрыть оригинал', 'notices.notTranslated': 'не переведено', 'notices.all': 'Все', 'notices.new': 'Новое', 'notices.k.new': 'Новинка', 'notices.k.price': 'Цена', 'notices.k.maintenance': 'Работы', 'notices.k.restored': 'Снова работает', 'notices.k.delisted': 'Снято', 'notices.k.info': 'Новость', 'notices.source': 'Источник: 888api.xin',
     'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
     'auth.welcome': 'Добро пожаловать', 'auth.subtitle': 'Войдите, чтобы создавать видео и пополнять баланс.',
@@ -190,6 +191,7 @@ const I18N = {
   },
   uz: {
     'nav.studio': 'Studiya', 'nav.canvas': 'Ijod maydoni', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.notices': 'Xabarnomalar', 'notices.title': '888API xabarnomalari', 'notices.subtitle': 'Yangi modellar, narxlar, texnik ishlar va olib tashlangan kanallar — xitoy tilidan tarjima. Faqat admin ko‘radi.', 'notices.refresh': 'Yangilash', 'notices.empty': 'Hozircha xabarnoma yo‘q', 'notices.translating': '{n} ta tarjima qilinmoqda…', 'notices.original': 'Asl matn', 'notices.hideOriginal': 'Asl matnni yashirish', 'notices.notTranslated': 'tarjima qilinmagan', 'notices.all': 'Hammasi', 'notices.new': 'Yangi', 'notices.k.new': 'Yangilik', 'notices.k.price': 'Narx', 'notices.k.maintenance': 'Texnik ishlar', 'notices.k.restored': 'Yana ishlaydi', 'notices.k.delisted': 'Olib tashlandi', 'notices.k.info': 'Xabar', 'notices.source': 'Manba: 888api.xin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
     'auth.welcome': 'Xush kelibsiz', 'auth.subtitle': "Video yaratish va balansni to'ldirish uchun kiring.",
@@ -537,6 +539,7 @@ function setUser(user) {
   $('#kiePill').hidden = true; // shown by paintBalance when kie.ai is on
   $('#brioiPill').hidden = true; // …and Brioi
   $$('.admin-only').forEach((el) => (el.hidden = !user?.isAdmin));
+  pollNotices();
   $$('.pm-only').forEach((el) => (el.hidden = !PM() || !user));
   $$('.rs-only').forEach((el) => (el.hidden = PM()));
   // Personal mode before sign-in: only the sign-in card, no menu that leads back to it.
@@ -4002,18 +4005,118 @@ function updateBanner() {
   $('#updateBar .update-close').addEventListener('click', () => { localStorage.setItem('vt.updateDismissed', u.version); $('#updateBar').remove(); });
 }
 
+// ------------------------------------------------------------------ 888API notices (admins)
+let noticesTimer = null;
+/** The bell's badge: unread notices, checked every 2 minutes while an admin is signed in. */
+async function pollNotices() {
+  clearTimeout(noticesTimer);
+  if (!state.user?.isAdmin) return paintNoticeBadge(0);
+  try {
+    const { unread } = await api('GET', '/api/notices/unread');
+    paintNoticeBadge(unread);
+  } catch { /* offline: try again later */ }
+  noticesTimer = setTimeout(pollNotices, 120000);
+}
+function paintNoticeBadge(n) {
+  for (const el of $$('[data-notice-badge]')) {
+    el.textContent = n > 99 ? '99+' : String(n);
+    el.hidden = !n;
+  }
+}
+
+const NOTICE_KINDS = { new: 'good', restored: 'good', price: 'mid', maintenance: 'mid', delisted: 'badtag', info: '' };
+let noticesFilter = 'all';
+const noticesOpen = new Set();
+
+async function renderNotices() {
+  const app = $('#app');
+  if (!state.user?.isAdmin) return (location.hash = '#/studio');
+  app.innerHTML = `
+    <div class="page-head">
+      <div><h1>${t('notices.title')}</h1><p class="muted">${t('notices.subtitle')}</p></div>
+      <div class="exp-head-r notice-head">
+        <div class="seg" role="group" id="nfilter"></div>
+        <button class="btn btn-sm btn-ghost" id="nrefresh" type="button">${t('notices.refresh')}</button>
+      </div>
+    </div>
+    <div id="npending" class="muted small" style="margin-bottom:12px" hidden></div>
+    <div class="notice-list" id="nlist"><div class="muted">${t('common.loading')}</div></div>
+    <p class="dim small" style="margin-top:18px"><a href="https://888api.xin/rankings?view=notices" target="_blank" rel="noopener">${t('notices.source')}</a></p>`;
+  let data = null;
+  let alive = true;
+  let timer = null;
+  const onClick = (e) => {
+    const k = e.target.closest('[data-nkind]');
+    if (k) { noticesFilter = k.dataset.nkind; draw(); return; }
+    const o = e.target.closest('[data-norig]');
+    if (o) {
+      const id = o.dataset.norig;
+      if (noticesOpen.has(id)) noticesOpen.delete(id);
+      else noticesOpen.add(id);
+      draw();
+    }
+  };
+  app.addEventListener('click', onClick);
+  routeCleanup = () => { alive = false; clearTimeout(timer); app.removeEventListener('click', onClick); };
+  const draw = () => {
+    const kinds = ['all', ...Object.keys(NOTICE_KINDS).filter((k) => data.notices.some((n) => n.kind === k))];
+    if (!kinds.includes(noticesFilter)) noticesFilter = 'all';
+    $('#nfilter').innerHTML = kinds.map((k) => `<button data-nkind="${k}" class="${k === noticesFilter ? 'active' : ''}">${k === 'all' ? t('notices.all') : t(`notices.k.${k}`)}</button>`).join('');
+    const pending = $('#npending');
+    pending.hidden = !data.pending;
+    pending.textContent = t('notices.translating', { n: data.pending });
+    const list = data.notices.filter((n) => noticesFilter === 'all' || n.kind === noticesFilter);
+    $('#nlist').innerHTML = list.length
+      ? list.map((n) => `<article class="card notice ${n.unread ? 'unread' : ''}">
+          <div class="notice-meta">
+            <span class="tag-s ${NOTICE_KINDS[n.kind] ?? ''}">${t(`notices.k.${n.kind}`)}</span>
+            ${n.unread ? `<span class="tag-s star">${t('notices.new')}</span>` : ''}
+            <span class="dim small">${date(n.publishedAt)}</span>
+            ${n.translated ? '' : `<span class="dim small">· ${t('notices.notTranslated')}</span>`}
+          </div>
+          <h3>${esc(n.title)}</h3>
+          ${n.body ? `<div class="notice-body">${esc(n.body)}</div>` : ''}
+          ${n.translated ? `<button type="button" class="link-btn small" data-norig="${esc(n.id)}">${noticesOpen.has(n.id) ? t('notices.hideOriginal') : t('notices.original')}</button>
+            ${noticesOpen.has(n.id) ? `<div class="notice-orig" lang="zh"><b>${esc(n.original.title)}</b>\n${esc(n.original.body)}</div>` : ''}` : ''}
+        </article>`).join('')
+      : `<div class="empty">${t('notices.empty')}</div>`;
+  };
+  const load = async (method = 'GET', path = '/api/notices') => {
+    try {
+      data = await api(method, `${path}?lang=${lang}`);
+    } catch (err) {
+      if (!data) $('#nlist').innerHTML = `<div class="empty">${esc(errText(err))}</div>`;
+      else toast(errText(err), 'error');
+      return;
+    }
+    if (!alive) return;
+    draw();
+    // Shown means read: the badge goes out.
+    if (data.unread) api('POST', '/api/notices/seen').then(() => paintNoticeBadge(0)).catch(() => {});
+    // While translations are being made, look again in a few seconds.
+    clearTimeout(timer);
+    if (data.pending) timer = setTimeout(() => alive && load(), 4000);
+  };
+  $('#nrefresh').addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    await load('POST', '/api/notices/refresh');
+    if ($('#nrefresh')) $('#nrefresh').disabled = false;
+  });
+  await load();
+}
+
 function render() {
   const route = (location.hash.replace(/^#\/?/, '') || 'studio').split('?')[0];
   routeCleanup?.();
   routeCleanup = null;
-  state.route = ['studio', 'canvas', 'voice', 'videos', 'wallet', 'prices', 'admin', 'expenses'].includes(route) ? route : 'studio';
+  state.route = ['studio', 'canvas', 'voice', 'videos', 'wallet', 'prices', 'admin', 'expenses', 'notices'].includes(route) ? route : 'studio';
   if (PM() && state.route === 'wallet') state.route = 'expenses';
   if (!PM() && state.route === 'expenses') state.route = 'wallet';
   $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === state.route));
-  $('#tabMore')?.classList.toggle('active', ['prices', 'admin'].includes(state.route));
+  $('#tabMore')?.classList.toggle('active', ['prices', 'admin', 'notices'].includes(state.route));
   $('#tabMoreMenu')?.setAttribute('hidden', '');
   $('#tabMore')?.setAttribute('aria-expanded', 'false');
-  ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses })[state.route]();
+  ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses, notices: renderNotices })[state.route]();
   schedulePoll();
 }
 

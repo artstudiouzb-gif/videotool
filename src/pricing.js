@@ -430,12 +430,17 @@ export async function refreshPricing(force = false) {
   return state.pricing;
 }
 
+const noticeListeners = [];
+/** Called with the notices page HTML each time it is fetched (src/notices.js stores and translates it). */
+export const onNotice = (fn) => noticeListeners.push(fn);
+
 /** 888API publishes a list of stable models (24 h success rate) in its notices; picked up every 30 min. */
 export async function refreshRecommendations(force = false) {
   if (!force && Date.now() - state.noticeAt < NOTICE_TTL) return state.recommended;
   state.noticeAt = Date.now();
   try {
     const data = await api.getNotice();
+    for (const fn of noticeListeners) Promise.resolve().then(() => fn(data?.data)).catch((err) => console.warn('[notice] listener failed:', err.message));
     const r = rules.parseRecommendations(data?.data);
     if (r) state.recommended = { names: new Set(r.names), picks: new Map(r.picks.map((p) => [p.name, p])), publishedAt: r.publishedAt };
   } catch (err) {

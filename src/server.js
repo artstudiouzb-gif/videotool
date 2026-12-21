@@ -24,6 +24,7 @@ import * as images from './images.js';
 import * as audio from './audio.js';
 import { router as canvasRouter } from './canvas.js';
 import { checkReferences } from './specRules.js';
+import * as notices from './notices.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Keys saved in Settings win over .env.
@@ -179,6 +180,23 @@ app.get('/api/me', auth.requireUser, wrap(async (req, res) => {
     wallets,
     monthSpent: config.personalMode ? expenses.spentSince(expenses.periodStart('month')) : undefined,
   });
+}));
+
+// 888API notices, translated (admins only): the bell in the top bar and its page.
+pricing.onNotice((html) => notices.sync(html));
+app.get('/api/notices', auth.requireUser, auth.requireAdmin, (req, res) => {
+  // Opening the list is what pays for translating it; the page polls while `pending` is above zero.
+  notices.translatePending().catch((err) => console.warn('[notices]', err.message));
+  res.json(notices.listNotices(req.user.id, req.query.lang));
+});
+app.get('/api/notices/unread', auth.requireUser, auth.requireAdmin, (req, res) => res.json({ unread: notices.unreadCount(req.user.id) }));
+app.post('/api/notices/seen', auth.requireUser, auth.requireAdmin, (req, res) => res.json({ seenAt: notices.markSeen(req.user.id) }));
+app.post('/api/notices/refresh', auth.requireUser, auth.requireAdmin, wrap(async (req, res) => {
+  if (!auth.rateLimit(`notices:${req.user.id}`, 6, 600000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, попробуйте позже' });
+  const data = await api.getNotice();
+  notices.sync(data?.data);
+  notices.translatePending().catch((err) => console.warn('[notices]', err.message));
+  res.json(notices.listNotices(req.user.id, req.query.lang));
 }));
 
 app.post('/api/quote', auth.requireUser, (req, res) => res.json(jobs.quote(req.body)));
