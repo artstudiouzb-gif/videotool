@@ -1,6 +1,6 @@
 // Brioi models offered in the studio («Brioi» tab) and on the canvas. Brioi's /api/pricing has
 // prices but no specs, so durations, ratios, resolutions and reference limits come from
-// docs.brioi.com (checked 2026-12-17). Prices are an estimate (pricing.brioiCost): the real charge of every task
+// docs.brioi.com (checked 2026-12-21). Prices are an estimate (pricing.brioiCost): the real charge of every task
 // is read back from Brioi's usage log, like 888API's.
 //
 // Each entry has the same shape as a kie.ai model (see pricing.videoModels) plus:
@@ -65,10 +65,37 @@ function model(remote, o) {
     ...(o.hints ? { hints: o.hints } : {}),
     ...(o.refRules ? { refRules: o.refRules } : {}),
     ...(o.refVideoBilling ? { refVideoBilling: o.refVideoBilling } : {}),
+    ...(o.resRatio ? { resRatio: o.resRatio } : {}),
   };
 }
 
 export const BRIOI_VIDEO_MODELS = [
+  // docs.brioi.com «Seedance 2.6 视频生成» (2026-12-21): no 480p; '4k' in lower case; the price list has one
+  // price (720p), the other resolutions cost more by the docs' table (CNY/s: 1.51 / 3.74 / 6.03; Flash 0.61 / 1.22).
+  model('seedance-2-6', {
+    name: 'Seedance 2.6',
+    family: 'ByteDance Seedance',
+    durations: steps(4, 30),
+    resolutions: ['720P', '1080P', '4K'],
+    resRatio: { '720P': 1, '1080P': 3.74 / 1.51, '4K': 6.03 / 1.51 },
+    maxImages: 30, maxVideos: 10, maxAudios: 10,
+    refRules: { maxItems: 50, video: { minSeconds: 2, maxSeconds: 30, totalSeconds: 30 }, audio: { minSeconds: 2, maxSeconds: 30, totalSeconds: 30 } },
+    hints: ['С видео-референсом цена ×2'],
+    description: 'Seedance 2.6: видео со звуком 4–30 с, 720p–4K; до 30 картинок, 10 видео и 10 аудио. С видео-референсом цена ×2.',
+    build: (p) => ({ ...unified()(p), resolution: p.resolution.toLowerCase() }),
+  }),
+  model('seedance-2-6-flash', {
+    name: 'Seedance 2.6 Flash',
+    family: 'ByteDance Seedance',
+    durations: steps(4, 30),
+    resolutions: ['720P', '1080P'],
+    resRatio: { '720P': 1, '1080P': 2 },
+    maxImages: 10, maxVideos: 5, maxAudios: 5,
+    refRules: { maxItems: 20, video: { minSeconds: 2, maxSeconds: 30, totalSeconds: 30 }, audio: { minSeconds: 2, maxSeconds: 30, totalSeconds: 30 } },
+    hints: ['С видео-референсом цена ×2'],
+    description: 'Seedance 2.6 Flash: быстрее и дешевле 2.6, 720p или 1080p, 4–30 с. С видео-референсом цена ×2.',
+    build: (p) => ({ ...unified()(p), resolution: p.resolution.toLowerCase() }),
+  }),
   model('seedance-2-5', {
     name: 'Seedance 2.5',
     family: 'ByteDance Seedance',
@@ -294,6 +321,37 @@ export const BRIOI_VIDEO_MODELS = [
     description: 'Muse Video (Meta): со звуком, 2–40 с, 720p, до 9 картинок-референсов.',
     build: unified({ fixedResolution: '720P' }),
   }),
+  // docs.brioi.com «Muse Video 2.0 视频生成» (2026-12-21). The «Muse» group bills the output seconds only;
+  // «Muse | Official» adds the reference videos' seconds (the real charge comes from the usage log).
+  model('muse-video-2.0', {
+    name: 'Muse Video 2.0',
+    family: 'Meta Muse',
+    durations: steps(4, 30),
+    ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+    resolutions: ['720P'],
+    maxImages: 20, maxVideos: 5, maxAudios: 5,
+    hints: ['Аудио-референс — только вместе с картинкой или видео'],
+    description: 'Muse Video 2.0 (Meta): со звуком, 4–30 с, 720p, кадр до 21:9; до 20 картинок, 5 видео и 5 аудио.',
+    build: unified({ fixedResolution: '720P' }),
+  }),
+  // docs.brioi.com «Kling 4.5 Multi» (2026-12-21): text only, or 2–10 pictures blended into one video; 16:9 only.
+  model('kling-4.5-multi', {
+    name: 'Kling 4.5 Multi',
+    family: 'Kling',
+    tagStyle: 'none',
+    durations: steps(3, 45),
+    ratios: ['16:9'],
+    resolutions: ['480P', '1080P'],
+    maxImages: 10,
+    refRules: { image: { minCount: 2 } },
+    hints: ['Картинок — ни одной или от 2 до 10 (одну не принимает); кадр только 16:9'],
+    description: 'Kling 4.5 Multi: соединяет персонажей и места с 2–10 картинок в одном видео, 3–45 с, 480p или 1080p, 16:9.',
+    build: ({ prompt, seconds, resolution, images }) => {
+      const body = { prompt, duration: seconds, aspect_ratio: '16:9', resolution: resolution.toLowerCase() };
+      if (images.length) body.ref = images.map((url) => ({ type: 'image', url }));
+      return body;
+    },
+  }),
   model('grok-imagine-video-1.5', {
     name: 'Grok Imagine Video 1.5',
     family: 'xAI Grok',
@@ -453,6 +511,24 @@ export const BRIOI_IMAGE_MODELS = [
     edit: true, // with reference pictures it goes to /v1/images/async/edits
     build: ({ prompt, size, images }) => {
       const body = { prompt, size, quality: 'auto', n: 1 };
+      if (images.length) body.images = images;
+      return body;
+    },
+  },
+  // docs.brioi.com «Muse Image 2.0» (2026-12-21): native 2K, one picture a call, up to 10 references, same price.
+  {
+    id: 'brioi/muse-image-2.0',
+    remote: 'muse-image-2.0',
+    name: 'Muse Image 2.0',
+    family: 'Meta Muse',
+    description: 'Muse Image 2.0 (Meta): картинка 2K, правка по картинкам (до 10), одна цена.',
+    ratios: ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3'],
+    resolutions: ['2K'],
+    sizes: Object.fromEntries(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3'].map((r) => [r, { '2K': r }])),
+    maxImages: 10,
+    cny: { '2K': 0.05 },
+    build: ({ prompt, ratio, images }) => {
+      const body = { prompt, aspect_ratio: ratio, n: 1, output_format: 'png' };
       if (images.length) body.images = images;
       return body;
     },

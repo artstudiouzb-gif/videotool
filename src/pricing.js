@@ -326,7 +326,8 @@ export function brioiCost(model, seconds, res) {
   const base = Number(raw.model_price || 0) * brioi.yuanPerPriceUnit() * brioiGroupRatio(raw);
   if (model.flat) return base;
   const perSecond = Boolean(raw.per_call_field_ratio?.fields?.duration);
-  return base * brioiResRatio(raw, res) * (perSecond ? seconds : 1);
+  const resRatio = raw.per_call_field_ratio?.fields?.resolution ? brioiResRatio(raw, res) : model.resRatio?.[res] ?? 1;
+  return base * resRatio * (perSecond ? seconds : 1);
 }
 
 /**
