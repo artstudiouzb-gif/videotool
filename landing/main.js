@@ -1,4 +1,4 @@
-// ArtStudio landing: RU/UZ, reveal-on-scroll, tilt, spotlight, sticky showcase.
+// ArtStudio landing: RU/UZ, the wall of clips, the price example, the auto-channel demo, screen tabs.
 (() => {
   // The one place to change the Telegram bot.
   const BOT = 'artstudiouzbot';
@@ -7,6 +7,9 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(pointer: fine)').matches;
+  const SCENES = window.SCENES || [];
+  const sceneSVG = window.sceneSVG || (() => '');
+  const fmtSum = window.fmtSum || String;
 
   /* ---------------- i18n ---------------- */
   const UZ = {
@@ -14,38 +17,42 @@
     'nav.features': 'Imkoniyatlar', 'nav.showcase': 'Interfeys', 'nav.how': 'Qanday olish', 'nav.faq': 'Savollar',
     'cta.short': 'Yozish', 'cta.main': 'ArtStudio’ni olish', 'cta.look': 'Interfeysni ko‘rish',
     'hero.eyebrow': 'Kompyuteringizda ishlaydi',
-    'hero.t1': 'O‘z AI-videostudiyangiz.', 'hero.t2': 'Eng kuchli modellar\u00a0— bitta oynada.',
-    'hero.lead': 'Seedance, Kling, Veo, HappyWan, Muse va boshqa neyrotarmoqlar. Har bir generatsiya narxi so‘mda — tugmani bosishdan oldin. Kalitlar va fayllaringiz o‘zingizda qoladi.',
-    'hero.note': 'Narxi — so‘rov bo‘yicha. Telegram-botda javob beramiz.',
-    shotNote: 'Dastur interfeysi. Skrinshotlardagi summalar — namuna uchun.',
-    'float.auto': 'Avto-kanal', 'float.autoSub': 'eng arzon ishlayotgani', 'float.gen': 'Generatsiya',
-    'float.price': 'Narx oldindan ko‘rinadi', 'float.priceSub': 'so‘mda, ishga tushirishdan oldin',
-    'models.title': 'Dasturda mavjud modellar',
+    'hero.t1': 'Sahnani yozing.', 'hero.t2': 'Videoni oling.',
+    'hero.lead': 'Seedance, Kling, Veo, HappyWan, Muse va boshqa neyrotarmoqlar — bitta oynada. Har bir rolik narxi so‘mda, tugmani bosishdan oldin ko‘rinadi.',
+    'hero.live': 'Hozir generatsiya qilinmoqda:',
+    'hero.note': 'Dastur narxi — so‘rov bo‘yicha. Devordagi kadrlar — illyustratsiya, narxlar — namuna uchun.',
+    'models.aria': 'Modellar', 'models.title': 'Dasturda mavjud modellar',
     'stat.providers': 'provayder: 888API, Brioi, kie.ai', 'stat.families': 'videomodellar oilasi',
     'stat.lang': 'ikki tilda interfeys', 'stat.os': 'ikki marta bosib ishga tushirish',
-    'feat.kicker': 'Imkoniyatlar', 'feat.title': 'AI-video uchun hammasi — o‘nta oyna va obunalarsiz',
+    'feat.title': 'AI-video uchun hammasi — o‘nta oyna va obunalarsiz',
     'feat.sub': 'Nimani ko‘rmoqchi ekaningizni yozasiz, modelni tanlaysiz va narxni ko‘rasiz. Qolganini dastur o‘zi qiladi.',
-    'f.canvas.t': 'Holst: tugunlar zanjiri',
-    'f.canvas.d': 'Matn, rasm, video va audioni strelkalar bilan ulang. Bir modeldagi rasm boshqa modeldagi videoning birinchi kadriga aylanadi — hammasi bitta polotnoda.',
     'f.price.t': 'Narx so‘mda — oldindan',
     'f.price.d': 'Yuan kursi o‘zi yangilanadi. Ishga tushirishdan oldin rolik narxi ko‘rinadi, «Xarajatlar»da esa qancha sarflangani.',
+    'calc.dur': 'Davomiylik', 'calc.res': 'Sifat', 'calc.note': 'Hisob namunasi. Haqiqiy narxlarni dastur provayderdan oladi.',
+    'u.sec': 'soniya', 'u.sum': 'so‘m',
     'f.auto.t': 'Avto-kanal',
     'f.auto.d': 'Bitta modelning bir nechta kanali bo‘ladi. Dastur eng arzon ishlayotganini tanlaydi, u ishlamay qolsa — vazifani o‘zi keyingisiga o‘tkazadi.',
+    'f.canvas.t': 'Holst: tugunlar zanjiri',
+    'f.canvas.d': 'Matn, rasm, video va audioni strelkalar bilan ulang. Bir modeldagi rasm boshqa modeldagi videoning birinchi kadriga aylanadi — hammasi bitta polotnoda.',
+    'node.text': 'Matn', 'node.textV': 'Registonda atlas ko‘ylakdagi qiz', 'node.img': 'Rasm', 'node.video': 'Video',
     'f.voice.t': 'Ovoz va tovush', 'f.voice.d': 'Ovoz, musiqa va audio — o‘sha dasturda, video yonida.',
     'f.lib.t': 'Kutubxona va papkalar', 'f.lib.d': 'Barcha roliklar, rasmlar va promptlar saqlanadi. Loyihalar bo‘yicha joylang, bir bosishda yuklab oling.',
     'f.local.t': 'Lokal va maxfiy', 'f.local.d': 'Dastur kompyuteringizda ishlaydi. API-kalitlar va fayllar tanlangan provayderdan boshqa hech qayerga ketmaydi.',
     'f.upd.t': 'Yangilanishlar va yangi modellar',
     'f.upd.d': 'Neyrotarmoqlar har oy chiqadi. Dastur yangi versiya haqida o‘zi xabar beradi, yangilanish bitta fayl bilan o‘rnatiladi — sozlamalar va kutubxona saqlanadi.',
-    'upd.title': 'Yangi versiya mavjud', 'upd.sub': 'Yangi modellar va yaxshilanishlar', 'upd.btn': 'Yangilash',
-    'show.kicker': 'Interfeys', 'show.title': 'Soatlab ishlash qulay bo‘lgan sokin to‘q interfeys',
+    'show.title': 'Soatlab ishlash qulay bo‘lgan sokin to‘q interfeys', 'show.aria': 'Dastur ekranlari',
     's1.t': 'Studiya', 's1.d': 'Sahnani tasvirlang, «Yaxshilash»ni bosing — prompt batafsilroq bo‘ladi. Model, davomiylik va formatni tanlang. Tugma narxni darhol ko‘rsatadi.',
     's2.t': 'Holst', 's2.d': 'Murakkab roliklar uchun: tugunlar zanjirini yig‘ing — matn, referenslar, rasm, video — va bosqichma-bosqich ishga tushiring.',
     's3.t': 'Narxlar va kanallar', 's3.d': 'Barcha provayderlarning barcha modellari bitta jadvalda: so‘mdagi narx, ishonchlilik reytingi, hozir qaysi kanallar ishlayapti.',
-    'how.kicker': 'Qanday olish', 'how.title': 'Uch qadam — va siz allaqachon generatsiya qilasiz',
+    shotNote: 'Dastur interfeysi. Skrinshotlardagi summalar — namuna uchun.',
+    'alt.studio': 'ArtStudio studiyasi: video tavsifi, model tanlash va narx',
+    'alt.canvas': 'ArtStudio holsti: matn tuguni rasm tuguniga ulangan',
+    'alt.prices': 'ArtStudio narxlar jadvali: modellar va kanallar bo‘yicha',
+    'how.title': 'Uch qadam — va siz allaqachon generatsiya qilasiz',
     'h1.t': 'Telegram-botga yozing', 'h1.d': 'Dastur nima uchun kerakligini ayting. Javob beramiz, narxini aytamiz va provayder tanlashda yordam beramiz.',
     'h2.t': 'Arxivni oling', 'h2.d': 'Tizimingiz uchun arxiv va qisqa yo‘riqnoma. Windows uchun hammasi ichida — hech narsa o‘rnatish shart emas.',
     'h3.t': 'Ikki marta bosib ishga tushiring', 'h3.d': 'Birinchi ishga tushirishda dastur provayder kaliti va parolni so‘raydi — va brauzerda ochiladi.',
-    'faq.kicker': 'Savollar', 'faq.title': 'Ko‘p beriladigan savollar',
+    'faq.title': 'Ko‘p beriladigan savollar',
     q1: 'Dastur qancha turadi?', a1: 'Narxini so‘rov bo‘yicha aytamiz — Telegram-botga yozing. Bu dasturni bir martalik xarid qilish, generatsiyalar esa alohida to‘lanadi.',
     q2: 'Generatsiyalar qanday to‘lanadi?', a2: 'Provayderdagi balansni to‘ldirasiz (888API, xohlasangiz Brioi yoki kie.ai) va API-kalitingizni kiritasiz. Dastur har bir generatsiya narxini so‘mda oldindan ko‘rsatadi va xarajatlarni hisoblab boradi.',
     q3: 'Qaysi kompyuterlarda ishlaydi?', a3: 'Windows, macOS va Linux. Internet kerak — generatsiya neyrotarmoq serverlarida bajariladi, shuning uchun kuchli videokarta shart emas.',
@@ -55,34 +62,129 @@
     'final.title': 'Videoni tezroq va arzonroq qilishga tayyormisiz?',
     'final.sub': 'Botga yozing — javob beramiz, narxini aytamiz va birinchi ishga tushirishda yordam beramiz.',
     'foot.note': 'Model nomlari ularning huquq egalariga tegishli. ArtStudio ularning ishlab chiquvchilari bilan bog‘liq emas.',
-    'alt.canvas': 'ArtStudio holsti: matn tuguni rasm tuguniga ulangan',
+    // Texts drawn by the script.
+    _done: 'Tayyor ✓', _try: 'urinilmoqda…', _fail: 'xato', _ok: 'tayyor',
     _title: 'ArtStudio — kompyuteringizdagi o‘z AI-videostudiyangiz',
     _desc: 'ArtStudio — neyrotarmoqlar yordamida video va rasm yaratish dasturi: Seedance, Kling, Veo, HappyWan, Muse va boshqa modellar bitta oynada. Har bir generatsiya narxi so‘mda oldindan.',
   };
   // Russian is the page's own text: remember it so switching back is lossless.
-  const RU = {};
+  const RU = { _done: 'Готово ✓', _try: 'пробуем…', _fail: 'сбой', _ok: 'готово' };
   $$('[data-i18n]').forEach((el) => { RU[el.dataset.i18n] = el.textContent; });
   $$('[data-i18n-alt]').forEach((el) => { RU[el.dataset.i18nAlt] = el.alt; });
+  $$('[data-i18n-aria]').forEach((el) => { RU[el.dataset.i18nAria] = el.getAttribute('aria-label'); });
   RU._title = document.title;
   RU._desc = $('meta[name="description"]').content;
 
-  function setLang(lang) {
+  let lang = 'ru';
+  const t = (k) => (lang === 'uz' ? UZ : RU)[k] ?? RU[k] ?? k;
+
+  function setLang(next) {
+    lang = next;
     const dict = lang === 'uz' ? UZ : RU;
     document.documentElement.lang = lang;
     $$('[data-i18n]').forEach((el) => { const v = dict[el.dataset.i18n]; if (v != null) el.textContent = v; });
     $$('[data-i18n-alt]').forEach((el) => { const v = dict[el.dataset.i18nAlt]; if (v != null) el.alt = v; });
+    $$('[data-i18n-aria]').forEach((el) => { const v = dict[el.dataset.i18nAria]; if (v != null) el.setAttribute('aria-label', v); });
     document.title = dict._title;
     $('meta[name="description"]').content = dict._desc;
     $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     // The bot greets the visitor in the language of the page they came from.
     $$('[data-bot]').forEach((a) => { a.href = `https://t.me/${BOT}?start=site_${lang}`; });
+    // Texts the script drew: captions on the wall, units, channel states.
+    $$('.tile[data-i]').forEach((tile) => {
+      const s = SCENES[tile.dataset.i];
+      tile.querySelector('.cap p').textContent = s[lang];
+      tile.querySelector('.chip.sum').textContent = `${fmtSum(s.price)} ${t('u.sum')}`;
+      tile.querySelector('.done-b').textContent = t('_done');
+    });
+    $$('.chans em').forEach((em) => em.setAttribute('data-u', t('u.sum')));
+    renderChans();
     try { localStorage.setItem('vt.lang', lang); } catch { /* private mode */ }
   }
+
+  /* ---------------- the wall of clips ---------------- */
+  const wall = $('#wall');
+  // A scene with a real clip (`video` in scenes.js) shows its first frame and plays only while it is
+  // the one being «rendered»; without a clip, the drawn illustration stands in.
+  const frame = (s) => (s.video
+    ? `<video class="sc" src="${s.video}#t=0.1" muted loop playsinline preload="metadata" aria-hidden="true"></video>`
+    : sceneSVG(s.id));
+  const tile = (i) => `<div class="tile" data-i="${i}">${frame(SCENES[i])}<span class="prog"></span><span class="done-b"></span>
+      <div class="cap"><p></p><div class="chips"><span class="chip">${SCENES[i].model}</span><span class="chip sum"></span></div></div></div>`;
+  if (wall && SCENES.length) {
+    const COLS = 4;
+    const PER = 5;
+    wall.innerHTML = Array.from({ length: COLS }, (_, c) => {
+      const html = Array.from({ length: PER }, (_, k) => tile((c * 2 + k * 3) % SCENES.length)).join('');
+      return `<div class="col"><div class="track" style="--d:${48 + c * 9}s">${html}${html}</div></div>`;
+    }).join('');
+  }
+  const finalWall = $('#finalWall');
+  if (finalWall && SCENES.length) finalWall.innerHTML = Array.from({ length: 12 }, (_, k) => tile((k * 5) % SCENES.length)).join('');
+  $('#nodeImg') && ($('#nodeImg').innerHTML = sceneSVG('registan'));
+  $('#nodeVid') && ($('#nodeVid').innerHTML = sceneSVG('registan'));
+
+  /* ---------------- price example ---------------- */
+  // Example rates only (сум per second): the page says the real prices come from the provider.
+  const RATE = { 720: 420, 1080: 820 };
+  const calc = { dur: 5, res: 720 };
+  let shownSum = 2100;
+  const sumEl = $('#calcSum');
+  const showSum = () => {
+    const to = RATE[calc.res] * calc.dur;
+    const from = shownSum;
+    shownSum = to;
+    if (reduce) { sumEl.textContent = fmtSum(to); return; }
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 450);
+      sumEl.textContent = fmtSum(from + (to - from) * (1 - (1 - k) ** 3));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  $$('[data-dur],[data-res]').forEach((b) => b.addEventListener('click', () => {
+    const key = b.dataset.dur ? 'dur' : 'res';
+    calc[key] = Number(b.dataset[key]);
+    $$(`[data-${key}]`).forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+    showSum();
+  }));
+
+  /* ---------------- auto-channel demo ---------------- */
+  // The cheapest channel fails, the task moves to the next one, which works.
+  const chans = $$('#chans li');
+  let chanStep = 0;
+  const STEPS = [[], ['try'], ['fail'], ['fail', 'try'], ['fail', 'ok'], ['fail', 'ok']];
+  function renderChans() {
+    const st = STEPS[chanStep];
+    chans.forEach((li, i) => {
+      li.className = st[i] || '';
+      li.querySelector('.st').textContent = st[i] ? t(`_${st[i]}`) : '';
+    });
+  }
+
+  /* ---------------- screen tabs ---------------- */
+  const tabs = $$('[role=tab][data-shot]');
+  const shots = $$('.screen-body img');
+  const pick = (i, focus) => {
+    tabs.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+    shots.forEach((im, k) => im.classList.toggle('on', k === i));
+    $('#shot').setAttribute('aria-labelledby', tabs[i].id);
+    if (focus) tabs[i].focus();
+  };
+  tabs.forEach((b, i) => {
+    b.addEventListener('click', () => pick(i));
+    b.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (d) { e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true); }
+    });
+  });
+
+  /* ---------------- language ---------------- */
   const fromUrl = new URLSearchParams(location.search).get('lang');
   let saved = null;
   try { saved = localStorage.getItem('vt.lang'); } catch { /* ignore */ }
-  const initial = ['ru', 'uz'].includes(fromUrl) ? fromUrl : saved || (/^uz/i.test(navigator.language) ? 'uz' : 'ru');
-  setLang(initial);
+  setLang(['ru', 'uz'].includes(fromUrl) ? fromUrl : saved || (/^uz/i.test(navigator.language) ? 'uz' : 'ru'));
   $$('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 
   const year = $('#year');
@@ -99,76 +201,52 @@
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  /* ---------------- reveal on scroll ---------------- */
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-  $$('.reveal').forEach((el) => io.observe(el));
-
-  /* ---------------- sticky showcase ---------------- */
-  const shots = $$('.frame-body img');
-  const steps = $$('.step');
-  const show = (i) => {
-    shots.forEach((im, k) => im.classList.toggle('on', k === i));
-    steps.forEach((s, k) => s.classList.toggle('on', k === i));
-  };
-  show(0);
-  const sio = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) show(Number(e.target.dataset.shot));
-  }, { rootMargin: '-45% 0px -45% 0px' });
-  steps.forEach((s) => sio.observe(s));
-
   if (reduce) return;
 
-  /* ---------------- hero mockup: tilted at first, straightens as you scroll ---------------- */
-  const stage = $('#stage');
-  const visual = $('.hero-visual');
-  let ry = 0;
-  const tilt = () => {
-    if (!stage) return;
-    const r = visual.getBoundingClientRect();
-    // 0 when the mockup's top is at the bottom of the screen, 1 when it reaches the upper third.
-    const p = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight * 0.75)));
-    stage.style.setProperty('--rx', `${(22 * (1 - p)).toFixed(2)}deg`);
-    stage.style.setProperty('--sc', (0.92 + 0.08 * p).toFixed(3));
-    stage.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
-  };
-  let traf = 0;
-  addEventListener('scroll', () => { if (!traf) traf = requestAnimationFrame(() => { traf = 0; tilt(); }); }, { passive: true });
-  addEventListener('resize', tilt);
-  tilt();
+  /* ---------------- motion, only while it is on screen ---------------- */
+  // Off-screen walls stop their animations: phones stay cool.
+  const pauseIo = new IntersectionObserver((entries) => {
+    for (const e of entries) e.target.classList.toggle('paused', !e.isIntersecting);
+  });
+  [hero, $('.final')].forEach((el) => el && pauseIo.observe(el));
 
-  /* ---------------- pointer effects (desktop only) ---------------- */
-  if (finePointer) {
-    const root = document.documentElement;
-    let raf = 0; let px = 0; let py = 0;
+  // Every few seconds one visible frame "renders": a progress line, then «Готово».
+  const live = $('#liveModel');
+  setInterval(() => {
+    if (hero.classList.contains('paused') || document.hidden) return;
+    const shown = $$('.tile', wall).filter((x) => {
+      const r = x.getBoundingClientRect();
+      return r.top > 70 && r.bottom < innerHeight - 40 && r.left > innerWidth * 0.45 && r.right < innerWidth;
+    });
+    const x = shown[Math.floor(Math.random() * shown.length)];
+    if (!x) return;
+    live.textContent = SCENES[x.dataset.i].model.split(' · ')[0];
+    x.classList.add('gen');
+    const clip = x.querySelector('video');
+    clip?.play().catch(() => {});
+    setTimeout(() => { x.classList.remove('gen'); x.classList.add('done'); }, 2200);
+    setTimeout(() => { x.classList.remove('done'); clip?.pause(); }, 5200);
+  }, 3200);
+
+  // The channel demo runs while its card is visible.
+  let chanTimer = 0;
+  const chanIo = new IntersectionObserver(([e]) => {
+    clearInterval(chanTimer);
+    if (e.isIntersecting) chanTimer = setInterval(() => { chanStep = (chanStep + 1) % STEPS.length; renderChans(); }, 1100);
+  });
+  if (chans.length) chanIo.observe($('#chans'));
+
+  // The wall turns a little after the pointer.
+  if (finePointer && wall) {
+    let raf = 0;
     addEventListener('pointermove', (e) => {
-      px = e.clientX; py = e.clientY;
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        root.style.setProperty('--mx', `${px}px`);
-        root.style.setProperty('--my', `${py}px`);
-        ry = (px / innerWidth - 0.5) * 6; // a slight turn after the pointer
-        tilt();
+        const x = e.clientX / innerWidth - 0.5;
+        const y = e.clientY / innerHeight - 0.5;
+        wall.style.transform = `rotateX(${14 - y * 6}deg) rotateY(${-18 + x * 8}deg) rotateZ(-9deg)`;
       });
     }, { passive: true });
-
-    // Spotlight inside the feature cards.
-    $$('.card').forEach((c) => c.addEventListener('pointermove', (e) => {
-      const r = c.getBoundingClientRect();
-      c.style.setProperty('--cx', `${e.clientX - r.left}px`);
-      c.style.setProperty('--cy', `${e.clientY - r.top}px`);
-    }));
-
-    // Magnetic call-to-action buttons.
-    $$('.magnetic').forEach((b) => {
-      b.addEventListener('pointermove', (e) => {
-        const r = b.getBoundingClientRect();
-        const x = (e.clientX - r.left - r.width / 2) * 0.18; const y = (e.clientY - r.top - r.height / 2) * 0.3;
-        b.style.transform = `translate(${x}px, ${y}px)`;
-      });
-      b.addEventListener('pointerleave', () => { b.style.transform = ''; });
-    });
   }
 })();

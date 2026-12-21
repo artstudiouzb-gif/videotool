@@ -5,27 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ArtStudio — своя ИИ-видеостудия на вашем компьютере</title>
   <meta name="description" content="ArtStudio — программа для создания видео и картинок нейросетями: Seedance, Kling, Veo, HappyWan, Muse и другие модели в одном окне. Цена каждой генерации в сумах заранее." />
-  <meta name="theme-color" content="#0b0d12" />
+  <meta name="theme-color" content="#0c0a17" />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://artstudio.uz/videotool/" />
   <meta property="og:title" content="ArtStudio — своя ИИ-видеостудия" />
   <meta property="og:description" content="Топовые видео-нейросети в одном окне. Цена в сумах до запуска. Работает на вашем компьютере." />
-  <meta property="og:image" content="img/og.png" />
+  <meta property="og:image" content="https://artstudio.uz/videotool/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">К содержимому</a>
-
-  <!-- Living background: aurora blobs + grid + grain. Decorative only. -->
-  <div class="bg" aria-hidden="true">
-    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
-    <div class="grid"></div><div class="grain"></div>
-  </div>
-  <div class="spot" aria-hidden="true"></div>
 
   <header class="nav" id="nav">
     <div class="wrap nav-in">
@@ -53,173 +49,151 @@
   </header>
 
   <main id="main">
-    <!-- HERO -->
+    <!-- HERO: the headline over a moving wall of clips -->
     <section class="hero" id="top">
+      <div class="wall" aria-hidden="true"><div class="wall-in" id="wall"></div></div>
+      <div class="shade" aria-hidden="true"></div>
       <div class="wrap hero-copy">
-        <p class="eyebrow reveal"><span class="dot"></span><span data-i18n="hero.eyebrow">Работает на вашем компьютере</span></p>
-        <h1 class="reveal" data-d="1"><span data-i18n="hero.t1">Своя ИИ-видеостудия.</span><br /><span class="grad" data-i18n="hero.t2">Все топовые модели — в одном окне.</span></h1>
-        <p class="lead reveal" data-d="2" data-i18n="hero.lead">Seedance, Kling, Veo, HappyWan, Muse и другие нейросети. Цена каждой генерации в сумах — ещё до нажатия кнопки. Ваши ключи и файлы остаются у вас.</p>
-        <div class="hero-cta reveal" data-d="3">
-          <a class="btn btn-lg btn-primary magnetic" data-bot href="https://t.me/artstudiouzbot?start=site_ru" target="_blank" rel="noopener">
+        <p class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">Работает на вашем компьютере</span></p>
+        <h1><span data-i18n="hero.t1">Напишите сцену.</span> <span class="h1-2" data-i18n="hero.t2">Получите видео.</span></h1>
+        <p class="lead" data-i18n="hero.lead">Seedance, Kling, Veo, HappyWan, Muse и другие нейросети — в одном окне. Цена каждого ролика в сумах видна до нажатия кнопки.</p>
+        <div class="hero-cta">
+          <a class="btn btn-lg btn-primary" data-bot href="https://t.me/artstudiouzbot?start=site_ru" target="_blank" rel="noopener">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg>
             <span data-i18n="cta.main">Получить ArtStudio</span>
           </a>
-          <a class="btn btn-lg btn-ghost" href="#showcase"><span data-i18n="cta.look">Посмотреть интерфейс</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="btn btn-lg btn-ghost" href="#showcase"><span data-i18n="cta.look">Посмотреть интерфейс</span></a>
         </div>
-        <p class="hero-note reveal" data-d="4"><span data-i18n="hero.note">Цена — по запросу. Ответим в Telegram-боте.</span></p>
-      </div>
-
-      <div class="hero-visual reveal" data-d="3" aria-hidden="true">
-        <div class="stage" id="stage">
-          <div class="laptop">
-            <div class="lid"><div class="screen"><img src="img/studio.webp" width="1600" height="1000" alt="" fetchpriority="high" /></div></div>
-            <div class="base"></div>
-          </div>
-          <div class="phone"><div class="phone-screen"><img src="img/mobile.webp" width="600" height="1298" alt="" /></div></div>
-
-          <div class="float f1 glass">
-            <span class="fi"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></span>
-            <div><b data-i18n="float.auto">Авто-канал</b><small data-i18n="float.autoSub">самый дешёвый рабочий</small></div>
-            <span class="toggle"><i></i></span>
-          </div>
-          <div class="float f2 glass">
-            <div class="f2-top"><span class="pulse"></span><b data-i18n="float.gen">Генерация</b><small>Seedance 2.5 · 720p</small></div>
-            <div class="bar"><i></i></div>
-          </div>
-          <div class="float f3 glass">
-            <span class="fi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-            <div><b data-i18n="float.price">Цена видна заранее</b><small data-i18n="float.priceSub">в сумах, до запуска</small></div>
-          </div>
-        </div>
-      </div>
-      <p class="wrap shot-note" data-i18n="shotNote">Интерфейс программы. Суммы на скриншотах — для примера.</p>
-    </section>
-
-    <!-- MODELS MARQUEE -->
-    <section class="marquee-sec" aria-label="Модели">
-      <p class="marquee-title" data-i18n="models.title">Модели, которые доступны в программе</p>
-      <div class="marquee">
-        <div class="track">
-          <span>Seedance</span><span>Kling</span><span>Veo</span><span>HappyWan</span><span>Muse</span><span>MiniMax Hailuo</span><span>PixVerse</span><span>Vidu</span><span>Wan</span><span>Magi</span><span>GPT Image</span>
-          <span aria-hidden="true">Seedance</span><span aria-hidden="true">Kling</span><span aria-hidden="true">Veo</span><span aria-hidden="true">HappyWan</span><span aria-hidden="true">Muse</span><span aria-hidden="true">MiniMax Hailuo</span><span aria-hidden="true">PixVerse</span><span aria-hidden="true">Vidu</span><span aria-hidden="true">Wan</span><span aria-hidden="true">Magi</span><span aria-hidden="true">GPT Image</span>
-        </div>
+        <p class="live" aria-hidden="true"><span class="live-dot"></span><span data-i18n="hero.live">Сейчас генерируется:</span> <b id="liveModel">Seedance 2.5</b></p>
+        <p class="hero-note" data-i18n="hero.note">Цена программы — по запросу. Кадры на стене — иллюстрации, цены — для примера.</p>
       </div>
     </section>
 
-    <!-- STATS -->
-    <section class="wrap stats">
-      <div class="stat reveal"><b>3</b><span data-i18n="stat.providers">провайдера: 888API, Brioi, kie.ai</span></div>
-      <div class="stat reveal" data-d="1"><b>10+</b><span data-i18n="stat.families">семейств видео-моделей</span></div>
-      <div class="stat reveal" data-d="2"><b>RU · UZ</b><span data-i18n="stat.lang">интерфейс на двух языках</span></div>
-      <div class="stat reveal" data-d="3"><b>Win · Mac · Linux</b><span data-i18n="stat.os">запуск двойным кликом</span></div>
+    <!-- MODELS: a flat violet band with the names running across -->
+    <section class="band violet" aria-label="Модели" data-i18n-aria="models.aria">
+      <div class="wrap"><p class="band-kicker" data-i18n="models.title">Модели, которые доступны в программе</p></div>
+      <div class="ticker" aria-hidden="true">
+        <div class="ticker-track">
+          <span>Seedance</span><span>Kling</span><span>Veo</span><span>HappyWan</span><span>Muse</span><span>MiniMax</span><span>PixVerse</span><span>Vidu</span><span>Wan</span><span>Magi</span>
+          <span>Seedance</span><span>Kling</span><span>Veo</span><span>HappyWan</span><span>Muse</span><span>MiniMax</span><span>PixVerse</span><span>Vidu</span><span>Wan</span><span>Magi</span>
+        </div>
+      </div>
+      <div class="wrap stats">
+        <div class="stat"><b>3</b><span data-i18n="stat.providers">провайдера: 888API, Brioi, kie.ai</span></div>
+        <div class="stat"><b>10+</b><span data-i18n="stat.families">семейств видео-моделей</span></div>
+        <div class="stat"><b>RU · UZ</b><span data-i18n="stat.lang">интерфейс на двух языках</span></div>
+        <div class="stat"><b>Win · Mac · Linux</b><span data-i18n="stat.os">запуск двойным кликом</span></div>
+      </div>
     </section>
 
-    <!-- FEATURES (bento) -->
+    <!-- FEATURES: each shown working -->
     <section class="sec" id="features">
       <div class="wrap">
-        <div class="sec-head center reveal">
-          <p class="kicker" data-i18n="feat.kicker">Возможности</p>
+        <div class="sec-head">
           <h2 data-i18n="feat.title">Всё для ИИ-видео — без десяти вкладок и подписок</h2>
           <p class="sub" data-i18n="feat.sub">Пишете, что хотите увидеть, выбираете модель и видите цену. Остальное программа делает сама.</p>
         </div>
-        <div class="bento">
-          <article class="card c-wide reveal tilt">
-            <div class="card-txt">
-              <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg></span>
+
+        <div class="feat">
+          <article class="fcard f-price">
+            <div class="ftxt">
+              <h3 data-i18n="f.price.t">Цена в сумах — заранее</h3>
+              <p data-i18n="f.price.d">Курс юаня обновляется сам. Перед запуском видно, сколько стоит ролик, а в «Расходах» — сколько уже потрачено.</p>
+            </div>
+            <div class="calc">
+              <div class="calc-row" role="group" aria-label="Длительность" data-i18n-aria="calc.dur">
+                <button type="button" class="pill on" data-dur="5" aria-pressed="true">5 <span data-i18n="u.sec">сек</span></button>
+                <button type="button" class="pill" data-dur="10" aria-pressed="false">10 <span data-i18n="u.sec">сек</span></button>
+                <button type="button" class="pill" data-dur="15" aria-pressed="false">15 <span data-i18n="u.sec">сек</span></button>
+              </div>
+              <div class="calc-row" role="group" aria-label="Качество" data-i18n-aria="calc.res">
+                <button type="button" class="pill on" data-res="720" aria-pressed="true">720p</button>
+                <button type="button" class="pill" data-res="1080" aria-pressed="false">1080p</button>
+              </div>
+              <p class="calc-sum" aria-live="polite"><b id="calcSum">2 100</b> <span data-i18n="u.sum">сум</span></p>
+              <small class="calc-note" data-i18n="calc.note">Пример расчёта. Настоящие цены программа берёт у провайдера.</small>
+            </div>
+          </article>
+
+          <article class="fcard f-auto">
+            <div class="ftxt">
+              <h3 data-i18n="f.auto.t">Авто-канал</h3>
+              <p data-i18n="f.auto.d">У одной модели бывает несколько каналов. Программа берёт самый дешёвый рабочий, а если он упал — сама переносит задачу на следующий.</p>
+            </div>
+            <ul class="chans" id="chans" aria-hidden="true">
+              <li><span class="led"></span><b>HappyWan · AZ</b><em>1 300</em><i class="st"></i></li>
+              <li><span class="led"></span><b>HappyWan · C5</b><em>1 500</em><i class="st"></i></li>
+              <li><span class="led"></span><b>HappyWan · HW</b><em>2 000</em><i class="st"></i></li>
+              <li><span class="led"></span><b>HappyWan · HJ</b><em>6 000</em><i class="st"></i></li>
+            </ul>
+          </article>
+
+          <article class="fcard f-canvas">
+            <div class="ftxt">
               <h3 data-i18n="f.canvas.t">Холст: цепочки из узлов</h3>
               <p data-i18n="f.canvas.d">Соединяйте текст, картинки, видео и аудио стрелками. Картинка из одной модели становится первым кадром видео в другой — всё на одном полотне.</p>
             </div>
-            <div class="card-img"><img src="img/canvas.webp" width="1600" height="1000" alt="Холст ArtStudio: текстовый узел связан с узлом картинки" loading="lazy" data-i18n-alt="alt.canvas" /></div>
-          </article>
-          <article class="card reveal tilt" data-d="1">
-            <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8h7.5a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/></svg></span>
-            <h3 data-i18n="f.price.t">Цена в сумах — заранее</h3>
-            <p data-i18n="f.price.d">Курс юаня обновляется сам. Перед запуском видно, сколько стоит ролик, а в «Расходах» — сколько уже потрачено.</p>
-          </article>
-          <article class="card reveal tilt" data-d="2">
-            <span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></span>
-            <h3 data-i18n="f.auto.t">Авто-канал</h3>
-            <p data-i18n="f.auto.d">У одной модели бывает несколько каналов. Программа берёт самый дешёвый рабочий, а если он упал — сама переносит задачу на следующий.</p>
-          </article>
-          <article class="card reveal tilt">
-            <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></span>
-            <h3 data-i18n="f.voice.t">Озвучка и звук</h3>
-            <p data-i18n="f.voice.d">Голос, музыка и аудио — в той же программе, рядом с видео.</p>
-          </article>
-          <article class="card half reveal tilt" data-d="1">
-            <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span>
-            <h3 data-i18n="f.lib.t">Библиотека и папки</h3>
-            <p data-i18n="f.lib.d">Все ролики, картинки и промпты сохраняются. Раскладывайте по проектам, скачивайте в один клик.</p>
-          </article>
-          <article class="card half reveal tilt" data-d="2">
-            <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-            <h3 data-i18n="f.local.t">Локально и приватно</h3>
-            <p data-i18n="f.local.d">Программа работает на вашем компьютере. API-ключи и файлы никуда не уходят, кроме выбранного провайдера.</p>
-          </article>
-          <article class="card c-wide c-row reveal tilt">
-            <div class="card-txt">
-              <span class="ico"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span>
-              <h3 data-i18n="f.upd.t">Обновления и новые модели</h3>
-              <p data-i18n="f.upd.d">Нейросети выходят каждый месяц. Программа сама сообщает о новой версии, а обновление ставится одним файлом — настройки и библиотека сохраняются.</p>
-            </div>
-            <div class="upd-demo" aria-hidden="true">
-              <div class="upd glass"><span class="pulse"></span><div><b data-i18n="upd.title">Доступна новая версия</b><small data-i18n="upd.sub">Новые модели и улучшения</small></div><span class="upd-btn" data-i18n="upd.btn">Обновить</span></div>
+            <div class="nodes" aria-hidden="true">
+              <svg class="wires" viewBox="0 0 600 200" preserveAspectRatio="none"><path d="M180 60 C 240 60, 240 140, 300 140"/><path d="M420 140 C 470 140, 470 60, 520 60"/></svg>
+              <div class="node n1"><small data-i18n="node.text">Текст</small><span data-i18n="node.textV">Девушка в атласном платье на Регистане</span></div>
+              <div class="node n2"><small data-i18n="node.img">Картинка</small><span class="thumb" id="nodeImg"></span></div>
+              <div class="node n3"><small data-i18n="node.video">Видео</small><span class="thumb" id="nodeVid"></span></div>
             </div>
           </article>
+
+          <div class="minis">
+            <div class="mini"><span class="mi"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></span><h3 data-i18n="f.voice.t">Озвучка и звук</h3><p data-i18n="f.voice.d">Голос, музыка и аудио — в той же программе, рядом с видео.</p></div>
+            <div class="mini"><span class="mi"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span><h3 data-i18n="f.lib.t">Библиотека и папки</h3><p data-i18n="f.lib.d">Все ролики, картинки и промпты сохраняются. Раскладывайте по проектам, скачивайте в один клик.</p></div>
+            <div class="mini"><span class="mi"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h3 data-i18n="f.local.t">Локально и приватно</h3><p data-i18n="f.local.d">Программа работает на вашем компьютере. API-ключи и файлы никуда не уходят, кроме выбранного провайдера.</p></div>
+            <div class="mini"><span class="mi"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span><h3 data-i18n="f.upd.t">Обновления и новые модели</h3><p data-i18n="f.upd.d">Нейросети выходят каждый месяц. Программа сама сообщает о новой версии, а обновление ставится одним файлом — настройки и библиотека сохраняются.</p></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- SHOWCASE (sticky) -->
+    <!-- SHOWCASE: the real program, by tab -->
     <section class="sec showcase" id="showcase">
       <div class="wrap">
-        <div class="sec-head reveal">
-          <p class="kicker" data-i18n="show.kicker">Интерфейс</p>
+        <div class="sec-head">
           <h2 data-i18n="show.title">Спокойный тёмный интерфейс, в котором легко работать часами</h2>
         </div>
-        <div class="show">
-          <div class="show-steps">
-            <div class="step" data-shot="0">
-              <span class="num">01</span>
-              <h3 data-i18n="s1.t">Студия</h3>
-              <p data-i18n="s1.d">Опишите сцену, нажмите «Улучшить» — промпт станет подробнее. Выберите модель, длительность и формат. Кнопка сразу показывает цену.</p>
-            </div>
-            <div class="step" data-shot="1">
-              <span class="num">02</span>
-              <h3 data-i18n="s2.t">Холст</h3>
-              <p data-i18n="s2.d">Для сложных роликов: соберите цепочку из узлов — текст, референсы, картинка, видео — и запускайте шаг за шагом.</p>
-            </div>
-            <div class="step" data-shot="2">
-              <span class="num">03</span>
-              <h3 data-i18n="s3.t">Цены и каналы</h3>
-              <p data-i18n="s3.d">Все модели всех провайдеров в одной таблице: цена в сумах, рейтинг надёжности, какие каналы сейчас работают.</p>
-            </div>
-          </div>
-          <div class="show-view" aria-hidden="true">
-            <div class="frame">
-              <div class="frame-bar"><i></i><i></i><i></i><span>ArtStudio</span></div>
-              <div class="frame-body">
-                <img class="on" src="img/studio.webp" width="1600" height="1000" alt="" loading="lazy" />
-                <img src="img/canvas.webp" width="1600" height="1000" alt="" loading="lazy" />
-                <img src="img/prices.webp" width="1600" height="1000" alt="" loading="lazy" />
-              </div>
-            </div>
-          </div>
+        <div class="tabs" role="tablist" aria-label="Экраны программы" data-i18n-aria="show.aria">
+          <button type="button" role="tab" id="tab0" aria-selected="true" aria-controls="shot" data-shot="0"><b data-i18n="s1.t">Студия</b><span data-i18n="s1.d">Опишите сцену, нажмите «Улучшить» — промпт станет подробнее. Выберите модель, длительность и формат. Кнопка сразу показывает цену.</span></button>
+          <button type="button" role="tab" id="tab1" aria-selected="false" aria-controls="shot" data-shot="1" tabindex="-1"><b data-i18n="s2.t">Холст</b><span data-i18n="s2.d">Для сложных роликов: соберите цепочку из узлов — текст, референсы, картинка, видео — и запускайте шаг за шагом.</span></button>
+          <button type="button" role="tab" id="tab2" aria-selected="false" aria-controls="shot" data-shot="2" tabindex="-1"><b data-i18n="s3.t">Цены и каналы</b><span data-i18n="s3.d">Все модели всех провайдеров в одной таблице: цена в сумах, рейтинг надёжности, какие каналы сейчас работают.</span></button>
         </div>
+        <div class="screen" id="shot" role="tabpanel" aria-labelledby="tab0">
+          <div class="screen-bar"><i></i><i></i><i></i><span>ArtStudio</span></div>
+          <div class="screen-body">
+            <img class="on" src="img/studio.webp" width="1600" height="1000" alt="Студия ArtStudio: описание видео, выбор модели и цена" data-i18n-alt="alt.studio" loading="lazy" />
+            <img src="img/canvas.webp" width="1600" height="1000" alt="Холст ArtStudio: текстовый узел связан с узлом картинки" data-i18n-alt="alt.canvas" loading="lazy" />
+            <img src="img/prices.webp" width="1600" height="1000" alt="Таблица цен ArtStudio по моделям и каналам" data-i18n-alt="alt.prices" loading="lazy" />
+          </div>
+          <div class="phone" aria-hidden="true"><img src="img/mobile.webp" width="600" height="1298" alt="" loading="lazy" /></div>
+        </div>
+        <p class="shot-note" data-i18n="shotNote">Интерфейс программы. Суммы на скриншотах — для примера.</p>
       </div>
     </section>
 
     <!-- HOW -->
     <section class="sec" id="how">
       <div class="wrap">
-        <div class="sec-head center reveal">
-          <p class="kicker" data-i18n="how.kicker">Как получить</p>
+        <div class="sec-head">
           <h2 data-i18n="how.title">Три шага — и вы уже генерируете</h2>
         </div>
-        <ol class="steps3">
-          <li class="reveal glass-card"><span class="big">1</span><h3 data-i18n="h1.t">Напишите в Telegram-бот</h3><p data-i18n="h1.d">Расскажите, для чего вам программа. Ответим, назовём цену и поможем выбрать провайдера.</p></li>
-          <li class="reveal glass-card" data-d="1"><span class="big">2</span><h3 data-i18n="h2.t">Получите архив</h3><p data-i18n="h2.d">Архив под вашу систему и короткая инструкция. Для Windows всё уже внутри — ничего ставить не нужно.</p></li>
-          <li class="reveal glass-card" data-d="2"><span class="big">3</span><h3 data-i18n="h3.t">Запустите двойным кликом</h3><p data-i18n="h3.d">При первом запуске программа спросит ключ провайдера и пароль — и откроется в браузере.</p></li>
+        <ol class="steps">
+          <li>
+            <span class="si"><svg viewBox="0 0 24 24"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z"/></svg></span>
+            <h3 data-i18n="h1.t">Напишите в Telegram-бот</h3><p data-i18n="h1.d">Расскажите, для чего вам программа. Ответим, назовём цену и поможем выбрать провайдера.</p>
+          </li>
+          <li>
+            <span class="si"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg></span>
+            <h3 data-i18n="h2.t">Получите архив</h3><p data-i18n="h2.d">Архив под вашу систему и короткая инструкция. Для Windows всё уже внутри — ничего ставить не нужно.</p>
+          </li>
+          <li>
+            <span class="si"><svg viewBox="0 0 24 24"><path d="M6 3l13 8-6 1.5L10 19z"/></svg></span>
+            <h3 data-i18n="h3.t">Запустите двойным кликом</h3><p data-i18n="h3.d">При первом запуске программа спросит ключ провайдера и пароль — и откроется в браузере.</p>
+          </li>
         </ol>
       </div>
     </section>
@@ -227,33 +201,30 @@
     <!-- FAQ -->
     <section class="sec" id="faq">
       <div class="wrap faq-wrap">
-        <div class="sec-head reveal">
-          <p class="kicker" data-i18n="faq.kicker">Вопросы</p>
+        <div class="sec-head">
           <h2 data-i18n="faq.title">Частые вопросы</h2>
         </div>
         <div class="faq">
-          <details class="reveal"><summary data-i18n="q1">Сколько стоит программа?</summary><p data-i18n="a1">Цену сообщаем по запросу — напишите в Telegram-бот. Это разовая покупка программы, а генерации оплачиваются отдельно.</p></details>
-          <details class="reveal"><summary data-i18n="q2">Как оплачиваются сами генерации?</summary><p data-i18n="a2">Вы пополняете баланс у провайдера (888API, по желанию Brioi или kie.ai) и вставляете свой API-ключ. Программа показывает цену каждой генерации в сумах до запуска и ведёт учёт расходов.</p></details>
-          <details class="reveal"><summary data-i18n="q3">На каких компьютерах работает?</summary><p data-i18n="a3">Windows, macOS и Linux. Нужен интернет — генерация идёт на серверах нейросетей, поэтому мощная видеокарта не нужна.</p></details>
-          <details class="reveal"><summary data-i18n="q4">Нужны ли технические навыки?</summary><p data-i18n="a4">Нет. Программа запускается двойным кликом и открывается в браузере. Если что-то не получится — поможем в боте.</p></details>
-          <details class="reveal"><summary data-i18n="q5">Как приходят обновления?</summary><p data-i18n="a5">Программа сама проверяет новую версию и показывает уведомление. Обновление ставится одним файлом, ваши настройки, ключи и библиотека сохраняются.</p></details>
-          <details class="reveal"><summary data-i18n="q6">Где хранятся мои видео и ключи?</summary><p data-i18n="a6">На вашем компьютере, в папке программы. Ключи отправляются только выбранному провайдеру нейросетей.</p></details>
+          <details><summary data-i18n="q1">Сколько стоит программа?</summary><p data-i18n="a1">Цену сообщаем по запросу — напишите в Telegram-бот. Это разовая покупка программы, а генерации оплачиваются отдельно.</p></details>
+          <details><summary data-i18n="q2">Как оплачиваются сами генерации?</summary><p data-i18n="a2">Вы пополняете баланс у провайдера (888API, по желанию Brioi или kie.ai) и вставляете свой API-ключ. Программа показывает цену каждой генерации в сумах до запуска и ведёт учёт расходов.</p></details>
+          <details><summary data-i18n="q3">На каких компьютерах работает?</summary><p data-i18n="a3">Windows, macOS и Linux. Нужен интернет — генерация идёт на серверах нейросетей, поэтому мощная видеокарта не нужна.</p></details>
+          <details><summary data-i18n="q4">Нужны ли технические навыки?</summary><p data-i18n="a4">Нет. Программа запускается двойным кликом и открывается в браузере. Если что-то не получится — поможем в боте.</p></details>
+          <details><summary data-i18n="q5">Как приходят обновления?</summary><p data-i18n="a5">Программа сама проверяет новую версию и показывает уведомление. Обновление ставится одним файлом, ваши настройки, ключи и библиотека сохраняются.</p></details>
+          <details><summary data-i18n="q6">Где хранятся мои видео и ключи?</summary><p data-i18n="a6">На вашем компьютере, в папке программы. Ключи отправляются только выбранному провайдеру нейросетей.</p></details>
         </div>
       </div>
     </section>
 
     <!-- FINAL CTA -->
-    <section class="sec">
-      <div class="wrap">
-        <div class="final reveal">
-          <div class="final-glow" aria-hidden="true"></div>
-          <h2 data-i18n="final.title">Готовы делать видео быстрее и дешевле?</h2>
-          <p data-i18n="final.sub">Напишите в бот — ответим, расскажем о цене и поможем с первым запуском.</p>
-          <a class="btn btn-lg btn-light magnetic" data-bot href="https://t.me/artstudiouzbot?start=site_ru" target="_blank" rel="noopener">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg>
-            <span>@artstudiouzbot</span>
-          </a>
-        </div>
+    <section class="final">
+      <div class="final-wall" aria-hidden="true" id="finalWall"></div>
+      <div class="wrap final-in">
+        <h2 data-i18n="final.title">Готовы делать видео быстрее и дешевле?</h2>
+        <p data-i18n="final.sub">Напишите в бот — ответим, расскажем о цене и поможем с первым запуском.</p>
+        <a class="btn btn-lg btn-primary" data-bot href="https://t.me/artstudiouzbot?start=site_ru" target="_blank" rel="noopener">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg>
+          <span>@artstudiouzbot</span>
+        </a>
       </div>
     </section>
   </main>
@@ -276,6 +247,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg>
   </a>
 
+  <script src="scenes.js" defer></script>
   <script src="main.js" defer></script>
 </body>
 </html>
