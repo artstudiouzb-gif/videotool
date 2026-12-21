@@ -2881,6 +2881,7 @@ async function adminSettings(body) {
     adminSettings(body);
   };
   $('#setForm').addEventListener('submit', (e) => { e.preventDefault(); save().catch((err) => toast(errText(err), 'error')); });
+  if (state.config?.version) $('#setForm').insertAdjacentHTML('afterend', `<div class="dim small" style="margin:10px 2px">VideoTool ${esc(state.config.version)}</div>`);
   $('#rateRefresh').addEventListener('click', () => save({ refreshRate: true }).catch((err) => toast(errText(err), 'error')));
 }
 

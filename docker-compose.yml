@@ -1,0 +1,13 @@
+# Запуск в Docker: docker compose up -d
+# Настройки — в файле .env рядом с этим файлом (скопируйте .env.example в .env и заполните).
+services:
+  videotool:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /app/data
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
