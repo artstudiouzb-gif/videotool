@@ -39,7 +39,7 @@ export function required(user) {
 
 function codeMessage(code, { ip, device }) {
   return [
-    `🔐 Код входа в VideoTool: <b>${code}</b>`,
+    `🔐 Код входа в ArtStudio: <b>${code}</b>`,
     'Действует 5 минут. Никому его не сообщайте.',
     '',
     `Устройство: ${tg.escapeHtml(device)}`,
@@ -123,7 +123,7 @@ export function verify(id, code) {
 export function notifyLogin(user, info, how) {
   if (!user.tg_chat_id || !tg.botToken()) return;
   const left = db.prepare('SELECT COUNT(*) AS c FROM backup_codes WHERE user_id = ? AND used_at IS NULL').get(user.id).c;
-  const lines = [`✅ Вход в VideoTool (${how})`, `Устройство: ${tg.escapeHtml(info.device)}`, `IP: ${tg.escapeHtml(info.ip)}`];
+  const lines = [`✅ Вход в ArtStudio (${how})`, `Устройство: ${tg.escapeHtml(info.device)}`, `IP: ${tg.escapeHtml(info.ip)}`];
   if (how === 'резервный код') lines.push(`Осталось резервных кодов: ${left}`);
   tg.sendMessage(user.tg_chat_id, lines.join('\n')).catch(() => {});
 }
@@ -209,7 +209,7 @@ export async function checkLink(nonce, userId) {
     l.name = hit.username ? `@${hit.username}` : hit.name;
     const code = newCode();
     l.codeHash = sha(`${nonce}:${code}`);
-    await tg.sendMessage(l.chatId, `Код для подключения входа через Telegram: <b>${code}</b>\nВведите его в VideoTool.`);
+    await tg.sendMessage(l.chatId, `Код для подключения входа через Telegram: <b>${code}</b>\nВведите его в ArtStudio.`);
   }
   return { found: true, name: l.name };
 }
@@ -223,7 +223,7 @@ export function enable(userId, nonce, code) {
   }
   links.delete(nonce);
   db.prepare('UPDATE users SET tg_chat_id = ?, tg_name = ?, twofa = 1 WHERE id = ?').run(l.chatId, l.name || '', userId);
-  tg.sendMessage(l.chatId, '✅ Готово: при входе в VideoTool код будет приходить сюда.').catch(() => {});
+  tg.sendMessage(l.chatId, '✅ Готово: при входе в ArtStudio код будет приходить сюда.').catch(() => {});
   return newBackupCodes(userId);
 }
 

@@ -171,7 +171,7 @@ test('login needs the Telegram code; wrong codes are limited', async () => {
   assert.equal(ok.status, 200);
   assert.equal(ok.data.user.login, 'me@example.com');
   assert.equal((await b('GET', '/api/me')).status, 200);
-  assert.match(await lastSent(/код из Telegram/), /Вход в VideoTool \(код из Telegram\)/);
+  assert.match(await lastSent(/код из Telegram/), /Вход в ArtStudio \(код из Telegram\)/);
 
   // The challenge is single-use.
   assert.equal((await b('POST', '/api/auth/2fa', { challenge: ch.challenge, code })).status, 410);

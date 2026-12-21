@@ -1,6 +1,6 @@
-# VideoTool — личная студия AI-видео с учётом расходов
+# ArtStudio — личная студия AI-видео с учётом расходов
 
-> **Установка:** на своём компьютере — двойной щелчок по `VideoTool.bat` (Windows), `VideoTool.command` (macOS) или `./videotool.sh` (Linux), на сервере — пошагово в [INSTALL.md](INSTALL.md). **Условия использования:** [LICENSE.md](LICENSE.md). **Что нового:** [CHANGELOG.md](CHANGELOG.md).
+> **Установка:** на своём компьютере — двойной щелчок по `ArtStudio.bat` (Windows), `ArtStudio.command` (macOS) или `./artstudio.sh` (Linux), на сервере — пошагово в [INSTALL.md](INSTALL.md). **Условия использования:** [LICENSE.md](LICENSE.md). **Что нового:** [CHANGELOG.md](CHANGELOG.md).
 
 Удобный интерфейс к API [888api.xin](https://888api.xin/docs) (Seedance 2.0/2.5/2.6, HappyWan, Wan 3.0, Kling 4.5, MiniMax H3 и др.) для себя: создаёте видео, а приложение показывает, сколько это стоит в **юанях и сумах**, сколько вы потратили за день, неделю и месяц, и на сколько хватит баланса 888API.
 
@@ -191,17 +191,17 @@ docker compose up -d
 ### Включить вход через Telegram
 
 1. В Telegram откройте [@BotFather](https://t.me/BotFather), отправьте `/newbot`, придумайте имя бота. BotFather пришлёт токен вида `123456789:AA…`.
-2. В VideoTool: «Настройки» → «Безопасность» → вставьте токен → «Подключить бота». (Или задайте `TELEGRAM_BOT_TOKEN` в `.env`.)
+2. В ArtStudio: «Настройки» → «Безопасность» → вставьте токен → «Подключить бота». (Или задайте `TELEGRAM_BOT_TOKEN` в `.env`.)
 3. «Включить вход через Telegram» → откройте бота по кнопке и нажмите «Старт» → введите код, который пришлёт бот.
 4. Сохраните резервные коды.
 
-Серверу нужен доступ к `api.telegram.org`. Используйте отдельного бота только для VideoTool: приложение читает его сообщения через `getUpdates`, поэтому у бота не должно быть webhook.
+Серверу нужен доступ к `api.telegram.org`. Используйте отдельного бота только для ArtStudio: приложение читает его сообщения через `getUpdates`, поэтому у бота не должно быть webhook.
 
 **Если доступа к Telegram нет и резервные коды потеряны:** добавьте в `.env` строку `TWO_FACTOR_OFF=true` и перезапустите сервис — вход снова будет только по паролю. Затем уберите строку.
 
 Если открываете приложение не только на своём компьютере, поставьте перед ним nginx или Caddy с HTTPS и включите `COOKIE_SECURE=true` и `TRUST_PROXY=true`.
 
-Все данные лежат в `DATA_DIR`: база `videotool.db` (задачи, пополнения, настройки), готовые видео в `videos/`, медиатека (референсы из студии и файлы Холста) в `assets/` и кэш прайса. Бэкапьте эту папку. На хостинге, который при деплое заново выкладывает папку приложения из git, задайте `DATA_DIR` вне неё (например, `/home/<user>/videotool-data`), иначе данные пропадут при следующем деплое.
+Все данные лежат в `DATA_DIR`: база `videotool.db` (задачи, пополнения, настройки), готовые видео в `videos/`, медиатека (референсы из студии и файлы Холста) в `assets/` и кэш прайса. Бэкапьте эту папку. На хостинге, который при деплое заново выкладывает папку приложения из git, задайте `DATA_DIR` вне неё (например, `/home/<user>/artstudio-data`), иначе данные пропадут при следующем деплое.
 
 ### Основные настройки `.env`
 
@@ -232,13 +232,13 @@ docker compose up -d
 ## Сборка архива для покупателя
 
 ```bash
-npm run release                # dist/videotool-<версия>.zip
-npm run release -- --windows   # и dist/videotool-<версия>-windows.zip с Node.js и зависимостями внутри
+npm run release                # dist/artstudio-<версия>.zip
+npm run release -- --windows   # и dist/artstudio-<версия>-windows.zip с Node.js и зависимостями внутри
 ```
 
 Сборка также пишет `dist/latest.json` — номер версии и список изменений. Выложите его по публичному адресу из `about.json` → `updateUrl` (например, GitHub Gist или свой сайт), а архивы — туда, куда указывает `channel` (Telegram-канал для покупателей). Установленные копии проверяют `updateUrl` дважды в день и показывают владельцу, что вышла новая версия; ставится она через `Update.bat` / `update.command` / `update.sh` (файлы программы заменяются, `.env` и `data` остаются, прежние файлы — в `backup/`).
 
-Архив собирается из последнего коммита (`git archive`): в него попадают программа, `INSTALL.md`, `LICENSE.md`, `CHANGELOG.md`, `.env.example`, файлы Docker и файлы запуска (`VideoTool.bat`, `VideoTool.command`, `videotool.sh`); `.env`, папка данных, тесты и история git — нет. Перед сборкой поднимите версию в `package.json` и допишите `CHANGELOG.md`.
+Архив собирается из последнего коммита (`git archive`): в него попадают программа, `INSTALL.md`, `LICENSE.md`, `CHANGELOG.md`, `.env.example`, файлы Docker и файлы запуска (`ArtStudio.bat`, `ArtStudio.command`, `artstudio.sh`); `.env`, папка данных, тесты и история git — нет. Перед сборкой поднимите версию в `package.json` и допишите `CHANGELOG.md`.
 
 ## Тесты
 

@@ -1,4 +1,4 @@
-// VideoTool frontend — vanilla JS SPA (no build step).
+// ArtStudio frontend — vanilla JS SPA (no build step).
 import { checkReferences } from './specRules.js';
 import { ic } from './icons.js';
 
@@ -46,7 +46,8 @@ const I18N = {
     'refs.auto': 'Метки {tags} добавятся в конец описания автоматически — так модель поймёт, какой файл чей. Можно вставить их в нужное место текста.',
     'refs.allTagged': '✓ Все референсы упомянуты в описании',
     'refs.badTag': 'В описании есть {tag}, а такого референса нет — уберите метку или добавьте файл.',
-    'studio.perSec': '{p} / сек', 'studio.perVideo': 'за ролик',
+    'studio.perSec': '{p} / сек', 'studio.perSecUnit': 'за секунду', 'studio.perVideo': 'за ролик',
+    'studio.autoNow': 'самый дешёвый рабочий · работают {w} из {n}', 'studio.autoOffShort': 'только выбранный канал',
     'studio.refVideoBilled': 'Цена за {n} с ролика + {v} с референс-видео.',
     'studio.refVideoUnknown': 'Цена вырастет на длину референс-видео (считаю её…).',
     'studio.refVideoHold': 'При запуске 888API держит ¥{cny} (видео до {n} с), лишнее сразу возвращает.',
@@ -229,7 +230,8 @@ const I18N = {
     'refs.auto': "{tags} belgilari tavsif oxiriga avtomatik qo'shiladi — model qaysi fayl nima ekanini tushunadi. Ularni matnning kerakli joyiga qo'yish mumkin.",
     'refs.allTagged': '✓ Barcha referenslar tavsifda tilga olingan',
     'refs.badTag': "Tavsifda {tag} bor, lekin bunday referens yo'q — belgini olib tashlang yoki fayl qo'shing.",
-    'studio.perSec': '{p} / soniya', 'studio.perVideo': 'bitta video',
+    'studio.perSec': '{p} / soniya', 'studio.perSecUnit': 'soniyasiga', 'studio.perVideo': 'bitta video',
+    'studio.autoNow': 'eng arzon ishlayotgani · {n} tadan {w} tasi ishlayapti', 'studio.autoOffShort': 'faqat tanlangan kanal',
     'studio.refVideoBilled': 'Narx: {n} s video + {v} s referens-video.',
     'studio.refVideoUnknown': 'Narx referens-video uzunligiga qarab oshadi (hisoblanmoqda…).',
     'studio.refVideoHold': 'Ishga tushirishda 888API ¥{cny} ushlab turadi (video {n} s gacha), ortig‘ini darhol qaytaradi.',
@@ -461,9 +463,11 @@ function toast(message, type = 'info', ms = 4200) {
   setTimeout(() => el.remove(), ms);
 }
 
-function openModal(html, { wide = false } = {}) {
+function openModal(html, { wide = false, picker = false } = {}) {
   $('#modalBody').innerHTML = html;
   $('.modal-card').classList.toggle('wide', wide);
+  // The model picker: filters stay on top, only the list scrolls.
+  $('.modal-card').classList.toggle('picker', picker);
   $('#modal').hidden = false;
   document.body.style.overflow = 'hidden';
   return $('#modalBody');
@@ -1470,10 +1474,10 @@ function ratingTag(m) {
 function autoChannelRow(m) {
   const list = lineOf(m);
   const working = list.filter(channelWorks).length;
-  return `<label class="row small check-row auto-channel"><span class="switch"><input type="checkbox" id="autoChannel" ${autoOn() ? 'checked' : ''} /><span></span></span>
-    <span>${ic('zap')}${t('studio.auto')}<span class="dim">${autoOn()
-      ? t('studio.autoOn', { line: m.line.name, n: list.length, w: working, ch: m.id })
-      : t('studio.autoOff', { line: m.line.name, n: list.length })}</span></span></label>`;
+  return `<label class="auto-channel" title="${esc(autoOn() ? t('studio.autoOn', { line: m.line.name, n: list.length, w: working, ch: m.id }) : t('studio.autoOff', { line: m.line.name, n: list.length }))}">
+    <span class="ac-ico">${ic('zap')}</span>
+    <span class="ac-text"><b>${t('studio.auto')}</b><small>${autoOn() ? t('studio.autoNow', { w: working, n: list.length }) : t('studio.autoOffShort')}</small></span>
+    <span class="switch"><input type="checkbox" id="autoChannel" ${autoOn() ? 'checked' : ''} /><span></span></span></label>`;
 }
 
 /** Can the model take the references already added in the studio? */
@@ -1500,6 +1504,22 @@ function refTagState(prompt, counts) {
     for (let i = 1; i <= n; i++) if (!new RegExp(`@${kind}${i}(?!\\d)`, 'i').test(prompt)) missing.push(`@${kind}${i}`);
   }
   return { missing, bad, total: (counts.image || 0) + (counts.video || 0) + (counts.audio || 0) };
+}
+
+/**
+ * After file N of a kind is removed: its tags (every mention) leave the text, and tags of the
+ * files after it go down by one, so @image3 still means the same picture.
+ */
+function renumberRefTags(prompt, kind, removed) {
+  return String(prompt)
+    .replace(new RegExp(`@${kind}(\\d+)(?!\\d)`, 'gi'), (tag, n) => {
+      const i = Number(n);
+      if (i === removed) return '';
+      return i > removed ? `@${kind}${i - 1}` : tag;
+    })
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ +([,.;:!?])/g, '$1')
+    .replace(/^[ \t]+/gm, '');
 }
 
 function refTagHint(prompt, counts) {
@@ -1624,17 +1644,18 @@ function renderStudio() {
 
         <div class="step">
           <div class="step-title">${t('studio.model')}</div>
-          <button type="button" class="model-btn" id="pickModel">
-            ${m ? familyBadge(m.family) : ''}
-            <span style="min-width:0">
-              <div class="name">${m ? esc(modelName(m)) : state.models.length ? t('studio.choose') : t('models.loading')}</div>
-              ${channelName(m) ? `<div class="chan">${esc(channelName(m))}</div>` : ''}
-              ${m ? `<div class="meta">${channelName(m) ? '' : `${esc(m.family)} · ${esc(m.resolutions.join('/'))} · `}${m.perSecond ? t('studio.perSec', { p: sum(priceFor(m, f.seconds) / f.seconds) }) : t('studio.perVideo')}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}</div>
-              <div class="tags" style="margin-top:4px">${ratingTag(m)}</div>` : ''}
-            </span>
-            <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
-          </button>
-          ${m?.line ? autoChannelRow(m) : ''}
+          <div class="model-card${m?.line ? ' has-auto' : ''}">
+            <button type="button" class="model-btn" id="pickModel">
+              ${m ? familyBadge(m.family) : ''}
+              <span class="mb-main">
+                <span class="name">${m ? esc(modelName(m)) : state.models.length ? t('studio.choose') : t('models.loading')}</span>
+                ${m ? `<span class="mb-sub">${ratingTag(m)}${m.provider && m.provider !== '888' ? `<span class="tag-s">${t('models.via', { p: PROVIDER_NAMES[m.provider] })}</span>` : ''}${channelName(m) ? `<span class="chan" title="${esc(channelName(m))}">${esc(channelName(m))}</span>` : `<span class="mb-fam">${esc(m.family)} · ${esc(m.resolutions.join('/'))}</span>`}</span>` : ''}
+              </span>
+              ${m ? `<span class="mb-price">${m.perSecond ? `<b>${sum(priceFor(m, f.seconds) / f.seconds)}</b><small>${t('studio.perSecUnit')}</small>` : `<small>${t('studio.perVideo')}</small>`}</span>` : ''}
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+            ${m?.line ? autoChannelRow(m) : ''}
+          </div>
           ${!m?.down && m?.rating?.score != null && m.rating.score < 60 ? `<div class="notice warn" style="margin-top:10px">${t('studio.lowRating', { n: m.rating.score })}</div>` : ''}
           ${m?.down ? `<div class="notice warn" style="margin-top:10px">${t('studio.modelDown', { t: new Date(m.down.since * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) })}</div>` : ''}
         </div>
@@ -1893,6 +1914,9 @@ function bindStudio() {
     if (rm) {
       const [kind, i] = rm.dataset.remove.split(':');
       state.refs[kind].splice(Number(i), 1);
+      // Files after the removed one move up a number: keep every tag in the text on the same file.
+      state.form.prompt = renumberRefTags(state.form.prompt, kind.slice(0, -1), Number(i) + 1);
+      saveForm();
       renderStudio();
       return;
     }
@@ -2154,7 +2178,7 @@ function openModelPicker() {
     <div id="mauto"></div>
     <div class="chips" style="margin-top:8px" id="mfam"></div>
     <div class="model-list" id="mlist"></div>`,
-    { wide: true },
+    { wide: true, picker: true },
   );
   const seconds = Number(state.form.seconds) || 5;
   const draw = () => {
@@ -2235,8 +2259,12 @@ function openModelPicker() {
           const famRes = resOf.get(m.id) || m.resolutions;
           return `<button type="button" class="model-row ${m.variants?.some((v) => v.id === state.form.model) || m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
             ${familyBadge(m.family)}
-            <div class="info"><div class="title">${esc(m.lineName ? (m.variants ? m.lineName : modelName(m)) : m.familyName || modelName(m))}</div>${m.lineName ? `<div class="chan">${esc(m.variants ? m.familyName : m.id)}</div>` : ''}${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}${m.hints?.length ? `<div class="desc hints">${esc(m.hints.join(' · '))}</div>` : ''}<div class="tags">${modelTags(m, famRes)}</div></div>
-            <div class="price">${m.variants && famRes.length > 1 ? `<small>${t('models.from')}</small>` : ''}${sum(priceFor(m, d, m.resolutions[0]))}<small>${m.variants ? `${m.resolutions[0]} · ` : ''}${t('models.forDur', { n: d })}</small></div>
+            <div class="info">
+              <div class="title-row"><span class="title">${esc(m.lineName ? (m.variants ? m.lineName : modelName(m)) : m.familyName || modelName(m))}</span>${m.lineName ? `<span class="chan">${esc(m.variants ? m.familyName : m.id)}</span>` : ''}</div>
+              ${m.description || m.hints?.length ? `<div class="desc" title="${esc([m.description, ...(m.hints || [])].filter(Boolean).join('\n'))}">${esc([m.description, ...(m.hints || [])].filter(Boolean).join(' · '))}</div>` : ''}
+              <div class="tags">${modelTags(m, famRes)}</div>
+            </div>
+            <div class="price">${m.variants && famRes.length > 1 ? `<small class="from">${t('models.from')}</small>` : ''}<b>${sum(priceFor(m, d, m.resolutions[0]))}</b><small>${m.variants ? `${m.resolutions[0]} · ` : ''}${t('models.forDur', { n: d })}</small></div>
           </button>`;
         })
         .join('')
@@ -2969,7 +2997,7 @@ async function aboutCard(after) {
 // The «Обновления» part of the About card: a newer version with its notes, or when it last checked.
 function updatesBlock(a) {
   const u = a.updates || {};
-  const how = `Закройте окно VideoTool, скачайте архив новой версии и запустите <b>Update.bat</b> (Windows) или <b>update.command</b> (macOS) из папки программы — он сам найдёт архив рядом с программой или в «Загрузках». Настройки и видео сохранятся, прежние файлы — в папке <code>backup</code>.`;
+  const how = `Закройте окно ArtStudio, скачайте архив новой версии и запустите <b>Update.bat</b> (Windows) или <b>update.command</b> (macOS) из папки программы — он сам найдёт архив рядом с программой или в «Загрузках». Настройки и видео сохранятся, прежние файлы — в папке <code>backup</code>.`;
   if (u.available) {
     const v = u.available;
     const where = v.download || a.channel;
@@ -3105,7 +3133,7 @@ function askPassword(title, text, okLabel, danger = false) {
       <h2>${esc(title)}</h2>
       <p class="muted small" style="margin:6px 0 0">${esc(text)}</p>
       <form id="pwForm" class="stack" style="margin-top:16px">
-        <div class="field"><label class="label" for="pwIn">Пароль от VideoTool</label>
+        <div class="field"><label class="label" for="pwIn">Пароль от ArtStudio</label>
           <input class="input" id="pwIn" type="password" autocomplete="current-password" required /></div>
         <button class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-block" type="submit">${esc(okLabel)}</button>
       </form>`);
@@ -3120,7 +3148,7 @@ function askPassword(title, text, okLabel, danger = false) {
 }
 
 function showBackupCodes(codes) {
-  const text = `Резервные коды VideoTool (каждый работает один раз)\n\n${codes.join('\n')}\n`;
+  const text = `Резервные коды ArtStudio (каждый работает один раз)\n\n${codes.join('\n')}\n`;
   const body = openModal(`
     <h2>Резервные коды</h2>
     <p class="muted small" style="margin:6px 0 0">Если Telegram будет недоступен, войдите по одному из этих кодов. Каждый код работает один раз.
@@ -3144,7 +3172,7 @@ function showBackupCodes(codes) {
   $('#bcSave', body).addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    a.download = 'videotool-backup-codes.txt';
+    a.download = 'artstudio-backup-codes.txt';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });

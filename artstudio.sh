@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# VideoTool on macOS / Linux: double-click VideoTool.command (macOS) or run ./videotool.sh.
+# ArtStudio on macOS / Linux: double-click ArtStudio.command (macOS) or run ./artstudio.sh.
 cd "$(dirname "$0")" || exit 1
 if [ -x node/bin/node ]; then export PATH="$PWD/node/bin:$PATH"; fi
 pause() { if [ -t 0 ]; then read -r -p "Нажмите Enter, чтобы закрыть…" _; fi; }
@@ -15,6 +15,6 @@ fi
 if [ ! -f .env ]; then
   node src/setup.js || { pause; exit 1; }
 fi
-echo "VideoTool запускается. Не закрывайте это окно, пока работаете в студии."
+echo "ArtStudio запускается. Не закрывайте это окно, пока работаете в студии."
 node src/main.js
 pause

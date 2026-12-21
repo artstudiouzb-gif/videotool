@@ -1,9 +1,9 @@
-// Builds the archive a buyer gets: dist/videotool-<version>.zip with the program, the install
+// Builds the archive a buyer gets: dist/artstudio-<version>.zip with the program, the install
 // guide, the license and an example .env. Taken from the last commit (`git archive`), so files that
 // are not committed (.env, data/, node_modules/) and the git history never get into it.
-// With --windows it also builds dist/videotool-<version>-windows.zip: the same files plus a portable
+// With --windows it also builds dist/artstudio-<version>-windows.zip: the same files plus a portable
 // node.exe and the installed node_modules, so on Windows the buyer only unzips and double-clicks
-// VideoTool.bat. Needs the zip and unzip commands and access to nodejs.org.
+// ArtStudio.bat. Needs the zip and unzip commands and access to nodejs.org.
 // Also writes dist/latest.json for the update check (see about.json → updateUrl).
 // Usage: npm run release            (or: npm run release -- --windows)
 import { execFileSync } from 'node:child_process';
@@ -25,7 +25,7 @@ const FILES = [
   'src', 'public', 'package.json', 'package-lock.json',
   'Dockerfile', '.dockerignore', 'docker-compose.yml', '.env.example',
   'README.md', 'INSTALL.md', 'LICENSE.md', 'CHANGELOG.md',
-  'VideoTool.bat', 'VideoTool.command', 'videotool.sh', 'about.json',
+  'ArtStudio.bat', 'ArtStudio.command', 'artstudio.sh', 'about.json',
   'Update.bat', 'update.command', 'update.sh',
 ];
 for (const f of FILES) {
@@ -43,9 +43,9 @@ if (!about.author || !(about.telegram || about.email || about.phone || about.web
 
 const dist = path.join(root, 'dist');
 fs.mkdirSync(dist, { recursive: true });
-const out = path.join(dist, `videotool-${version}.zip`);
+const out = path.join(dist, `artstudio-${version}.zip`);
 fs.rmSync(out, { force: true });
-git('archive', '--format=zip', `--prefix=videotool-${version}/`, '-o', out, 'HEAD', '--', ...FILES);
+git('archive', '--format=zip', `--prefix=artstudio-${version}/`, '-o', out, 'HEAD', '--', ...FILES);
 // latest.json: upload it to the address in about.json → updateUrl, and every installed copy
 // learns about this version within half a day (Settings → About and a banner).
 const notes = (fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').split(/^## /m)[1] || '')
@@ -71,7 +71,7 @@ if (process.argv.includes('--windows')) {
   }
   const work = fs.mkdtempSync(path.join(dist, 'win-'));
   try {
-    const name = `videotool-${version}`;
+    const name = `artstudio-${version}`;
     run('unzip', ['-q', out, '-d', work]);
     const app = path.join(work, name);
     // Express is plain JavaScript, so modules installed here run on Windows as they are.

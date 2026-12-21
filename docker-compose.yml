@@ -1,7 +1,7 @@
 # Запуск в Docker: docker compose up -d
 # Настройки — в файле .env рядом с этим файлом (скопируйте .env.example в .env и заполните).
 services:
-  videotool:
+  artstudio:
     build: .
     restart: unless-stopped
     env_file: .env

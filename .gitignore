@@ -4,3 +4,7 @@ data/
 *.log
 dist/
 backup/
+
+# Telegram bot of the landing: token and visitors stay on the server
+landing/bot/config.php
+landing/bot/data/
