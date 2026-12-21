@@ -8,10 +8,12 @@ if (major < 22 || (major === 22 && minor < 13)) {
   process.exit(1);
 }
 
-const { start } = await import('./server.js');
-
-start().catch((err) => {
-  // A setting to fix: the message alone, without a stack trace.
-  console.error(err.code === 'CONFIG' ? `Ошибка настройки: ${err.message}` : err);
-  process.exit(1);
-});
+// No top-level await here: Hostinger's wrapper loads this file with require(),
+// which refuses ES modules that use it (ERR_REQUIRE_ASYNC_MODULE → 503).
+import('./server.js')
+  .then(({ start }) => start())
+  .catch((err) => {
+    // A setting to fix: the message alone, without a stack trace.
+    console.error(err.code === 'CONFIG' ? `Ошибка настройки: ${err.message}` : err);
+    process.exit(1);
+  });

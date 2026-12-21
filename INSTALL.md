@@ -172,7 +172,7 @@ pm2 save && pm2 startup
 
 ArtStudio, Ulugbek Pulatov
 
-- Telegram: [t.me/artstudiouz](https://t.me/artstudiouz)
+- Telegram-бот: [@artstudiouzbot](https://t.me/artstudiouzbot) — вопросы, покупка, помощь
 - Сайт: [artstudio.uz](https://artstudio.uz)
 
 Контакты также есть в программе: «Настройки → О программе».
