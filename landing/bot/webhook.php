@@ -28,7 +28,7 @@ try {
 /* ------------------------------------------------------------------ */
 
 /**
- * The /start payload: <source>[-<plan>|-topup][_<lang>], e.g. site_uz, site-pro_uz, site-topup_uz, insta, blogger1_ru.
+ * The /start payload: <source>[-<plan>][_<lang>], e.g. site_uz, site-pro_uz, insta, blogger1_ru.
  * Telegram allows A-Z a-z 0-9 _ - in it, up to 64 characters.
  */
 function parse_payload(string $p): array
@@ -37,7 +37,7 @@ function parse_payload(string $p): array
     $lang = null;
     if (preg_match('/^(.*)_(ru|uz)$/', $p, $m)) { $p = $m[1]; $lang = $m[2]; }
     [$source, $plan] = array_pad(explode('-', $p, 2), 2, null);
-    if ($plan !== null && $plan !== 'topup' && !isset($T['plans'][$plan])) $plan = null;
+    if ($plan !== null && !isset($T['plans'][$plan])) $plan = null;
     return ['source' => $source !== '' ? $source : null, 'plan' => $plan, 'lang' => $lang];
 }
 
@@ -75,7 +75,6 @@ function price_keys(string $lang): array
     foreach ($T['plans'] as $id => $p) {
         $rows[] = [['text' => (!empty($p['star']) ? '⭐ ' : '') . $p['name'][$lang] . ' — ' . sum_fmt($p['price'], $lang), 'callback_data' => "plan:$id"]];
     }
-    $rows[] = [['text' => $T[$lang]['btn_topup'], 'callback_data' => 'topup']];
     $rows[] = [['text' => $T[$lang]['btn_back'], 'callback_data' => 'menu']];
     return ['inline_keyboard' => $rows];
 }
@@ -86,8 +85,8 @@ function menu(string $lang): array
     $t = $T[$lang];
     return ['inline_keyboard' => [
         [['text' => $t['btn_price'], 'callback_data' => 'price'], ['text' => $t['btn_features'], 'callback_data' => 'features']],
-        [['text' => $t['btn_topup'], 'callback_data' => 'topup'], ['text' => $t['btn_ask'], 'callback_data' => 'ask']],
-        [['text' => $t['btn_site'], 'url' => $CFG['site'] . ($lang === 'ru' ? '?lang=ru' : '')], ['text' => $t['btn_lang'], 'callback_data' => 'lang']],
+        [['text' => $t['btn_ask'], 'callback_data' => 'ask'], ['text' => $t['btn_lang'], 'callback_data' => 'lang']],
+        [['text' => $t['btn_site'], 'url' => $CFG['site'] . ($lang === 'ru' ? '?lang=ru' : '')]],
     ]];
 }
 
@@ -165,10 +164,6 @@ function act(array $from, int $chat, string $lang, string $what, ?int $editId = 
         show($chat, $lang, 'price', $editId);
         remember($from, $lang, ['price_at' => time()]);
         tell_owner($from, '💰 Смотрит цены', $lang);
-    } elseif ($what === 'topup') {
-        show($chat, $lang, 'topup', $editId, null, back($lang, 'price'));
-        remember($from, $lang, ['topup_at' => time()]);
-        tell_owner($from, '💳 <b>Хочет пополнить баланс провайдера</b>', $lang);
     } elseif (str_starts_with($what, 'plan:') && isset($T['plans'][substr($what, 5)])) {
         $id = substr($what, 5);
         $p = $T['plans'][$id];
@@ -199,12 +194,11 @@ function on_message(array $msg): void
         $isNew = remember($from, $lang, $pl['source'] ? ['source' => $pl['source']] : []);
         if ($isNew) tell_owner($from, '🆕 <b>Новый посетитель</b>' . ($pl['source'] === 'site' ? ' с сайта' : ''), $lang);
         show($chat, $lang, 'hello');
-        // «Tanlash» on a price card opens its package; the site's top-up block opens the top-up request.
-        if ($pl['plan']) act($from, $chat, $lang, $pl['plan'] === 'topup' ? 'topup' : 'plan:' . $pl['plan']);
+        if ($pl['plan']) act($from, $chat, $lang, 'plan:' . $pl['plan']); // «Tanlash» on the site's price card
         return;
     }
     $lang = lang_of($from);
-    if (preg_match('~^/(price|topup)\b~', $text, $m)) { act($from, $chat, $lang, $m[1]); return; }
+    if (preg_match('~^/price\b~', $text)) { act($from, $chat, $lang, 'price'); return; }
     if (preg_match('~^/features\b~', $text)) { show($chat, $lang, 'features'); return; }
     if (preg_match('~^/lang\b~', $text)) { $lang = $lang === 'uz' ? 'ru' : 'uz'; remember($from, $lang); show($chat, $lang, 'hello'); return; }
     if (preg_match('~^/menu\b~', $text)) { show($chat, $lang, 'hello'); return; }
@@ -247,14 +241,14 @@ function on_owner(array $msg): void
         "Это панель автора.\n\n• Сообщения клиентов приходят сюда.\n• Чтобы ответить, сделайте <b>Ответить (Reply)</b> на сообщение клиента — ответ уйдёт ему от имени бота. Можно текст, фото, файл, голосовое.\n• /stats — посетители по источникам, кто смотрел цены и выбрал пакет.\n\nВсего посетителей: <b>$users</b>"]);
 }
 
-/** For the owner: visitors per source, and how far they got (prices → package → top-up). */
+/** For the owner: visitors per source, and how far they got (prices → package). */
 function stats_text(): string
 {
     global $T;
     $users = store_update(fn (&$d) => $d['users']);
     $week = time() - 7 * 86400;
     $by = [];
-    $tot = ['all' => 0, 'week' => 0, 'price' => 0, 'plan' => 0, 'topup' => 0];
+    $tot = ['all' => 0, 'week' => 0, 'price' => 0, 'plan' => 0];
     $plans = [];
     foreach ($users as $u) {
         $s = $u['source'] ?? '—';
@@ -264,11 +258,10 @@ function stats_text(): string
         if (($u['since'] ?? 0) >= $week) $tot['week']++;
         if (!empty($u['price_at'])) { $by[$s]['price']++; $tot['price']++; }
         if (!empty($u['plan'])) { $by[$s]['plan']++; $tot['plan']++; $plans[$u['plan']] = ($plans[$u['plan']] ?? 0) + 1; }
-        if (!empty($u['topup_at'])) $tot['topup']++;
     }
     uasort($by, fn ($a, $b) => $b['all'] <=> $a['all']);
     $out = "📊 <b>Статистика бота</b>\n\nВсего: <b>{$tot['all']}</b> · за 7 дней: <b>{$tot['week']}</b>\n"
-        . "Смотрели цены: <b>{$tot['price']}</b> · выбрали пакет: <b>{$tot['plan']}</b> · пополнение: <b>{$tot['topup']}</b>\n";
+        . "Смотрели цены: <b>{$tot['price']}</b> · выбрали пакет: <b>{$tot['plan']}</b>\n";
     if ($plans) {
         $out .= "\nПакеты:";
         foreach ($plans as $id => $n) $out .= ' ' . h($T['plans'][$id]['name']['ru'] ?? $id) . " — <b>$n</b>;";
@@ -295,7 +288,6 @@ function on_button(array $q): void
             show($chat, $lang, 'hello', $msgId);
             break;
         case 'price':
-        case 'topup':
             act($from, $chat, $lang, $data, $msgId);
             break;
         case 'features':

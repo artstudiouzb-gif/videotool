@@ -49,15 +49,11 @@ return [
         'price_foot' => "ℹ️ Generatsiya narxga kirmaydi: u uchun provayderga uning narxida to‘laysiz, bizdan ustama yo‘q.\n\nPaketni tanlang 👇",
         'chosen' => "✅ <b>%s</b> — %s\n\nAjoyib tanlov! Muallif to‘lov ma’lumotlarini shu yerga yuboradi.\n\n"
             . "Ishni tezlashtirish uchun bitta xabarda yozing: kompyuteringiz qanaqa (Windows yoki Mac) va dastur nima uchun kerak (biznes, blog, studiya).",
-        'topup' => "💳 <b>Provayder balansini to‘ldirish</b>\n\n"
-            . "888API’ni Alipay orqali to‘ldirish noqulay bo‘lsa, yordam beramiz: siz so‘mda to‘laysiz, biz balansingizni to‘ldiramiz.\n\n"
-            . "Qancha summa kerakligini va qaysi provayder ekanini (888API, Brioi yoki kie.ai) bitta xabarda yozing — narx va shartlarni yuboramiz.",
         'ask' => "💬 Savolingizni bitta xabarda yozing — rasm yoki ovozli xabar yuborsangiz ham bo‘ladi. Javob shu yerga keladi.",
         'got' => "✅ Xabaringiz yetib bordi! Muallif tez orada shu yerda javob beradi.",
         'sum' => 'so‘m',
         'btn_price' => '💰 Narxlar',
         'btn_features' => '✨ Imkoniyatlar',
-        'btn_topup' => '💳 Balansni to‘ldirish',
         'btn_ask' => '💬 Savol berish',
         'btn_lang' => '🌐 Русский',
         'btn_site' => '🔗 Sayt',
@@ -83,15 +79,11 @@ return [
         'price_foot' => "ℹ️ Генерации в цену не входят: их вы оплачиваете провайдеру по его ценам, без нашей наценки.\n\nВыберите пакет 👇",
         'chosen' => "✅ <b>%s</b> — %s\n\nОтличный выбор! Автор пришлёт сюда данные для оплаты.\n\n"
             . "Чтобы было быстрее, напишите одним сообщением: какой у вас компьютер (Windows или Mac) и для чего программа (бизнес, блог, студия).",
-        'topup' => "💳 <b>Пополнение баланса провайдера</b>\n\n"
-            . "Если пополнять 888API через Alipay неудобно, поможем: вы платите в сумах, мы пополняем ваш баланс.\n\n"
-            . "Напишите одним сообщением, какая сумма нужна и у какого провайдера (888API, Brioi или kie.ai) — пришлём цену и условия.",
         'ask' => "💬 Напишите вопрос одним сообщением — можно с фото или голосовым. Ответ придёт сюда.",
         'got' => "✅ Сообщение получено! Автор ответит здесь в ближайшее время.",
         'sum' => 'сум',
         'btn_price' => '💰 Цены',
         'btn_features' => '✨ Что умеет',
-        'btn_topup' => '💳 Пополнить баланс',
         'btn_ask' => '💬 Задать вопрос',
         'btn_lang' => "🌐 O‘zbekcha",
         'btn_site' => '🔗 Сайт',
@@ -106,14 +98,14 @@ return [
             'description' => "Seedance, Kling, HappyWan, MiniMax, Gemini Omni va boshqa video AI’lar bitta qulay oynada.\n\n"
                 . "• Har bir rolik narxi so‘mda — oldindan\n• Kompyuteringizda ishlaydi\n• Interfeys o‘zbek va rus tilida\n• Ilk xaridorlarga −50%\n\n"
                 . "Narxlarni ko‘rish yoki muallifga savol berish uchun «Start»ni bosing.",
-            'commands' => ['start' => 'Boshlash', 'price' => 'Narxlar', 'features' => 'Imkoniyatlar', 'topup' => 'Balansni to‘ldirish', 'lang' => "Русский / O‘zbekcha"],
+            'commands' => ['start' => 'Boshlash', 'price' => 'Narxlar', 'features' => 'Imkoniyatlar', 'lang' => "Русский / O‘zbekcha"],
         ],
         'ru' => [
             'short' => 'ArtStudio — все видео-нейросети в одном окне. Цены, вопросы, помощь с установкой. Первым покупателям −50%.',
             'description' => "Seedance, Kling, HappyWan, MiniMax, Gemini Omni и другие видео-нейросети в одном удобном окне.\n\n"
                 . "• Цена каждого ролика в сумах — заранее\n• Работает на вашем компьютере\n• Интерфейс на узбекском и русском\n• Первым покупателям −50%\n\n"
                 . "Нажмите «Старт», чтобы посмотреть цены или задать вопрос автору.",
-            'commands' => ['start' => 'Начать', 'price' => 'Цены', 'features' => 'Что умеет программа', 'topup' => 'Пополнить баланс', 'lang' => "O‘zbekcha / Русский"],
+            'commands' => ['start' => 'Начать', 'price' => 'Цены', 'features' => 'Что умеет программа', 'lang' => "O‘zbekcha / Русский"],
         ],
     ],
 ];
