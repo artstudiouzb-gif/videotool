@@ -1,5 +1,6 @@
 // VideoTool frontend — vanilla JS SPA (no build step).
 import { checkReferences } from './specRules.js';
+import { ic } from './icons.js';
 
 // ------------------------------------------------------------------ i18n
 const I18N = {
@@ -55,16 +56,16 @@ const I18N = {
     'now.retry': '888API перегружен и задачу не принял (денег не взял). Отправим ещё раз сами через {t}.',
     'now.retryNow': '888API перегружен — отправляем ещё раз…',
     'now.review': 'Ответ 888API потерялся — ищем задачу в журнале 888API',
-    'now.notify': '🔔 Сообщить, когда будет готово', 'now.notifyTitle': 'Уведомление и звук, даже если вкладка свёрнута',
-    'now.notifyOn': '🔔 Сообщим, когда будет готово', 'now.notifyDenied': 'Браузер запретил уведомления — разрешите их в настройках сайта (значок замка в адресной строке)',
+    'now.notify': 'Сообщить, когда будет готово', 'now.notifyTitle': 'Уведомление и звук, даже если вкладка свёрнута',
+    'now.notifyOn': 'Сообщим, когда будет готово', 'now.notifyDenied': 'Браузер запретил уведомления — разрешите их в настройках сайта (значок замка в адресной строке)',
     'now.open': 'Показать',
-    'notify.done': '✅ Видео готово', 'notify.failed': '⚠️ Видео не получилось',
+    'notify.done': 'Видео готово', 'notify.failed': 'Видео не получилось',
     'studio.retryLater': '888API сейчас перегружен и задачу не принял, денег не взял. Через 2 минуты отправим ещё раз автоматически.',
-    'studio.enhance': '✨ Улучшить', 'studio.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт для видео',
+    'studio.enhance': 'Улучшить', 'studio.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт для видео',
     'studio.translate': 'EN', 'studio.translateTitle': 'Перевести на английский — модели лучше понимают английский',
-    'studio.savePrompt': '💾 Сохранить', 'studio.myPrompts': '📚 Мои промпты', 'studio.undoEnhance': '↶ Вернуть',
+    'studio.savePrompt': 'Сохранить', 'studio.myPrompts': 'Мои промпты', 'studio.undoEnhance': '↶ Вернуть',
     'studio.enhanced': 'Готово (модель {m}{c}). Не понравилось — «↶ Вернуть».', 'studio.saved': 'Промпт сохранён в «Мои промпты»',
-    'studio.promptsTitle': 'Мои промпты', 'studio.promptsEmpty': 'Сохранённых промптов пока нет. Нажмите «💾 Сохранить» под описанием — или сохраните текст на холсте.',
+    'studio.promptsTitle': 'Мои промпты', 'studio.promptsEmpty': 'Сохранённых промптов пока нет. Нажмите «Сохранить» под описанием — или сохраните текст на холсте.',
     'studio.use': 'Вставить', 'studio.needText': 'Сначала напишите описание', 'studio.promptDelete': 'Удалить промпт?',
     'models.title': 'Выбор модели', 'models.all': 'Все', 'models.withPhoto': 'С фото', 'models.sortPrice': 'Дешевле',
     'models.down': 'сейчас недоступна', 'models.failing': 'сбои за 24 ч',
@@ -90,7 +91,7 @@ const I18N = {
     'status.failed': 'Ошибка', 'status.review': 'Проверка',
     'job.waiting': 'Ждём очередь…', 'job.generating': 'Генерируем видео…', 'job.failed': 'Не получилось',
     'job.refunded': 'Деньги возвращены на баланс', 'job.review': '888API не прислал номер задачи, поэтому прогресс не виден. Ищем задачу в журнале 888API.',
-    'job.check': '🔎 Проверить в 888API', 'job.setTask': '# Указать номер', 'job.dismiss': 'Не создано',
+    'job.check': 'Проверить в 888API', 'job.setTask': '# Указать номер', 'job.dismiss': 'Не создано',
     'job.setTaskPrompt': 'Номер задачи из консоли 888API (888api.xin → Задачи), например task_…',
     'job.dismissConfirm': 'Отметить видео как несозданное? Делайте это, только если в консоли 888API этой задачи нет.',
     'job.checkedAt': 'проверено в {t}', 'job.found': 'Задача найдена — следим за прогрессом', 'job.stillReview': 'Пока не найдено. Проверим ещё раз автоматически.',
@@ -137,7 +138,7 @@ const I18N = {
     'exp.allTotal': 'Всего за период', 'exp.allHint': 'все сервисы, в сумах', 'exp.spentP': 'Потрачено · {p}', 'exp.balanceP': 'Баланс: {b}',
     'models.via': 'через {p}', 'models.count': 'моделей: {n}', 'models.foundIn': 'Ещё в {p}: {n}',
     'money.credits': 'списано {n} кр.', 'money.hintKie': 'По данным задачи kie.ai, обновлено в {t}',
-    'job.checkKie': '🔎 Номер на kie.ai → Logs', 'job.retryKie': '↻ Забрать с kie.ai',
+    'job.checkKie': 'Номер на kie.ai → Logs', 'job.retryKie': '↻ Забрать с kie.ai',
     'kie.title': 'kie.ai', 'kie.balance': 'Баланс kie.ai', 'kie.spent': 'Потрачено за период',
     'kie.rate': 'Курс кредита', 'kie.rateLine': '{r} сум за кредит · ${u} = {usd} сум',
     'kie.rate.funding': 'по вашим пополнениям kie.ai', 'kie.rate.cbu': 'по курсу доллара ЦБ ($0.005 за кредит)', 'kie.rate.manual': 'по курсу доллара из настроек',
@@ -147,7 +148,7 @@ const I18N = {
     'pm.notEnough888': 'На 888API ¥{have}, а нужно ¥{need}', 'pm.addFunding': 'Внести пополнение',
     'pm.overBudget': 'Это видео превысит бюджет месяца ({spent} из {budget}). Всё равно создать?',
     'pm.monthBudget': 'Месяц: {spent} из {budget}', 'pm.monthSpent': 'За месяц: {spent}',
-    'pm.cost': 'себестоимость ¥{cny} · курс {rate}', 'pm.loginText': 'Войдите в свой аккаунт.',
+    'pm.cost': 'себестоимость ¥{cny} · курс {rate}', 'pm.loginText': 'Войдите, чтобы открыть студию.', 'auth.loginPm': 'Логин', 'auth.showPass': 'Показать пароль', 'auth.hidePass': 'Скрыть пароль', 'auth.needLogin': 'Введите логин', 'auth.needPass': 'Введите пароль',
     'exp.title': 'Расходы', 'exp.subtitle': 'Сколько стоят ваши видео в каждом сервисе — в его деньгах и в сумах по вашему курсу.',
     'exp.today': 'Сегодня', 'exp.week': '7 дней', 'exp.month': 'Этот месяц', 'exp.all': 'Всё время',
     'exp.balance': 'Баланс 888API', 'exp.enough': 'хватит на ~{v} видео · ~{d} дн.', 'exp.enoughV': 'хватит на ~{v} видео',
@@ -238,16 +239,16 @@ const I18N = {
     'now.retry': "888API ortiqcha yuklangan va vazifani qabul qilmadi (pul olmadi). {t} dan keyin o'zimiz qayta yuboramiz.",
     'now.retryNow': '888API ortiqcha yuklangan — qayta yuboryapmiz…',
     'now.review': "888API javobi yo'qoldi — vazifani 888API jurnalidan qidiryapmiz",
-    'now.notify': '🔔 Tayyor bo\'lganda xabar berish', 'now.notifyTitle': "Bildirishnoma va ovoz, hatto tab yig'ilgan bo'lsa ham",
-    'now.notifyOn': '🔔 Tayyor bo\'lganda xabar beramiz', 'now.notifyDenied': "Brauzer bildirishnomalarni taqiqladi — sayt sozlamalarida ruxsat bering (manzil qatoridagi qulf belgisi)",
+    'now.notify': 'Tayyor bo\'lganda xabar berish', 'now.notifyTitle': "Bildirishnoma va ovoz, hatto tab yig'ilgan bo'lsa ham",
+    'now.notifyOn': 'Tayyor bo\'lganda xabar beramiz', 'now.notifyDenied': "Brauzer bildirishnomalarni taqiqladi — sayt sozlamalarida ruxsat bering (manzil qatoridagi qulf belgisi)",
     'now.open': "Ko'rsatish",
-    'notify.done': '✅ Video tayyor', 'notify.failed': '⚠️ Video chiqmadi',
+    'notify.done': 'Video tayyor', 'notify.failed': 'Video chiqmadi',
     'studio.retryLater': "888API hozir ortiqcha yuklangan va vazifani qabul qilmadi, pul olmadi. 2 daqiqadan keyin avtomatik qayta yuboramiz.",
-    'studio.enhance': '✨ Yaxshilash', 'studio.enhanceTitle': "Sun'iy intellekt g'oyani video uchun batafsil inglizcha promptga aylantiradi",
+    'studio.enhance': 'Yaxshilash', 'studio.enhanceTitle': "Sun'iy intellekt g'oyani video uchun batafsil inglizcha promptga aylantiradi",
     'studio.translate': 'EN', 'studio.translateTitle': 'Ingliz tiliga tarjima — modellar inglizchani yaxshiroq tushunadi',
-    'studio.savePrompt': '💾 Saqlash', 'studio.myPrompts': '📚 Promptlarim', 'studio.undoEnhance': '↶ Qaytarish',
+    'studio.savePrompt': 'Saqlash', 'studio.myPrompts': 'Promptlarim', 'studio.undoEnhance': '↶ Qaytarish',
     'studio.enhanced': "Tayyor (model {m}{c}). Yoqmasa — «↶ Qaytarish».", 'studio.saved': 'Prompt «Promptlarim»ga saqlandi',
-    'studio.promptsTitle': 'Promptlarim', 'studio.promptsEmpty': "Saqlangan promptlar hali yo'q. Tavsif ostidagi «💾 Saqlash»ni bosing — yoki matnni xolstda saqlang.",
+    'studio.promptsTitle': 'Promptlarim', 'studio.promptsEmpty': "Saqlangan promptlar hali yo'q. Tavsif ostidagi «Saqlash»ni bosing — yoki matnni xolstda saqlang.",
     'studio.use': "Qo'yish", 'studio.needText': 'Avval tavsif yozing', 'studio.promptDelete': "Prompt o'chirilsinmi?",
     'models.title': 'Model tanlash', 'models.all': 'Hammasi', 'models.withPhoto': 'Rasm bilan', 'models.sortPrice': 'Arzonroq',
     'models.down': 'hozir ishlamayapti', 'models.failing': '24 soatda nosozlik',
@@ -273,7 +274,7 @@ const I18N = {
     'status.failed': 'Xato', 'status.review': 'Tekshiruv',
     'job.waiting': 'Navbat kutilmoqda…', 'job.generating': 'Video yaratilmoqda…', 'job.failed': 'Muvaffaqiyatsiz',
     'job.refunded': 'Pul balansga qaytarildi', 'job.review': "888API vazifa raqamini yubormadi, shuning uchun jarayon ko'rinmaydi. Vazifani 888API jurnalidan qidiryapmiz.",
-    'job.check': '🔎 888API da tekshirish', 'job.setTask': '# Raqamni kiritish', 'job.dismiss': 'Yaratilmadi',
+    'job.check': '888API da tekshirish', 'job.setTask': '# Raqamni kiritish', 'job.dismiss': 'Yaratilmadi',
     'job.setTaskPrompt': '888API konsolidagi vazifa raqami (888api.xin → Vazifalar), masalan task_…',
     'job.dismissConfirm': "Video yaratilmadi deb belgilaysizmi? Faqat 888API konsolida bu vazifa bo'lmasa shunday qiling.",
     'job.checkedAt': 'tekshirildi: {t}', 'job.found': 'Vazifa topildi — jarayonni kuzatyapmiz', 'job.stillReview': "Hozircha topilmadi. Avtomatik ravishda yana tekshiramiz.",
@@ -311,7 +312,7 @@ const I18N = {
     'err.INSUFFICIENT_KIE': 'kie.ai da kredit yetarli emas',
     'models.via': '{p} orqali', 'models.count': 'modellar: {n}', 'models.foundIn': '{p} da yana: {n}',
     'money.credits': '{n} kr. yechildi', 'money.hintKie': "kie.ai vazifasi ma'lumoti, yangilangan: {t}",
-    'job.checkKie': '🔎 Raqam: kie.ai → Logs', 'job.retryKie': '↻ kie.ai dan olish',
+    'job.checkKie': 'Raqam: kie.ai → Logs', 'job.retryKie': '↻ kie.ai dan olish',
     'kie.title': 'kie.ai', 'kie.balance': 'kie.ai balansi', 'kie.spent': 'Davr uchun sarflangan',
     'kie.rate': 'Kredit kursi', 'kie.rateLine': "kredit uchun {r} so'm · ${u} = {usd} so'm",
     'kie.rate.funding': "kie.ai to'ldirishlaringiz bo'yicha", 'kie.rate.cbu': "MB dollar kursi bo'yicha (kredit $0.005)", 'kie.rate.manual': "sozlamalardagi dollar kursi bo'yicha",
@@ -330,7 +331,7 @@ const I18N = {
     'pm.notEnough888': "888API'da ¥{have}, kerak ¥{need}", 'pm.addFunding': "To'ldirishni yozish",
     'pm.overBudget': "Bu video oylik byudjetdan oshadi ({spent} / {budget}). Baribir yaratilsinmi?",
     'pm.monthBudget': 'Oy: {spent} / {budget}', 'pm.monthSpent': 'Oy davomida: {spent}',
-    'pm.cost': 'tannarx ¥{cny} · kurs {rate}', 'pm.loginText': 'Akkauntingizga kiring.',
+    'pm.cost': 'tannarx ¥{cny} · kurs {rate}', 'pm.loginText': 'Studiyani ochish uchun kiring.', 'auth.loginPm': 'Login', 'auth.showPass': "Parolni ko'rsatish", 'auth.hidePass': 'Parolni yashirish', 'auth.needLogin': 'Loginni kiriting', 'auth.needPass': 'Parolni kiriting',
     'exp.title': 'Xarajatlar', 'exp.subtitle': "Har bir xizmatda videolaringiz narxi — uning pulida va kursingiz bo'yicha so'mda.",
     'exp.today': 'Bugun', 'exp.week': '7 kun', 'exp.month': 'Shu oy', 'exp.all': 'Butun vaqt',
     'exp.balance': '888API balansi', 'exp.enough': '~{v} videoga · ~{d} kunga yetadi', 'exp.enoughV': '~{v} videoga yetadi',
@@ -477,7 +478,8 @@ document.addEventListener('keydown', (e) => e.key === 'Escape' && !$('#modal').h
 
 const FAMILY_COLORS = {
   'Seedance 2.5': ['#7c5cff', 'S2.5'], 'Seedance 2.0': ['#5b7cff', 'S2'], Wan: ['#ff7a45', 'W'], MiniMax: ['#e0457b', 'MM'],
-  'Sora 2': ['#10a37f', 'So'], Magi: ['#c39b1d', 'Mg'],
+  'Sora 2': ['#10a37f', 'So'], Magi: ['#c39b1d', 'Mg'], HappyWan: ['#f0883e', 'HW'], Muse: ['#d0508a', 'Mu'],
+  'Seedance 2.6': ['#8e6bff', 'S2.6'], Seedance: ['#6f66ff', 'S'], PixVerse: ['#3a9bdc', 'PV'], Vidu: ['#2bb3a0', 'Vi'],
   'Gemini Omni': ['#4285f4', 'GO'], Kling: ['#00b39b', 'K'], 'Google Nano Banana': ['#e8a700', 'NB'],
 };
 function familyBadge(family) {
@@ -533,6 +535,8 @@ function setUser(user) {
   $$('.admin-only').forEach((el) => (el.hidden = !user?.isAdmin));
   $$('.pm-only').forEach((el) => (el.hidden = !PM() || !user));
   $$('.rs-only').forEach((el) => (el.hidden = PM()));
+  // Personal mode before sign-in: only the sign-in card, no menu that leads back to it.
+  document.body.classList.toggle('signed-out', PM() && !user);
   paintBalance();
 }
 function setBalance(balance) {
@@ -624,18 +628,18 @@ $('#logoutBtn').addEventListener('click', async () => {
   render();
 });
 
-function openAuth(mode = 'login', after) {
-  const body = openModal(`
-    <h2>${t('auth.welcome')}</h2>
-    <p class="muted small" style="margin:6px 0 0">${PM() ? t('pm.loginText') : t('auth.subtitle')}</p>
+/** The sign-in form, shared by the dialog and the sign-in page. */
+function authFormHtml() {
+  return `
     <div class="auth-switch" ${PM() ? 'hidden' : ''}>
       <button type="button" data-mode="login">${t('auth.login')}</button>
       <button type="button" data-mode="register">${t('auth.register')}</button>
     </div>
-    <form id="authForm" class="stack" autocomplete="on">
+    <form id="authForm" class="stack auth-form" autocomplete="on" novalidate>
       <div class="field">
-        <label class="label" for="aLogin">${t('auth.loginField')}</label>
-        <input class="input" id="aLogin" name="login" autocomplete="username" placeholder="+998 90 123 45 67" required />
+        <label class="label" for="aLogin">${PM() ? t('auth.loginPm') : t('auth.loginField')}</label>
+        <input class="input" id="aLogin" name="login" autocomplete="username" autocapitalize="none" spellcheck="false"
+          ${PM() ? '' : 'placeholder="+998 90 123 45 67"'} required />
       </div>
       <div class="field" data-reg>
         <label class="label" for="aName">${t('auth.name')}</label>
@@ -643,37 +647,65 @@ function openAuth(mode = 'login', after) {
       </div>
       <div class="field">
         <label class="label" for="aPass">${t('auth.password')}</label>
-        <input class="input" id="aPass" name="password" type="password" minlength="6" required />
+        <div class="pass-wrap">
+          <input class="input" id="aPass" name="password" type="password" minlength="6" required />
+          <button type="button" class="pass-eye" id="aEye" aria-label="${esc(t('auth.showPass'))}" aria-pressed="false">${ic('eye')}</button>
+        </div>
       </div>
-      <div class="error-text" id="aErr"></div>
+      <div class="error-text" id="aErr" role="alert"></div>
       <button class="btn btn-primary btn-lg btn-block" type="submit" id="aSubmit"></button>
-    </form>`);
+    </form>`;
+}
+
+function wireAuth(root, mode, after) {
   const setMode = (m) => {
     mode = m;
-    $$('.auth-switch button', body).forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
-    $('[data-reg]', body).hidden = m !== 'register';
-    $('#aSubmit', body).textContent = m === 'login' ? t('auth.submitLogin') : t('auth.submitRegister');
-    $('#aPass', body).autocomplete = m === 'login' ? 'current-password' : 'new-password';
-    $('#aErr', body).textContent = '';
+    $$('.auth-switch button', root).forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
+    $('[data-reg]', root).hidden = m !== 'register';
+    $('#aSubmit', root).textContent = m === 'login' ? t('auth.submitLogin') : t('auth.submitRegister');
+    $('#aPass', root).autocomplete = m === 'login' ? 'current-password' : 'new-password';
+    $('#aErr', root).textContent = '';
   };
-  $$('.auth-switch button', body).forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $$('.auth-switch button', root).forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   setMode(mode);
-  $('#aLogin', body).focus();
-  $('#authForm', body).addEventListener('submit', async (e) => {
+  $('#aEye', root).addEventListener('click', (e) => {
+    const pass = $('#aPass', root);
+    const show = pass.type === 'password';
+    pass.type = show ? 'text' : 'password';
+    e.currentTarget.innerHTML = ic(show ? 'eyeOff' : 'eye');
+    e.currentTarget.setAttribute('aria-pressed', String(show));
+    e.currentTarget.setAttribute('aria-label', t(show ? 'auth.hidePass' : 'auth.showPass'));
+  });
+  $('#aLogin', root).focus();
+  $('#authForm', root).addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = $('#aSubmit', body);
+    const btn = $('#aSubmit', root);
+    const err = $('#aErr', root);
+    const fd = Object.fromEntries(new FormData(e.target));
+    if (!String(fd.login || '').trim()) { err.textContent = t('auth.needLogin'); return $('#aLogin', root).focus(); }
+    if (!fd.password) { err.textContent = t('auth.needPass'); return $('#aPass', root).focus(); }
     btn.disabled = true;
+    btn.classList.add('is-busy');
     try {
-      const fd = Object.fromEntries(new FormData(e.target));
       const r = await api('POST', mode === 'login' ? '/api/auth/login' : '/api/auth/register', fd);
       if (r.twoFactor) return openTwoFactor(r.twoFactor, after);
       await finishLogin(r.user, after);
-    } catch (err) {
-      $('#aErr', body).textContent = errText(err);
+    } catch (ex) {
+      err.textContent = errText(ex);
+      $('#aPass', root).select();
     } finally {
       btn.disabled = false;
+      btn.classList.remove('is-busy');
     }
   });
+}
+
+function openAuth(mode = 'login', after) {
+  const body = openModal(`
+    <h2>${t('auth.welcome')}</h2>
+    <p class="muted small" style="margin:6px 0 0">${PM() ? t('pm.loginText') : t('auth.subtitle')}</p>
+    ${authFormHtml()}`);
+  wireAuth(body, mode, after);
 }
 
 async function finishLogin(user, after) {
@@ -938,7 +970,7 @@ function schedulePoll() {
     for (const j of state.jobs) {
       const prev = before.get(j.id);
       if (prev && prev !== j.status && j.status === 'completed') {
-        toast(`✅ ${t('status.completed')}: ${cleanPrompt(j.prompt).slice(0, 60)}`, 'ok');
+        toast(`${t('status.completed')}: ${cleanPrompt(j.prompt).slice(0, 60)}`, 'ok');
         notifyDone(j.id, true, cleanPrompt(j.prompt));
       }
       if (prev && prev !== j.status && j.status === 'failed') {
@@ -957,22 +989,22 @@ function jobMedia(j) {
     return `<video src="/api/jobs/${j.id}/video" controls preload="metadata" playsinline></video>`;
   }
   if (j.status === 'failed') {
-    return `<div class="state"><div style="font-size:28px">⚠️</div><div>${t('job.failed')}</div>
+    return `<div class="state"><div class="state-ic bad">${ic('alert')}</div><div>${t('job.failed')}</div>
       ${j.error ? `<div class="small" style="margin-top:6px">${esc(j.error.slice(0, 260))}</div>` : ''}
       ${j.errorOriginal ? `<details class="err-orig"><summary>${t('job.errorOriginal')}</summary>
         <div>${esc(j.errorOriginal.slice(0, 400))}</div>${j.errorRequestId ? `<div>${t('job.requestId')}: <code>${esc(j.errorRequestId)}</code></div>` : ''}</details>` : ''}
       ${j.refunded ? `<div class="small" style="color:var(--ok);margin-top:6px">${refundedText(j)}</div>` : ''}</div>`;
   }
-  if (j.status === 'completed') return `<div class="state"><div style="font-size:28px">🎞</div><div class="small">${t('job.noFile')}</div></div>`;
+  if (j.status === 'completed') return `<div class="state"><div class="state-ic">${ic('film')}</div><div class="small">${t('job.noFile')}</div></div>`;
   if (j.status === 'review') {
     const time = (ts) => new Date(ts * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
-    return `<div class="state job-review"><div style="font-size:28px">⏳</div>
+    return `<div class="state job-review"><div class="state-ic">${ic('clock')}</div>
       <div class="small">${provText(t('job.review'), j.provider)}${PM() ? '' : ` ${t('job.reviewHeld')}`}</div>
       ${j.error ? `<div class="dim small" style="margin-top:8px">${esc(j.error.slice(0, 200))}</div>` : ''}
       ${j.reviewNote ? `<div class="small review-note">${esc(j.reviewNote)}${j.checkedAt ? ` <span class="dim">· ${t('job.checkedAt', { t: time(j.checkedAt) })}</span>` : ''}</div>` : ''}</div>`;
   }
   const generating = j.status === 'in_progress';
-  if (j.retryAt) return `<div class="state"><div style="font-size:28px">⏳</div><div class="small">${esc(retryText(j))}</div></div>`;
+  if (j.retryAt) return `<div class="state"><div class="state-ic">${ic('clock')}</div><div class="small">${esc(retryText(j))}</div></div>`;
   return `<div class="state"${j.taskId ? ` title="${esc(j.taskId)}"` : ''}><div class="spinner"></div><div>${generating ? t('job.generating') : t('job.waiting')}</div>
     <div class="progress ${j.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, j.progress)}%"></i></div>
     <div class="dim small" style="margin-top:6px"><span data-pct>${j.progress > 0 ? `${j.progress}% · ` : ''}</span><span data-elapsed>${elapsed(j)}</span></div>
@@ -989,7 +1021,7 @@ function moneyTag(j) {
   if (isKie(j)) {
     // kie.ai reports what the task cost; failed tasks are not charged.
     if (!(m.credits > 0)) return j.status === 'failed' ? `<span class="tag-s" title="${esc(t('money.hintKie', { t: when }))}">${t('money.none')}</span>` : '';
-    return `<span class="tag-s" title="${esc(t('money.hintKie', { t: when }))}">💸 ${t('money.credits', { n: Math.round(m.credits * 10) / 10 })}</span>`;
+    return `<span class="tag-s" title="${esc(t('money.hintKie', { t: when }))}">${ic('coins')}${t('money.credits', { n: Math.round(m.credits * 10) / 10 })}</span>`;
   }
   const n = (v) => v.toFixed(2);
   const hint = esc(provText(t('money.hint', { t: new Date(m.at * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) }), j.provider));
@@ -999,10 +1031,10 @@ function moneyTag(j) {
   if (m.charged > 0 && m.refunded >= m.charged - 0.005) {
     text = t('money.back', { n: n(m.refunded) });
   } else if (m.charged > 0 && m.refunded > 0) {
-    text = `💸 ${t('money.charged', { n: n(m.charged) })} · ${t('money.refunded', { n: n(m.refunded) })}`;
+    text = `${ic('coins')}${t('money.charged', { n: n(m.charged) })} · ${t('money.refunded', { n: n(m.refunded) })}`;
     cls = 'mid';
   } else if (m.charged > 0) {
-    text = `💸 ${t('money.charged', { n: n(m.charged) })}`;
+    text = `${ic('coins')}${t('money.charged', { n: n(m.charged) })}`;
     if (j.status === 'failed') {
       text += ` · ${t('money.noRefund')}`;
       cls = 'mid';
@@ -1013,13 +1045,13 @@ function moneyTag(j) {
   return `<span class="tag-s ${cls}" title="${hint}">${text}</span>`;
 }
 
-/** The channels a video went through: "⚡ авто" and "🔁 канал 2" with what failed before. */
+/** The channels a video went through: "авто" and "канал 2" with what failed before. */
 function attemptsTag(j) {
   const tags = [];
-  if (j.params?.auto) tags.push(`<span class="tag-s" title="${esc(t('job.autoHint'))}">⚡ ${t('studio.autoShort')}</span>`);
+  if (j.params?.auto) tags.push(`<span class="tag-s" title="${esc(t('job.autoHint'))}">${ic('zap')}${t('studio.autoShort')}</span>`);
   if (j.attempts?.length) {
     const hint = j.attempts.map((a, i) => `${i + 1}. ${a.model}: ${a.error || ''}`).join('\n');
-    tags.push(`<span class="tag-s mid" title="${esc(t('job.attemptsHint', { list: hint }))}">🔁 ${t('job.channelN', { n: j.attempts.length + 1 })}</span>`);
+    tags.push(`<span class="tag-s mid" title="${esc(t('job.attemptsHint', { list: hint }))}">${ic('repeat')}${t('job.channelN', { n: j.attempts.length + 1 })}</span>`);
   }
   return tags.join('');
 }
@@ -1056,12 +1088,12 @@ function jobCard(j) {
       </div>
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1" download>${t('job.download')}</a>` : ''}
-        ${j.status === 'review' && (!isKie(j) || j.taskId) ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${isKie(j) ? t('job.retryKie') : provText(t('job.check'), j.provider)}</button>` : ''}
-        ${j.status === 'review' && isKie(j) && !j.taskId ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${t('job.checkKie')}</a>` : ''}
+        ${j.status === 'review' && (!isKie(j) || j.taskId) ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${ic('search')}${isKie(j) ? t('job.retryKie') : provText(t('job.check'), j.provider)}</button>` : ''}
+        ${j.status === 'review' && isKie(j) && !j.taskId ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${ic('search')}${t('job.checkKie')}</a>` : ''}
         ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>
           <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
         ${ACTIVE.has(j.status) ? '' : `<button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>`}
-        ${j.status === 'completed' && j.hasVideo && state.config?.providers?.['888'] ? `<button class="btn btn-sm btn-ghost" data-voice="${j.id}" title="${esc(t('job.voiceTitle'))}">🎙 ${t('job.voice')}</button>` : ''}
+        ${j.status === 'completed' && j.hasVideo && state.config?.providers?.['888'] ? `<button class="btn btn-sm btn-ghost" data-voice="${j.id}" title="${esc(t('job.voiceTitle'))}">${ic('mic')}${t('job.voice')}</button>` : ''}
         ${['completed', 'failed'].includes(j.status) ? `<button class="btn btn-sm btn-ghost" data-delete="${j.id}" title="${t('job.delete')}" style="margin-left:auto">✕</button>` : ''}
       </div>
     </div>
@@ -1124,7 +1156,7 @@ function nowItem(j) {
   const mins = (Date.now() / 1000 - j.createdAt) / 60;
   let note;
   if (j.retryAt) note = `<span class="now-warn">${esc(retryText(j))}</span>`;
-  else if (j.status === 'review') note = `<span class="now-warn">⏳ ${provText(t('now.review'), j.provider)}</span>`;
+  else if (j.status === 'review') note = `<span class="now-warn">${ic('clock')}${provText(t('now.review'), j.provider)}</span>`;
   else {
     note = `${j.progress > 0 ? `${j.progress}% · ` : ''}${elapsed(j)}${typ ? ` · ${t('now.typical', { n: typ })}` : ''}`;
     if (typ && mins > typ * 1.5 + 2) note += ` · <span class="now-warn">${provText(t('now.slow'), j.provider)}</span>`;
@@ -1147,11 +1179,11 @@ function nowPanel() {
   const canAsk = 'Notification' in window && Notification.permission === 'default';
   const denied = 'Notification' in window && Notification.permission === 'denied';
   const bell = canAsk
-    ? `<button type="button" class="btn btn-sm btn-ghost" id="notifyAsk" title="${esc(t('now.notifyTitle'))}">${t('now.notify')}</button>`
-    : denied ? `<span class="dim small" title="${esc(t('now.notifyDenied'))}">🔕</span>`
-      : 'Notification' in window ? `<span class="dim small">${t('now.notifyOn')}</span>` : '';
+    ? `<button type="button" class="btn btn-sm btn-ghost" id="notifyAsk" title="${esc(t('now.notifyTitle'))}">${ic('bell')}${t('now.notify')}</button>`
+    : denied ? `<span class="dim small" title="${esc(t('now.notifyDenied'))}">${ic('bellOff')}</span>`
+      : 'Notification' in window ? `<span class="dim small now-bell">${ic('bell')}${t('now.notifyOn')}</span>` : '';
   return `<div class="card now-panel" id="nowPanel">
-    <div class="now-top"><h3>⚡ ${t('now.title')} <span class="chip-n">${list.length}</span></h3>${bell}</div>
+    <div class="now-top"><h3>${ic('zap')}${t('now.title')} <span class="chip-n">${list.length}</span></h3>${bell}</div>
     ${list.map(nowItem).join('')}
   </div>`;
 }
@@ -1409,17 +1441,17 @@ function modelTags(m, resolutions = m.resolutions) {
   tags.push(`<span class="tag-s ${resolutions.some((r) => resRank(r) >= 3) ? 'hd' : ''}">${esc(resolutions.join('/'))}</span>`);
   tags.push(`<span class="tag-s">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</span>`);
   if (!m.textToVideo) tags.push(`<span class="tag-s mid">${t('models.i2vOnly')}</span>`);
-  if (m.maxImages) tags.push(`<span class="tag-s">🖼 ${t('models.photo', { n: m.maxImages })}</span>`);
-  if (m.maxVideos) tags.push(`<span class="tag-s">🎬 ${t('models.video')}</span>`);
-  if (m.maxAudios) tags.push(`<span class="tag-s">🎵 ${t('models.audio')}</span>`);
-  if (m.sound) tags.push(`<span class="tag-s">🔊 ${t('models.sound')}</span>`);
-  if (m.faces) tags.push(`<span class="tag-s">👤 ${t('models.faces')}</span>`);
-  if (m.down) tags.push(`<span class="tag-s badtag">⛔ ${t('models.down')}</span>`);
+  if (m.maxImages) tags.push(`<span class="tag-s">${ic('image')}${t('models.photo', { n: m.maxImages })}</span>`);
+  if (m.maxVideos) tags.push(`<span class="tag-s">${ic('video')}${t('models.video')}</span>`);
+  if (m.maxAudios) tags.push(`<span class="tag-s">${ic('music')}${t('models.audio')}</span>`);
+  if (m.sound) tags.push(`<span class="tag-s">${ic('volume')}${t('models.sound')}</span>`);
+  if (m.faces) tags.push(`<span class="tag-s">${ic('user')}${t('models.faces')}</span>`);
+  if (m.down) tags.push(`<span class="tag-s badtag">${ic('ban')}${t('models.down')}</span>`);
   else if (m.stats?.status === 'unavailable') tags.push(`<span class="tag-s badtag">⚠ ${t('models.failing')}</span>`);
   tags.push(ratingTag(m));
   const own = m.rating?.own;
   if (own && own.ok + own.failed > 0) tags.push(`<span class="tag-s">${t('models.own', { ok: own.ok, n: own.ok + own.failed })}</span>`);
-  if (m.stats?.avgDurationMs) tags.push(`<span class="tag-s">⏱ ${t('models.avg', { n: Math.max(1, Math.round(m.stats.avgDurationMs / 60000)) })}</span>`);
+  if (m.stats?.avgDurationMs) tags.push(`<span class="tag-s">${ic('clock')}${t('models.avg', { n: Math.max(1, Math.round(m.stats.avgDurationMs / 60000)) })}</span>`);
   return tags.join('');
 }
 
@@ -1439,7 +1471,7 @@ function autoChannelRow(m) {
   const list = lineOf(m);
   const working = list.filter(channelWorks).length;
   return `<label class="row small check-row auto-channel"><span class="switch"><input type="checkbox" id="autoChannel" ${autoOn() ? 'checked' : ''} /><span></span></span>
-    <span>⚡ ${t('studio.auto')}<span class="dim">${autoOn()
+    <span>${ic('zap')}${t('studio.auto')}<span class="dim">${autoOn()
       ? t('studio.autoOn', { line: m.line.name, n: list.length, w: working, ch: m.id })
       : t('studio.autoOff', { line: m.line.name, n: list.length })}</span></span></label>`;
 }
@@ -1474,7 +1506,7 @@ function refTagHint(prompt, counts) {
   const st = refTagState(prompt, counts);
   if (!st.total && !st.bad.length) return '';
   if (st.bad.length) return `<div class="ref-tags bad">⚠ ${esc(t('refs.badTag', { tag: st.bad.join(', ') }))}</div>`;
-  if (st.missing.length) return `<div class="ref-tags">🔗 ${esc(t('refs.auto', { tags: st.missing.join(', ') }))}</div>`;
+  if (st.missing.length) return `<div class="ref-tags">${ic('link')}${esc(t('refs.auto', { tags: st.missing.join(', ') }))}</div>`;
   return `<div class="ref-tags ok">${t('refs.allTagged')}</div>`;
 }
 
@@ -1580,12 +1612,12 @@ function renderStudio() {
           <textarea class="textarea" id="prompt" maxlength="${promptMax(m)}" placeholder="${esc(t('studio.promptPh'))}">${esc(f.prompt)}</textarea>
           <div id="refTagHint">${refTagHint(f.prompt, studioRefCounts())}</div>
           <div class="prompt-tools">
-            <button type="button" class="btn btn-sm" data-enhance="video" title="${esc(t('studio.enhanceTitle'))}">${t('studio.enhance')}</button>
+            <button type="button" class="btn btn-sm" data-enhance="video" title="${esc(t('studio.enhanceTitle'))}">${ic('sparkles')}${t('studio.enhance')}</button>
             <button type="button" class="btn btn-sm btn-ghost" data-enhance="translate" title="${esc(t('studio.translateTitle'))}">${t('studio.translate')}</button>
             ${promptUndo != null ? `<button type="button" class="btn btn-sm btn-ghost" id="promptUndo">${t('studio.undoEnhance')}</button>` : ''}
             <span class="prompt-tools-r">
-              <button type="button" class="btn btn-sm btn-ghost" id="savePrompt">${t('studio.savePrompt')}</button>
-              <button type="button" class="btn btn-sm btn-ghost" id="myPrompts">${t('studio.myPrompts')}</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="savePrompt">${ic('save')}${t('studio.savePrompt')}</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="myPrompts">${ic('book')}${t('studio.myPrompts')}</button>
             </span>
           </div>
         </div>
@@ -1639,19 +1671,19 @@ function renderStudio() {
           <div class="step-title">${t('studio.refs')}<span class="hint">${m.textToVideo ? t('studio.refsHint') : t('studio.refsRequired')}</span></div>
           <label class="drop" id="drop">
             <input type="file" id="fileInput" multiple hidden accept="${[m.maxImages ? 'image/png,image/jpeg,image/webp' : '', m.maxVideos ? 'video/mp4,video/quicktime' : '', m.maxAudios ? 'audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a' : ''].filter(Boolean).join(',')}" />
-            <div>📎 ${t('studio.drop')}</div>
+            <div>${ic('clip')}${t('studio.drop')}</div>
             <div class="dim small" style="margin-top:2px">${[
-              m.maxImages ? `🖼 ≤ ${framesOn() ? Math.min(2, m.maxImages) : m.maxImages}` : '',
-              m.maxVideos && !framesOn() ? `🎬 ≤ ${m.maxVideos}` : '',
-              m.maxAudios ? `🎵 ≤ ${m.maxAudios}` : '',
+              m.maxImages ? `${ic('image')}≤ ${framesOn() ? Math.min(2, m.maxImages) : m.maxImages}` : '',
+              m.maxVideos && !framesOn() ? `${ic('video')}≤ ${m.maxVideos}` : '',
+              m.maxAudios ? `${ic('music')}≤ ${m.maxAudios}` : '',
             ].filter(Boolean).join(' · ')} · ≤ 30 MB</div>
           </label>
           <div class="row wrap studio-lib-row">
-            <button type="button" class="btn btn-sm btn-ghost" id="fromLibrary">📁 ${t('studio.fromLibrary')}</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="fromLibrary">${ic('folder')}${t('studio.fromLibrary')}</button>
             <label class="studio-project" title="${esc(t('studio.projectHint'))}"><span class="dim small">${t('studio.project')}</span>
               <select class="select select-sm" id="projectSelect">${projectOptions()}</select></label>
           </div>
-          ${m.firstLast ? `<label class="row small check-row"><span class="switch"><input type="checkbox" id="framesMode" ${f.frames ? 'checked' : ''} /><span></span></span><span>🎞 ${t('studio.frames')}<span class="dim">${t('studio.framesHint')}</span></span></label>` : ''}
+          ${m.firstLast ? `<label class="row small check-row"><span class="switch"><input type="checkbox" id="framesMode" ${f.frames ? 'checked' : ''} /><span></span></span><span>${ic('film')}${t('studio.frames')}<span class="dim">${t('studio.framesHint')}</span></span></label>` : ''}
           <div class="refs" id="refs">${renderRefs()}</div>
           <div id="refProblem">${refProblemHtml()}</div>
           ${m.hints?.length ? `<ul class="model-hints">${m.hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
@@ -1684,7 +1716,7 @@ function renderStudio() {
               ? `<a class="btn btn-primary btn-lg btn-block" href="#/wallet">${t('studio.topup')}</a>`
               : lack888
                 ? `<a class="btn btn-primary btn-lg btn-block" href="#/expenses">${t('pm.addFunding')}</a>`
-                : `<button type="submit" class="btn btn-primary btn-lg btn-block" id="createBtn" title="Ctrl/⌘ + Enter">✨ ${t('studio.create')} · ${PM() ? '≈ ' : ''}${sum(price)}</button>`}
+                : `<button type="submit" class="btn btn-primary btn-lg btn-block" id="createBtn" title="Ctrl/⌘ + Enter">${ic('sparkles')}${t('studio.create')} · ${PM() ? '≈ ' : ''}${sum(price)}</button>`}
         </div>` : ''}
       </form>
 
@@ -1696,7 +1728,7 @@ function renderStudio() {
         </div>
         ${recent.length
           ? `<div class="jobs-grid" data-jobs-grid data-limit="6">${recent.map(jobCard).join('')}</div>`
-          : `<div class="empty"><div class="big">🎬</div><div>${t('videos.empty')}</div><div class="dim small">${t('videos.emptyText')}</div></div>`}
+          : `<div class="empty"><div class="big">${ic('video')}</div><div>${t('videos.empty')}</div><div class="dim small">${t('videos.emptyText')}</div></div>`}
       </section>
     </div>`;
 
@@ -1767,7 +1799,7 @@ function renderRefs() {
       const media =
         kind === 'images' ? `<img src="${esc(src)}" alt="" />`
           : kind === 'videos' ? `<video src="${esc(src)}" muted></video>`
-            : `<div class="ref-audio">🎵</div>`;
+            : `<div class="ref-audio">${ic('music')}</div>`;
       const frameTag = framesOn() && kind === 'images' ? t(i === 0 ? 'studio.firstFrame' : 'studio.lastFrame') : null;
       out.push(`<div class="ref ${r.loading ? 'loading' : ''}">${media}
         ${frameTag ? `<span class="tag">${frameTag}</span>` : `<span class="tag" data-insert="${label[kind]}${i + 1}">${label[kind]}${i + 1}</span>`}
@@ -1884,7 +1916,7 @@ const projectId = () => (state.folders || []).some((x) => x.id === state.form.fo
 function projectOptions() {
   const list = state.folders || [];
   return `<option value="">${esc(t('studio.noProject'))}</option>
-    ${list.map((x) => `<option value="${esc(x.id)}" ${x.id === projectId() ? 'selected' : ''}>📁 ${esc(x.name)}</option>`).join('')}
+    ${list.map((x) => `<option value="${esc(x.id)}" ${x.id === projectId() ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
     <option value="__new">＋ ${esc(t('studio.newProject'))}</option>`;
 }
 
@@ -1950,7 +1982,7 @@ async function pickFromLibrary() {
     const shown = usable.filter((a) => !folder || (folder === 'none' ? !a.folder : a.folder === folder));
     const chip = (v, label) => `<button type="button" class="chip ${folder === v ? 'active' : ''}" data-libfolder="${esc(v)}">${esc(label)}</button>`;
     $('#libFolders', body).innerHTML = folders.length
-      ? chip('', t('studio.libAll')) + folders.map((f) => chip(f.id, `📁 ${f.name}`)).join('') + chip('none', t('studio.libNone'))
+      ? chip('', t('studio.libAll')) + folders.map((f) => chip(f.id, f.name)).join('') + chip('none', t('studio.libNone'))
       : '';
     $('#libFolders', body).hidden = !folders.length;
     const on = picked();
@@ -1958,7 +1990,7 @@ async function pickFromLibrary() {
       <button type="button" class="lib-item ${on.has(a.ref) ? 'picked' : ''}" data-ref="${esc(a.ref)}" data-kind="${a.kind}" title="${esc(a.name || '')}">
         ${a.kind === 'image' ? `<img src="${esc(a.url)}" alt="" loading="lazy" />`
           : a.kind === 'video' ? `<video src="${esc(a.url)}#t=0.1" muted preload="metadata"></video>`
-            : '<div class="ref-audio">🎵</div>'}
+            : `<div class="ref-audio">${ic('music')}</div>`}
         <span>${esc((a.name || '').slice(0, 28))}</span>
       </button>`).join('')}</div>` : `<div class="empty">${t(folder ? 'studio.libFolderEmpty' : 'studio.libraryEmpty')}</div>`;
   };
@@ -2135,8 +2167,8 @@ function openModelPicker() {
       ${RES_FILTERS.map((r) => `<button type="button" class="chip ${filters.minRes === r ? 'active' : ''}" data-minres="${r}">${r === 'all' ? t('models.anyRes') : `${r}+`}</button>`).join('')}
       <span class="chip-sep"></span>
       ${inTab.some((m) => m.recommended) ? `<button type="button" class="chip" data-rec>✓ ${t('models.onlyRecommended')}</button>` : ''}
-      <button type="button" class="chip" data-photo>🖼 ${t('models.withPhoto')}</button>
-      ${hasRefs ? `<button type="button" class="chip" data-fit>📎 ${t('models.fit')}</button>` : ''}`;
+      <button type="button" class="chip" data-photo>${ic('image')}${t('models.withPhoto')}</button>
+      ${hasRefs ? `<button type="button" class="chip" data-fit>${ic('clip')}${t('models.fit')}</button>` : ''}`;
     $$('[role=tab][data-prov]', body).forEach((b) => {
       const p = b.dataset.prov;
       const meta = b.querySelector('.prov-meta');
@@ -2192,7 +2224,7 @@ function openModelPicker() {
       .sort((a, b) => b.list.length - a.list.length);
     const autoNow = autoOn() && current?.line;
     $('#mauto', body).innerHTML = autoRows.length ? `
-      <div class="auto-lines"><span class="dim small">⚡ ${t('models.autoPick')}</span>
+      <div class="auto-lines"><span class="dim small">${ic('zap')}${t('models.autoPick')}</span>
         ${autoRows.map((l) => `<button type="button" class="chip auto-line ${autoNow && current.line.key === l.line.key ? 'active' : ''}" data-autoline="${esc(l.line.key)}" title="${esc(t('models.autoLineHint', { n: l.list.length, w: l.ok }))}">
           <strong>${esc(l.line.name)}</strong><small>${t('models.from')} ${sum(l.cheapest)} · ${t('models.channels', { n: l.ok })}</small></button>`).join('')}
       </div>` : '';
@@ -2305,7 +2337,7 @@ function drawVideos() {
   $('#videosList').innerHTML = jobs.length
     ? `<div class="jobs-grid" data-jobs-grid data-filtered="1" data-limit="${videosLimit}">${jobs.map(jobCard).join('')}</div>
        ${list.length > videosLimit ? `<div style="text-align:center;margin-top:20px"><button class="btn btn-ghost" id="more">${t('videos.more')}</button></div>` : ''}`
-    : `<div class="empty"><div class="big">🔎</div><p class="muted">${t('videos.nothing')}</p></div>`;
+    : `<div class="empty"><div class="big">${ic('search')}</div><p class="muted">${t('videos.nothing')}</p></div>`;
   $('#more')?.addEventListener('click', () => { videosLimit += 24; drawVideos(); });
 }
 
@@ -2315,12 +2347,12 @@ function renderVideos() {
   if (!state.jobs.length) {
     app.innerHTML = `
       <div class="page-head"><div><h1>${t('videos.title')}</h1><p class="muted">${t('videos.subtitle')}</p></div></div>
-      <div class="empty"><div class="big">🎬</div><h3>${t('videos.empty')}</h3><p class="muted">${t('videos.emptyText')}</p><a class="btn btn-primary" href="#/studio">${t('videos.toStudio')}</a></div>`;
+      <div class="empty"><div class="big">${ic('video')}</div><h3>${t('videos.empty')}</h3><p class="muted">${t('videos.emptyText')}</p><a class="btn btn-primary" href="#/studio">${t('videos.toStudio')}</a></div>`;
     return;
   }
   app.innerHTML = `
     <div class="page-head"><div><h1>${t('videos.title')}</h1><p class="muted hide-m">${t('videos.subtitle')}</p></div>
-      <a class="btn btn-primary" href="#/studio">✨ ${t('videos.new')}</a></div>
+      <a class="btn btn-primary" href="#/studio">${ic('sparkles')}${t('videos.new')}</a></div>
     <div class="list-tools">
       <div class="chips" id="videosChips" role="group"></div>
       <input class="input input-sm" id="videosSearch" type="search" placeholder="${t('videos.search')}" value="${esc(videosQuery)}" />
@@ -2342,10 +2374,15 @@ function renderVideos() {
 }
 
 function renderNeedLogin() {
-  $('#app').innerHTML = `<div class="empty" style="max-width:480px;margin:40px auto"><div class="big">🔐</div>
-    <h3>${t('err.AUTH_REQUIRED')}</h3><p class="muted">${PM() ? t('pm.loginText') : t('auth.subtitle')}</p>
-    <button class="btn btn-primary" id="needLogin">${t('auth.login')}</button></div>`;
-  $('#needLogin').addEventListener('click', () => openAuth('login'));
+  // The sign-in form right on the page: no extra click before typing.
+  $('#app').innerHTML = `<div class="auth-page">
+    <div class="auth-card card">
+      <h1 class="auth-title">${t('auth.welcome')}</h1>
+      <p class="muted">${PM() ? t('pm.loginText') : t('auth.subtitle')}</p>
+      ${authFormHtml()}
+    </div>
+  </div>`;
+  wireAuth($('#app'), 'login');
 }
 
 // ------------------------------------------------------------------ wallet
@@ -2479,7 +2516,7 @@ function renderPrices() {
     }
     const refsOf = (ms) => {
       const mx = (k) => Math.max(...ms.map((m) => m[k] || 0));
-      return [mx('maxImages') ? `🖼${mx('maxImages')}` : '', mx('maxVideos') ? `🎬${mx('maxVideos')}` : '', mx('maxAudios') ? `🎵${mx('maxAudios')}` : ''].filter(Boolean).join(' ') || '—';
+      return [mx('maxImages') ? `<span class="ref-n">${ic('image')}${mx('maxImages')}</span>` : '', mx('maxVideos') ? `<span class="ref-n">${ic('video')}${mx('maxVideos')}</span>` : '', mx('maxAudios') ? `<span class="ref-n">${ic('music')}${mx('maxAudios')}</span>` : ''].filter(Boolean).join(' ') || '—';
     };
     const lenOf = (ms) => {
       const lo = Math.min(...ms.map((m) => m.durations[0]));
@@ -2520,7 +2557,7 @@ function renderPrices() {
           <td class="nowrap">${lenOf(g.list)}</td>
           <td class="nowrap small">${refsOf(g.list)}</td>
           ${cols.map((c) => `<td class="num">${groupCell(g.list, c)}</td>`).join('')}
-          <td>${g.key.startsWith('L:') ? `<a class="btn btn-sm btn-ghost" href="#/studio" data-useline="${esc(g.list[0].id)}" title="${esc(t('studio.auto'))}">⚡→</a>` : `<a class="btn btn-sm btn-ghost" href="#/studio" data-use="${esc(best.id)}">→</a>`}</td>
+          <td>${g.key.startsWith('L:') ? `<a class="btn btn-sm btn-ghost" href="#/studio" data-useline="${esc(g.list[0].id)}" title="${esc(t('studio.auto'))}">${ic('zap')}→</a>` : `<a class="btn btn-sm btn-ghost" href="#/studio" data-use="${esc(best.id)}">→</a>`}</td>
         </tr>${open ? [...g.list].sort((x, y) => !!x.down - !!y.down || priceFor(x, 5) - priceFor(y, 5)).map((m) => channelRow(m, true)).join('') : ''}`;
       })
       .join('');
@@ -2545,7 +2582,7 @@ function renderPrices() {
   $('#ptable').addEventListener('click', (e) => {
     const use = e.target.closest('[data-use], [data-useline]');
     if (use) {
-      // ⚡ on a model row: auto channel; a channel row: that very channel.
+      // The bolt on a model row: auto channel; a channel row: that very channel.
       state.form.autoChannel = !!use.dataset.useline;
       state.form.model = use.dataset.use || use.dataset.useline;
       normalizeForm();
@@ -2660,13 +2697,13 @@ async function adminJobs(body) {
       <thead><tr><th>Дата</th><th>Пользователь</th><th>Модель</th><th>Описание</th><th>Статус</th><th class="num">Цена</th><th class="num">¥</th><th></th></tr></thead>
       <tbody>${jobs.map((j) => `<tr>
         <td class="nowrap">${date(j.createdAt)}</td><td>${esc(j.login)}</td>
-        <td class="small">${{ image: '🖼 ', text: '📝 ', audio: '🎙 ' }[j.kind] || ''}${esc(j.model)}<div class="dim mono">${esc(j.taskId || '—')}</div></td>
+        <td class="small">${{ image: ic('image'), text: ic('text'), audio: ic('mic') }[j.kind] || ''}${esc(j.model)}<div class="dim mono">${esc(j.taskId || '—')}</div></td>
         <td class="small" style="max-width:280px">${esc(j.prompt.slice(0, 120))}${j.error ? `<div style="color:var(--bad)">${esc(j.error.slice(0, 200))}</div>` : ''}</td>
         <td><span class="status ${j.status}">${t(`status.${j.status}`)}</span>${j.refunded ? '<div class="dim small">возврат</div>' : ''}</td>
         <td class="num">${fmt(j.costUzs)}</td><td class="num dim">${j.costCny.toFixed(2)}</td>
         <td class="nowrap">
           ${j.hasVideo ? `<a class="btn btn-sm btn-ghost" href="/api/jobs/${j.id}/video" target="_blank">▶</a>` : ''}
-          ${j.assetId ? `<a class="btn btn-sm btn-ghost" href="/api/assets/${j.assetId}/file" target="_blank">🖼</a>` : ''}
+          ${j.assetId ? `<a class="btn btn-sm btn-ghost" href="/api/assets/${j.assetId}/file" target="_blank" aria-label="Открыть">${ic('image')}</a>` : ''}
           ${j.status === 'review' && j.kind === 'video' ? `<button class="btn btn-sm btn-ghost" data-resume="${j.id}" data-task="${esc(j.taskId || '')}">Продолжить</button>` : ''}
           ${!j.refunded && j.status !== 'completed' ? `<button class="btn btn-sm btn-danger" data-refund="${j.id}">Вернуть</button>` : ''}
         </td></tr>`).join('')}</tbody></table></div></div>` : '<div class="empty">Нет задач</div>'}`;
@@ -2828,17 +2865,17 @@ async function adminSettings(body) {
     ? `
     <form class="card" id="setForm">
       <div class="set-groups">
-        <section class="set-group"><h3>💱 Курс</h3>
+        <section class="set-group"><h3>${ic('exchange')}Курс</h3>
           <div class="field"><label class="label">Курс юаня для расчёта в сумах</label>${rateSelect}${rateNote}</div>
           <div class="field"><label class="label">Ручной (и запасной) курс, сум за ¥</label><input class="input" name="manualRate" type="number" step="0.01" value="${s.manualRate}" /></div>
           <div class="field"><label class="label">Округлять цены до, сум</label><input class="input" name="roundTo" type="number" step="1" min="1" value="${s.roundTo}" /></div>
         </section>
-        <section class="set-group"><h3>💰 Бюджет</h3>
+        <section class="set-group"><h3>${ic('wallet')}Бюджет</h3>
           <div class="field"><label class="label">Бюджет на месяц, сум</label><input class="input" name="monthlyBudget" type="number" step="10000" min="0" value="${s.monthlyBudget}" />
             <div class="dim small" style="margin-top:4px">0 — без лимита. При превышении приложение спросит подтверждение</div></div>
           <div class="field"><label class="label">Предупреждать, когда на 888API меньше, ¥</label><input class="input" name="lowBalanceCny" type="number" step="1" min="0" value="${s.lowBalanceCny}" /></div>
         </section>
-        <section class="set-group"><h3>⚡ Каналы 888API</h3>
+        <section class="set-group"><h3>${ic('zap')}Каналы 888API</h3>
           <div class="field"><label class="label">Если задача не удалась</label>
             <select class="select" name="autoFailover">
               <option value="on" ${s.autoFailover !== false ? 'selected' : ''}>Повторить на другом канале</option>
@@ -3306,7 +3343,7 @@ const LED_FILTERS = {
   norecord: (e) => e.state === 'norecord',
   outside: (e) => e.state === 'outside',
 };
-const LED_ICON = { video: '🎬', image: '🖼', audio: '🎙', text: '✍️', outside: '🧾' };
+const LED_ICON = { video: ic('video'), image: ic('image'), audio: ic('mic'), text: ic('pen'), outside: ic('receipt') };
 const ledTime = (ts) => new Date(ts * 1000).toLocaleString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 function ledgerStatusText(s) {
