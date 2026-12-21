@@ -202,15 +202,10 @@ export function createMock() {
     if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
       const p = JSON.parse(body.toString());
       const user = p.messages.find((m) => m.role === 'user')?.content || '';
-      const system = p.messages.find((m) => m.role === 'system')?.content || '';
-      // Notice translation (src/notices.js): a JSON array back, in a code fence like real models do.
-      const content = /translate service notices/.test(system)
-        ? '```json\n' + JSON.stringify(JSON.parse(user).map((n) => ({ id: n.id, ru: { title: `RU ${n.title}`, body: `RU ${n.body}` }, uz: { title: `UZ ${n.title}`, body: `UZ ${n.body}` } }))) + '\n```'
-        : `Cinematic shot: ${user}`;
       return json(200, {
         id: 'chat_1',
         model: p.model,
-        choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
+        choices: [{ index: 0, message: { role: 'assistant', content: `Cinematic shot: ${user}` }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1200 },
       });
     }
