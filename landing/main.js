@@ -19,7 +19,7 @@
     'hero.eyebrow': 'Kompyuteringizda ishlaydi',
     'hero.t1': 'Sahnani yozing.', 'hero.t2': 'Videoni oling.',
     'hero.lead': 'Seedance, Kling, Veo, HappyWan, Muse va boshqa neyrotarmoqlar — bitta oynada. Har bir rolik narxi so‘mda, tugmani bosishdan oldin ko‘rinadi.',
-    'hero.live': 'Hozir generatsiya qilinmoqda:',
+    'hero.live': 'Hozir generatsiya qilinmoqda:', 'hero.promo': 'ishga tushirish narxi', 'hero.next': 'Pastga',
     'hero.note': 'Dastur — 345\u00a0000 so‘mdan, bir martalik xarid. Devordagi kadrlar — illyustratsiya, narxlar — namuna uchun.',
     'models.aria': 'Modellar', 'models.title': 'Dasturda mavjud modellar',
     'stat.providers': 'provayder: 888API, Brioi, kie.ai', 'stat.families': 'videomodellar oilasi',
@@ -232,6 +232,7 @@
     const x = shown[Math.floor(Math.random() * shown.length)];
     if (!x) return;
     live.textContent = SCENES[x.dataset.i].model.split(' · ')[0];
+    live.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     x.classList.add('gen');
     const clip = x.querySelector('video');
     clip?.play().catch(() => {});
