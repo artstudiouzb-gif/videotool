@@ -120,10 +120,27 @@
 
   if (reduce) return;
 
+  /* ---------------- hero mockup: tilted at first, straightens as you scroll ---------------- */
+  const stage = $('#stage');
+  const visual = $('.hero-visual');
+  let ry = 0;
+  const tilt = () => {
+    if (!stage) return;
+    const r = visual.getBoundingClientRect();
+    // 0 when the mockup's top is at the bottom of the screen, 1 when it reaches the upper third.
+    const p = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight * 0.75)));
+    stage.style.setProperty('--rx', `${(22 * (1 - p)).toFixed(2)}deg`);
+    stage.style.setProperty('--sc', (0.92 + 0.08 * p).toFixed(3));
+    stage.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+  };
+  let traf = 0;
+  addEventListener('scroll', () => { if (!traf) traf = requestAnimationFrame(() => { traf = 0; tilt(); }); }, { passive: true });
+  addEventListener('resize', tilt);
+  tilt();
+
   /* ---------------- pointer effects (desktop only) ---------------- */
   if (finePointer) {
     const root = document.documentElement;
-    const stage = $('#stage');
     let raf = 0; let px = 0; let py = 0;
     addEventListener('pointermove', (e) => {
       px = e.clientX; py = e.clientY;
@@ -132,11 +149,8 @@
         raf = 0;
         root.style.setProperty('--mx', `${px}px`);
         root.style.setProperty('--my', `${py}px`);
-        // Hero mockup follows the pointer while the hero is on screen.
-        if (stage && scrollY < hero.offsetHeight) {
-          const x = px / innerWidth - 0.5; const y = py / innerHeight - 0.5;
-          stage.style.transform = `rotateY(${-14 + x * 12}deg) rotateX(${8 - y * 8}deg)`;
-        }
+        ry = (px / innerWidth - 0.5) * 6; // a slight turn after the pointer
+        tilt();
       });
     }, { passive: true });
 
