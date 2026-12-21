@@ -456,7 +456,7 @@ account.post('/2fa/backup-codes', (req, res) => {
 });
 account.post('/2fa/test', wrap(async (req, res) => {
   if (!req.user.tg_chat_id) return res.status(400).json({ message: 'Telegram не подключён' });
-  await tg.sendMessage(req.user.tg_chat_id, '👋 Проверка связи: VideoTool может писать вам в Telegram.');
+  await tg.sendMessage(req.user.tg_chat_id, '👋 Проверка связи: ArtStudio может писать вам в Telegram.');
   res.json({ ok: true });
 }));
 account.delete('/devices/:id', (req, res) => {
@@ -922,7 +922,7 @@ export async function start() {
   // within a few seconds, and the upstream refreshes below can be slow.
   const server = await new Promise((resolve) => {
     const s = app.listen(config.port, config.host, () => {
-      console.log(`videotool ${about.VERSION} listening on http://${config.host}:${s.address().port}`);
+      console.log(`ArtStudio ${about.VERSION} listening on http://${config.host}:${s.address().port}`);
       if (!config.apiKey) console.warn('API_KEY is not set: 888API models are off.');
       if (!kie.enabled()) console.warn('KIE_API_KEY is not set: kie.ai models are off.');
       if (!brioi.enabled()) console.warn('BRIOI_API_KEY is not set: Brioi models are off.');
@@ -932,8 +932,8 @@ export async function start() {
     });
     s.on('error', (err) => {
       if (err.code !== 'EADDRINUSE') throw err;
-      // Usually VideoTool is already running (a second double-click): show that one instead.
-      console.error(`Порт ${config.port} уже занят — возможно, VideoTool уже запущен. Закройте другое окно или поменяйте PORT в .env.`);
+      // Usually ArtStudio is already running (a second double-click): show that one instead.
+      console.error(`Порт ${config.port} уже занят — возможно, ArtStudio уже запущен. Закройте другое окно или поменяйте PORT в .env.`);
       if (config.openBrowser) openBrowser(`http://localhost:${config.port}`);
       process.exit(1);
     });

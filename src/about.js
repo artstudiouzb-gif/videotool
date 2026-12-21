@@ -1,6 +1,6 @@
 // Settings → About and update checks. The seller fills in about.json: author, contacts, whom this
 // copy is licensed to, and updateUrl — a small public JSON ({ version, released, notes, download })
-// that `npm run release` writes as dist/latest.json. VideoTool reads it twice a day and tells the
+// that `npm run release` writes as dist/latest.json. ArtStudio reads it twice a day and tells the
 // owner when a newer version is out; installing it is Update.bat / update.command (src/update.js).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -73,7 +73,7 @@ export function startUpdateChecks() {
 export function aboutInfo() {
   const a = readAbout();
   return {
-    name: 'VideoTool',
+    name: 'ArtStudio',
     version: VERSION,
     released: text(a.released, 20),
     author: text(a.author),

@@ -1,4 +1,4 @@
-// VideoTool canvas: an infinite board of nodes (text, picture, video, audio) wired together.
+// ArtStudio canvas: an infinite board of nodes (text, picture, video, audio) wired together.
 // Text feeds prompts, pictures/videos/audio feed references; generation runs through our API.
 import { checkReferences } from './specRules.js';
 import { ic } from './icons.js';

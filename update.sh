@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# VideoTool update on macOS / Linux: double-click update.command or run ./update.sh [archive.zip].
+# ArtStudio update on macOS / Linux: double-click update.command or run ./update.sh [archive.zip].
 # One block on purpose: bash reads a script as it runs, and this file is replaced by the update.
 {
   cd "$(dirname "$0")" || exit 1

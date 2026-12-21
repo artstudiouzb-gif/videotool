@@ -27,7 +27,7 @@ export const config = {
   lowBalanceCny: num(process.env.LOW_BALANCE_CNY, 20),
   port: num(process.env.PORT, 3000),
   host: process.env.HOST || '0.0.0.0',
-  // Local run (VideoTool.bat / .command / .sh): open the studio in the browser once it listens.
+  // Local run (ArtStudio.bat / .command / .sh): open the studio in the browser once it listens.
   openBrowser: process.env.OPEN_BROWSER === 'true',
   dataDir: path.resolve(process.env.DATA_DIR || './data'),
 

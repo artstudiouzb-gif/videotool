@@ -437,6 +437,10 @@ test('reference tags are tied to the prompt', async () => {
   assert.equal(linkRefTags('@image10 крупно', { image: 10 }).includes('@image1,'), true, '@image10 does not count as @image1');
   assert.throws(() => linkRefTags('как @image3', { image: 2 }), (e) => e.code === 'BAD_REF_TAG' && /@image3/.test(e.message));
   assert.throws(() => linkRefTags('под @audio1', { image: 1 }), (e) => e.code === 'BAD_REF_TAG');
+  // The same tag may be written several times: each mention is checked, nothing is added twice.
+  assert.equal(linkRefTags('@image1 идёт, @image1 машет, рядом @image2', { image: 2 }), '@image1 идёт, @image1 машет, рядом @image2');
+  assert.equal(linkRefTags('@image2 и снова @image2', { image: 2 }), '@image2 и снова @image2\n\nReferences: @image1.');
+  assert.throws(() => linkRefTags('@image1 и @image1 и @image3', { image: 2 }), (e) => e.code === 'BAD_REF_TAG' && /@image3/.test(e.message));
 });
 
 test('888 video models without specs are read from their description (kk-muse)', async () => {

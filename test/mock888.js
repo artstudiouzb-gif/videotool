@@ -114,7 +114,7 @@ export function createMock() {
       if (telegram.down) return json(502, { ok: false, error_code: 502, description: 'Bad Gateway' });
       if (bot[1] !== MOCK_BOT_TOKEN) return json(401, { ok: false, error_code: 401, description: 'Unauthorized' });
       const p = body.length && !/multipart/.test(req.headers['content-type'] || '') ? JSON.parse(body.toString()) : {};
-      if (bot[2] === 'getMe') return json(200, { ok: true, result: { id: 123456789, is_bot: true, first_name: 'My VideoTool', username: 'my_videotool_bot' } });
+      if (bot[2] === 'getMe') return json(200, { ok: true, result: { id: 123456789, is_bot: true, first_name: 'My ArtStudio', username: 'my_videotool_bot' } });
       if (bot[2] === 'sendMessage') {
         telegram.sent.push({ chatId: String(p.chat_id), text: p.text });
         return json(200, { ok: true, result: { message_id: telegram.sent.length } });

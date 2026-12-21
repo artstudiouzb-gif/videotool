@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title VideoTool: обновление
+title ArtStudio: обновление
 cd /d "%~dp0"
 set "NODE=node"
 if exist "node\node.exe" set "NODE=%~dp0node\node.exe"

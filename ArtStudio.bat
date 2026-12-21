@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title VideoTool
+title ArtStudio
 cd /d "%~dp0"
 
 rem Portable Node.js from the Windows bundle if present, otherwise the installed one.
@@ -13,7 +13,7 @@ if exist "node\node.exe" (
 
 "%NODE%" -v >nul 2>&1
 if errorlevel 1 (
-  echo Не найден Node.js. Установите LTS-версию с https://nodejs.org и запустите VideoTool.bat снова.
+  echo Не найден Node.js. Установите LTS-версию с https://nodejs.org и запустите ArtStudio.bat снова.
   pause
   exit /b 1
 )
@@ -33,6 +33,6 @@ if not exist ".env" (
   if errorlevel 1 ( pause & exit /b 1 )
 )
 
-echo VideoTool запускается. Не закрывайте это окно, пока работаете в студии.
+echo ArtStudio запускается. Не закрывайте это окно, пока работаете в студии.
 "%NODE%" src\main.js
 pause

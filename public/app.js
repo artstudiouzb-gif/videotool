@@ -1,4 +1,4 @@
-// VideoTool frontend — vanilla JS SPA (no build step).
+// ArtStudio frontend — vanilla JS SPA (no build step).
 import { checkReferences } from './specRules.js';
 import { ic } from './icons.js';
 
@@ -1502,6 +1502,22 @@ function refTagState(prompt, counts) {
   return { missing, bad, total: (counts.image || 0) + (counts.video || 0) + (counts.audio || 0) };
 }
 
+/**
+ * After file N of a kind is removed: its tags (every mention) leave the text, and tags of the
+ * files after it go down by one, so @image3 still means the same picture.
+ */
+function renumberRefTags(prompt, kind, removed) {
+  return String(prompt)
+    .replace(new RegExp(`@${kind}(\\d+)(?!\\d)`, 'gi'), (tag, n) => {
+      const i = Number(n);
+      if (i === removed) return '';
+      return i > removed ? `@${kind}${i - 1}` : tag;
+    })
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ +([,.;:!?])/g, '$1')
+    .replace(/^[ \t]+/gm, '');
+}
+
 function refTagHint(prompt, counts) {
   const st = refTagState(prompt, counts);
   if (!st.total && !st.bad.length) return '';
@@ -1893,6 +1909,9 @@ function bindStudio() {
     if (rm) {
       const [kind, i] = rm.dataset.remove.split(':');
       state.refs[kind].splice(Number(i), 1);
+      // Files after the removed one move up a number: keep every tag in the text on the same file.
+      state.form.prompt = renumberRefTags(state.form.prompt, kind.slice(0, -1), Number(i) + 1);
+      saveForm();
       renderStudio();
       return;
     }
@@ -2969,7 +2988,7 @@ async function aboutCard(after) {
 // The «Обновления» part of the About card: a newer version with its notes, or when it last checked.
 function updatesBlock(a) {
   const u = a.updates || {};
-  const how = `Закройте окно VideoTool, скачайте архив новой версии и запустите <b>Update.bat</b> (Windows) или <b>update.command</b> (macOS) из папки программы — он сам найдёт архив рядом с программой или в «Загрузках». Настройки и видео сохранятся, прежние файлы — в папке <code>backup</code>.`;
+  const how = `Закройте окно ArtStudio, скачайте архив новой версии и запустите <b>Update.bat</b> (Windows) или <b>update.command</b> (macOS) из папки программы — он сам найдёт архив рядом с программой или в «Загрузках». Настройки и видео сохранятся, прежние файлы — в папке <code>backup</code>.`;
   if (u.available) {
     const v = u.available;
     const where = v.download || a.channel;
@@ -3105,7 +3124,7 @@ function askPassword(title, text, okLabel, danger = false) {
       <h2>${esc(title)}</h2>
       <p class="muted small" style="margin:6px 0 0">${esc(text)}</p>
       <form id="pwForm" class="stack" style="margin-top:16px">
-        <div class="field"><label class="label" for="pwIn">Пароль от VideoTool</label>
+        <div class="field"><label class="label" for="pwIn">Пароль от ArtStudio</label>
           <input class="input" id="pwIn" type="password" autocomplete="current-password" required /></div>
         <button class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-block" type="submit">${esc(okLabel)}</button>
       </form>`);
@@ -3120,7 +3139,7 @@ function askPassword(title, text, okLabel, danger = false) {
 }
 
 function showBackupCodes(codes) {
-  const text = `Резервные коды VideoTool (каждый работает один раз)\n\n${codes.join('\n')}\n`;
+  const text = `Резервные коды ArtStudio (каждый работает один раз)\n\n${codes.join('\n')}\n`;
   const body = openModal(`
     <h2>Резервные коды</h2>
     <p class="muted small" style="margin:6px 0 0">Если Telegram будет недоступен, войдите по одному из этих кодов. Каждый код работает один раз.
@@ -3144,7 +3163,7 @@ function showBackupCodes(codes) {
   $('#bcSave', body).addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    a.download = 'videotool-backup-codes.txt';
+    a.download = 'artstudio-backup-codes.txt';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });

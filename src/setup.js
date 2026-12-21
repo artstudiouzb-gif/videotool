@@ -1,5 +1,5 @@
 // First run on the user's own computer: asks for the 888API key, a login and a password in the
-// console and writes .env (from .env.example), so the launchers (VideoTool.bat / .command / .sh) need
+// console and writes .env (from .env.example), so the launchers (ArtStudio.bat / .command / .sh) need
 // no editing by hand. Does nothing when .env already exists.
 // Usage: node src/setup.js
 import fs from 'node:fs';
@@ -29,7 +29,7 @@ const ask = async (q, def = '') => {
   return line.trim() || def;
 };
 
-console.log('\n=== VideoTool: первая настройка ===\n');
+console.log('\n=== ArtStudio: первая настройка ===\n');
 console.log('Ответы сохранятся в файл .env в папке программы. Потом их можно поменять там или в «Настройках».\n');
 
 let apiKey = '';
@@ -37,7 +37,7 @@ while (!/^sk-\S{8,}$/.test(apiKey)) {
   apiKey = await ask('Ключ 888API (888api.xin → Токены, начинается с sk-)');
   if (!/^sk-\S{8,}$/.test(apiKey)) console.log('  Ключ должен начинаться с sk- — скопируйте его целиком.');
 }
-const login = await ask('Логин для входа в VideoTool', 'admin');
+const login = await ask('Логин для входа в ArtStudio', 'admin');
 let password = '';
 for (;;) {
   password = await ask('Пароль (не короче 8 символов)');
@@ -72,4 +72,4 @@ const envLines = fs.readFileSync(examplePath, 'utf8').split(/\r?\n/).map((line) 
 });
 for (const [k, v] of Object.entries(values)) if (!done.has(k)) envLines.push(`${k}=${v}`);
 fs.writeFileSync(envPath, envLines.join('\n'), { mode: 0o600 });
-console.log('\nГотово: настройки сохранены в .env. Запускаю VideoTool…\n');
+console.log('\nГотово: настройки сохранены в .env. Запускаю ArtStudio…\n');
