@@ -151,6 +151,8 @@
   };
 
   // Prompts in both languages; prices are examples (the page says so).
+  // A real clip replaces a drawing: put the file in landing/video/ and add it to the scene,
+  // e.g. video: 'video/registan.mp4' (short, muted, 720p, a few MB at most).
   window.SCENES = [
     { id: 'registan', ru: 'Регистан на закате, камера медленно поднимается над площадью', uz: 'Quyosh botayotganda Registon, kamera maydon ustidan sekin ko‘tariladi', model: 'Seedance 2.5 · 720p', price: 2100 },
     { id: 'city', ru: 'Ташкент-Сити под дождём, неон отражается в лужах', uz: 'Yomg‘ir ostidagi Toshkent Siti, ko‘lmaklarda neon aksi', model: 'HappyWan · 720p', price: 1300 },

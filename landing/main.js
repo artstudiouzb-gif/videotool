@@ -104,7 +104,12 @@
 
   /* ---------------- the wall of clips ---------------- */
   const wall = $('#wall');
-  const tile = (i) => `<div class="tile" data-i="${i}">${sceneSVG(SCENES[i].id)}<span class="prog"></span><span class="done-b"></span>
+  // A scene with a real clip (`video` in scenes.js) shows its first frame and plays only while it is
+  // the one being «rendered»; without a clip, the drawn illustration stands in.
+  const frame = (s) => (s.video
+    ? `<video class="sc" src="${s.video}#t=0.1" muted loop playsinline preload="metadata" aria-hidden="true"></video>`
+    : sceneSVG(s.id));
+  const tile = (i) => `<div class="tile" data-i="${i}">${frame(SCENES[i])}<span class="prog"></span><span class="done-b"></span>
       <div class="cap"><p></p><div class="chips"><span class="chip">${SCENES[i].model}</span><span class="chip sum"></span></div></div></div>`;
   if (wall && SCENES.length) {
     const COLS = 4;
@@ -217,8 +222,10 @@
     if (!x) return;
     live.textContent = SCENES[x.dataset.i].model.split(' · ')[0];
     x.classList.add('gen');
+    const clip = x.querySelector('video');
+    clip?.play().catch(() => {});
     setTimeout(() => { x.classList.remove('gen'); x.classList.add('done'); }, 2200);
-    setTimeout(() => x.classList.remove('done'), 5200);
+    setTimeout(() => { x.classList.remove('done'); clip?.pause(); }, 5200);
   }, 3200);
 
   // The channel demo runs while its card is visible.
