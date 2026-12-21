@@ -871,3 +871,9 @@ label.btn input[type=file] { display: none; }
 .studio-lib-row { gap: 8px; margin-top: 8px; align-items: center; }
 .studio-project { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
 .studio-project .select { max-width: 210px; padding-top: 5px; padding-bottom: 5px; font-size: 13px; }
+
+/* Settings → About */
+.about-grid { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin-top: 12px; font-size: 13px; }
+.about-k { color: var(--muted, #8a8f98); }
+.about a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 560px) { .about-grid { grid-template-columns: 1fr; } .about-k { margin-top: 6px; } }

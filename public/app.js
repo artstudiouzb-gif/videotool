@@ -2881,8 +2881,41 @@ async function adminSettings(body) {
     adminSettings(body);
   };
   $('#setForm').addEventListener('submit', (e) => { e.preventDefault(); save().catch((err) => toast(errText(err), 'error')); });
-  if (state.config?.version) $('#setForm').insertAdjacentHTML('afterend', `<div class="dim small" style="margin:10px 2px">VideoTool ${esc(state.config.version)}</div>`);
+  aboutCard($('#setForm')).catch(() => {});
   $('#rateRefresh').addEventListener('click', () => save({ refreshRate: true }).catch((err) => toast(errText(err), 'error')));
+}
+
+// Settings → About: version, author and contacts (about.json), license, what's new.
+async function aboutCard(after) {
+  const a = await api('GET', '/api/about');
+  const row = (k, v) => (v ? `<div class="about-k">${k}</div><div>${v}</div>` : '');
+  const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+  const date = (d) => new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  const contacts = [
+    a.telegram && link(`https://t.me/${a.telegram}`, `Telegram @${a.telegram}`),
+    a.email && link(`mailto:${a.email}`, a.email),
+    a.phone && link(`tel:${a.phone.replace(/[^\d+]/g, '')}`, a.phone),
+    a.website && link(a.website, a.website.replace(/^https?:\/\//, '').replace(/\/$/, '')),
+  ].filter(Boolean).join(' · ');
+  after.insertAdjacentHTML('afterend', `
+    <section class="card about" style="margin-top:16px">
+      <div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0">О программе</h3>
+        <span class="dim small">${esc(a.name)} ${esc(a.version)}${a.released ? ` · ${esc(date(a.released))}` : ''}</span>
+      </div>
+      <div class="about-grid">
+        ${row('Автор', esc(a.author))}
+        ${row('Связь', contacts)}
+        ${row('Поддержка', esc(a.support))}
+        ${row('Лицензия выдана', esc(a.licensee))}
+        ${row('Лицензия', esc(a.license))}
+        ${row('Режим', esc(a.mode))}
+        ${row('Система', `Node.js ${esc(a.node)} · ${esc(a.platform)}`)}
+        ${row('Запущено', esc(new Date(a.startedAt).toLocaleString('ru-RU')))}
+      </div>
+      ${a.changes?.length ? `<details style="margin-top:10px"><summary class="small">Что нового в версии ${esc(a.version)}</summary>
+        <ul class="small" style="margin:8px 0 0;padding-left:18px">${a.changes.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></details>` : ''}
+    </section>`);
 }
 
 // ------------------------------------------------------------------ API keys of the providers

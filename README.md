@@ -1,6 +1,6 @@
 # VideoTool — личная студия AI-видео с учётом расходов
 
-> **Установка:** пошагово в [INSTALL.md](INSTALL.md). **Условия использования:** [LICENSE.md](LICENSE.md). **Что нового:** [CHANGELOG.md](CHANGELOG.md).
+> **Установка:** на своём компьютере — двойной щелчок по `VideoTool.bat` (Windows), `VideoTool.command` (macOS) или `./videotool.sh` (Linux), на сервере — пошагово в [INSTALL.md](INSTALL.md). **Условия использования:** [LICENSE.md](LICENSE.md). **Что нового:** [CHANGELOG.md](CHANGELOG.md).
 
 Удобный интерфейс к API [888api.xin](https://888api.xin/docs) (Seedance 2.0/2.5/2.6, HappyWan, Wan 3.0, Kling 4.5, MiniMax H3 и др.) для себя: создаёте видео, а приложение показывает, сколько это стоит в **юанях и сумах**, сколько вы потратили за день, неделю и месяц, и на сколько хватит баланса 888API.
 
@@ -232,10 +232,11 @@ docker compose up -d
 ## Сборка архива для покупателя
 
 ```bash
-npm run release   # dist/videotool-<версия>.zip
+npm run release                # dist/videotool-<версия>.zip
+npm run release -- --windows   # и dist/videotool-<версия>-windows.zip с Node.js и зависимостями внутри
 ```
 
-Архив собирается из последнего коммита (`git archive`): в него попадают программа, `INSTALL.md`, `LICENSE.md`, `CHANGELOG.md`, `.env.example` и файлы Docker; `.env`, папка данных, тесты и история git — нет. Перед сборкой поднимите версию в `package.json` и допишите `CHANGELOG.md`.
+Архив собирается из последнего коммита (`git archive`): в него попадают программа, `INSTALL.md`, `LICENSE.md`, `CHANGELOG.md`, `.env.example`, файлы Docker и файлы запуска (`VideoTool.bat`, `VideoTool.command`, `videotool.sh`); `.env`, папка данных, тесты и история git — нет. Перед сборкой поднимите версию в `package.json` и допишите `CHANGELOG.md`.
 
 ## Тесты
 
