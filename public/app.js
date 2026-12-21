@@ -463,9 +463,11 @@ function toast(message, type = 'info', ms = 4200) {
   setTimeout(() => el.remove(), ms);
 }
 
-function openModal(html, { wide = false } = {}) {
+function openModal(html, { wide = false, picker = false } = {}) {
   $('#modalBody').innerHTML = html;
   $('.modal-card').classList.toggle('wide', wide);
+  // The model picker: filters stay on top, only the list scrolls.
+  $('.modal-card').classList.toggle('picker', picker);
   $('#modal').hidden = false;
   document.body.style.overflow = 'hidden';
   return $('#modalBody');
@@ -2176,7 +2178,7 @@ function openModelPicker() {
     <div id="mauto"></div>
     <div class="chips" style="margin-top:8px" id="mfam"></div>
     <div class="model-list" id="mlist"></div>`,
-    { wide: true },
+    { wide: true, picker: true },
   );
   const seconds = Number(state.form.seconds) || 5;
   const draw = () => {
@@ -2257,8 +2259,12 @@ function openModelPicker() {
           const famRes = resOf.get(m.id) || m.resolutions;
           return `<button type="button" class="model-row ${m.variants?.some((v) => v.id === state.form.model) || m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
             ${familyBadge(m.family)}
-            <div class="info"><div class="title">${esc(m.lineName ? (m.variants ? m.lineName : modelName(m)) : m.familyName || modelName(m))}</div>${m.lineName ? `<div class="chan">${esc(m.variants ? m.familyName : m.id)}</div>` : ''}${m.description ? `<div class="desc">${esc(m.description)}</div>` : ''}${m.hints?.length ? `<div class="desc hints">${esc(m.hints.join(' · '))}</div>` : ''}<div class="tags">${modelTags(m, famRes)}</div></div>
-            <div class="price">${m.variants && famRes.length > 1 ? `<small>${t('models.from')}</small>` : ''}${sum(priceFor(m, d, m.resolutions[0]))}<small>${m.variants ? `${m.resolutions[0]} · ` : ''}${t('models.forDur', { n: d })}</small></div>
+            <div class="info">
+              <div class="title-row"><span class="title">${esc(m.lineName ? (m.variants ? m.lineName : modelName(m)) : m.familyName || modelName(m))}</span>${m.lineName ? `<span class="chan">${esc(m.variants ? m.familyName : m.id)}</span>` : ''}</div>
+              ${m.description || m.hints?.length ? `<div class="desc" title="${esc([m.description, ...(m.hints || [])].filter(Boolean).join('\n'))}">${esc([m.description, ...(m.hints || [])].filter(Boolean).join(' · '))}</div>` : ''}
+              <div class="tags">${modelTags(m, famRes)}</div>
+            </div>
+            <div class="price">${m.variants && famRes.length > 1 ? `<small class="from">${t('models.from')}</small>` : ''}<b>${sum(priceFor(m, d, m.resolutions[0]))}</b><small>${m.variants ? `${m.resolutions[0]} · ` : ''}${t('models.forDur', { n: d })}</small></div>
           </button>`;
         })
         .join('')
