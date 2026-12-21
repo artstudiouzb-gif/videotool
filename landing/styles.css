@@ -111,7 +111,8 @@ button { font: inherit; color: inherit; }
 .hero-copy > * { max-width: 640px; }
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--mute); padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: rgba(12, 10, 23, 0.5); }
 .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(61, 220, 132, 0.18); }
-h1 { font-size: clamp(38px, 5.8vw, 88px); margin: 22px 0 24px; }
+h1 { font-size: clamp(36px, 4.7vw, 74px); margin: 22px 0 24px; }
+.hero-copy > h1 { max-width: 760px; }
 h1 span { display: block; }
 h1 .h1-2 { color: var(--acc-2); }
 .lead { font-size: clamp(17px, 1.5vw, 20px); color: #cfcbdc; max-width: 540px; }
