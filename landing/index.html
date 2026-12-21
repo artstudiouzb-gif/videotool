@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Создание видео нейросетями — Seedance, Kling | ArtStudio</title>
-  <meta name="description" content="Программа для создания видео нейросетями: Seedance, Kling, HappyWan, MiniMax, Gemini Omni в одном окне. Цена ролика в сумах до запуска, без подписки." />
+  <meta name="description" content="Удобная программа-оболочка для видео-нейросетей Seedance, Kling, HappyWan, MiniMax, Gemini Omni: одно окно и цена ролика в сумах до запуска. Генерации — у провайдера." />
   <meta name="theme-color" content="#0c0a17" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://artstudio.uz/videotool/" />
@@ -41,7 +41,7 @@
     ],
     "url": "https://artstudio.uz/videotool/",
     "image": "https://artstudio.uz/videotool/img/og.jpg",
-    "description": "Программа для создания видео нейросетями: Seedance, Kling, HappyWan, MiniMax, Gemini Omni в одном окне. Цена ролика в сумах до запуска, без подписки.",
+    "description": "Удобная программа-оболочка для видео-нейросетей Seedance, Kling, HappyWan, MiniMax, Gemini Omni: одно окно и цена ролика в сумах до запуска. Генерации — у провайдера.",
     "offers": [
       {
         "@type": "Offer",
@@ -72,10 +72,18 @@
     "mainEntity": [
       {
         "@type": "Question",
+        "name": "Что именно я покупаю?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Программу-оболочку для работы с видео-нейросетями. Сами нейросети работают на серверах провайдеров (888API, Brioi, kie.ai): у них вы заводите аккаунт, пополняете баланс и получаете API-ключ. ArtStudio подключается по этому ключу, показывает цены в сумах и собирает всё в одном окне."
+        }
+      },
+      {
+        "@type": "Question",
         "name": "Сколько стоит программа?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Это разовая покупка: Старт — 345 000 сум, Про — 645 000 сум, Студия — 1 245 000 сум. Генерации оплачиваются отдельно — провайдеру, по его ценам."
+          "text": "Разовая покупка программы-оболочки: Старт — 345 000 сум, Про — 645 000 сум, Студия — 1 245 000 сум. Генерации в цену не входят — их оплачиваете провайдеру, по его ценам."
         }
       },
       {
@@ -99,7 +107,15 @@
         "name": "Можно ли делать картинки?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Да. В программе есть Nano Banana, Seedream, GPT Image и Muse Image — для обложек, референсов и первого кадра видео."
+          "text": "Да, на холсте. Узел «Картинка» работает с Nano Banana, Seedream, GPT Image и Muse Image — для обложек, референсов и первого кадра видео."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Можно подключить другого провайдера?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Да. Если у провайдера есть API для генерации видео или картинок, мы можем добавить его в программу по запросу. Напишите в бот, каким провайдером вы пользуетесь."
         }
       },
       {
@@ -182,7 +198,7 @@
           <a class="promo" href="#pricing"><b>−50%</b><span data-i18n="hero.promo">цена запуска</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
         <h1><span data-i18n="hero.t1">Напишите сцену.</span> <span class="h1-2" data-i18n="hero.t2">Получите видео.</span></h1>
-        <p class="lead" data-i18n="hero.lead">Seedance, Kling, HappyWan, MiniMax, Gemini Omni и другие видео-нейросети — в одной программе. Цену ролика в сумах видно ещё до запуска генерации.</p>
+        <p class="lead" data-i18n="hero.lead">ArtStudio — удобная оболочка для Seedance, Kling, HappyWan, MiniMax, Gemini Omni и других видео-нейросетей. Цену ролика в сумах видно ещё до запуска генерации.</p>
         <div class="hero-cta">
           <a class="btn btn-lg btn-primary" data-bot href="https://t.me/artstudiouzbot?start=site_ru" target="_blank" rel="noopener">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg>
@@ -191,7 +207,7 @@
           <a class="btn btn-lg btn-ghost" href="#showcase"><span data-i18n="cta.look">Как это выглядит</span></a>
         </div>
         <p class="live" aria-hidden="true"><span class="live-dot"></span><span data-i18n="hero.live">Сейчас генерируется:</span> <b id="liveModel">Seedance 2.5</b></p>
-        <p class="hero-note" data-i18n="hero.note">От 345&nbsp;000 сум — разовая покупка, без подписки. Кадры на стене — иллюстрации, цены — для примера.</p>
+        <p class="hero-note" data-i18n="hero.note">Программа-оболочка — от 345&nbsp;000 сум, разовая покупка. Генерации оплачиваются провайдеру отдельно. Кадры на стене — иллюстрации, цены — для примера.</p>
       </div>
     </section>
 
@@ -329,7 +345,7 @@
       <div class="wrap">
         <div class="sec-head">
           <h2 data-i18n="pr.title">Платите один раз — программа ваша</h2>
-          <p class="sub" data-i18n="pr.sub">Никакой подписки на программу. Генерации оплачиваются напрямую провайдеру — по его ценам, без нашей наценки.</p>
+          <p class="sub" data-i18n="pr.sub">Программу-оболочку вы покупаете один раз. Генерации оплачиваются отдельно — напрямую провайдеру, по его ценам, без нашей наценки.</p>
           <p class="launch"><span class="launch-dot"></span><span data-i18n="pr.launch">Цена запуска: −50% для первых покупателей</span></p>
         </div>
         <div class="plans">
@@ -339,7 +355,7 @@
           <p class="plan-price"><b>345&nbsp;000</b> <span data-i18n="pr.cur">сум</span></p>
           <p class="plan-d" data-i18n="p1.d">Чтобы попробовать и делать ролики для себя.</p>
           <ul class="plan-list">
-            <li data-i18n="f.one">Программа на 1 компьютер</li>
+            <li data-i18n="f.one">Программа-оболочка на 1 компьютер</li>
             <li data-i18n="f.all">Все модели и провайдеры</li>
             <li data-i18n="f.upd3">Обновления 3 месяца</li>
             <li data-i18n="f.help">Помощь в Telegram-боте</li>
@@ -353,7 +369,7 @@
           <p class="plan-price"><b>645&nbsp;000</b> <span data-i18n="pr.cur">сум</span></p>
           <p class="plan-d" data-i18n="p2.d">Для блогеров и SMM: видео каждую неделю.</p>
           <ul class="plan-list">
-            <li data-i18n="f.one">Программа на 1 компьютер</li>
+            <li data-i18n="f.one">Программа-оболочка на 1 компьютер</li>
             <li data-i18n="f.all">Все модели и провайдеры</li>
             <li data-i18n="f.upd12">Обновления 12 месяцев</li>
             <li data-i18n="f.setup">Настроим вместе: установка, ключ 888API, первое пополнение</li>
@@ -374,6 +390,30 @@
           <a class="btn btn-ghost" data-bot href="https://t.me/artstudiouzbot?start=site_ru" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg><span data-i18n="pr.cta">Выбрать</span></a>
         </article>
         </div>
+        <div class="buy">
+          <h3 class="buy-title" data-i18n="buy.title">Что вы покупаете</h3>
+          <div class="buy-cols">
+            <div class="buy-col yes">
+              <h4 data-i18n="buy.yes.t">Входит в покупку</h4>
+              <ul>
+                <li data-i18n="buy.y1">Программа-оболочка для вашего компьютера: студия, холст, озвучка, библиотека</li>
+                <li data-i18n="buy.y2">Подключение к 888API, Brioi и kie.ai по вашему ключу</li>
+                <li data-i18n="buy.y3">Цены в сумах до запуска, авто-канал и учёт расходов</li>
+                <li data-i18n="buy.y5">Другой провайдер с API — подключим по запросу</li>
+                <li data-i18n="buy.y4">Обновления и помощь — по выбранному пакету</li>
+              </ul>
+            </div>
+            <div class="buy-col no">
+              <h4 data-i18n="buy.no.t">Оплачивается отдельно</h4>
+              <ul>
+                <li data-i18n="buy.n1">Сами генерации — провайдеру, по его тарифу</li>
+                <li data-i18n="buy.n2">Аккаунт и баланс у провайдера — пополняете сами</li>
+                <li data-i18n="buy.n3">Интернет: нейросети работают на серверах провайдеров</li>
+              </ul>
+            </div>
+          </div>
+          <p class="buy-note" data-i18n="buy.note">ArtStudio не создаёт и не продаёт нейросети. Это удобная оболочка: она отправляет ваши запросы провайдеру по вашему ключу, показывает цену и собирает результаты в одном окне.</p>
+        </div>
         <p class="plans-note" data-i18n="pr.renew">Продление обновлений — 195&nbsp;000 сум в год. Без продления программа продолжает работать, просто без новых версий.</p>
       </div>
     </section>
@@ -385,10 +425,12 @@
           <h2 data-i18n="faq.title">Вопросы и ответы</h2>
         </div>
         <div class="faq">
-          <details><summary data-i18n="q1">Сколько стоит программа?</summary><p data-i18n="a1">Это разовая покупка: Старт — 345&nbsp;000 сум, Про — 645&nbsp;000 сум, Студия — 1&nbsp;245&nbsp;000 сум. Генерации оплачиваются отдельно — провайдеру, по его ценам.</p></details>
+          <details><summary data-i18n="q0">Что именно я покупаю?</summary><p data-i18n="a0">Программу-оболочку для работы с видео-нейросетями. Сами нейросети работают на серверах провайдеров (888API, Brioi, kie.ai): у них вы заводите аккаунт, пополняете баланс и получаете API-ключ. ArtStudio подключается по этому ключу, показывает цены в сумах и собирает всё в одном окне.</p></details>
+          <details><summary data-i18n="q1">Сколько стоит программа?</summary><p data-i18n="a1">Разовая покупка программы-оболочки: Старт — 345&nbsp;000 сум, Про — 645&nbsp;000 сум, Студия — 1&nbsp;245&nbsp;000 сум. Генерации в цену не входят — их оплачиваете провайдеру, по его ценам.</p></details>
           <details><summary data-i18n="q2">Как оплачиваются сами генерации?</summary><p data-i18n="a2">Вы пополняете баланс у провайдера (888API, по желанию Brioi или kie.ai) и вставляете свой API-ключ. Программа показывает цену каждой генерации в сумах до запуска и ведёт учёт расходов.</p></details>
           <details><summary data-i18n="q7">Какие нейросети для видео есть в программе?</summary><p data-i18n="a7">Seedance 2.0–2.6, Kling 4.0 и 4.5, HappyWan, Wan 3, MiniMax H3, Gemini Omni, Grok Imagine, PixVerse, Magi и Muse. Список растёт вместе с провайдерами и обновлениями программы.</p></details>
-          <details><summary data-i18n="q8">Можно ли делать картинки?</summary><p data-i18n="a8">Да. В программе есть Nano Banana, Seedream, GPT Image и Muse Image — для обложек, референсов и первого кадра видео.</p></details>
+          <details><summary data-i18n="q8">Можно ли делать картинки?</summary><p data-i18n="a8">Да, на холсте. Узел «Картинка» работает с Nano Banana, Seedream, GPT Image и Muse Image — для обложек, референсов и первого кадра видео.</p></details>
+          <details><summary data-i18n="q9">Можно подключить другого провайдера?</summary><p data-i18n="a9">Да. Если у провайдера есть API для генерации видео или картинок, мы можем добавить его в программу по запросу. Напишите в бот, каким провайдером вы пользуетесь.</p></details>
           <details><summary data-i18n="q3">На каких компьютерах работает?</summary><p data-i18n="a3">Windows, macOS и Linux. Нужен интернет — генерация идёт на серверах нейросетей, поэтому мощная видеокарта не нужна.</p></details>
           <details><summary data-i18n="q4">Нужны ли технические навыки?</summary><p data-i18n="a4">Нет. Программа запускается двойным кликом и открывается в браузере. Если что-то не получится — поможем в боте.</p></details>
           <details><summary data-i18n="q5">Как приходят обновления?</summary><p data-i18n="a5">Программа сама проверяет новую версию и показывает уведомление. Обновление ставится одним файлом, ваши настройки, ключи и библиотека сохраняются.</p></details>
