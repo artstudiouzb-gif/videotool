@@ -12,114 +12,163 @@
   const fmtSum = window.fmtSum || String;
 
   /* ---------------- i18n ---------------- */
-  const UZ = {
-    skip: 'Asosiy qismga',
-    'nav.features': 'Imkoniyatlar', 'nav.showcase': 'Interfeys', 'nav.pricing': 'Narxlar', 'nav.how': 'Qanday boshlash', 'nav.faq': 'Savollar',
-    'cta.short': 'Yozish', 'cta.main': 'ArtStudio’ni olish', 'cta.look': 'Qanday ko‘rinadi',
-    'hero.eyebrow': 'Video uchun neyrotarmoqlar — kompyuteringizda',
-    'hero.t1': 'Sahnani yozing.', 'hero.t2': 'Videoni oling.',
-    'hero.lead': 'ArtStudio — Seedance, Kling, HappyWan, MiniMax, Gemini Omni va boshqa video-neyrotarmoqlar uchun qulay qobiq-dastur. Rolik narxi so‘mda generatsiyani boshlashdan oldin ko‘rinadi.',
-    'hero.live': 'Hozir generatsiya qilinmoqda:', 'hero.promo': 'ishga tushirish narxi', 'hero.next': 'Pastga',
-    'hero.note': 'Qobiq-dastur — 345\u00a0000 so‘mdan, bir martalik xarid. Generatsiyalar provayderga alohida to‘lanadi. Devordagi kadrlar — illyustratsiya, narxlar — namuna uchun.',
-    'models.aria': 'Modellar', 'models.title': 'Dastur ichidagi video-neyrotarmoqlar',
-    'stat.providers': 'provayder: 888API, Brioi, kie.ai', 'stat.families': 'videomodellar oilasi',
-    'stat.lang': 'interfeys rus va o‘zbek tillarida', 'stat.os': 'ikki marta bosib ishga tushirish',
-    'feat.title': 'AI-video uchun hammasi bitta dasturda — ortiqcha oynalar va obunalarsiz',
-    'feat.sub': 'Sahnani yozing, neyrotarmoqni tanlang — narx darhol ko‘rinadi. Kurs, kanallar, fayllar va xarajatlarni dastur o‘zi boshqaradi.',
-    'f.price.t': 'Narx so‘mda — ishga tushirishdan oldin',
-    'f.price.d': 'Yuan kursi o‘zi yangilanadi. Rolik narxi generatsiyadan oldin ko‘rinadi, «Xarajatlar»da esa qancha sarflangani.',
-    'calc.dur': 'Davomiylik', 'calc.res': 'Sifat', 'calc.note': 'Hisob namunasi. Haqiqiy narxlarni dastur provayderdan oladi.',
-    'u.sec': 'soniya', 'u.sum': 'so‘m',
-    'f.auto.t': 'Avto-kanal: arzonroq va uzilishlarsiz',
-    'f.auto.d': 'Bitta model turli kanallar orqali sotiladi, narxlar esa bir necha baravar farq qiladi. Dastur eng arzon ishlayotgan kanalni oladi, nosozlikda esa vazifani o‘zi keyingisiga o‘tkazadi.',
-    'f.canvas.t': 'Holst: butun ssenariy bitta polotnoda',
-    'f.canvas.d': 'Matn, rasm, video va ovozni strelkalar bilan ulang. Bir neyrotarmoqdagi kadr boshqasidagi videoning birinchi kadriga aylanadi.',
-    'node.text': 'Matn', 'node.textV': 'Registonda atlas ko‘ylakdagi qiz', 'node.img': 'Rasm', 'node.video': 'Video',
-    'f.voice.t': 'Ovoz va tovush', 'f.voice.d': 'Ovoz, musiqa va audio — o‘sha dasturda, alohida servislarsiz.',
-    'f.lib.t': 'Loyihalar kutubxonasi', 'f.lib.d': 'Har bir rolik, rasm va prompt saqlanadi. Papkalarga joylang va bir bosishda yuklab oling.',
-    'f.local.t': 'Fayllaringiz — o‘zingizda', 'f.local.d': 'Dastur kompyuteringizda ishlaydi. Kalitlar va fayllar faqat tanlangan neyrotarmoq provayderiga yuboriladi.',
-    'f.upd.t': 'Yangi modellar — qayta o‘rnatishsiz',
-    'f.upd.d': 'Neyrotarmoqlar har oy chiqadi. Dastur yangilanish haqida o‘zi xabar beradi, u bitta fayl bilan o‘rnatiladi — sozlamalar va kutubxona saqlanadi.',
-    'show.title': 'Uzoq ishlash uchun sokin interfeys', 'show.aria': 'Dastur ekranlari',
-    's1.t': 'Studiya', 's1.d': 'Sahnani tasvirlang va «Yaxshilash»ni bosing — prompt batafsilroq bo‘ladi. Model, davomiylik va formatni tanlang — narx darhol ko‘rinadi.',
-    's2.t': 'Holst', 's2.d': 'Murakkab roliklar uchun: matn, referenslar, rasm va videodan iborat zanjir, u bosqichma-bosqich ishga tushadi.',
-    's3.t': 'Narxlar va kanallar', 's3.d': 'Barcha provayderlarning barcha modellari bitta jadvalda: so‘mdagi narx, ishonchlilik va hozir qaysi kanallar ishlayapti.',
-    shotNote: 'Dastur interfeysi. Skrinshotlardagi summalar — namuna uchun.',
-    'alt.studio': 'ArtStudio studiyasi: sahna tavsifi, neyrotarmoq tanlash va rolik narxi so‘mda',
-    'alt.canvas': 'ArtStudio holsti: matn, rasm va video zanjirga ulangan',
-    'alt.prices': 'ArtStudio narxlar jadvali: video-neyrotarmoqlar va kanallar so‘mdagi narxlari bilan',
-    'how.title': 'Birinchi rolikkacha uch qadam',
-    'h1.t': 'Telegramga yozing', 'h1.d': 'Vazifangizni ayting — paket va provayderni tanlashga yordam beramiz.',
-    'h2.t': 'Arxivni oling', 'h2.d': 'Tizimingiz uchun arxiv va qisqa yo‘riqnoma. Windows uchun hammasi ichida — hech narsa o‘rnatish shart emas.',
-    'h3.t': 'Ikki marta bosib ishga tushiring', 'h3.d': 'Dastur provayder kaliti va parolni so‘raydi, brauzerda ochiladi — va generatsiya qilish mumkin.',
-    'faq.title': 'Savollar va javoblar',
-    q1: 'Dastur qancha turadi?', a1: 'Qobiq-dasturning bir martalik xaridi: Start — 345\u00a0000 so‘m, Pro — 645\u00a0000 so‘m, Studiya — 1\u00a0245\u00a0000 so‘m. Generatsiyalar narxga kirmaydi — ularni provayderga, uning narxlari bo‘yicha to‘laysiz.',
-    q2: 'Generatsiyalar qanday to‘lanadi?', a2: 'Provayderdagi balansni to‘ldirasiz (888API, xohlasangiz Brioi yoki kie.ai) va API-kalitingizni kiritasiz. Dastur har bir generatsiya narxini so‘mda oldindan ko‘rsatadi va xarajatlarni hisoblab boradi.',
-    q3: 'Qaysi kompyuterlarda ishlaydi?', a3: 'Windows, macOS va Linux. Internet kerak — generatsiya neyrotarmoq serverlarida bajariladi, shuning uchun kuchli videokarta shart emas.',
-    q4: 'Texnik bilim kerakmi?', a4: 'Yo‘q. Dastur ikki marta bosish bilan ishga tushadi va brauzerda ochiladi. Biror narsa chiqmasa — botda yordam beramiz.',
-    q5: 'Yangilanishlar qanday keladi?', a5: 'Dastur yangi versiyani o‘zi tekshiradi va bildirishnoma ko‘rsatadi. Yangilanish bitta fayl bilan o‘rnatiladi, sozlamalar, kalitlar va kutubxona saqlanadi.',
-    q6: 'Videolarim va kalitlarim qayerda saqlanadi?', a6: 'Kompyuteringizda, dastur papkasida. Kalitlar faqat tanlangan neyrotarmoq provayderiga yuboriladi.',
-    'final.title': 'Birinchi sahnangiz tavsifni kutmoqda',
-    'final.sub': 'Botga yozing — paket tanlash va dasturni ishga tushirishda yordam beramiz. −50% ishga tushirish narxi birinchi xaridorlar uchun.',
-    'pr.title': 'Bir marta to‘laysiz — dastur sizniki',
-    'pr.sub': 'Qobiq-dasturni bir marta sotib olasiz. Generatsiyalar alohida — to‘g‘ridan-to‘g‘ri provayderga, uning narxlari bo‘yicha, bizning ustamamizsiz to‘lanadi.',
-    'pr.cur': 'so‘m', 'pr.launch': 'Ishga tushirish narxi: birinchi xaridorlar uchun −50%', 'pr.cta': 'Tanlash', 'pr.badge': 'Tavsiya etamiz',
-    'p1.n': 'Start', 'p1.d': 'Sinab ko‘rish va o‘zingiz uchun rolik qilish uchun.',
-    'p2.n': 'Pro', 'p2.d': 'Blogerlar va SMM uchun: har hafta video.',
-    'p3.n': 'Studiya', 'p3.d': 'Jamoa, studiya yoki agentlik uchun.',
-    'f.one': 'Qobiq-dastur 1 ta kompyuter uchun', 'f.all': 'Barcha modellar va provayderlar', 'f.upd3': 'Yangilanishlar 3 oy',
-    'f.help': 'Telegram-botda yordam', 'f.upd12': 'Yangilanishlar 12 oy',
-    'f.setup': 'Birga sozlaymiz: o‘rnatish, 888API kaliti, birinchi to‘ldirish',
-    'f.three': '3 tagacha kompyuter', 'f.setup3': 'Barcha kompyuterlarda o‘rnatish va sozlash', 'f.train': 'Jamoani o‘qitish — 1 soat',
-    'pr.renew': 'Yangilanishlarni uzaytirish — yiliga 195\u00a0000 so‘m. Uzaytirmasangiz ham dastur ishlayveradi, faqat yangi versiyalarsiz.',
-    'foot.note': 'Model nomlari ularning huquq egalariga tegishli. ArtStudio ularning ishlab chiquvchilari bilan bog‘liq emas.',
-    q7: 'Dasturda qaysi video-neyrotarmoqlar bor?',
-    a7: 'Seedance 2.0–2.6, Kling 4.0 va 4.5, HappyWan, Wan 3, MiniMax H3, Gemini Omni, Grok Imagine, PixVerse, Magi va Muse. Ro‘yxat provayderlar va dastur yangilanishlari bilan kengayib boradi.',
-    q8: 'Rasm ham yaratsa bo‘ladimi?',
-    a8: 'Ha, holstda. «Rasm» tuguni Nano Banana, Seedream, GPT Image va Muse Image bilan ishlaydi — muqovalar, referenslar va videoning birinchi kadri uchun.',
-    'buy.title': 'Nima sotib olasiz',
-    'buy.yes.t': 'Xaridga kiradi',
-    'buy.y1': 'Kompyuteringiz uchun qobiq-dastur: studiya, holst, ovoz, kutubxona',
-    'buy.y2': '888API, Brioi va kie.ai’ga kalitingiz orqali ulanish',
-    'buy.y3': 'Ishga tushirishdan oldin so‘mdagi narx, avto-kanal va xarajatlar hisobi',
-    'buy.y4': 'Yangilanishlar va yordam — tanlangan paket bo‘yicha',
-    'buy.no.t': 'Alohida to‘lanadi',
-    'buy.n1': 'Generatsiyalarning o‘zi — provayderga, uning tarifi bo‘yicha',
-    'buy.n2': 'Provayderdagi akkaunt va balans — o‘zingiz to‘ldirasiz',
-    'buy.n3': 'Internet: neyrotarmoqlar provayder serverlarida ishlaydi',
-    'buy.note': 'ArtStudio neyrotarmoqlarni yaratmaydi va sotmaydi. Bu qulay qobiq: so‘rovlaringizni kalitingiz orqali provayderga yuboradi, narxni ko‘rsatadi va natijalarni bitta oynada yig‘adi.',
-    q0: 'Aynan nimani sotib olaman?',
-    a0: 'Video-neyrotarmoqlar bilan ishlash uchun qobiq-dasturni. Neyrotarmoqlarning o‘zi provayderlar serverlarida ishlaydi (888API, Brioi, kie.ai): ularda akkaunt ochasiz, balansni to‘ldirasiz va API-kalit olasiz. ArtStudio shu kalit orqali ulanadi, narxlarni so‘mda ko‘rsatadi va hammasini bitta oynada yig‘adi.',
-    'buy.y5': 'API’si bor boshqa provayder — so‘rov bo‘yicha ulaymiz',
-    q9: 'Boshqa provayderni ulash mumkinmi?',
-    a9: 'Ha. Agar provayderda video yoki rasm generatsiyasi uchun API bo‘lsa, uni so‘rov bo‘yicha dasturga qo‘shishimiz mumkin. Qaysi provayderdan foydalanishingizni botga yozing.',
-    // Texts drawn by the script.
-    _done: 'Tayyor ✓', _try: 'urinilmoqda…', _fail: 'xato', _ok: 'tayyor',
-    _title: 'Neyrotarmoqlar bilan video yaratish — Seedance, Kling | ArtStudio',
-    _desc: 'Seedance, Kling, HappyWan, MiniMax, Gemini Omni video-neyrotarmoqlari uchun qulay qobiq-dastur: bitta oyna va rolik narxi so‘mda oldindan. Generatsiyalar — provayderda.',
+  // The page is written in Uzbek; Russian lives here.
+  const RU = {
+    'nav.aria': 'Разделы',
+    skip: 'К содержимому',
+    'nav.features': 'Возможности',
+    'nav.showcase': 'Интерфейс',
+    'nav.pricing': 'Цены',
+    'nav.how': 'Как начать',
+    'nav.faq': 'Вопросы',
+    'cta.short': 'Написать',
+    'cta.main': 'Получить ArtStudio',
+    'cta.look': 'Как это выглядит',
+    'hero.eyebrow': 'Нейросети для видео — на вашем компьютере',
+    'hero.t1': 'Все видео-нейросети',
+    'hero.t2': 'в одном окне.',
+    'hero.lead': 'ArtStudio — удобная оболочка для Seedance, Kling, HappyWan, MiniMax, Gemini Omni и других. Пишете сцену, видите цену до запуска — получаете ролик.',
+    'hero.live': 'Сейчас генерируется:',
+    'hero.promo': 'цена запуска',
+    'hero.next': 'Дальше',
+    'hero.note': 'Программа-оболочка — от 345\u00a0000 сум, разовая покупка. Генерации оплачиваются провайдеру отдельно. Кадры на стене — иллюстрации, цены — для примера.',
+    'models.aria': 'Модели',
+    'models.title': 'Видео-нейросети, которые уже внутри',
+    'stat.providers': 'провайдера: 888API, Brioi, kie.ai',
+    'stat.families': 'семейств видео-моделей',
+    'stat.lang': 'интерфейс на русском и узбекском',
+    'stat.os': 'запуск двойным кликом',
+    'feat.title': 'Всё для ИИ-видео в одной программе — без вкладок и подписок',
+    'feat.sub': 'Опишите сцену, выберите нейросеть — и сразу увидите цену. Курс, каналы, файлы и расходы программа берёт на себя.',
+    'f.price.t': 'Цена в сумах — до запуска',
+    'f.price.d': 'Курс юаня обновляется сам. Стоимость ролика видна до генерации, а в «Расходах» — сколько уже потрачено.',
+    'calc.dur': 'Длительность',
+    'calc.res': 'Качество',
+    'calc.note': 'Пример расчёта. Настоящие цены программа берёт у провайдера.',
+    'u.sec': 'сек',
+    'u.sum': 'сум',
+    'f.auto.t': 'Авто-канал: дешевле и без сбоев',
+    'f.auto.d': 'Одну модель продают через разные каналы, и цены отличаются в разы. Программа берёт самый дешёвый рабочий канал, а при сбое сама переносит задачу на следующий.',
+    'f.canvas.t': 'Холст: весь сценарий на одном полотне',
+    'f.canvas.d': 'Соединяйте текст, картинки, видео и звук стрелками. Кадр из одной нейросети становится первым кадром видео в другой.',
+    'node.text': 'Текст',
+    'node.textV': 'Девушка в атласном платье на Регистане',
+    'node.img': 'Картинка',
+    'node.video': 'Видео',
+    'f.voice.t': 'Озвучка и звук',
+    'f.voice.d': 'Голос, музыка и аудио — в той же программе, без отдельных сервисов.',
+    'f.lib.t': 'Библиотека проектов',
+    'f.lib.d': 'Каждый ролик, картинка и промпт сохраняются. Раскладывайте по папкам и скачивайте в один клик.',
+    'f.local.t': 'Ваши файлы — у вас',
+    'f.local.d': 'Программа работает на вашем компьютере. Ключи и файлы уходят только выбранному провайдеру нейросети.',
+    'f.upd.t': 'Новые модели — без переустановки',
+    'f.upd.d': 'Нейросети выходят каждый месяц. Программа сама сообщает об обновлении, оно ставится одним файлом — настройки и библиотека остаются.',
+    'show.title': 'Спокойный интерфейс для долгой работы',
+    'show.aria': 'Экраны программы',
+    's1.t': 'Студия',
+    's1.d': 'Опишите сцену и нажмите «Улучшить» — промпт станет подробнее. Выберите модель, длительность и формат — цена видна сразу.',
+    's2.t': 'Холст',
+    's2.d': 'Для сложных роликов: цепочка из текста, референсов, картинки и видео, которая запускается шаг за шагом.',
+    's3.t': 'Цены и каналы',
+    's3.d': 'Все модели всех провайдеров в одной таблице: цена в сумах, надёжность и какие каналы работают прямо сейчас.',
+    shotNote: 'Интерфейс программы. Суммы на скриншотах — для примера.',
+    'alt.studio': 'Студия ArtStudio: описание сцены, выбор нейросети и цена ролика в сумах',
+    'alt.canvas': 'Холст ArtStudio: текст, картинка и видео соединены в цепочку',
+    'alt.prices': 'Таблица цен ArtStudio: видео-нейросети и каналы с ценами в сумах',
+    'how.title': 'Три шага до первого ролика',
+    'h1.t': 'Напишите в Telegram',
+    'h1.d': 'Расскажите о задаче — подскажем пакет и провайдера.',
+    'h2.t': 'Получите архив',
+    'h2.d': 'Архив для вашей системы и короткая инструкция. Для Windows всё уже внутри — ничего устанавливать не нужно.',
+    'h3.t': 'Запустите двойным кликом',
+    'h3.d': 'Программа спросит ключ провайдера и пароль, откроется в браузере — и можно генерировать.',
+    'faq.title': 'Вопросы и ответы',
+    q1: 'Сколько стоит программа?',
+    a1: 'Разовая покупка программы-оболочки: Старт — 345\u00a0000 сум, Про — 645\u00a0000 сум, Студия — 1\u00a0245\u00a0000 сум. Генерации в цену не входят — их оплачиваете провайдеру, по его ценам.',
+    q2: 'Как оплачиваются сами генерации?',
+    a2: 'Вы пополняете баланс у провайдера (888API, по желанию Brioi или kie.ai) и вставляете свой API-ключ. Программа показывает цену каждой генерации в сумах до запуска и ведёт учёт расходов.',
+    q3: 'На каких компьютерах работает?',
+    a3: 'Windows, macOS и Linux. Нужен интернет — генерация идёт на серверах нейросетей, поэтому мощная видеокарта не нужна.',
+    q4: 'Нужны ли технические навыки?',
+    a4: 'Нет. Программа запускается двойным кликом и открывается в браузере. Если что-то не получится — поможем в боте.',
+    q5: 'Как приходят обновления?',
+    a5: 'Программа сама проверяет новую версию и показывает уведомление. Обновление ставится одним файлом, ваши настройки, ключи и библиотека сохраняются.',
+    q6: 'Где хранятся мои видео и ключи?',
+    a6: 'На вашем компьютере, в папке программы. Ключи отправляются только выбранному провайдеру нейросетей.',
+    'final.title': 'Ваша первая сцена ждёт описания',
+    'final.sub': 'Напишите в бот — поможем выбрать пакет и запустить программу. Цена запуска −50% действует для первых покупателей.',
+    'pr.title': 'Платите один раз — программа ваша',
+    'pr.sub': 'Программу-оболочку вы покупаете один раз. Генерации оплачиваются отдельно — напрямую провайдеру, по его ценам, без нашей наценки.',
+    'pr.cur': 'сум',
+    'pr.launch': 'Цена запуска: −50% для первых покупателей',
+    'pr.cta': 'Выбрать',
+    'pr.badge': 'Рекомендуем',
+    'p1.n': 'Старт',
+    'p1.d': 'Чтобы попробовать и делать ролики для себя.',
+    'p2.n': 'Про',
+    'p2.d': 'Для блогеров и SMM: видео каждую неделю.',
+    'p3.n': 'Студия',
+    'p3.d': 'Для команды, студии или агентства.',
+    'f.one': 'Программа-оболочка на 1 компьютер',
+    'f.all': 'Все модели и провайдеры',
+    'f.upd3': 'Обновления 3 месяца',
+    'f.help': 'Помощь в Telegram-боте',
+    'f.upd12': 'Обновления 12 месяцев',
+    'f.setup': 'Настроим вместе: установка, ключ 888API, первое пополнение',
+    'f.three': 'До 3 компьютеров',
+    'f.setup3': 'Установка и настройка на всех компьютерах',
+    'f.train': 'Обучение команды — 1 час',
+    'pr.renew': 'Продление обновлений — 195\u00a0000 сум в год. Без продления программа продолжает работать, просто без новых версий.',
+    'foot.note': 'Названия моделей принадлежат их правообладателям. ArtStudio не связан с их разработчиками.',
+    q7: 'Какие нейросети для видео есть в программе?',
+    a7: 'Seedance 2.0–2.6, Kling 4.0 и 4.5, HappyWan, Wan 3, MiniMax H3, Gemini Omni, Grok Imagine, PixVerse, Magi и Muse. Список растёт вместе с провайдерами и обновлениями программы.',
+    q8: 'Можно ли делать картинки?',
+    a8: 'Да, на холсте. Узел «Картинка» работает с Nano Banana, Seedream, GPT Image и Muse Image — для обложек, референсов и первого кадра видео.',
+    'buy.title': 'Что вы покупаете',
+    'buy.yes.t': 'Входит в покупку',
+    'buy.y1': 'Программа-оболочка для вашего компьютера: студия, холст, озвучка, библиотека',
+    'buy.y2': 'Подключение к 888API, Brioi и kie.ai по вашему ключу',
+    'buy.y3': 'Цены в сумах до запуска, авто-канал и учёт расходов',
+    'buy.y4': 'Обновления и помощь — по выбранному пакету',
+    'buy.no.t': 'Оплачивается отдельно',
+    'buy.n1': 'Сами генерации — провайдеру, по его тарифу',
+    'buy.n2': 'Аккаунт и баланс у провайдера — пополняете сами',
+    'buy.n3': 'Интернет: нейросети работают на серверах провайдеров',
+    'buy.note': 'ArtStudio не создаёт и не продаёт нейросети. Это удобная оболочка: она отправляет ваши запросы провайдеру по вашему ключу, показывает цену и собирает результаты в одном окне.',
+    q0: 'Что именно я покупаю?',
+    a0: 'Программу-оболочку для работы с видео-нейросетями. Сами нейросети работают на серверах провайдеров (888API, Brioi, kie.ai): у них вы заводите аккаунт, пополняете баланс и получаете API-ключ. ArtStudio подключается по этому ключу, показывает цены в сумах и собирает всё в одном окне.',
+    'buy.y5': 'Другой провайдер с API — подключим по запросу',
+    q9: 'Можно подключить другого провайдера?',
+    a9: 'Да. Если у провайдера есть API для генерации видео или картинок, мы можем добавить его в программу по запросу. Напишите в бот, каким провайдером вы пользуетесь.',
+    _done: 'Готово ✓',
+    _try: 'пробуем…',
+    _fail: 'сбой',
+    _ok: 'готово',
+    _title: 'Создание видео нейросетями — Seedance, Kling | ArtStudio',
+    _desc: 'Удобная программа-оболочка для видео-нейросетей Seedance, Kling, HappyWan, MiniMax, Gemini Omni: одно окно и цена ролика в сумах до запуска. Генерации — у провайдера.',
   };
-  // Russian is the page's own text: remember it so switching back is lossless.
-  const RU = { _done: 'Готово ✓', _try: 'пробуем…', _fail: 'сбой', _ok: 'готово' };
-  $$('[data-i18n]').forEach((el) => { RU[el.dataset.i18n] = el.textContent; });
-  $$('[data-i18n-alt]').forEach((el) => { RU[el.dataset.i18nAlt] = el.alt; });
-  $$('[data-i18n-aria]').forEach((el) => { RU[el.dataset.i18nAria] = el.getAttribute('aria-label'); });
-  RU._title = document.title;
-  RU._desc = $('meta[name="description"]').content;
+  // Uzbek is the page's own text: remember it so switching back is lossless.
+  const UZ = { _done: 'Tayyor ✓', _try: 'urinib ko‘rilyapti…', _fail: 'xato', _ok: 'tayyor' };
+  $$('[data-i18n]').forEach((el) => { UZ[el.dataset.i18n] = el.textContent; });
+  $$('[data-i18n-alt]').forEach((el) => { UZ[el.dataset.i18nAlt] = el.alt; });
+  $$('[data-i18n-aria]').forEach((el) => { UZ[el.dataset.i18nAria] = el.getAttribute('aria-label'); });
+  UZ._title = document.title;
+  UZ._desc = $('meta[name="description"]').content;
 
-  let lang = 'ru';
-  const t = (k) => (lang === 'uz' ? UZ : RU)[k] ?? RU[k] ?? k;
+  let lang = 'uz';
+  const t = (k) => (lang === 'ru' ? RU : UZ)[k] ?? UZ[k] ?? k;
 
   function setLang(next) {
     lang = next;
-    const dict = lang === 'uz' ? UZ : RU;
+    const dict = lang === 'ru' ? RU : UZ;
     document.documentElement.lang = lang;
     $$('[data-i18n]').forEach((el) => { const v = dict[el.dataset.i18n]; if (v != null) el.textContent = v; });
     $$('[data-i18n-alt]').forEach((el) => { const v = dict[el.dataset.i18nAlt]; if (v != null) el.alt = v; });
     $$('[data-i18n-aria]').forEach((el) => { const v = dict[el.dataset.i18nAria]; if (v != null) el.setAttribute('aria-label', v); });
     document.title = dict._title;
     $('meta[name="description"]').content = dict._desc;
-    // Each language is its own page for search engines (?lang=uz).
-    $('link[rel="canonical"]')?.setAttribute('href', `https://artstudio.uz/videotool/${lang === 'uz' ? '?lang=uz' : ''}`);
+    // Each language is its own page for search engines (?lang=ru).
+    $('link[rel="canonical"]')?.setAttribute('href', `https://artstudio.uz/videotool/${lang === 'ru' ? '?lang=ru' : ''}`);
     $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     // The bot greets the visitor in the language of the page they came from.
     $$('[data-bot]').forEach((a) => { a.href = `https://t.me/${BOT}?start=site_${lang}`; });
@@ -132,7 +181,6 @@
     });
     $$('.chans em').forEach((em) => em.setAttribute('data-u', t('u.sum')));
     renderChans();
-    try { localStorage.setItem('vt.lang', lang); } catch { /* private mode */ }
   }
 
   /* ---------------- the wall of clips ---------------- */
@@ -216,9 +264,13 @@
   /* ---------------- language ---------------- */
   const fromUrl = new URLSearchParams(location.search).get('lang');
   let saved = null;
-  try { saved = localStorage.getItem('vt.lang'); } catch { /* ignore */ }
-  setLang(['ru', 'uz'].includes(fromUrl) ? fromUrl : saved || (/^uz/i.test(navigator.language) ? 'uz' : 'ru'));
-  $$('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  try { saved = localStorage.getItem('artstudio.lang'); } catch { /* ignore */ }
+  // Uzbek unless the visitor asked for Russian (the link or their earlier choice).
+  setLang(['ru', 'uz'].includes(fromUrl) ? fromUrl : saved === 'ru' ? 'ru' : 'uz');
+  $$('[data-lang]').forEach((b) => b.addEventListener('click', () => {
+    setLang(b.dataset.lang);
+    try { localStorage.setItem('artstudio.lang', b.dataset.lang); } catch { /* private mode */ }
+  }));
 
   const year = $('#year');
   if (year) year.textContent = String(new Date().getFullYear());
