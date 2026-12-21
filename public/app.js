@@ -2913,9 +2913,46 @@ async function aboutCard(after) {
         ${row('Система', `Node.js ${esc(a.node)} · ${esc(a.platform)}`)}
         ${row('Запущено', esc(new Date(a.startedAt).toLocaleString('ru-RU')))}
       </div>
+      ${updatesBlock(a)}
       ${a.changes?.length ? `<details style="margin-top:10px"><summary class="small">Что нового в версии ${esc(a.version)}</summary>
         <ul class="small" style="margin:8px 0 0;padding-left:18px">${a.changes.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></details>` : ''}
     </section>`);
+  $('#checkUpdates')?.addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    e.target.textContent = 'Проверяю…';
+    try {
+      await api('POST', '/api/about/check');
+      await loadConfig();
+      $('section.about')?.remove();
+      await aboutCard(after);
+    } catch (err) { toast(errText(err), 'error'); e.target.disabled = false; }
+  });
+}
+
+// The «Обновления» part of the About card: a newer version with its notes, or when it last checked.
+function updatesBlock(a) {
+  const u = a.updates || {};
+  const how = `Закройте окно VideoTool, скачайте архив новой версии и запустите <b>Update.bat</b> (Windows) или <b>update.command</b> (macOS) из папки программы — он сам найдёт архив рядом с программой или в «Загрузках». Настройки и видео сохранятся, прежние файлы — в папке <code>backup</code>.`;
+  if (u.available) {
+    const v = u.available;
+    const where = v.download || a.channel;
+    return `<div class="about-update is-new">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <b>Доступна версия ${esc(v.version)}${v.released ? ` от ${esc(new Date(v.released).toLocaleDateString('ru-RU'))}` : ''}</b>
+        ${where ? `<a class="btn btn-primary btn-sm" href="${esc(where)}" target="_blank" rel="noopener">Скачать</a>` : ''}
+      </div>
+      ${v.notes.length ? `<ul class="small">${v.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+      <div class="dim small">${how}</div>
+    </div>`;
+  }
+  if (!u.enabled) {
+    return a.channel ? `<div class="about-update dim small">Новые версии: <a href="${esc(a.channel)}" target="_blank" rel="noopener">${esc(a.channel.replace(/^https?:\/\//, ''))}</a>. ${how}</div>` : '';
+  }
+  const when = u.checkedAt ? new Date(u.checkedAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  return `<div class="about-update small row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+    <span class="dim">${u.error ? `Не удалось проверить обновления: ${esc(u.error)}` : when ? `Установлена последняя версия · проверено ${esc(when)}` : 'Обновления проверяются дважды в день'}</span>
+    <button class="btn btn-ghost btn-sm" type="button" id="checkUpdates">Проверить сейчас</button>
+  </div>`;
 }
 
 // ------------------------------------------------------------------ API keys of the providers
@@ -3851,7 +3888,24 @@ async function renderVoice() {
 // ------------------------------------------------------------------ router
 async function loadConfig() {
   state.config = await api('GET', '/api/config');
+  updateBanner();
   return state.config;
+}
+
+// A slim bar under the top bar when a newer version is out; closed per version.
+function updateBanner() {
+  const u = state.config?.update;
+  $('#updateBar')?.remove();
+  if (!u || localStorage.getItem('vt.updateDismissed') === u.version) return;
+  $('#app').insertAdjacentHTML('beforebegin', `
+    <div class="update-bar" id="updateBar" role="status">
+      <span class="update-dot" aria-hidden="true"></span>
+      <span>Вышла версия <b>${esc(u.version)}</b>${u.released ? ` от ${esc(new Date(u.released).toLocaleDateString('ru-RU'))}` : ''}.</span>
+      <a href="#/admin" data-about>Что нового и как обновить</a>
+      <button class="update-close" type="button" aria-label="Скрыть">×</button>
+    </div>`);
+  $('#updateBar [data-about]').addEventListener('click', () => { adminTab = 'settings'; setTimeout(() => $('section.about')?.scrollIntoView({ behavior: 'smooth' }), 400); });
+  $('#updateBar .update-close').addEventListener('click', () => { localStorage.setItem('vt.updateDismissed', u.version); $('#updateBar').remove(); });
 }
 
 function render() {

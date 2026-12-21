@@ -236,6 +236,8 @@ npm run release                # dist/videotool-<версия>.zip
 npm run release -- --windows   # и dist/videotool-<версия>-windows.zip с Node.js и зависимостями внутри
 ```
 
+Сборка также пишет `dist/latest.json` — номер версии и список изменений. Выложите его по публичному адресу из `about.json` → `updateUrl` (например, GitHub Gist или свой сайт), а архивы — туда, куда указывает `channel` (Telegram-канал для покупателей). Установленные копии проверяют `updateUrl` дважды в день и показывают владельцу, что вышла новая версия; ставится она через `Update.bat` / `update.command` / `update.sh` (файлы программы заменяются, `.env` и `data` остаются, прежние файлы — в `backup/`).
+
 Архив собирается из последнего коммита (`git archive`): в него попадают программа, `INSTALL.md`, `LICENSE.md`, `CHANGELOG.md`, `.env.example`, файлы Docker и файлы запуска (`VideoTool.bat`, `VideoTool.command`, `videotool.sh`); `.env`, папка данных, тесты и история git — нет. Перед сборкой поднимите версию в `package.json` и допишите `CHANGELOG.md`.
 
 ## Тесты
