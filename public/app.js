@@ -4015,6 +4015,30 @@ function render() {
   $('#tabMore')?.setAttribute('aria-expanded', 'false');
   ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses })[state.route]();
   schedulePoll();
+  slideIn();
+}
+
+// A page slides in when it opens: .enter only for a moment, so later re-renders (polling) stay still.
+let slideTimer = 0;
+function slideIn() {
+  const app = $('#app');
+  if (!app || state.route === 'canvas') return;
+  app.classList.remove('enter');
+  void app.offsetWidth;
+  app.classList.add('enter');
+  clearTimeout(slideTimer);
+  slideTimer = setTimeout(() => app.classList.remove('enter'), 900);
+}
+
+// Glass cards catch the light under the pointer (styles.css draws it at --mx / --my).
+if (matchMedia('(hover: hover)').matches) {
+  document.addEventListener('pointermove', (e) => {
+    const c = e.target.closest?.('.card, .job, .stat, .model-card');
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`);
+    c.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`);
+  }, { passive: true });
 }
 
 window.addEventListener('hashchange', () => {
