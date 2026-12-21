@@ -170,4 +170,9 @@ pm2 save && pm2 startup
 
 ## Поддержка
 
-[КОНТАКТ ПРОДАВЦА: Telegram / почта / часы ответа]
+ArtStudio, Ulugbek Pulatov
+
+- Telegram: [t.me/artstudiouz](https://t.me/artstudiouz)
+- Сайт: [artstudio.uz](https://artstudio.uz)
+
+Контакты также есть в программе: «Настройки → О программе».
