@@ -20,7 +20,7 @@
     'hero.t1': 'Sahnani yozing.', 'hero.t2': 'Videoni oling.',
     'hero.lead': 'Seedance, Kling, Veo, HappyWan, Muse va boshqa neyrotarmoqlar — bitta oynada. Har bir rolik narxi so‘mda, tugmani bosishdan oldin ko‘rinadi.',
     'hero.live': 'Hozir generatsiya qilinmoqda:',
-    'hero.note': 'Dastur — 690\u00a0000 so‘mdan, bir martalik xarid. Devordagi kadrlar — illyustratsiya, narxlar — namuna uchun.',
+    'hero.note': 'Dastur — 345\u00a0000 so‘mdan, bir martalik xarid. Devordagi kadrlar — illyustratsiya, narxlar — namuna uchun.',
     'models.aria': 'Modellar', 'models.title': 'Dasturda mavjud modellar',
     'stat.providers': 'provayder: 888API, Brioi, kie.ai', 'stat.families': 'videomodellar oilasi',
     'stat.lang': 'ikki tilda interfeys', 'stat.os': 'ikki marta bosib ishga tushirish',
@@ -53,7 +53,7 @@
     'h2.t': 'Arxivni oling', 'h2.d': 'Tizimingiz uchun arxiv va qisqa yo‘riqnoma. Windows uchun hammasi ichida — hech narsa o‘rnatish shart emas.',
     'h3.t': 'Ikki marta bosib ishga tushiring', 'h3.d': 'Birinchi ishga tushirishda dastur provayder kaliti va parolni so‘raydi — va brauzerda ochiladi.',
     'faq.title': 'Ko‘p beriladigan savollar',
-    q1: 'Dastur qancha turadi?', a1: 'Bu bir martalik xarid: Start — 690\u00a0000 so‘m, Pro — 1\u00a0290\u00a0000 so‘m, Studiya — 2\u00a0490\u00a0000 so‘m. Generatsiyalar alohida — provayderga, uning narxlari bo‘yicha to‘lanadi.',
+    q1: 'Dastur qancha turadi?', a1: 'Bu bir martalik xarid: Start — 345\u00a0000 so‘m, Pro — 645\u00a0000 so‘m, Studiya — 1\u00a0245\u00a0000 so‘m. Generatsiyalar alohida — provayderga, uning narxlari bo‘yicha to‘lanadi.',
     q2: 'Generatsiyalar qanday to‘lanadi?', a2: 'Provayderdagi balansni to‘ldirasiz (888API, xohlasangiz Brioi yoki kie.ai) va API-kalitingizni kiritasiz. Dastur har bir generatsiya narxini so‘mda oldindan ko‘rsatadi va xarajatlarni hisoblab boradi.',
     q3: 'Qaysi kompyuterlarda ishlaydi?', a3: 'Windows, macOS va Linux. Internet kerak — generatsiya neyrotarmoq serverlarida bajariladi, shuning uchun kuchli videokarta shart emas.',
     q4: 'Texnik bilim kerakmi?', a4: 'Yo‘q. Dastur ikki marta bosish bilan ishga tushadi va brauzerda ochiladi. Biror narsa chiqmasa — botda yordam beramiz.',
@@ -63,7 +63,7 @@
     'final.sub': 'Botga yozing — paket tanlash va dasturni ishga tushirishda yordam beramiz.',
     'pr.title': 'Bir marta to‘laysiz — dastur sizniki',
     'pr.sub': 'Dastur uchun obuna yo‘q. Generatsiyalar alohida — to‘g‘ridan-to‘g‘ri provayderga, uning narxlari bo‘yicha to‘lanadi.',
-    'pr.cur': 'so‘m', 'pr.cta': 'Tanlash', 'pr.badge': 'Tavsiya etamiz',
+    'pr.cur': 'so‘m', 'pr.launch': 'Ishga tushirish narxi: birinchi xaridorlar uchun −50%', 'pr.cta': 'Tanlash', 'pr.badge': 'Tavsiya etamiz',
     'p1.n': 'Start', 'p1.d': 'Sinab ko‘rish va o‘zingiz uchun rolik qilish uchun.',
     'p2.n': 'Pro', 'p2.d': 'Blogerlar va har hafta video qiladiganlar uchun.',
     'p3.n': 'Studiya', 'p3.d': 'Jamoa yoki studiya uchun.',
@@ -71,7 +71,7 @@
     'f.help': 'Telegram-botda yordam', 'f.upd12': 'Yangilanishlar 12 oy',
     'f.setup': 'Birga sozlaymiz: o‘rnatish, 888API kaliti, birinchi to‘ldirish',
     'f.three': '3 tagacha kompyuter', 'f.setup3': 'Barcha kompyuterlarda o‘rnatish va sozlash', 'f.train': 'Jamoani o‘qitish — 1 soat',
-    'pr.renew': 'Yangilanishlarni uzaytirish — yiliga 390\u00a0000 so‘m. Uzaytirmasangiz ham dastur ishlayveradi, faqat yangi versiyalarsiz.',
+    'pr.renew': 'Yangilanishlarni uzaytirish — yiliga 195\u00a0000 so‘m. Uzaytirmasangiz ham dastur ishlayveradi, faqat yangi versiyalarsiz.',
     'foot.note': 'Model nomlari ularning huquq egalariga tegishli. ArtStudio ularning ishlab chiquvchilari bilan bog‘liq emas.',
     // Texts drawn by the script.
     _done: 'Tayyor ✓', _try: 'urinilmoqda…', _fail: 'xato', _ok: 'tayyor',
@@ -257,6 +257,69 @@
         const x = e.clientX / innerWidth - 0.5;
         const y = e.clientY / innerHeight - 0.5;
         wall.style.transform = `rotateX(${14 - y * 6}deg) rotateY(${-18 + x * 8}deg) rotateZ(-9deg)`;
+      });
+    }, { passive: true });
+  }
+
+  /* ---------------- sections arrive as they scroll in ---------------- */
+  const groups = [
+    ['.sec-head'], ['.feat > .fcard', '.minis > .mini'], ['.tabs'], ['.screen'], ['.steps > li'],
+    ['.plans > .plan'], ['.plans-note'], ['.faq > details'], ['.stats > .stat'], ['.final-in'],
+  ];
+  const revealIo = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); revealIo.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -8% 0px' });
+  for (const sels of groups) {
+    for (const sel of sels) {
+      $$(sel).forEach((el, i) => {
+        el.classList.add('rv');
+        el.style.setProperty('--i', String(Math.min(i, 6)));
+        revealIo.observe(el);
+      });
+    }
+  }
+
+  /* ---------------- numbers count up ---------------- */
+  const countIo = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      countIo.unobserve(e.target);
+      const b = e.target;
+      const [, n, rest] = /^(\d+)(.*)$/.exec(b.textContent) || [];
+      if (!n) continue;
+      const to = Number(n);
+      const t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / 1200);
+        b.textContent = `${Math.round(to * (1 - (1 - k) ** 3))}${rest}`;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  });
+  $$('.stat b').forEach((b) => /^\d/.test(b.textContent) && countIo.observe(b));
+
+  /* ---------------- a gleam on the buttons that matter ---------------- */
+  $$('.hero-cta .btn-primary, .plan.hot .btn, .final .btn-primary').forEach((b) => b.classList.add('shine'));
+
+  /* ---------------- light under the pointer ---------------- */
+  if (finePointer) {
+    $$('.fcard, .plan, .steps > li, .mini, .tabs button').forEach((card) => {
+      card.classList.add('lit');
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      }, { passive: true });
+    });
+    const glow = $('.glow');
+    let graf = 0;
+    addEventListener('pointermove', (e) => {
+      if (graf) return;
+      graf = requestAnimationFrame(() => {
+        graf = 0;
+        glow.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+        glow.classList.toggle('on', scrollY > hero.offsetHeight * 0.6);
       });
     }, { passive: true });
   }

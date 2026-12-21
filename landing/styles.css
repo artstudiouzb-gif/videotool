@@ -253,11 +253,71 @@ h1 .h1-2 { color: var(--acc-2); }
 .plan-price b { font: 700 clamp(30px, 3vw, 40px)/1 var(--head); letter-spacing: -0.03em; white-space: nowrap; }
 .plan-price span { color: var(--mute); font-weight: 600; }
 .plan-d { color: var(--mute); font-size: 15px; }
+.plan-was { display: flex; align-items: center; gap: 10px; margin-bottom: -6px; font-size: 16px; color: #8a85a3; }
+.plan-was s { text-decoration-color: rgba(255, 122, 217, 0.85); text-decoration-thickness: 2px; }
+.off { padding: 3px 9px; border-radius: 999px; background: linear-gradient(90deg, #ff7ad9, #a993ff); color: #140f26; font-size: 13px; font-weight: 700; }
+.launch { display: inline-flex; align-items: center; gap: 10px; margin-top: 22px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255, 122, 217, 0.4); background: rgba(255, 122, 217, 0.08); font-size: 15px; font-weight: 600; }
+.launch-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff7ad9; box-shadow: 0 0 0 4px rgba(255, 122, 217, 0.2); animation: blink 1.4s infinite; }
 .plan-list { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; gap: 10px; font-size: 15px; }
 .plan-list li { position: relative; padding-left: 28px; }
 .plan-list li::before { content: ''; position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: rgba(124, 92, 255, 0.22) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23a993ff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
 .plan .btn { margin-top: auto; justify-content: center; }
 .plans-note { margin-top: 22px; color: var(--mute); font-size: 15px; }
+
+/* ---------- ambient light: the page below the hero is not a flat black ---------- */
+.aura { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }
+.aura i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; will-change: transform; }
+.aura i:nth-child(1) { left: -25vmax; top: -20vmax; background: radial-gradient(circle, rgba(124, 92, 255, 0.42), transparent 62%); animation: drift1 38s ease-in-out infinite alternate; }
+.aura i:nth-child(2) { right: -30vmax; top: 10vh; background: radial-gradient(circle, rgba(214, 84, 196, 0.24), transparent 60%); animation: drift2 46s ease-in-out infinite alternate; }
+.aura i:nth-child(3) { left: 10vw; bottom: -40vmax; background: radial-gradient(circle, rgba(64, 150, 255, 0.2), transparent 60%); animation: drift3 52s ease-in-out infinite alternate; }
+@keyframes drift1 { to { transform: translate(28vw, 30vh) scale(1.15); } }
+@keyframes drift2 { to { transform: translate(-30vw, 34vh) scale(0.9); } }
+@keyframes drift3 { to { transform: translate(34vw, -26vh) scale(1.2); } }
+/* a soft light that follows the pointer */
+.glow { position: fixed; left: 0; top: 0; z-index: -1; width: 640px; height: 640px; margin: -320px 0 0 -320px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(150, 120, 255, 0.13), transparent 62%); opacity: 0; transition: opacity 0.6s; will-change: transform; }
+.glow.on { opacity: 1; }
+.sec { position: relative; }
+/* a faint dot grid behind the steps and the prices */
+#how::before, #pricing::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1.3px); background-size: 28px 28px; -webkit-mask: radial-gradient(ellipse 70% 65% at 50% 45%, #000, transparent 78%); mask: radial-gradient(ellipse 70% 65% at 50% 45%, #000, transparent 78%); }
+/* a thin line of light between sections */
+.sec + .sec > .wrap::before { content: ''; display: block; height: 1px; margin: calc(-1 * clamp(70px, 9vw, 130px)) auto clamp(70px, 9vw, 130px); background: linear-gradient(90deg, transparent, rgba(169, 147, 255, 0.45), transparent); }
+
+/* ---------- glass cards that catch the light under the pointer ---------- */
+.fcard, .plan, .steps li, .mini, .tabs button { position: relative; }
+.fcard, .steps li, .plan:not(.hot) { background: linear-gradient(180deg, rgba(36, 29, 66, 0.78), rgba(22, 18, 42, 0.86)); }
+.mini { background: rgba(36, 29, 66, 0.38); }
+.lit::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.35s; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(169, 147, 255, 0.16), transparent 60%); }
+.lit:hover::after { opacity: 1; }
+.lit:hover { border-color: rgba(169, 147, 255, 0.38); }
+
+/* ---------- the recommended plan: a ring of light runs round it ---------- */
+@property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.plan.hot { border-color: transparent; }
+.plan.hot::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--ang), rgba(124, 92, 255, 0.5), #a993ff 20%, #ff7ad9 32%, rgba(124, 92, 255, 0.5) 46%, rgba(124, 92, 255, 0.5));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: ring 5s linear infinite; }
+@keyframes ring { to { --ang: 360deg; } }
+
+/* ---------- a gleam across the main buttons ---------- */
+.shine { position: relative; overflow: hidden; isolation: isolate; }
+.shine::before { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; z-index: -1; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent); transform: skewX(-20deg); animation: gleam 4.2s ease-in-out infinite; }
+@keyframes gleam { 0%, 62% { left: -60%; } 100% { left: 130%; } }
+.final .btn-primary { box-shadow: 0 0 0 0 rgba(124, 92, 255, 0.55), 0 18px 50px -12px rgba(124, 92, 255, 1); animation: pulse 2.6s ease-out infinite; }
+@keyframes pulse { 70%, 100% { box-shadow: 0 0 0 18px rgba(124, 92, 255, 0), 0 18px 50px -12px rgba(124, 92, 255, 1); } }
+
+/* ---------- headings light up once they arrive ---------- */
+.sec-head h2, .final h2 { background: linear-gradient(100deg, #fff 0 42%, #c9b8ff 50%, #fff 58% 100%) 100% 0 / 260% 100% no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.in .sec-head h2, .sec-head.in h2, .final-in.in h2 { animation: sheen 1.8s 0.3s var(--ease) both; }
+@keyframes sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* ---------- things arrive as you scroll ---------- */
+.js .rv { opacity: 0; transform: translateY(34px); transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); transition-delay: calc(var(--i, 0) * 90ms); }
+.js .rv.in { opacity: 1; transform: none; }
+.js .screen.rv { transform: perspective(1600px) rotateX(16deg) translateY(60px) scale(0.94); transform-origin: 50% 100%; transition-duration: 1s, 1.3s; }
+.js .screen.rv.in { transform: none; }
+.js .steps .rv .si { transform: scale(0.4) rotate(-20deg); transition: transform 0.8s cubic-bezier(0.3, 1.6, 0.5, 1); transition-delay: calc(var(--i, 0) * 90ms + 250ms); }
+.js .steps .rv.in .si { transform: none; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1024px) {
@@ -306,6 +366,9 @@ h1 .h1-2 { color: var(--acc-2); }
   .foot-in { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .aura i, .plan.hot::before, .shine::before, .final .btn-primary, .sec-head h2, .final h2 { animation: none !important; }
+  .sec-head h2, .final h2 { background-position: 0 0; }
+  .glow { display: none; }
   html { scroll-behavior: auto; }
   .track, .ticker-track, .wires path, .live-dot { animation: none !important; }
   .wall-in, .btn, .fab { transition: none; }
