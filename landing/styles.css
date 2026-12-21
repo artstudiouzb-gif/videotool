@@ -69,7 +69,9 @@ button { font: inherit; color: inherit; }
 .wall { position: absolute; inset: -25% -18% -25% 34%; z-index: -2; perspective: 1600px; }
 .wall-in { display: flex; gap: 18px; height: 100%; transform: rotateX(14deg) rotateY(-18deg) rotateZ(-9deg); transition: transform 0.6s var(--ease); }
 .col { flex: 1; overflow: hidden; }
-.track { display: flex; flex-direction: column; gap: 18px; animation: up var(--d, 60s) linear infinite; }
+.track { display: flex; flex-direction: column; gap: 18px; animation: up var(--d, 60s) linear infinite; will-change: transform; }
+/* Frames on the wall stand still (the wall itself moves); only the one being «rendered» comes alive. */
+.wall .tile:not(.gen):not(.done) .sc * { animation-play-state: paused !important; }
 .col:nth-child(even) .track { animation-direction: reverse; }
 @keyframes up { to { transform: translateY(-50%); } }
 .tile { position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: #15121f; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8); outline: 1px solid rgba(255, 255, 255, 0.08); transition: outline-color 0.4s, box-shadow 0.4s; }
