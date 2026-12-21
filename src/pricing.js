@@ -631,6 +631,8 @@ export function videoModels({ includeHidden = false } = {}) {
         ? { status: st.status, successRate: st.success_rate, avgDurationMs: st.avg_duration_ms }
         : null,
       provider: '888',
+      // 888API's own tags («video,pixverse,720p»): new models are grouped by them (channels.tagLineOf).
+      tags: String(raw.tags || ''),
     });
   }
   linkResolutionVariants(out);

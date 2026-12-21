@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createMock, MOCK_KEY } from './mock888.js';
-import { lineOf, retryableError } from '../src/channels.js';
+import { lineOf, tagLineOf, linkLines, retryableError } from '../src/channels.js';
 
 const mock = createMock();
 let base;
@@ -196,4 +196,42 @@ test('failover never takes a channel much dearer than the first', async () => {
   // From jm (3.3 ¥) the cheaper mix is fine; the 6.5 ¥ deal is not.
   assert.equal(await finish(r.data.job.id), 'completed');
   assert.deepEqual(created().slice(before), ['seedance2.5-720p-jm', 'seedance2.5-720p-mix']);
+});
+
+test('models no known line covers are grouped by 888API tags', () => {
+  // A model 888API adds later: its channels become one line with auto choice, no release needed.
+  const models = [
+    { id: 'C3-seedance3.0-720p', tags: 'video,seedance3.0,720p' },
+    { id: 'QH-Seedance3', tags: 'video,seedance3,1080p,per-second' },
+    { id: 'C3-seedance3.0flash-720p', tags: 'video,seedance3.0,flash,720p' },
+    { id: 'QH-PixVerseV7', tags: 'video,pixverse,720p' },
+    { id: 'C5-PixVerseV7', tags: 'video,pixverse' },
+    { id: 'QH-HappyWanPrime', tags: 'video,happywan,720p' },
+    { id: 'MF-HappyWanPrime', tags: 'video,happywan' },
+    { id: 'kk-muse-10s', tags: 'video,kk-muse' },
+    { id: 'kk-muse-30s', tags: 'video,kk-muse' },
+    { id: 'AZ-Happywan', tags: 'video,happywan' },
+    { id: 'C3-happywan4-720p-sec', tags: 'video,wan' },
+    { id: 'lonely-1', tags: 'video,lonely' },
+    { id: 'no-tags' },
+    { id: 'QH-PixVerseV7', tags: 'video,pixverse', provider: 'brioi' },
+  ];
+  linkLines(models);
+  const line = (i) => models[i].line;
+  assert.deepEqual(line(0), { key: 'tag-seedance3', name: 'Seedance 3.0' });
+  assert.equal(line(1).key, 'tag-seedance3', '«3.0» and «3» are one model');
+  assert.equal(line(2), undefined, 'Flash is another model, alone here');
+  assert.equal(tagLineOf(models[2]).key, 'tag-seedance3-flash');
+  assert.deepEqual(line(3), { key: 'tag-pixverse', name: 'Pixverse' });
+  assert.equal(line(4).key, 'tag-pixverse');
+  assert.deepEqual(line(5), { key: 'tag-happywan-prime', name: 'HappyWan Prime' }, 'Prime is not HappyWan');
+  assert.equal(line(6).key, 'tag-happywan-prime');
+  assert.deepEqual(line(7), { key: 'tag-kk-muse', name: 'Muse' });
+  // Known lines win over the tags.
+  assert.equal(line(9).key, 'happywan');
+  assert.equal(line(10).key, 'happywan');
+  assert.equal(line(11), undefined, 'one channel is not a line');
+  assert.equal(line(12), undefined);
+  assert.equal(line(13), undefined, 'only 888API channels');
+  assert.equal(tagLineOf({ id: 'x', tags: 'video,720p,recommended' }), null);
 });
