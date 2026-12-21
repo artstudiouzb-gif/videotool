@@ -648,7 +648,7 @@ body.cv-resizing { cursor: col-resize; user-select: none; }
 @media (max-width: 900px) {
   .cv-side { position: absolute; z-index: 6; top: 0; bottom: 0; left: 0; width: min(var(--cv-side-w, 290px), 88vw); box-shadow: var(--shadow); }
   .cv-title { width: 130px; }
-  .cv-board-select { max-width: 110px; }
+  .cv-board-select { max-width: 150px; }
 }
 @media (max-width: 720px) {
   .cv-toolbar { bottom: 10px; gap: 2px; padding: 4px 6px; }

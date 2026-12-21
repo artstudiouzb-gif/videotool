@@ -72,16 +72,16 @@ const STR = {
     <p class="muted small" style="margin-top:14px">Мышь: тяните фон — перемещение, колесо — масштаб. Клавиши: Delete — удалить, Ctrl+D — дублировать, Ctrl+Z / Ctrl+Shift+Z — отмена и повтор. Файлы можно перетащить прямо на холст. Всё сохраняется автоматически.</p>`,
   },
   uz: {
-    'nav.canvas': 'Kanvas',
-    'cv.tab.nodes': 'Kanvas', 'cv.tab.media': 'Media', 'cv.tab.prompts': 'Promptlar',
-    'cv.search': 'Tugunlarni qidirish…', 'cv.noNodes': "Kanvasda hali tugun yo'q. Pastdagi tugmalar bilan qo'shing.",
+    'nav.canvas': 'Ijod maydoni',
+    'cv.tab.nodes': 'Bloklar', 'cv.tab.media': 'Media', 'cv.tab.prompts': 'Promptlar',
+    'cv.search': 'Tugunlarni qidirish…', 'cv.noNodes': "Ijod maydonida hali tugun yo'q. Pastdagi tugmalar bilan qo'shing.",
     'cv.node.text': 'Matn', 'cv.node.image': 'Rasm', 'cv.node.video': 'Video', 'cv.node.audio': 'Audio',
     'cv.add.text': 'Matn (prompt)', 'cv.add.image': 'Rasm (generatsiya)', 'cv.add.video': 'Video (generatsiya)', 'cv.add.audio': 'Audio',
     'cv.upload': 'Fayl yuklash', 'cv.undo': 'Bekor qilish (Ctrl+Z)', 'cv.redo': 'Qaytarish (Ctrl+Shift+Z)',
     'cv.zoomIn': 'Yaqinlashtirish', 'cv.zoomOut': 'Uzoqlashtirish', 'cv.fit': "Hammasini ko'rsatish", 'cv.help': 'Yordam',
     'cv.saved': 'Saqlandi', 'cv.saving': 'Saqlanmoqda…', 'cv.saveError': 'Saqlanmadi — qayta urinamiz',
-    'cv.new': 'Yangi kanvas', 'cv.rename': "Nomini o'zgartirish", 'cv.delete': "Kanvasni o'chirish", 'cv.deleteConfirm': "«{t}» kanvasi o'chirilsinmi? Fayllar «Media»da qoladi.",
-    'cv.untitled': 'Kanvas {n}', 'cv.titlePh': 'Kanvas nomi',
+    'cv.new': 'Yangi ijod maydoni', 'cv.rename': "Nomini o'zgartirish", 'cv.delete': "Ijod maydonini o'chirish", 'cv.deleteConfirm': "«{t}» ijod maydoni o'chirilsinmi? Fayllar «Media»da qoladi.",
+    'cv.untitled': 'Ijod maydoni {n}', 'cv.titlePh': 'Ijod maydoni nomi',
     'cv.textPh': "G'oya yoki promptni yozing. Bu tugunni rasm yoki videoga ulang — matn ularning tavsifi bo'ladi.",
     'cv.imagePh': 'Rasmni tasvirlang… yoki «Matn» tugunini ulang',
     'cv.videoPh': 'Videoni tasvirlang: harakat, kamera, uslub… yoki «Matn» tugunini ulang',
@@ -113,13 +113,13 @@ const STR = {
     'cv.edgeDel': "✕ Bog'lanishni o'chirish",
     'cv.media.all': 'Hammasi', 'cv.media.image': 'Rasm', 'cv.media.video': 'Video', 'cv.media.audio': 'Audio',
     'cv.media.empty': 'Bu yerda yuklangan fayllar, yaratilgan rasmlar va videolar bo\'ladi.',
-    'cv.f.all': 'Barcha fayllar', 'cv.f.board': 'Shu kanvas', 'cv.f.none': 'Papkasiz', 'cv.f.folders': 'Papkalar',
+    'cv.f.all': 'Barcha fayllar', 'cv.f.board': 'Shu ijod maydoni', 'cv.f.none': 'Papkasiz', 'cv.f.folders': 'Papkalar',
     'cv.f.new': 'Yangi papka', 'cv.f.newPrompt': 'Papka nomi (masalan, loyiha yoki mijoz):', 'cv.f.rename': "Papka nomini o'zgartirish",
     'cv.f.delete': "Papkani o'chirish", 'cv.f.deleteConfirm': "«{n}» papkasi o'chirilsinmi? Fayllar mediatekada papkasiz qoladi.",
     'cv.f.move': 'Papkaga…', 'cv.f.moveTo': "Papkaga ko'chirish", 'cv.f.out': 'Papkadan chiqarish', 'cv.f.moved': "«{n}» papkasiga ko'chirildi",
     'cv.f.emptyFolder': "Bu papka hozircha bo'sh. Papka ochiq paytda fayl yuklang yoki papka tugmasi bilan fayl ko'chiring.",
-    'cv.f.emptyBoard': "Bu kanvasda hozircha fayl yo'q.", 'cv.f.uploadInto': "Yangi fayllar va shu kanvas natijalari «{n}» papkasiga tushadi",
-    'cv.media.hint': "Kanvasga sudrang yoki qo'shish uchun bosing",
+    'cv.f.emptyBoard': "Bu ijod maydonida hozircha fayl yo'q.", 'cv.f.uploadInto': "Yangi fayllar va shu ijod maydoni natijalari «{n}» papkasiga tushadi",
+    'cv.media.hint': "Ijod maydoniga sudrang yoki qo'shish uchun bosing",
     'cv.media.delConfirm': "Fayl mediatekadan o'chirilsinmi? U ishlatilgan tugunlar bo'sh qoladi.",
     'cv.media.delAll': "Hammasini o'chirish", 'cv.media.delAllDone': "O'chirildi: {n} ta fayl",
     'cv.media.delAllConfirm': "Mediatekadagi barcha fayllar ({n} ta){k} o'chirilsinmi? Buni qaytarib bo'lmaydi. Shu fayllar ishlatilgan tugunlar bo'sh qoladi. Tayyor videolar «Mening videolarim»da qoladi.",
@@ -128,7 +128,7 @@ const STR = {
     'cv.uploading': '{n} yuklanmoqda…', 'cv.uploadFail': '{n}: {e}',
     'cv.overBudget': 'Generatsiya oylik byudjetdan oshadi. Baribir yaratilsinmi?',
     'cv.priceApprox': '≈ {p}', 'cv.hist': '{i} / {n}',
-    'cv.help.title': 'Kanvas qanday ishlaydi',
+    'cv.help.title': 'Ijod maydoni qanday ishlaydi',
     'cv.help.body': `<ol class="steps-list">
       <li><b>Tugunlarni qo'shing</b>: «Matn» — g'oya yoki prompt, «Rasm» va «Video» — generatsiya, «Audio» — musiqa yoki ovoz.</li>
       <li><b>Tugunlarni bog'lang</b>: bir tugunning o'ng nuqtasidan boshqasiga torting. Matn tavsif bo'ladi, rasm, video va audio — referens (@image1, @video1, @audio1).</li>
@@ -136,7 +136,7 @@ const STR = {
       <li>Tayyor rasmni videoga yoki boshqa rasmga ulash mumkin: g'oya → kadr → video.</li>
       <li>«Yaxshilash» o'zbek yoki rus tilidagi g'oyani batafsil inglizcha promptga aylantiradi (1 so'mdan arzon).</li>
     </ol>
-    <p class="muted small" style="margin-top:14px">Sichqoncha: fonni torting — siljitish, g'ildirak — masshtab. Tugmalar: Delete — o'chirish, Ctrl+D — nusxa, Ctrl+Z / Ctrl+Shift+Z — bekor qilish va qaytarish. Fayllarni to'g'ridan-to'g'ri kanvasga sudrash mumkin. Hammasi avtomatik saqlanadi.</p>`,
+    <p class="muted small" style="margin-top:14px">Sichqoncha: fonni torting — siljitish, g'ildirak — masshtab. Tugmalar: Delete — o'chirish, Ctrl+D — nusxa, Ctrl+Z / Ctrl+Shift+Z — bekor qilish va qaytarish. Fayllarni to'g'ridan-to'g'ri ijod maydoniga sudrash mumkin. Hammasi avtomatik saqlanadi.</p>`,
   },
 };
 

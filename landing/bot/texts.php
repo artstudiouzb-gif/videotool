@@ -40,7 +40,7 @@ return [
             . "Savolingizni shu yerga yozing — muallifning o‘zi javob beradi. Yoki pastdagi tugmalardan birini tanlang 👇",
         'features' => "✨ <b>ArtStudio’da nimalar bor</b>\n\n"
             . "• <b>Studiya</b> — sahnani yozasiz, modelni tanlaysiz, narxini ko‘rib boshlaysiz\n"
-            . "• <b>Holst</b> — bloklar zanjiri: matn → rasm → video\n"
+            . "• <b>Ijod maydoni</b> — bloklar zanjiri: matn → rasm → video\n"
             . "• <b>Avto-kanal</b> — 888API’da ishlab turgan eng arzon kanal; nosozlik bo‘lsa, vazifa o‘zi keyingisiga o‘tadi\n"
             . "• <b>Xarajatlar</b> — yuan kursi va barcha sarflar so‘mda\n"
             . "• <b>Ovoz, kutubxona, papkalar</b> — hammasi bitta dasturda\n"
