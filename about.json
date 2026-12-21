@@ -1,13 +1,13 @@
 {
   "_comment": "Сведения для «Настройки → О программе». Заполните перед сборкой (npm run release); пустые поля в студии не показываются. licensee — кому продана эта копия (при обновлении сохраняется). channel — где покупатели берут новые версии (Telegram-канал или страница). updateUrl — публичная ссылка на файл latest.json, который собирает npm run release: по нему программа сама узнаёт о новой версии.",
-  "author": "",
-  "website": "",
-  "telegram": "",
+  "author": "ArtStudio, Ulugbek Pulatov",
+  "website": "https://artstudio.uz",
+  "telegram": "artstudiouz",
   "email": "",
   "phone": "",
   "support": "",
   "licensee": "",
-  "channel": "",
+  "channel": "https://t.me/artstudiouz",
   "updateUrl": "",
   "released": "2026-12-21"
 }
