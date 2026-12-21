@@ -480,8 +480,12 @@ export function isPerSecond(raw) {
   return /元\s*\/\s*秒/.test(raw.description || '');
 }
 
-function vendorName(pricing, id) {
-  return pricing?.vendors?.find((v) => v.id === id)?.name || 'Other';
+// When 888API lists no vendor for a model, its name usually says the series.
+const SERIES = [[/happy-?wan/i, 'HappyWan'], [/muse/i, 'Muse'], [/kling/i, 'Kling'], [/minimax|hailuo/i, 'MiniMax'], [/magi/i, 'Magi'],
+  [/pixverse/i, 'PixVerse'], [/vidu/i, 'Vidu'], [/veo/i, 'Veo'], [/seedance/i, 'Seedance'], [/(^|[^a-z])wan/i, 'Wan']];
+
+function vendorName(pricing, id, modelName = '') {
+  return pricing?.vendors?.find((v) => v.id === id)?.name || SERIES.find(([re]) => re.test(modelName))?.[1] || 'Другие';
 }
 
 const RES_ORDER = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 3, '1080P': 4, '2K': 5, '4K': 6 };
@@ -584,7 +588,7 @@ export function videoModels({ includeHidden = false } = {}) {
     out.push({
       id: raw.model_name,
       // Models without specs sit under the vendor «Other»: their own name says the family (kk-muse → Muse).
-      family: !raw.specs && /muse/i.test(raw.model_name) ? 'Muse' : vendorName(pricing, raw.vendor_id),
+      family: !raw.specs && /muse/i.test(raw.model_name) ? 'Muse' : vendorName(pricing, raw.vendor_id, raw.model_name),
       // 888api descriptions are Chinese; users see the admin's own text (if any) plus feature tags.
       description: s.modelDescriptions[raw.model_name] || '',
       sourceDescription: desc,
@@ -891,7 +895,7 @@ export function imageModels() {
     const cnyByRes = Object.fromEntries(resolutions.filter((r) => Number(prices[r]) > 0).map((r) => [r, Number(prices[r])]));
     out.push({
       id: raw.model_name,
-      family: vendorName(pricing, raw.vendor_id),
+      family: vendorName(pricing, raw.vendor_id, raw.model_name),
       description: s.modelDescriptions[raw.model_name] || (specs.output_layout === 'grid_2x2' ? 'Четыре варианта в одной картинке (сетка 2×2).' : ''),
       priceCny: raw.model_price,
       ratios,

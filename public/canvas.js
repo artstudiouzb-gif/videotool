@@ -1,6 +1,7 @@
 // VideoTool canvas: an infinite board of nodes (text, picture, video, audio) wired together.
 // Text feeds prompts, pictures/videos/audio feed references; generation runs through our API.
 import { checkReferences } from './specRules.js';
+import { ic } from './icons.js';
 
 const STR = {
   ru: {
@@ -17,27 +18,27 @@ const STR = {
     'cv.textPh': 'Напишите идею или промпт. Подключите этот узел к картинке или видео — текст станет их описанием.',
     'cv.imagePh': 'Опишите картинку… или подключите узел «Текст»',
     'cv.videoPh': 'Опишите видео: действие, камера, стиль… или подключите узел «Текст»',
-    'cv.enhance': '✨ Улучшить', 'cv.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт',
+    'cv.enhance': 'Улучшить', 'cv.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт',
     'cv.translate': 'EN', 'cv.translateTitle': 'Перевести на английский', 'cv.toLibrary': 'В библиотеку',
     'cv.enhanced': 'Промпт улучшен (модель {m}{c})', 'cv.savedPrompt': 'Сохранено в «Промпты»',
     'cv.transparent': 'Прозрачный фон (PNG)',
     'cv.model': 'Модель', 'cv.channel': 'Канал', 'cv.from': 'от', 'cv.channels': 'каналов: {n}', 'cv.ratio': 'Кадр', 'cv.quality': 'Качество', 'cv.autoQuality': 'Авто', 'cv.duration': 'Длина',
     'cv.generate': 'Сгенерировать', 'cv.createVideo': 'Создать видео', 'cv.regenerate': 'Ещё вариант',
-    'cv.editAi': '✨ Изменить с ИИ', 'cv.hideGen': 'Скрыть настройки',
+    'cv.editAi': 'Изменить с ИИ', 'cv.hideGen': 'Скрыть настройки',
     'cv.genImage': 'Рисуем картинку… обычно 30–120 сек', 'cv.genVideo': 'Генерируем видео…', 'cv.queued': 'В очереди…',
     'cv.retry': '888API перегружен, денег не взял — отправим ещё раз сами в {t}',
     'cv.review': 'Ответ 888API потерялся — проверяем статус задачи автоматически. Повторно не отправляем, чтобы не списать дважды.',
     'cv.check': 'Проверить сейчас', 'cv.checking': 'Проверяем…', 'cv.inVideos': 'Подробнее в «Мои видео»',
     'cv.failed': 'Не получилось', 'cv.refunded': 'деньги вернулись на баланс',
     'cv.m.back': '↩ 888API вернул ¥{n}', 'cv.m.none': '888API денег не взял', 'cv.m.noRefund': '888API взял ¥{n}, возврата пока нет',
-    'cv.modelDown': '⛔ Модель сейчас не отвечает в 888API — лучше выбрать другую.', 'cv.lowRating': 'У модели низкий рейтинг ({n}) — видео часто не получаются.',
+    'cv.modelDown': 'Модель сейчас не отвечает в 888API — лучше выбрать другую.', 'cv.lowRating': 'У модели низкий рейтинг ({n}) — видео часто не получаются.',
     'cv.empty.image': 'Здесь появится картинка', 'cv.empty.video': 'Здесь появится видео', 'cv.empty.audio': 'Загрузите аудиофайл',
     'cv.inputs': 'Входы', 'cv.inputsHint': 'Нажмите на метку, чтобы вставить её в описание',
-    'cv.autoTags': '🔗 {tags} добавятся в конец описания автоматически', 'cv.badTag': 'В описании есть {tag}, а такого входа нет',
+    'cv.autoTags': '{tags} добавятся в конец описания автоматически', 'cv.badTag': 'В описании есть {tag}, а такого входа нет',
     'cv.connectHint': 'Тяните от правой точки узла к другому узлу, чтобы связать',
     'cv.needPrompt': 'Напишите описание или подключите узел «Текст»',
     'cv.inputNotReady': 'Узел «{n}» ещё пустой — сначала создайте или загрузите в нём файл',
-    'cv.tooMany': 'Модель принимает не больше: {lim}', 'cv.needImage': 'Эта модель работает только по фото — подключите картинку',
+    'cv.tooMany': 'Модель принимает не больше: {lim}', 'cv.lim.image': 'картинок — {n}', 'cv.lim.video': 'видео — {n}', 'cv.lim.audio': 'аудио — {n}', 'cv.needImage': 'Эта модель работает только по фото — подключите картинку',
     'cv.audioNeedsImage': 'Аудио нужно дополнить картинкой или видео',
     'cv.cantConnect': 'Так соединить нельзя: {a} → {b}', 'cv.loop': 'Получилась бы петля',
     'cv.done.image': 'Картинка готова: {n}', 'cv.done.video': 'Видео готово: {n}', 'cv.fail': 'Не получилось: {n}',
@@ -45,11 +46,11 @@ const STR = {
     'cv.edgeDel': '✕ Удалить связь',
     'cv.media.all': 'Все', 'cv.media.image': 'Фото', 'cv.media.video': 'Видео', 'cv.media.audio': 'Аудио',
     'cv.media.empty': 'Здесь будут загруженные файлы, созданные картинки и видео.',
-    'cv.f.all': '🗂 Все файлы', 'cv.f.board': '🎨 Этот холст', 'cv.f.none': '📂 Без папки', 'cv.f.folders': 'Папки',
+    'cv.f.all': 'Все файлы', 'cv.f.board': 'Этот холст', 'cv.f.none': 'Без папки', 'cv.f.folders': 'Папки',
     'cv.f.new': 'Новая папка', 'cv.f.newPrompt': 'Название папки (например, проект или клиент):', 'cv.f.rename': 'Переименовать папку',
     'cv.f.delete': 'Удалить папку', 'cv.f.deleteConfirm': 'Удалить папку «{n}»? Файлы останутся в медиатеке, без папки.',
     'cv.f.move': 'В папку…', 'cv.f.moveTo': 'Переместить в папку', 'cv.f.out': 'Убрать из папки', 'cv.f.moved': 'Перемещено в «{n}»',
-    'cv.f.emptyFolder': 'В этой папке пока пусто. Загрузите файл, пока папка открыта, или перенесите сюда файл кнопкой 📁.',
+    'cv.f.emptyFolder': 'В этой папке пока пусто. Загрузите файл, пока папка открыта, или перенесите сюда файл кнопкой с папкой.',
     'cv.f.emptyBoard': 'На этом холсте пока нет файлов.', 'cv.f.uploadInto': 'Новые файлы и результаты этого холста попадут в «{n}»',
     'cv.media.hint': 'Перетащите на холст или нажмите, чтобы добавить',
     'cv.media.delConfirm': 'Удалить файл из медиатеки? Узлы на холстах, где он используется, станут пустыми.',
@@ -66,7 +67,7 @@ const STR = {
       <li><b>Свяжите узлы</b>: потяните от точки справа у одного узла к другому. Текст станет описанием, картинки, видео и аудио — референсами (@image1, @video1, @audio1).</li>
       <li><b>Нажмите «Сгенерировать»</b> в узле. Цена видна на кнопке, расходы попадают в «Расходы».</li>
       <li>Готовую картинку можно подключить к видео или к другой картинке — так строится цепочка: идея → кадр → ролик.</li>
-      <li>✨ «Улучшить» переписывает идею на русском или узбекском в подробный английский промпт (стоит меньше 1 сума).</li>
+      <li>«Улучшить» переписывает идею на русском или узбекском в подробный английский промпт (стоит меньше 1 сума).</li>
     </ol>
     <p class="muted small" style="margin-top:14px">Мышь: тяните фон — перемещение, колесо — масштаб. Клавиши: Delete — удалить, Ctrl+D — дублировать, Ctrl+Z / Ctrl+Shift+Z — отмена и повтор. Файлы можно перетащить прямо на холст. Всё сохраняется автоматически.</p>`,
   },
@@ -84,27 +85,27 @@ const STR = {
     'cv.textPh': "G'oya yoki promptni yozing. Bu tugunni rasm yoki videoga ulang — matn ularning tavsifi bo'ladi.",
     'cv.imagePh': 'Rasmni tasvirlang… yoki «Matn» tugunini ulang',
     'cv.videoPh': 'Videoni tasvirlang: harakat, kamera, uslub… yoki «Matn» tugunini ulang',
-    'cv.enhance': '✨ Yaxshilash', 'cv.enhanceTitle': "Sun'iy intellekt g'oyani batafsil inglizcha promptga aylantiradi",
+    'cv.enhance': 'Yaxshilash', 'cv.enhanceTitle': "Sun'iy intellekt g'oyani batafsil inglizcha promptga aylantiradi",
     'cv.translate': 'EN', 'cv.translateTitle': 'Ingliz tiliga tarjima', 'cv.toLibrary': 'Kutubxonaga',
     'cv.enhanced': 'Prompt yaxshilandi (model {m}{c})', 'cv.savedPrompt': '«Promptlar»ga saqlandi',
     'cv.transparent': 'Shaffof fon (PNG)',
     'cv.model': 'Model', 'cv.channel': 'Kanal', 'cv.from': 'min.', 'cv.channels': 'kanallar: {n}', 'cv.ratio': 'Kadr', 'cv.quality': 'Sifat', 'cv.autoQuality': 'Avto', 'cv.duration': 'Davomiylik',
     'cv.generate': 'Yaratish', 'cv.createVideo': 'Video yaratish', 'cv.regenerate': 'Yana variant',
-    'cv.editAi': "✨ Sun'iy intellekt bilan o'zgartirish", 'cv.hideGen': 'Sozlamalarni yashirish',
+    'cv.editAi': "Sun'iy intellekt bilan o'zgartirish", 'cv.hideGen': 'Sozlamalarni yashirish',
     'cv.genImage': 'Rasm chizilmoqda… odatda 30–120 soniya', 'cv.genVideo': 'Video yaratilmoqda…', 'cv.queued': 'Navbatda…',
     'cv.retry': "888API ortiqcha yuklangan, pul olmadi — {t} da o'zimiz qayta yuboramiz",
     'cv.review': "888API javobi yo'qoldi — vazifa holatini avtomatik tekshiryapmiz. Ikki marta yechilmasligi uchun qayta yubormaymiz.",
     'cv.check': 'Hozir tekshirish', 'cv.checking': 'Tekshirilmoqda…', 'cv.inVideos': "Batafsil «Videolarim»da",
     'cv.failed': 'Muvaffaqiyatsiz', 'cv.refunded': 'pul balansga qaytdi',
     'cv.m.back': '↩ 888API ¥{n} qaytardi', 'cv.m.none': '888API pul olmadi', 'cv.m.noRefund': '888API ¥{n} oldi, hali qaytmadi',
-    'cv.modelDown': "⛔ Model hozir 888API'da javob bermayapti — boshqasini tanlang.", 'cv.lowRating': "Model reytingi past ({n}) — videolar ko'pincha chiqmaydi.",
+    'cv.modelDown': "Model hozir 888API'da javob bermayapti — boshqasini tanlang.", 'cv.lowRating': "Model reytingi past ({n}) — videolar ko'pincha chiqmaydi.",
     'cv.empty.image': 'Bu yerda rasm paydo bo\'ladi', 'cv.empty.video': 'Bu yerda video paydo bo\'ladi', 'cv.empty.audio': 'Audio faylni yuklang',
     'cv.inputs': 'Kirishlar', 'cv.inputsHint': "Tavsifga qo'shish uchun belgini bosing",
-    'cv.autoTags': "🔗 {tags} tavsif oxiriga avtomatik qo'shiladi", 'cv.badTag': "Tavsifda {tag} bor, lekin bunday kirish yo'q",
+    'cv.autoTags': "{tags} tavsif oxiriga avtomatik qo'shiladi", 'cv.badTag': "Tavsifda {tag} bor, lekin bunday kirish yo'q",
     'cv.connectHint': "Bog'lash uchun tugunning o'ng nuqtasidan boshqa tugunga torting",
     'cv.needPrompt': 'Tavsif yozing yoki «Matn» tugunini ulang',
     'cv.inputNotReady': "«{n}» tuguni hali bo'sh — avval unda fayl yarating yoki yuklang",
-    'cv.tooMany': 'Model ko\'pi bilan qabul qiladi: {lim}', 'cv.needImage': 'Bu model faqat rasm bilan ishlaydi — rasmni ulang',
+    'cv.tooMany': 'Model ko\'pi bilan qabul qiladi: {lim}', 'cv.lim.image': 'rasm — {n}', 'cv.lim.video': 'video — {n}', 'cv.lim.audio': 'audio — {n}', 'cv.needImage': 'Bu model faqat rasm bilan ishlaydi — rasmni ulang',
     'cv.audioNeedsImage': "Audioga rasm yoki video qo'shish kerak",
     'cv.cantConnect': "Bunday bog'lab bo'lmaydi: {a} → {b}", 'cv.loop': "Halqa hosil bo'lardi",
     'cv.done.image': 'Rasm tayyor: {n}', 'cv.done.video': 'Video tayyor: {n}', 'cv.fail': 'Muvaffaqiyatsiz: {n}',
@@ -112,11 +113,11 @@ const STR = {
     'cv.edgeDel': "✕ Bog'lanishni o'chirish",
     'cv.media.all': 'Hammasi', 'cv.media.image': 'Rasm', 'cv.media.video': 'Video', 'cv.media.audio': 'Audio',
     'cv.media.empty': 'Bu yerda yuklangan fayllar, yaratilgan rasmlar va videolar bo\'ladi.',
-    'cv.f.all': '🗂 Barcha fayllar', 'cv.f.board': '🎨 Shu kanvas', 'cv.f.none': '📂 Papkasiz', 'cv.f.folders': 'Papkalar',
+    'cv.f.all': 'Barcha fayllar', 'cv.f.board': 'Shu kanvas', 'cv.f.none': 'Papkasiz', 'cv.f.folders': 'Papkalar',
     'cv.f.new': 'Yangi papka', 'cv.f.newPrompt': 'Papka nomi (masalan, loyiha yoki mijoz):', 'cv.f.rename': "Papka nomini o'zgartirish",
     'cv.f.delete': "Papkani o'chirish", 'cv.f.deleteConfirm': "«{n}» papkasi o'chirilsinmi? Fayllar mediatekada papkasiz qoladi.",
     'cv.f.move': 'Papkaga…', 'cv.f.moveTo': "Papkaga ko'chirish", 'cv.f.out': 'Papkadan chiqarish', 'cv.f.moved': "«{n}» papkasiga ko'chirildi",
-    'cv.f.emptyFolder': "Bu papka hozircha bo'sh. Papka ochiq paytda fayl yuklang yoki 📁 tugmasi bilan fayl ko'chiring.",
+    'cv.f.emptyFolder': "Bu papka hozircha bo'sh. Papka ochiq paytda fayl yuklang yoki papka tugmasi bilan fayl ko'chiring.",
     'cv.f.emptyBoard': "Bu kanvasda hozircha fayl yo'q.", 'cv.f.uploadInto': "Yangi fayllar va shu kanvas natijalari «{n}» papkasiga tushadi",
     'cv.media.hint': "Kanvasga sudrang yoki qo'shish uchun bosing",
     'cv.media.delConfirm': "Fayl mediatekadan o'chirilsinmi? U ishlatilgan tugunlar bo'sh qoladi.",
@@ -133,7 +134,7 @@ const STR = {
       <li><b>Tugunlarni bog'lang</b>: bir tugunning o'ng nuqtasidan boshqasiga torting. Matn tavsif bo'ladi, rasm, video va audio — referens (@image1, @video1, @audio1).</li>
       <li>Tugunda <b>«Yaratish»</b>ni bosing. Narx tugmada ko'rinadi, xarajat «Xarajatlar»ga yoziladi.</li>
       <li>Tayyor rasmni videoga yoki boshqa rasmga ulash mumkin: g'oya → kadr → video.</li>
-      <li>✨ «Yaxshilash» o'zbek yoki rus tilidagi g'oyani batafsil inglizcha promptga aylantiradi (1 so'mdan arzon).</li>
+      <li>«Yaxshilash» o'zbek yoki rus tilidagi g'oyani batafsil inglizcha promptga aylantiradi (1 so'mdan arzon).</li>
     </ol>
     <p class="muted small" style="margin-top:14px">Sichqoncha: fonni torting — siljitish, g'ildirak — masshtab. Tugmalar: Delete — o'chirish, Ctrl+D — nusxa, Ctrl+Z / Ctrl+Shift+Z — bekor qilish va qaytarish. Fayllarni to'g'ridan-to'g'ri kanvasga sudrash mumkin. Hammasi avtomatik saqlanadi.</p>`,
   },
@@ -141,32 +142,32 @@ const STR = {
 
 const TEMPLATES = {
   ru: [
-    ['🛍 Предметная съёмка', 'Товар на чистом светлом фоне, мягкий студийный свет, аккуратные отражения, премиальная реклама, крупный план, высокая детализация'],
-    ['🎬 Кинематографично', 'Кинематографичный кадр, широкоугольный объектив, мягкий контровой свет, лёгкая дымка, плавное движение камеры, плёночная цветокоррекция'],
-    ['👗 Модель в одежде', 'Модель в @image1 идёт по улице вечернего Ташкента, камера плавно следует за ней, тёплый свет фонарей, fashion-съёмка'],
-    ['🍲 Еда крупным планом', 'Узбекский плов в казане, пар поднимается, медленный наезд камеры, тёплый свет, аппетитно, макро'],
-    ['🏙 Город ночью', 'Аэросъёмка ночного города, неоновые огни, медленный пролёт камеры, кинематографичный стиль'],
-    ['✨ Оживить фото', 'Оживи @image1: лёгкое естественное движение, ветер в волосах, моргание, камера медленно приближается'],
-    ['🎨 Сменить стиль', 'Тот же сюжет, что на @image1, в стиле акварельной иллюстрации, мягкие пастельные цвета'],
-    ['📦 Логотип', 'Логотип с @image1 собирается из светящихся частиц на тёмном фоне, эффектное появление, 3D, блики'],
+    ['Предметная съёмка', 'Товар на чистом светлом фоне, мягкий студийный свет, аккуратные отражения, премиальная реклама, крупный план, высокая детализация'],
+    ['Кинематографично', 'Кинематографичный кадр, широкоугольный объектив, мягкий контровой свет, лёгкая дымка, плавное движение камеры, плёночная цветокоррекция'],
+    ['Модель в одежде', 'Модель в @image1 идёт по улице вечернего Ташкента, камера плавно следует за ней, тёплый свет фонарей, fashion-съёмка'],
+    ['Еда крупным планом', 'Узбекский плов в казане, пар поднимается, медленный наезд камеры, тёплый свет, аппетитно, макро'],
+    ['Город ночью', 'Аэросъёмка ночного города, неоновые огни, медленный пролёт камеры, кинематографичный стиль'],
+    ['Оживить фото', 'Оживи @image1: лёгкое естественное движение, ветер в волосах, моргание, камера медленно приближается'],
+    ['Сменить стиль', 'Тот же сюжет, что на @image1, в стиле акварельной иллюстрации, мягкие пастельные цвета'],
+    ['Логотип', 'Логотип с @image1 собирается из светящихся частиц на тёмном фоне, эффектное появление, 3D, блики'],
   ],
   uz: [
-    ['🛍 Mahsulot surati', "Mahsulot toza och fonda, yumshoq studiya yorug'i, aks ettirishlar, premium reklama, yaqin plan, yuqori detallar"],
-    ['🎬 Kinematografik', "Kinematografik kadr, keng burchakli obyektiv, yumshoq kontr yorug'lik, yengil tuman, kamera ravon harakati"],
-    ['👗 Kiyimdagi model', "@image1 dagi model kechki Toshkent ko'chasida yuradi, kamera ravon kuzatadi, chiroqlarning iliq yorug'i, fashion surat"],
-    ['🍲 Taom yaqin planda', "Qozondagi o'zbek oshi, bug' ko'tariladi, kamera sekin yaqinlashadi, iliq yorug'lik, makro"],
-    ['🏙 Tungi shahar', "Tungi shaharning havodan surati, neon chiroqlar, kamera sekin uchadi, kinematografik uslub"],
-    ['✨ Rasmni jonlantirish', "@image1 ni jonlantir: tabiiy yengil harakat, sochlarda shamol, ko'z qisish, kamera sekin yaqinlashadi"],
-    ['🎨 Uslubni almashtirish', "@image1 dagi syujet akvarel illyustratsiya uslubida, yumshoq pastel ranglar"],
-    ['📦 Logotip', "@image1 dagi logotip qorong'i fonda yorqin zarrachalardan yig'iladi, 3D, yorqin aks"],
+    ['Mahsulot surati', "Mahsulot toza och fonda, yumshoq studiya yorug'i, aks ettirishlar, premium reklama, yaqin plan, yuqori detallar"],
+    ['Kinematografik', "Kinematografik kadr, keng burchakli obyektiv, yumshoq kontr yorug'lik, yengil tuman, kamera ravon harakati"],
+    ['Kiyimdagi model', "@image1 dagi model kechki Toshkent ko'chasida yuradi, kamera ravon kuzatadi, chiroqlarning iliq yorug'i, fashion surat"],
+    ['Taom yaqin planda', "Qozondagi o'zbek oshi, bug' ko'tariladi, kamera sekin yaqinlashadi, iliq yorug'lik, makro"],
+    ['Tungi shahar', "Tungi shaharning havodan surati, neon chiroqlar, kamera sekin uchadi, kinematografik uslub"],
+    ['Rasmni jonlantirish', "@image1 ni jonlantir: tabiiy yengil harakat, sochlarda shamol, ko'z qisish, kamera sekin yaqinlashadi"],
+    ['Uslubni almashtirish', "@image1 dagi syujet akvarel illyustratsiya uslubida, yumshoq pastel ranglar"],
+    ['Logotip', "@image1 dagi logotip qorong'i fonda yorqin zarrachalardan yig'iladi, 3D, yorqin aks"],
   ],
 };
 
 const TYPES = {
-  text: { icon: '📝', width: 300, out: 'text', accepts: [] },
-  image: { icon: '🖼', width: 320, out: 'image', accepts: ['text', 'image'] },
-  video: { icon: '🎬', width: 340, out: 'video', accepts: ['text', 'image', 'video', 'audio'] },
-  audio: { icon: '🎵', width: 280, out: 'audio', accepts: [] },
+  text: { icon: ic('text'), width: 300, out: 'text', accepts: [] },
+  image: { icon: ic('image'), width: 320, out: 'image', accepts: ['text', 'image'] },
+  video: { icon: ic('video'), width: 340, out: 'video', accepts: ['text', 'image', 'video', 'audio'] },
+  audio: { icon: ic('music'), width: 280, out: 'audio', accepts: [] },
 };
 const PORT_Y = 22;
 const ACTIVE = new Set(['submitting', 'queued', 'in_progress']);
@@ -230,7 +231,7 @@ export function mountCanvas(root, ctx) {
       </aside>
       <section class="cv-main">
         <div class="cv-top">
-          <button class="icon-btn" id="cvToggleSide" title="☰"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <button class="icon-btn" id="cvToggleSide" title="Панель" aria-label="Панель"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
           <select class="cv-board-select" id="cvBoards"></select>
           <input class="cv-title" id="cvTitle" maxlength="80" placeholder="${esc(t('cv.titlePh'))}" />
           <button class="icon-btn" id="cvNew" title="${esc(t('cv.new'))}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -245,22 +246,22 @@ export function mountCanvas(root, ctx) {
           </div>
           <button class="btn btn-sm cv-edge-del" id="cvEdgeDel" hidden>${t('cv.edgeDel')}</button>
           <div class="cv-empty" id="cvEmpty" hidden>
-            <div style="font-size:34px">🧩</div>
+            <div class="cv-empty-ic">${ic('nodes')}</div>
             <div>${t('cv.noNodes')}</div>
             <div class="dim small" style="margin-top:6px">${t('cv.connectHint')}</div>
           </div>
-          <div class="cv-drop" id="cvDrop" hidden>⬇</div>
+          <div class="cv-drop" id="cvDrop" hidden>${ic('download')}</div>
         </div>
         <div class="cv-toolbar">
           <button class="icon-btn" data-tool="undo" title="${esc(t('cv.undo'))}"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
           <button class="icon-btn" data-tool="redo" title="${esc(t('cv.redo'))}"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
           <span class="cv-sep"></span>
-          <button class="cv-tool" data-add="text" title="${esc(t('cv.add.text'))}"><span>📝</span><small>${t('cv.node.text')}</small></button>
-          <button class="cv-tool" data-add="image" title="${esc(t('cv.add.image'))}"><span>🖼</span><small>${t('cv.node.image')}</small></button>
-          <button class="cv-tool" data-add="video" title="${esc(t('cv.add.video'))}"><span>🎬</span><small>${t('cv.node.video')}</small></button>
-          <button class="cv-tool" data-add="audio" title="${esc(t('cv.add.audio'))}"><span>🎵</span><small>${t('cv.node.audio')}</small></button>
+          <button class="cv-tool" data-add="text" title="${esc(t('cv.add.text'))}"><span>${ic('text')}</span><small>${t('cv.node.text')}</small></button>
+          <button class="cv-tool" data-add="image" title="${esc(t('cv.add.image'))}"><span>${ic('image')}</span><small>${t('cv.node.image')}</small></button>
+          <button class="cv-tool" data-add="video" title="${esc(t('cv.add.video'))}"><span>${ic('video')}</span><small>${t('cv.node.video')}</small></button>
+          <button class="cv-tool" data-add="audio" title="${esc(t('cv.add.audio'))}"><span>${ic('music')}</span><small>${t('cv.node.audio')}</small></button>
           <span class="cv-sep"></span>
-          <button class="cv-tool" data-tool="upload" title="${esc(t('cv.upload'))}"><span>⬆</span><small>${t('cv.upload').split(' ')[0]}</small></button>
+          <button class="cv-tool" data-tool="upload" title="${esc(t('cv.upload'))}"><span>${ic('upload')}</span><small>${t('cv.upload').split(' ')[0]}</small></button>
           <span class="cv-sep"></span>
           <button class="icon-btn" data-tool="zoomOut" title="${esc(t('cv.zoomOut'))}"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
           <span class="cv-zoom" id="cvZoom">100%</span>
@@ -795,9 +796,9 @@ export function mountCanvas(root, ctx) {
     return `<div class="cv-node-body">
       <textarea class="textarea cv-text" data-field="text" rows="6" maxlength="5000" placeholder="${esc(t('cv.textPh'))}">${esc(text)}</textarea>
       <div class="cv-row">
-        <button class="btn btn-sm" data-act="enhance" data-mode="video" title="${esc(t('cv.enhanceTitle'))}" ${n.data.busy ? 'disabled' : ''}>${n.data.busy ? '<span class="spinner spinner-sm"></span>' : ''}${t('cv.enhance')}</button>
+        <button class="btn btn-sm" data-act="enhance" data-mode="video" title="${esc(t('cv.enhanceTitle'))}" ${n.data.busy ? 'disabled' : ''}>${n.data.busy ? '<span class="spinner spinner-sm"></span>' : ic('sparkles')}${t('cv.enhance')}</button>
         <button class="btn btn-sm btn-ghost" data-act="enhance" data-mode="translate" title="${esc(t('cv.translateTitle'))}" ${n.data.busy ? 'disabled' : ''}>${t('cv.translate')}</button>
-        <button class="btn btn-sm btn-ghost" data-act="toLibrary">💾 ${t('cv.toLibrary')}</button>
+        <button class="btn btn-sm btn-ghost" data-act="toLibrary">${ic('save')}${t('cv.toLibrary')}</button>
         <span class="dim small" style="margin-left:auto">${text.length}</span>
       </div>
     </div>`;
@@ -807,7 +808,7 @@ export function mountCanvas(root, ctx) {
     return `<div class="cv-node-body">
       ${n.data.url
         ? `<audio src="${esc(n.data.url)}" controls preload="metadata"></audio><div class="dim small cv-ellipsis">${esc(n.data.name || '')}</div>`
-        : `<button class="cv-placeholder" data-act="upload" data-kind="audio">🎵 ${t('cv.empty.audio')}</button>`}
+        : `<button class="cv-placeholder" data-act="upload" data-kind="audio">${ic('music')}${t('cv.empty.audio')}</button>`}
     </div>`;
   }
 
@@ -825,19 +826,19 @@ export function mountCanvas(root, ctx) {
     const st = d.status;
     if (ACTIVE.has(st)) {
       const at = d.retryAt ? new Date(d.retryAt * 1000).toLocaleTimeString(ctx.lang() === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
-      const msg = n.type === 'image' ? t('cv.genImage') : st === 'in_progress' ? t('cv.genVideo') : d.retryAt ? `⏳ ${t('cv.retry', { t: at })}` : t('cv.queued');
+      const msg = n.type === 'image' ? t('cv.genImage') : st === 'in_progress' ? t('cv.genVideo') : d.retryAt ? `${t('cv.retry', { t: at })}` : t('cv.queued');
       return `<div class="cv-media cv-media-state"><div class="spinner"></div><div class="small">${msg}</div>
         ${n.type === 'video' ? `<div class="progress ${d.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, d.progress || 0)}%"></i></div>` : ''}</div>`;
     }
     const err = st === 'review'
-      ? `<div class="cv-err cv-review">⏳ ${esc(d.reviewNote || t('cv.review'))}
+      ? `<div class="cv-err cv-review">${ic('clock')}${esc(d.reviewNote || t('cv.review'))}
           <div class="cv-row" style="margin-top:6px"><button class="btn btn-sm btn-ghost" data-act="check" ${d.checking ? 'disabled' : ''}>${d.checking ? t('cv.checking') : `↻ ${t('cv.check')}`}</button>
           <a class="cv-link" href="#/videos">${t('cv.inVideos')}</a></div></div>`
       : st === 'failed'
         ? `<div class="cv-err" ${d.errorOriginal ? `title="${esc(String(d.errorOriginal).slice(0, 400))}"` : ''}>⚠ ${t('cv.failed')}${d.error ? `: ${esc(String(d.error).slice(0, 240))}` : ''}${moneyLine(d) ? ` · ${moneyLine(d)}` : ''}</div>`
         : '';
-    if (!d.url) return `${err}<div class="cv-media cv-media-empty">${n.type === 'image' ? '🖼' : '🎬'}<div class="small">${t(`cv.empty.${n.type}`)}</div>
-      <button class="btn btn-sm btn-ghost" data-act="upload" data-kind="${n.type}">⬆ ${t('cv.upload')}</button></div>`;
+    if (!d.url) return `${err}<div class="cv-media cv-media-empty">${ic(n.type === 'image' ? 'image' : 'video')}<div class="small">${t(`cv.empty.${n.type}`)}</div>
+      <button class="btn btn-sm btn-ghost" data-act="upload" data-kind="${n.type}">${ic('upload')}${t('cv.upload')}</button></div>`;
     const hist = d.history || [];
     const idx = hist.findIndex((h) => h.ref === d.ref);
     const media = n.type === 'image'
@@ -849,7 +850,7 @@ export function mountCanvas(root, ctx) {
         ${hist.length > 1 ? `<button class="cv-mini" data-act="hist" data-dir="-1" ${idx <= 0 ? 'disabled' : ''}>‹</button>
           <span class="dim small">${t('cv.hist', { i: idx + 1, n: hist.length })}</span>
           <button class="cv-mini" data-act="hist" data-dir="1" ${idx >= hist.length - 1 ? 'disabled' : ''}>›</button>` : ''}
-        <a class="cv-mini" href="${esc(dl)}" download title="${esc(t('cv.download'))}" style="margin-left:auto">⬇</a>
+        <a class="cv-mini" href="${esc(dl)}" download title="${esc(t('cv.download'))}" style="margin-left:auto" aria-label="${esc(t('cv.download'))}">${ic('download')}</a>
         ${n.type === 'image' ? `<button class="cv-mini" data-act="open" title="${esc(t('cv.open'))}">⤢</button>` : ''}
       </div>`;
   }
@@ -874,7 +875,7 @@ export function mountCanvas(root, ctx) {
 
   function refChips(n, ins) {
     const chips = [];
-    ins.text.forEach((x) => chips.push(`<span class="cv-chip text" title="${esc(String(x.data.text || '').slice(0, 300))}">📝 ${esc(x.title)}</span>`));
+    ins.text.forEach((x) => chips.push(`<span class="cv-chip text" title="${esc(String(x.data.text || '').slice(0, 300))}">${ic('text')}${esc(x.title)}</span>`));
     const kinds = n.type === 'image' ? [['image', '@image']] : [['image', '@image'], ['video', '@video'], ['audio', '@audio']];
     for (const [kind, tag] of kinds) {
       ins[kind].forEach((x, i) => {
@@ -884,7 +885,7 @@ export function mountCanvas(root, ctx) {
     }
     if (!chips.length) return '';
     const ts = tagState(n, ins);
-    const auto = ts.missing.length ? `<div class="dim small cv-autotags">${esc(t('cv.autoTags', { tags: ts.missing.join(', ') }))}</div>` : '';
+    const auto = ts.missing.length ? `<div class="dim small cv-autotags">${ic('link')}${esc(t('cv.autoTags', { tags: ts.missing.join(', ') }))}</div>` : '';
     return `<div class="cv-inputs"><div class="dim small">${t('cv.inputs')} · ${t('cv.inputsHint')}</div><div class="cv-chips">${chips.join('')}</div>${auto}</div>`;
   }
 
@@ -904,14 +905,14 @@ export function mountCanvas(root, ctx) {
     if (bad.length) out.push(t('cv.badTag', { tag: bad.join(', ') }));
     if (n.type === 'image') {
       const m = findImageModel(n.data.model);
-      if (m && ins.image.length > m.maxImages) out.push(t('cv.tooMany', { lim: `🖼 ${m.maxImages}` }));
+      if (m && ins.image.length > m.maxImages) out.push(t('cv.tooMany', { lim: t('cv.lim.image', { n: m.maxImages }) }));
     } else {
       const m = findVideoModel(n.data.model);
       if (m) {
         const over = [];
-        if (ins.image.length > m.maxImages) over.push(`🖼 ${m.maxImages}`);
-        if (ins.video.length > m.maxVideos) over.push(`🎬 ${m.maxVideos}`);
-        if (ins.audio.length > m.maxAudios) over.push(`🎵 ${m.maxAudios}`);
+        if (ins.image.length > m.maxImages) over.push(t('cv.lim.image', { n: m.maxImages }));
+        if (ins.video.length > m.maxVideos) over.push(t('cv.lim.video', { n: m.maxVideos }));
+        if (ins.audio.length > m.maxAudios) over.push(t('cv.lim.audio', { n: m.maxAudios }));
         if (over.length) out.push(t('cv.tooMany', { lim: over.join(', ') }));
         if (!m.textToVideo && !ins.image.length) out.push(t('cv.needImage'));
         if (ins.audio.length && !ins.image.length && !ins.video.length) out.push(t('cv.audioNeedsImage'));
@@ -974,20 +975,20 @@ export function mountCanvas(root, ctx) {
           return [L.line, `${L.line}${Number.isFinite(from) ? ` · ${t('cv.from')} ${sum(from)}` : ''}${L.list.length > 1 ? ` · ${L.list.length}` : ''}`];
         })]);
         const resText = (x) => { const rs = x.variants?.length > 1 ? x.variants.map((v) => v.resolution) : x.resolutions; return (rs.some(resOk) ? rs.filter(resOk) : rs).join('/'); };
-        const chanLabel = (x) => `${x.down ? '⛔ ' : ''}${x.lineName ? (x.variants?.length > 1 ? x.familyName || x.id : x.id) : nameOf(x)}${via(x)} · ${resText(x)} · ${sum(cheap5(x))}${x.rating?.score != null ? ` · ★${x.rating.score}` : ''}`;
+        const chanLabel = (x) => `${x.down ? '× ' : ''}${x.lineName ? (x.variants?.length > 1 ? x.familyName || x.id : x.id) : nameOf(x)}${via(x)} · ${resText(x)} · ${sum(cheap5(x))}${x.rating?.score != null ? ` · ★${x.rating.score}` : ''}`;
         controls = `
           <div class="cv-modelpick">
             <label class="cv-field"><span>${t('cv.model')}</span>${selGroups('line', lineGroups, mine?.line)}</label>
             <label class="cv-field"><span>${t('cv.channel')}${mine?.list.length > 1 ? ` · ${mine.list.length}` : ''}</span>${mine?.list.length > 1 ? sel('model', mine.list.map((x) => [x.id, chanLabel(x)]), m.id) : `<div class="cv-static">${esc(chanLabel(m))}</div>`}</label>
           </div>
           ${m.hints?.length ? `<div class="dim small" style="margin:2px 0 6px">${esc(m.hints.join(' · '))}</div>` : ''}
-          ${m.down ? `<div class="cv-warn">${t('cv.modelDown')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
+          ${m.down ? `<div class="cv-warn">${ic('ban')}${t('cv.modelDown')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
           <div class="cv-tags">${[
             m.resolutions.join('/'),
-            m.maxImages ? `🖼 ${m.maxImages}` : '',
-            m.maxVideos ? `🎬 ${m.maxVideos}` : '',
-            m.maxAudios ? `🎵 ${m.maxAudios}` : '',
-            m.sound ? '🔊' : '',
+            m.maxImages ? `${ic('image')}${m.maxImages}` : '',
+            m.maxVideos ? `${ic('video')}${m.maxVideos}` : '',
+            m.maxAudios ? `${ic('music')}${m.maxAudios}` : '',
+            m.sound ? ic('volume') : '',
           ].filter(Boolean).map((x) => `<span class="tag-s">${esc(x)}</span>`).join('')}</div>
           <div class="cv-grid3">
             <label class="cv-field"><span>${t('cv.duration')}</span>${sel('seconds', m.durations.map((s) => [s, `${s} ${t('common.sec')}`]), d.seconds)}</label>
@@ -1006,15 +1007,15 @@ export function mountCanvas(root, ctx) {
         ${refChips(n, ins)}
         <textarea class="textarea cv-prompt" data-field="prompt" rows="3" maxlength="${(n.type === 'image' ? findImageModel(d.model) : findVideoModel(d.model))?.promptMax || 5000}" placeholder="${esc(t(n.type === 'image' ? 'cv.imagePh' : 'cv.videoPh'))}">${esc(d.prompt || '')}</textarea>
         <div class="cv-row" style="margin-top:-2px">
-          <button class="btn btn-sm btn-ghost" data-act="enhance" data-mode="${n.type}" title="${esc(t('cv.enhanceTitle'))}" ${d.busy ? 'disabled' : ''}>${d.busy ? '<span class="spinner spinner-sm"></span>' : ''}${t('cv.enhance')}</button>
+          <button class="btn btn-sm btn-ghost" data-act="enhance" data-mode="${n.type}" title="${esc(t('cv.enhanceTitle'))}" ${d.busy ? 'disabled' : ''}>${d.busy ? '<span class="spinner spinner-sm"></span>' : ic('sparkles')}${t('cv.enhance')}</button>
         </div>
         ${controls}
         ${probs.length ? `<div class="cv-warn">${probs.map(esc).join('<br>')}</div>` : ''}
         <button class="btn btn-primary btn-block cv-go" data-act="generate" ${busy || probs.length ? 'disabled' : ''}>
-          ${busy ? '<span class="spinner spinner-sm"></span>' : '✨'} ${label}${price ? ` · ${ctx.PM() ? '≈ ' : ''}${sum(price)}` : ''}
+          ${busy ? '<span class="spinner spinner-sm"></span>' : ic('sparkles')} ${label}${price ? ` · ${ctx.PM() ? '≈ ' : ''}${sum(price)}` : ''}
         </button>
         ${d.url ? `<button class="cv-link" data-act="toggleGen">${t('cv.hideGen')}</button>` : ''}`
-        : `<button class="btn btn-sm btn-ghost btn-block" data-act="toggleGen">${t('cv.editAi')}</button>`}
+        : `<button class="btn btn-sm btn-ghost btn-block" data-act="toggleGen">${ic('sparkles')}${t('cv.editAi')}</button>`}
     </div>`;
   }
 
@@ -1324,7 +1325,7 @@ export function mountCanvas(root, ctx) {
                 setMedia(n, item, { fromJob: job.id });
                 if (realFolder()) api('PUT', '/api/media-folders/items', { refs: [item.ref], folderId: realFolder() }).catch(() => {});
               }
-              toast(`✅ ${t(job.kind === 'image' ? 'cv.done.image' : 'cv.done.video', { n: n.title })}`, 'ok');
+              toast(`${t(job.kind === 'image' ? 'cv.done.image' : 'cv.done.video', { n: n.title })}`, 'ok');
               ctx.notifyDone?.(job.id, true, n.title);
               S.media = [];
             } else if (job.status === 'failed' && before !== 'failed') {
@@ -1827,27 +1828,27 @@ export function mountCanvas(root, ctx) {
       body.innerHTML = `<div class="cv-folder-bar cv-pad-x">
           <select class="select cv-folder-select" data-fselect aria-label="${esc(t('cv.f.folders'))}">
             ${opt('', t('cv.f.all'))}${opt('board', t('cv.f.board'))}${opt('none', t('cv.f.none'))}
-            ${S.folders.length ? `<optgroup label="${esc(t('cv.f.folders'))}">${S.folders.map((f) => opt(f.id, `📁 ${f.name} · ${f.count}`)).join('')}</optgroup>` : ''}
+            ${S.folders.length ? `<optgroup label="${esc(t('cv.f.folders'))}">${S.folders.map((f) => opt(f.id, `${f.name} · ${f.count}`)).join('')}</optgroup>` : ''}
           </select>
-          <button class="btn btn-sm btn-ghost cv-folder-btn" data-fnew title="${esc(t('cv.f.new'))}" aria-label="${esc(t('cv.f.new'))}">＋📁</button>
+          <button class="btn btn-sm btn-ghost cv-folder-btn" data-fnew title="${esc(t('cv.f.new'))}" aria-label="${esc(t('cv.f.new'))}">${ic('folderPlus')}</button>
           ${cur ? `<button class="btn btn-sm btn-ghost cv-folder-btn" data-frename title="${esc(t('cv.f.rename'))}" aria-label="${esc(t('cv.f.rename'))}">✎</button>
-            <button class="btn btn-sm btn-ghost cv-folder-btn" data-fdelete title="${esc(t('cv.f.delete'))}" aria-label="${esc(t('cv.f.delete'))}">🗑</button>` : ''}
+            <button class="btn btn-sm btn-ghost cv-folder-btn" data-fdelete title="${esc(t('cv.f.delete'))}" aria-label="${esc(t('cv.f.delete'))}">${ic('trash')}</button>` : ''}
         </div>
         ${cur ? `<div class="dim small cv-pad-x cv-folder-note">${esc(t('cv.f.uploadInto', { n: cur.name }))}</div>` : ''}
         <div class="chips cv-pad-x cv-media-chips">${kinds.map((k) => `<button class="chip ${S.mediaFilter === k ? 'active' : ''}" data-mfilter="${k}">${t(`cv.media.${k || 'all'}`)}</button>`).join('')}</div>
         <div class="cv-media-actions cv-pad-x">
-          <button class="btn btn-sm btn-ghost cv-upload-btn" data-side-upload>⬆ ${t('cv.upload')}</button>
-          ${S.folder !== 'board' && list.some((m) => m.ref.startsWith('a:')) ? `<button class="btn btn-sm btn-ghost cv-media-delall" data-mdelall title="${esc(t('cv.media.delAll'))}" aria-label="${esc(t('cv.media.delAll'))}">🗑</button>` : ''}
+          <button class="btn btn-sm btn-ghost cv-upload-btn" data-side-upload>${ic('upload')}${t('cv.upload')}</button>
+          ${S.folder !== 'board' && list.some((m) => m.ref.startsWith('a:')) ? `<button class="btn btn-sm btn-ghost cv-media-delall" data-mdelall title="${esc(t('cv.media.delAll'))}" aria-label="${esc(t('cv.media.delAll'))}">${ic('trash')}</button>` : ''}
         </div>
         <div class="dim small cv-pad-x">${t('cv.media.hint')}</div>
         <div class="cv-scroll"><div class="cv-media-grid">${list.length
           ? list.map((m) => `<div class="cv-media-item" draggable="true" data-media='${esc(JSON.stringify(m))}' title="${esc(m.name || '')}">
               ${m.kind === 'image' ? `<img src="${esc(m.url)}" alt="" loading="lazy" draggable="false" />`
-                : m.kind === 'video' ? `<video src="${esc(m.url)}#t=0.5" muted preload="metadata"></video><span class="cv-badge">🎬</span>`
-                  : `<div class="cv-audio-thumb">🎵<small>${esc((m.name || '').slice(0, 24))}</small></div>`}
+                : m.kind === 'video' ? `<video src="${esc(m.url)}#t=0.5" muted preload="metadata"></video><span class="cv-badge">${ic('video')}</span>`
+                  : `<div class="cv-audio-thumb">${ic('music')}<small>${esc((m.name || '').slice(0, 24))}</small></div>`}
               ${m.ref.startsWith('a:') ? `<button class="cv-mini cv-media-del" data-mdel="${esc(m.id)}" title="${esc(t('cv.del'))}">✕</button>` : ''}
-              <button class="cv-mini cv-media-move" data-mmove="${esc(m.ref)}" title="${esc(t('cv.f.move'))}" aria-label="${esc(t('cv.f.move'))}">📁</button>
-              ${m.folder && S.folder !== m.folder ? `<span class="cv-folder-tag" title="${esc(S.folders.find((f) => f.id === m.folder)?.name || '')}">📁</span>` : ''}
+              <button class="cv-mini cv-media-move" data-mmove="${esc(m.ref)}" title="${esc(t('cv.f.move'))}" aria-label="${esc(t('cv.f.move'))}">${ic('folder')}</button>
+              ${m.folder && S.folder !== m.folder ? `<span class="cv-folder-tag" title="${esc(S.folders.find((f) => f.id === m.folder)?.name || '')}">${ic('folder')}</span>` : ''}
             </div>`).join('')
           : `<div class="dim small cv-pad" style="grid-column:1/-1">${esc(emptyText)}</div>`}</div></div>`;
       return;
@@ -2019,7 +2020,7 @@ export function mountCanvas(root, ctx) {
     menu.className = 'cv-move-menu';
     menu.dataset.ref = ref;
     menu.innerHTML = `<div class="dim small cv-move-title">${esc(t('cv.f.moveTo'))}</div>
-      ${S.folders.map((f) => `<button data-moveto="${esc(f.id)}" data-ref="${esc(ref)}" class="${item?.folder === f.id ? 'active' : ''}">📁 ${esc(f.name)}</button>`).join('')}
+      ${S.folders.map((f) => `<button data-moveto="${esc(f.id)}" data-ref="${esc(ref)}" class="${item?.folder === f.id ? 'active' : ''}">${ic('folder')}${esc(f.name)}</button>`).join('')}
       ${item?.folder ? `<button data-moveto="" data-ref="${esc(ref)}">↩ ${esc(t('cv.f.out'))}</button>` : ''}
       <button data-fnew>＋ ${esc(t('cv.f.new'))}</button>`;
     $('#cvSide').appendChild(menu);

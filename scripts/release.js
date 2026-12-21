@@ -4,6 +4,7 @@
 // With --windows it also builds dist/videotool-<version>-windows.zip: the same files plus a portable
 // node.exe and the installed node_modules, so on Windows the buyer only unzips and double-clicks
 // VideoTool.bat. Needs the zip and unzip commands and access to nodejs.org.
+// Also writes dist/latest.json for the update check (see about.json → updateUrl).
 // Usage: npm run release            (or: npm run release -- --windows)
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -25,6 +26,7 @@ const FILES = [
   'Dockerfile', '.dockerignore', 'docker-compose.yml', '.env.example',
   'README.md', 'INSTALL.md', 'LICENSE.md', 'CHANGELOG.md',
   'VideoTool.bat', 'VideoTool.command', 'videotool.sh', 'about.json',
+  'Update.bat', 'update.command', 'update.sh',
 ];
 for (const f of FILES) {
   if (!fs.existsSync(path.join(root, f))) {
@@ -44,6 +46,14 @@ fs.mkdirSync(dist, { recursive: true });
 const out = path.join(dist, `videotool-${version}.zip`);
 fs.rmSync(out, { force: true });
 git('archive', '--format=zip', `--prefix=videotool-${version}/`, '-o', out, 'HEAD', '--', ...FILES);
+// latest.json: upload it to the address in about.json → updateUrl, and every installed copy
+// learns about this version within half a day (Settings → About and a banner).
+const notes = (fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').split(/^## /m)[1] || '')
+  .split('\n').filter((l) => /^- /.test(l)).map((l) => l.slice(2).replace(/\*\*/g, ''));
+fs.writeFileSync(path.join(dist, 'latest.json'), `${JSON.stringify({
+  version, released: about.released || new Date().toISOString().slice(0, 10), notes, download: about.channel || about.website || '',
+}, null, 2)}\n`);
+if (!about.updateUrl) console.warn('Внимание: в about.json нет updateUrl — установленные копии не узнают о новых версиях сами.');
 console.log(`Готово: ${path.relative(root, out)} (${Math.round(fs.statSync(out).size / 1024)} КБ, версия ${version}, коммит ${git('rev-parse', '--short', 'HEAD')})`);
 
 if (process.argv.includes('--windows')) {
