@@ -189,7 +189,7 @@ const I18N = {
     'led.type': 'Тип', 'led.model': 'Модель', 'led.money': 'Деньги', 'led.prompt': 'Промпт',
   },
   uz: {
-    'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.studio': 'Studiya', 'nav.canvas': 'Ijod maydoni', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
     'auth.welcome': 'Xush kelibsiz', 'auth.subtitle': "Video yaratish va balansni to'ldirish uchun kiring.",
@@ -259,7 +259,7 @@ const I18N = {
     'studio.lowRating': "Bu modelning reytingi 100 dan {n}: hozir ko'p videolar chiqmayapti. Muvaffaqiyatsizlari uchun 888API pul olmaydi, lekin vaqt ketadi. Reytingi 85 dan yuqori modellarni ko'ring.",
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
-    'studio.fromLibrary': 'Mediatekadan', 'studio.libraryTitle': 'Mediateka', 'studio.libraryEmpty': "Bu yerda yuklangan fayllar, Kanvasdagi rasmlar va tayyor videolar paydo bo'ladi.",
+    'studio.fromLibrary': 'Mediatekadan', 'studio.libraryTitle': 'Mediateka', 'studio.libraryEmpty': "Bu yerda yuklangan fayllar, Ijod maydonidagi rasmlar va tayyor videolar paydo bo'ladi.",
     'studio.libraryHint': "Barcha yuklangan fayllar serveringizda saqlanadi. Qo'shish uchun bosing.",
     'studio.project': 'Loyiha', 'studio.noProject': 'Loyihasiz', 'studio.newProject': 'Yangi loyiha…', 'studio.newProjectPrompt': 'Loyiha nomi (mediatekadagi papka):',
     'studio.projectMade': '«{n}» loyihasi yaratildi', 'studio.projectHint': "Bu yerda yuklangan fayllar va tayyor videolar mediatekadagi loyiha papkasiga tushadi",
