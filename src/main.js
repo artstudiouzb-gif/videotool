@@ -3,6 +3,7 @@
 import { start } from './server.js';
 
 start().catch((err) => {
-  console.error(err);
+  // A setting to fix: the message alone, without a stack trace.
+  console.error(err.code === 'CONFIG' ? `Ошибка настройки: ${err.message}` : err);
   process.exit(1);
 });
