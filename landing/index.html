@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sun’iy intellekt yordamida video yaratish — Seedance, Kling | ArtStudio</title>
   <meta name="description" content="Seedance, Kling, HappyWan, MiniMax va Gemini Omni — bitta dasturda. Provayderlarga bevosita ulanish va har bir video generatsiyasi narxini oldindan so‘mda ko‘rish." />
-  <meta name="theme-color" content="#0c0a17" />
+  <meta name="theme-color" content="#070511" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://artstudio.uz/videotool/" />
   <meta property="og:title" content="ArtStudio — barcha video AI modellari yagona studiyada" />
@@ -21,173 +21,1271 @@
   <link rel="alternate" hreflang="uz" href="https://artstudio.uz/videotool/" />
   <link rel="alternate" hreflang="ru" href="https://artstudio.uz/videotool/?lang=ru" />
   <link rel="alternate" hreflang="x-default" href="https://artstudio.uz/videotool/" />
-  <link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="img/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="img/icons/icon-32.png" type="image/png" sizes="32x32" />
+  <link rel="icon" href="img/icons/icon-16.png" type="image/png" sizes="16x16" />
+  <link rel="apple-touch-icon" href="img/icons/icon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
-  <script>document.documentElement.classList.add('js')</script>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>document.documentElement.classList.add('js');</script>
   <script type="application/ld+json">
-[
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "ArtStudio",
-    "applicationCategory": "MultimediaApplication",
-    "operatingSystem": "Windows, macOS, Linux",
-    "inLanguage": [
-      "uz",
-      "ru"
-    ],
-    "url": "https://artstudio.uz/videotool/",
-    "image": "https://artstudio.uz/videotool/img/og.jpg",
-    "description": "Seedance, Kling, HappyWan, MiniMax va Gemini Omni — bitta dasturda. Provayderlarga bevosita ulanish va har bir video generatsiyasi narxini oldindan so‘mda ko‘rish.",
-    "offers": [
-      {
-        "@type": "Offer",
-        "name": "Start",
-        "price": "345000",
-        "priceCurrency": "UZS",
-        "url": "https://artstudio.uz/videotool/#pricing"
-      },
-      {
-        "@type": "Offer",
-        "name": "Pro",
-        "price": "645000",
-        "priceCurrency": "UZS",
-        "url": "https://artstudio.uz/videotool/#pricing"
-      },
-      {
-        "@type": "Offer",
-        "name": "Studiya",
-        "price": "1245000",
-        "priceCurrency": "UZS",
-        "url": "https://artstudio.uz/videotool/#pricing"
-      }
-    ]
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "Men aynan nimani xarid qilaman?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Siz video yaratish uchun AI modellar bilan ishlashni birlashtiradigan ArtStudio dasturini xarid qilasiz. Neyrotarmoqlarning o‘zi provayder serverlarida ishlaydi (888API, Brioi, kie.ai). Provayderda akkaunt ochasiz, Alipay orqali balansni to‘ldirasiz va API kalitini olasiz. ArtStudio shu kalit orqali ulanib, generatsiya narxlarini so‘mda ko‘rsatadi va barcha ish vositalarini yagona interfeysda jamlaydi."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Dastur qancha turadi?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "ArtStudio bir marta xarid qilinadi: Start — 345 000 so‘m, Pro — 645 000 so‘m, Studiya — 1 245 000 so‘m. Generatsiyalar dastur narxiga kirmaydi — ular provayderga uning tariflari bo‘yicha alohida to‘lanadi."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Generatsiyalar uchun qanday to‘lov qilinadi?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Provayderdagi balansni Alipay orqali mustaqil to‘ldirasiz (888API, shuningdek, xohishingizga ko‘ra Brioi yoki kie.ai) va API kalitingizni dasturga kiritasiz. ArtStudio har bir generatsiya narxini oldindan so‘mda ko‘rsatadi va xarajatlarni hisoblab boradi. Pro va Studiya tariflarida balansni ilk bor to‘ldirishda yordam beramiz."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Dasturda qaysi video AI modellar mavjud?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Seedance 2.0–2.6, Kling 4.0 va 4.5, HappyWan, Wan 3, MiniMax H3, Gemini Omni, Grok Imagine, PixVerse, Magi va Muse. Ko‘pchiligi 888API kaliti bilan ishlaydi; Gemini Omni — Brioi yoki kie.ai orqali, Grok Imagine — Brioi orqali. Provayderlar yangi model qo‘shgani sari ro‘yxat kengayib boradi."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Rasmlar ham yaratish mumkinmi?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Ha. Buning uchun «Ijod maydoni» bo‘limidan foydalaning. «Rasm» bloki Nano Banana, Seedream, GPT Image va Muse Image modellarini qo‘llab-quvvatlaydi. Muqova, referens va kelajakdagi videolar uchun boshlang‘ich kadrlar yarating."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Boshqa provayderni ulash mumkinmi?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Ha. Agar provayder video yoki rasm generatsiyasi uchun API taqdim etsa, so‘rovingiz bo‘yicha uni dasturga qo‘shishimiz mumkin. Qaysi provayderni ulash kerakligini bot orqali yozing."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "ArtStudio qaysi kompyuterlarda ishlaydi?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "ArtStudio Windows, macOS va Linux’da ishlaydi. Windows versiyasida kerakli hamma narsa bor; macOS va Linux’da bepul Node.js 22 o‘rnatiladi — bunga yordam beramiz. Internet kerak: generatsiya neyrotarmoq serverlarida bajariladi, shu sababli kuchli videokarta talab etilmaydi."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Maxsus texnik bilim talab etiladimi?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yo‘q. Windows va macOS’da dastur ikki marta bosish bilan ishga tushadi, Linux’da esa bitta buyruq bilan — interfeys brauzerda ochiladi. Savol yoki qiyinchilik tug‘ilsa, Telegram-bot orqali yordam beramiz."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Yangilanishlar qanday o‘rnatiladi?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "ArtStudio yangi versiyalar mavjudligini avtomatik tekshiradi va sizga xabar beradi. Yangilanish bitta fayl orqali o‘rnatiladi. Sozlamalar, API kalitlari va loyihalar kutubxonasi saqlanib qoladi."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Kalitlarim va videolarim qayerda saqlanadi?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Fayllar kompyuteringizda, dastur papkasida saqlanadi. API kaliti faqat siz tanlagan provayderga yuboriladi — ArtStudio u bilan bevosita ishlaydi."
-        }
-      }
-    ]
-  }
-]
-</script>
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "ArtStudio",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Windows, macOS, Linux",
+      "inLanguage": ["uz", "ru"],
+      "url": "https://artstudio.uz/videotool/",
+      "image": "https://artstudio.uz/videotool/img/og.jpg",
+      "description": "Seedance, Kling, HappyWan, MiniMax va Gemini Omni — bitta dasturda. Provayderlarga bevosita ulanish va har bir video generatsiyasi narxini oldindan so‘mda ko‘rish.",
+      "offers": [
+        { "@type": "Offer", "name": "Start", "price": "345000", "priceCurrency": "UZS", "url": "https://artstudio.uz/videotool/#pricing" },
+        { "@type": "Offer", "name": "Pro", "price": "645000", "priceCurrency": "UZS", "url": "https://artstudio.uz/videotool/#pricing" },
+        { "@type": "Offer", "name": "Studiya", "price": "1245000", "priceCurrency": "UZS", "url": "https://artstudio.uz/videotool/#pricing" }
+      ]
+    }
+  ]
+  </script>
+  <style>
+    :root {
+      --bg: #070511;
+      --bg-2: #0f0b20;
+      --card: rgba(20, 15, 42, 0.72);
+      --card-solid: #140f2a;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-2: rgba(255, 255, 255, 0.16);
+      --ink: #f5f3ff;
+      --mute: #a39dbe;
+      --mute-2: #767093;
+      --acc: #7c5cff;
+      --acc-2: #b29eff;
+      --pink: #ff69c7;
+      --cyan: #38e8ff;
+      --ok: #3ddc84;
+      --bad: #ff5f7a;
+      --warn: #ffb86b;
+      --head: 'Unbounded', 'Onest', 'Inter', system-ui, sans-serif;
+      --body: 'Onest', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+      --spring: cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 16.5px/1.62 var(--body);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    img { display: block; max-width: 100%; height: auto; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    h1, h2, h3, h4 { margin: 0; font-family: var(--head); font-weight: 700; letter-spacing: -0.03em; line-height: 1.06; text-wrap: balance; }
+    p { margin: 0; text-wrap: pretty; }
+    .wrap { width: min(1480px, 100% - 48px); margin-inline: auto; }
+    .muted { color: var(--mute); }
+    .small { font-size: 13px; }
+    .skip { position: absolute; left: -9999px; top: 10px; z-index: 200; background: #fff; color: #070511; padding: 10px 16px; border-radius: 10px; font-weight: 600; }
+    .skip:focus { left: 12px; }
+    :focus-visible { outline: 2px solid var(--acc-2); outline-offset: 3px; border-radius: 10px; }
+
+    /* ---------- Cinematic background layers ---------- */
+    #bgCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: -4; pointer-events: none; opacity: 0.65;
+    }
+    .aura {
+      position: fixed; inset: 0; z-index: -3; overflow: hidden; pointer-events: none;
+    }
+    .aura i {
+      position: absolute; width: 68vmax; height: 68vmax; border-radius: 50%;
+      will-change: transform;
+    }
+    .aura i:nth-child(1) {
+      left: -24vmax; top: -22vmax;
+      background: radial-gradient(circle, rgba(124, 92, 255, 0.36), transparent 62%);
+      animation: drift1 34s ease-in-out infinite alternate;
+    }
+    .aura i:nth-child(2) {
+      right: -26vmax; top: 18vh;
+      background: radial-gradient(circle, rgba(255, 105, 199, 0.22), transparent 60%);
+      animation: drift2 42s ease-in-out infinite alternate;
+    }
+    .aura i:nth-child(3) {
+      left: 16vw; bottom: -38vmax;
+      background: radial-gradient(circle, rgba(56, 232, 255, 0.16), transparent 62%);
+      animation: drift3 48s ease-in-out infinite alternate;
+    }
+    @keyframes drift1 { to { transform: translate(26vw, 24vh) scale(1.16); } }
+    @keyframes drift2 { to { transform: translate(-24vw, 28vh) scale(0.9); } }
+    @keyframes drift3 { to { transform: translate(26vw, -22vh) scale(1.18); } }
+
+    .grain {
+      position: fixed; inset: 0; z-index: -2; pointer-events: none; opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .glow {
+      position: fixed; left: 0; top: 0; z-index: -1;
+      width: 680px; height: 680px; margin: -340px 0 0 -340px; border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(138, 106, 255, 0.16), rgba(255, 105, 199, 0.05) 38%, transparent 66%);
+      opacity: 0; transition: opacity 0.6s; will-change: transform;
+    }
+    .glow.on { opacity: 1; }
+
+    /* ---------- Scroll progress hairline ---------- */
+    #scrollBar {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0%; z-index: 120;
+      background: linear-gradient(90deg, var(--acc), var(--pink), var(--cyan));
+      box-shadow: 0 0 12px rgba(178, 158, 255, 0.7);
+      pointer-events: none;
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      --h: 48px;
+      position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      height: var(--h); padding: 0 22px; border-radius: 999px;
+      border: 1px solid transparent;
+      font: 600 15px/1 var(--body); white-space: nowrap;
+      transition: transform 0.25s var(--ease), box-shadow 0.3s var(--ease), background 0.25s, border-color 0.25s;
+      user-select: none;
+    }
+    .btn .ic { width: 18px; height: 18px; flex: none; }
+    .btn-sm { --h: 38px; padding: 0 16px; font-size: 13.5px; }
+    .btn-lg { --h: 58px; padding: 0 30px; font-size: 16px; }
+    .btn-primary {
+      background: linear-gradient(135deg, #8b6eff 0%, #6d4cff 52%, #a24dff 100%);
+      color: #fff;
+      box-shadow: 0 14px 40px -12px rgba(124, 92, 255, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 20px 52px -12px rgba(139, 110, 255, 1), 0 0 24px -6px rgba(255, 105, 199, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+    .btn-ghost {
+      background: rgba(16, 12, 34, 0.55);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.34); transform: translateY(-2px); }
+    .btn:active { transform: scale(0.97) !important; }
+    .shine { overflow: hidden; isolation: isolate; }
+    .shine::before {
+      content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 44%; z-index: 0;
+      background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+      transform: translate3d(-160%, 0, 0) skewX(-22deg);
+      will-change: transform;
+      animation: gleam 4.6s cubic-bezier(0.25, 0.6, 0.35, 1) infinite; pointer-events: none;
+    }
+    .shine > * { position: relative; z-index: 1; }
+    @keyframes gleam {
+      0%, 58% { transform: translate3d(-160%, 0, 0) skewX(-22deg); }
+      100% { transform: translate3d(340%, 0, 0) skewX(-22deg); }
+    }
+
+    /* ---------- Header / Nav ---------- */
+    .nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 80;
+      padding: 12px 0; transition: padding 0.35s var(--ease);
+    }
+    .nav-shell {
+      display: flex; align-items: center; gap: 20px; height: 60px; padding: 0 14px 0 18px;
+      border-radius: 999px; border: 1px solid transparent;
+      transition: background 0.35s var(--ease), border-color 0.35s var(--ease), box-shadow 0.35s var(--ease), backdrop-filter 0.35s;
+    }
+    .nav.scrolled { padding: 10px 0; }
+    .nav.scrolled .nav-shell {
+      background: rgba(11, 8, 24, 0.78);
+      backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border-color: rgba(255, 255, 255, 0.13);
+      box-shadow: 0 20px 50px -22px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .logo { display: inline-flex; align-items: center; gap: 10px; font: 700 16.5px var(--head); letter-spacing: -0.02em; white-space: nowrap; }
+    .logo-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #8b6bff 0%, #5b8cff 55%, #22c3ee 100%);
+      display: grid; place-items: center; flex: none;
+      box-shadow: 0 6px 20px -6px rgba(124, 92, 255, 0.85);
+    }
+    .logo-mark img { width: 22px; height: auto; }
+    .nav-links { display: flex; gap: 24px; margin-left: 16px; font-size: 14.5px; color: var(--mute); font-weight: 500; }
+    .nav-links a { position: relative; padding: 6px 0; transition: color 0.2s; white-space: nowrap; }
+    .nav-links a::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px;
+      background: linear-gradient(90deg, var(--acc-2), var(--pink));
+      transform: scaleX(0); transform-origin: center; transition: transform 0.25s var(--ease);
+    }
+    .nav-links a:hover, .nav-links a.active { color: #fff; }
+    .nav-links a:hover::after, .nav-links a.active::after { transform: scaleX(1); }
+    .nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .lang {
+      position: relative; display: flex; align-items: center; padding: 3px;
+      border-radius: 999px; border: 1px solid var(--line-2);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .lang-pill {
+      position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px);
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.55), rgba(255, 105, 199, 0.38));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: transform 0.32s var(--spring);
+      pointer-events: none;
+    }
+    .lang[data-active="uz"] .lang-pill { transform: translateX(100%); }
+    .lang button {
+      position: relative; z-index: 1; padding: 6px 12px; min-height: 30px; min-width: 42px;
+      font: 700 12.5px var(--body); color: var(--mute); transition: color 0.25s;
+    }
+    .lang button[aria-pressed='true'] { color: #fff; }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      position: relative; min-height: 100vh; min-height: 100svh;
+      overflow: hidden; display: flex; align-items: center; isolation: isolate;
+    }
+    .wall {
+      position: absolute; inset: -22% -16% -22% 38%; z-index: -2;
+      perspective: 1800px;
+    }
+    .wall-in {
+      display: flex; gap: 16px; height: 100%;
+      transform: rotateX(13deg) rotateY(-17deg) rotateZ(-8deg);
+      transition: transform 0.55s var(--ease);
+    }
+    .col { flex: 1; overflow: hidden; position: relative; }
+    .track {
+      display: flex; flex-direction: column; gap: 0; height: max-content;
+      animation: wallScrollUp var(--d, 56s) linear infinite;
+      will-change: transform; backface-visibility: hidden;
+    }
+    .col:nth-child(even) .track { animation-name: wallScrollDown; }
+    @keyframes wallScrollUp {
+      from { transform: translate3d(0, 0, 0); }
+      to { transform: translate3d(0, -50%, 0); }
+    }
+    @keyframes wallScrollDown {
+      from { transform: translate3d(0, -50%, 0); }
+      to { transform: translate3d(0, 0, 0); }
+    }
+    .wall .tile { flex: 0 0 auto; width: 100%; margin-bottom: 16px; backface-visibility: hidden; }
+    .wall:hover .track { animation-play-state: paused; }
+
+    .tile {
+      position: relative; aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden;
+      background: #120d26;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 28px 58px -20px rgba(0, 0, 0, 0.85);
+      transition: transform 0.45s var(--ease), border-color 0.35s, box-shadow 0.45s;
+      cursor: pointer;
+    }
+    .tile:hover {
+      transform: scale(1.04) translateZ(16px);
+      border-color: rgba(178, 158, 255, 0.65);
+      box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.2), 0 32px 72px -12px rgba(124, 92, 255, 0.5);
+      z-index: 4;
+    }
+    .tile img, .tile video.clip {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      transition: transform 1.2s var(--ease), filter 0.45s, opacity 0.35s;
+      backface-visibility: hidden;
+    }
+    .tile video.clip { opacity: 0; pointer-events: none; }
+    .tile.has-vid video.clip.ready { opacity: 1; }
+    .tile:hover img, .tile.done img { transform: scale(1.08); }
+    .tile .cap {
+      position: absolute; inset: auto 0 0; padding: 40px 12px 12px;
+      background: linear-gradient(transparent, rgba(5, 3, 12, 0.9) 72%);
+      font-size: 11.5px; line-height: 1.32; color: #ece8ff;
+    }
+    .tile .cap p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .chips { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
+    .chip {
+      font: 600 10.5px var(--body); padding: 3px 8px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(8px); color: #fff;
+    }
+    .chip.sum { background: rgba(124, 92, 255, 0.52); border: 1px solid rgba(178, 158, 255, 0.35); }
+    .done-b {
+      position: absolute; top: 10px; right: 10px; z-index: 3;
+      font: 700 10.5px var(--body); padding: 5px 10px; border-radius: 999px;
+      background: var(--ok); color: #03150b;
+      box-shadow: 0 6px 18px rgba(61, 220, 132, 0.45);
+      transform: scale(0); transition: transform 0.38s var(--spring);
+    }
+    .prog { position: absolute; left: 0; top: 0; z-index: 3; height: 3px; width: 0; background: linear-gradient(90deg, var(--cyan), var(--acc-2), var(--pink)); }
+    .tile.gen .prog { animation: fill 2.2s linear forwards; }
+    @keyframes fill { to { width: 100%; } }
+    .tile::after {
+      content: ''; position: absolute; inset: -40% 0; z-index: 2; pointer-events: none; opacity: 0;
+      transform: translateY(-60%);
+      background: linear-gradient(180deg, transparent 28%, rgba(56, 232, 255, 0.28) 46%, rgba(255, 255, 255, 0.65) 50%, rgba(178, 158, 255, 0.32) 54%, transparent 72%);
+    }
+    .tile.gen::after { opacity: 1; animation: scan 1.05s linear infinite; }
+    @keyframes scan { to { transform: translateY(60%); } }
+    .tile.gen img { filter: saturate(0.55) brightness(0.76); }
+    .tile.done img { filter: saturate(1.16) brightness(1.08); }
+    .tile.done {
+      transform: scale(1.045); z-index: 3;
+      border-color: var(--acc-2);
+      box-shadow: 0 0 0 5px rgba(124, 92, 255, 0.24), 0 32px 84px -10px rgba(124, 92, 255, 0.65);
+    }
+    .tile.done .done-b { transform: scale(1); }
+
+    .shade {
+      position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(ellipse 46% 52% at 14% 46%, rgba(124, 92, 255, 0.32), transparent 72%),
+        radial-gradient(ellipse 32% 38% at 5% 94%, rgba(255, 105, 199, 0.2), transparent 72%),
+        radial-gradient(ellipse 38% 48% at 92% 86%, rgba(56, 232, 255, 0.14), transparent 70%),
+        linear-gradient(90deg, var(--bg) 0%, rgba(7, 5, 17, 0.96) 32%, rgba(7, 5, 17, 0.72) 50%, rgba(7, 5, 17, 0.08) 76%),
+        linear-gradient(0deg, var(--bg) 0%, transparent 22%),
+        linear-gradient(180deg, rgba(7, 5, 17, 0.85) 0%, transparent 18%);
+    }
+
+    .hero-copy { padding: 124px 0 88px; position: relative; z-index: 2; }
+    .hero-copy > * { max-width: 740px; }
+    .hero-pills { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 10px; font-size: 13.5px; color: #c7c0e2;
+      padding: 7px 14px; border: 1px solid var(--line-2); border-radius: 999px;
+      background: rgba(14, 10, 30, 0.65); backdrop-filter: blur(12px);
+    }
+    .eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(61, 220, 132, 0.22); }
+    .promo {
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px 5px 5px;
+      border-radius: 999px; font-size: 13.5px; color: #fff; font-weight: 500;
+      background: rgba(255, 105, 199, 0.12); border: 1px solid rgba(255, 105, 199, 0.45);
+      backdrop-filter: blur(12px);
+      transition: background 0.25s, transform 0.25s var(--ease);
+    }
+    .promo b {
+      padding: 3px 9px; border-radius: 999px; font-size: 12.5px;
+      background: linear-gradient(90deg, var(--pink), var(--acc-2)); color: #120b24;
+    }
+    .promo svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s var(--ease); }
+    .promo:hover { background: rgba(255, 105, 199, 0.22); transform: translateY(-1px); }
+    .promo:hover svg { transform: translateX(3px); }
+
+    h1 { font-size: clamp(34px, 4.7vw, 70px); margin: 22px 0 22px; line-height: 1.04; }
+    .hero-copy > h1 { max-width: 860px; }
+    h1 span { display: block; }
+    h1 .h1-2 {
+      background: linear-gradient(95deg, #c8b8ff 0%, #ff85d8 52%, #5ce8ff 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: lineup 0.95s var(--ease) 0.28s both;
+    }
+    .lead { font-size: clamp(16.5px, 1.4vw, 20px); color: #d5d0e8; max-width: 640px; line-height: 1.62; }
+    .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+    .live {
+      display: inline-flex; align-items: center; gap: 10px; margin-top: 28px;
+      padding: 9px 16px 9px 14px; border-radius: 999px; font-size: 13.5px; color: var(--mute);
+      background: rgba(14, 10, 30, 0.68); border: 1px solid var(--line-2);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 32px -14px rgba(124, 92, 255, 0.65);
+    }
+    .live b { color: #fff; font: 700 14px var(--head); letter-spacing: -0.02em; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: blink 1.2s infinite; }
+    @keyframes blink { 50% { opacity: 0.28; } }
+    .hero-hint { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 12.5px; color: var(--acc-2); }
+    .hero-trust { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: #cfc9e6; }
+    .hero-trust li { position: relative; padding-left: 24px; }
+    .hero-trust li::before {
+      content: ''; position: absolute; left: 0; top: 2px; width: 17px; height: 17px; border-radius: 50%;
+      background: rgba(61, 220, 132, 0.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%233ddc84' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat;
+    }
+
+    .scroll-cue {
+      position: absolute; left: 50%; bottom: 22px; z-index: 3;
+      width: 26px; height: 42px; margin-left: -13px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35); border-radius: 14px;
+      background: rgba(7, 5, 17, 0.4); backdrop-filter: blur(8px);
+    }
+    .scroll-cue i {
+      position: absolute; left: 50%; top: 8px; width: 4px; height: 8px; margin-left: -2px;
+      border-radius: 2px; background: var(--acc-2); animation: cue 1.8s var(--ease) infinite;
+    }
+    @keyframes cue { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+
+    @keyframes rise { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+    @keyframes lineup { from { opacity: 0; transform: translate3d(0, 16px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+    @keyframes wallin { from { opacity: 0; } to { opacity: 1; } }
+    .hero-pills { animation: rise 0.6s var(--ease) 0.04s both; }
+    h1 > span:first-child { animation: lineup 0.65s var(--ease) 0.1s both; }
+    .lead { animation: rise 0.6s var(--ease) 0.24s both; }
+    .hero-cta { animation: rise 0.6s var(--ease) 0.32s both; }
+    .live { animation: rise 0.6s var(--ease) 0.38s both; }
+    .hero-trust { animation: rise 0.6s var(--ease) 0.44s both; }
+    .wall { animation: wallin 0.9s ease-out both; }
+
+    /* ---------- Models Band ---------- */
+    .band {
+      position: relative; padding-block: clamp(44px, 5.5vw, 76px);
+      background: linear-gradient(135deg, #6b48ff 0%, #5232e8 50%, #7d36ff 100%);
+      color: #fff; overflow: hidden;
+      border-block: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .band::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 60% 120% at 20% 0%, rgba(255, 105, 199, 0.35), transparent 60%),
+                  radial-gradient(ellipse 50% 120% at 85% 100%, rgba(56, 232, 255, 0.25), transparent 60%);
+    }
+    .band-kicker { position: relative; font-size: 14px; font-weight: 600; opacity: 0.9; letter-spacing: 0.04em; text-transform: uppercase; }
+    .ticker { position: relative; overflow: hidden; margin: 18px 0 clamp(28px, 4vw, 48px); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+    .ticker-track { display: flex; width: max-content; animation: run 38s linear infinite; }
+    .ticker:hover .ticker-track { animation-play-state: paused; }
+    .ticker-track span {
+      font: 700 clamp(36px, 5.8vw, 84px)/1.05 var(--head); letter-spacing: -0.04em;
+      padding-right: 0.55em; white-space: nowrap;
+      transition: transform 0.25s, color 0.25s;
+    }
+    .ticker-track span:nth-child(even) { color: rgba(255, 255, 255, 0.42); }
+    .ticker-track span:hover { color: #fff; }
+    @keyframes run { to { transform: translateX(-50%); } }
+    .stats { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+    .stat {
+      padding: 18px 20px; border-radius: 18px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(8px);
+    }
+    .stat b { display: block; font: 700 clamp(22px, 2.4vw, 32px)/1.12 var(--head); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .stat span { display: block; margin-top: 6px; font-size: 14px; opacity: 0.92; }
+
+    /* ---------- Sections ---------- */
+    .sec { position: relative; padding-block: clamp(68px, 8.5vw, 124px); }
+    .sec + .sec > .wrap::before {
+      content: ''; display: block; height: 1px;
+      margin: calc(-1 * clamp(68px, 8.5vw, 124px)) auto clamp(68px, 8.5vw, 124px);
+      background: linear-gradient(90deg, transparent, rgba(178, 158, 255, 0.4), transparent);
+    }
+    .sec-head { max-width: 980px; margin-bottom: clamp(30px, 4vw, 52px); }
+    .sec-head h2 {
+      font-size: clamp(28px, 3.6vw, 48px);
+      background: linear-gradient(135deg, #ffffff 0%, #f1ecff 52%, #cbbcff 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .sub { margin-top: 14px; font-size: 17.5px; color: var(--mute); max-width: 780px; }
+
+    /* ---------- Spotlight Glass Cards ---------- */
+    .lit { position: relative; }
+    .lit::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      opacity: 0; transition: opacity 0.35s;
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(178, 158, 255, 0.16), transparent 60%);
+    }
+    .lit:hover::after { opacity: 1; }
+    .lit:hover { border-color: rgba(178, 158, 255, 0.42); }
+
+    /* ---------- Features Bento Grid ---------- */
+    .feat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .fcard {
+      background: linear-gradient(180deg, rgba(28, 21, 56, 0.8), rgba(14, 11, 30, 0.88));
+      border: 1px solid var(--line); border-radius: 26px; padding: 30px;
+      display: flex; flex-direction: column; gap: 22px; overflow: hidden;
+      backdrop-filter: blur(14px);
+      transition: border-color 0.3s, transform 0.35s var(--ease);
+    }
+    .fcard h3 { font-size: 20px; }
+    .ftxt p { margin-top: 10px; color: var(--mute); font-size: 15.5px; }
+
+    /* Price Calculator */
+    .calc {
+      margin-top: auto; background: rgba(7, 5, 17, 0.72);
+      border: 1px solid var(--line-2); border-radius: 20px; padding: 20px;
+    }
+    .calc-label { font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+    .calc-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .calc-row + .calc-label { margin-top: 14px; }
+    .pill {
+      min-height: 36px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.03);
+      font-weight: 600; font-size: 13.5px; color: #d8d3ec;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s, color 0.2s;
+    }
+    .pill:hover { border-color: var(--acc-2); color: #fff; }
+    .pill.on {
+      background: linear-gradient(135deg, var(--acc), #9a5cff);
+      border-color: transparent; color: #fff;
+      box-shadow: 0 6px 20px -6px rgba(124, 92, 255, 0.85);
+    }
+    .calc-result {
+      margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line);
+      display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .calc-sum { font-size: 17px; color: var(--mute); }
+    .calc-sum b {
+      font: 700 clamp(34px, 3.8vw, 52px)/1 var(--head);
+      color: #fff; letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
+    }
+    .calc-per {
+      font-size: 13px; font-weight: 600; color: var(--ok);
+      padding: 4px 10px; border-radius: 999px; background: rgba(61, 220, 132, 0.14);
+      font-variant-numeric: tabular-nums;
+    }
+    .calc-note { display: block; margin-top: 10px; font-size: 12.5px; color: var(--mute-2); }
+
+    /* Auto-channel Simulator */
+    .chan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .chan-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; color: var(--acc-2);
+      border: 1px solid rgba(178, 158, 255, 0.35); background: rgba(124, 92, 255, 0.14);
+      transition: background 0.2s, transform 0.2s;
+    }
+    .chan-btn:hover { background: rgba(124, 92, 255, 0.28); transform: translateY(-1px); }
+    .chans { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+    .chans li {
+      display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 14px;
+      background: rgba(7, 5, 17, 0.65); border: 1px solid var(--line);
+      font-size: 14.5px; transition: border-color 0.3s, background 0.3s, opacity 0.3s, transform 0.3s var(--ease);
+    }
+    .chans b { font-weight: 600; flex: 1; white-space: nowrap; }
+    .chans em { font-style: normal; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .chans em::after { content: ' ' attr(data-u); }
+    .led { width: 9px; height: 9px; border-radius: 50%; background: #4a4560; flex: none; transition: background 0.3s, box-shadow 0.3s; }
+    .st { font-style: normal; font-size: 12px; font-weight: 700; min-width: 82px; text-align: right; color: var(--mute); }
+    .chans li.try { border-color: var(--acc-2); background: rgba(124, 92, 255, 0.16); transform: translateX(4px); }
+    .chans li.try .led { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: blink 0.65s infinite; }
+    .chans li.try .st { color: var(--cyan); }
+    .chans li.fail { opacity: 0.52; border-color: rgba(255, 95, 122, 0.35); }
+    .chans li.fail .led { background: var(--bad); }
+    .chans li.fail .st { color: var(--bad); }
+    .chans li.ok { border-color: var(--ok); background: rgba(61, 220, 132, 0.12); transform: translateX(4px); }
+    .chans li.ok .led { background: var(--ok); box-shadow: 0 0 12px var(--ok); }
+    .chans li.ok .st { color: var(--ok); }
+    .chan-save {
+      margin-top: auto; display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-radius: 14px; font-size: 13.5px;
+      background: rgba(61, 220, 132, 0.08); border: 1px dashed rgba(61, 220, 132, 0.35); color: #bff5d6;
+    }
+    .chan-save b { color: var(--ok); font-family: var(--head); font-size: 14px; }
+
+    /* Interactive Creative Canvas Node Graph */
+    .f-canvas { grid-column: 1 / -1; }
+    .canvas-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .canvas-top .ftxt { max-width: 600px; }
+    .canvas-status {
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; color: var(--acc-2);
+      background: rgba(124, 92, 255, 0.14); border: 1px solid rgba(178, 158, 255, 0.3);
+    }
+    .nodes-stage {
+      position: relative; padding: 26px 20px; border-radius: 22px;
+      background: radial-gradient(rgba(178, 158, 255, 0.14) 1px, transparent 1.2px), rgba(7, 5, 17, 0.72);
+      background-size: 24px 24px;
+      border: 1px solid var(--line-2);
+    }
+    .nodes-grid {
+      position: relative; z-index: 2;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: stretch;
+    }
+    .wires-svg {
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;
+    }
+    .wires-svg path {
+      fill: none; stroke: rgba(178, 158, 255, 0.35); stroke-width: 2; stroke-dasharray: 6 7;
+      animation: flow 1.1s linear infinite;
+    }
+    .wires-svg path.active-wire { stroke: var(--cyan); stroke-width: 2.5; filter: drop-shadow(0 0 6px var(--cyan)); }
+    @keyframes flow { to { stroke-dashoffset: -26; } }
+    .node {
+      position: relative; display: flex; flex-direction: column; padding: 14px; border-radius: 18px;
+      background: rgba(20, 15, 42, 0.92); border: 1px solid var(--line-2);
+      box-shadow: 0 20px 44px -22px rgba(0, 0, 0, 0.85);
+      transition: transform 0.3s var(--ease), border-color 0.3s, box-shadow 0.3s;
+      cursor: pointer; text-align: left;
+    }
+    .node:hover, .node.active {
+      border-color: var(--cyan); transform: translateY(-4px);
+      box-shadow: 0 0 0 3px rgba(56, 232, 255, 0.16), 0 24px 50px -16px rgba(124, 92, 255, 0.55);
+    }
+    .node-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .node small { font-size: 11.5px; font-weight: 700; color: var(--acc-2); text-transform: uppercase; letter-spacing: 0.05em; }
+    .node-badge { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #cfc9e6; }
+    .node p { font-size: 13.5px; color: #e8e4fb; line-height: 1.45; }
+    .node .thumb {
+      position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; margin-top: auto;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .node .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .node .thumb.play img { animation: kenBurns 12s ease-in-out infinite alternate; }
+    @keyframes kenBurns { from { transform: scale(1); } to { transform: scale(1.16) translate(-2%, -2%); } }
+    .play-pill {
+      position: absolute; bottom: 8px; left: 8px; display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      background: rgba(7, 5, 17, 0.78); backdrop-filter: blur(8px); color: #fff;
+    }
+    .play-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); animation: blink 1.1s infinite; }
+    .wave-bars {
+      display: flex; align-items: center; justify-content: center; gap: 5px; height: 84px;
+      margin-top: auto; padding: 12px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.18), rgba(255, 105, 199, 0.12));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .wave-bars i {
+      width: 5px; border-radius: 999px;
+      background: linear-gradient(180deg, var(--cyan), var(--acc-2), var(--pink));
+      animation: eq 1.1s ease-in-out infinite alternate;
+    }
+    .wave-bars i:nth-child(1) { height: 22%; animation-delay: 0.0s; }
+    .wave-bars i:nth-child(2) { height: 68%; animation-delay: 0.15s; }
+    .wave-bars i:nth-child(3) { height: 90%; animation-delay: 0.3s; }
+    .wave-bars i:nth-child(4) { height: 48%; animation-delay: 0.45s; }
+    .wave-bars i:nth-child(5) { height: 82%; animation-delay: 0.2s; }
+    .wave-bars i:nth-child(6) { height: 35%; animation-delay: 0.35s; }
+    .wave-bars i:nth-child(7) { height: 64%; animation-delay: 0.1s; }
+    .wave-bars i:nth-child(8) { height: 28%; animation-delay: 0.5s; }
+    @keyframes eq { from { transform: scaleY(0.35); opacity: 0.65; } to { transform: scaleY(1); opacity: 1; } }
+
+    .minis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+    .mini {
+      padding: 24px; border-radius: 22px; border: 1px solid var(--line);
+      background: rgba(24, 18, 48, 0.45); backdrop-filter: blur(12px);
+      transition: transform 0.3s var(--ease), border-color 0.3s;
+    }
+    .mini:hover { transform: translateY(-4px); }
+    .mi {
+      width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.28), rgba(255, 105, 199, 0.18));
+      border: 1px solid rgba(178, 158, 255, 0.28); color: var(--acc-2); margin-bottom: 16px;
+    }
+    .mi svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .mini h3 { font-size: 17px; }
+    .mini p { margin-top: 8px; font-size: 14.5px; color: var(--mute); line-height: 1.55; }
+
+    /* ---------- Showcase ---------- */
+    .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 26px; }
+    .tabs button {
+      text-align: left; padding: 18px 20px; border-radius: 20px;
+      border: 1px solid var(--line); background: rgba(20, 15, 42, 0.45);
+      transition: border-color 0.25s, background 0.25s, transform 0.25s var(--ease);
+    }
+    .tabs button b { display: block; font: 700 17px var(--head); letter-spacing: -0.02em; }
+    .tabs button span { display: block; margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--mute); }
+    .tabs button:hover { border-color: var(--line-2); transform: translateY(-2px); }
+    .tabs button[aria-selected='true'] {
+      border-color: var(--acc-2);
+      background: linear-gradient(180deg, rgba(124, 92, 255, 0.2), rgba(20, 15, 42, 0.8));
+      box-shadow: 0 18px 40px -22px rgba(124, 92, 255, 0.75);
+    }
+    .screen {
+      position: relative; border-radius: 22px; border: 1px solid var(--line-2);
+      background: #0d0a1a;
+      box-shadow: 0 60px 130px -45px rgba(124, 92, 255, 0.6);
+      margin-right: 6.5%;
+      transform-origin: 50% 100%;
+    }
+    .screen-bar {
+      display: flex; align-items: center; gap: 7px; padding: 12px 18px;
+      border-bottom: 1px solid var(--line); font-size: 13px; color: var(--mute);
+    }
+    .screen-bar i { width: 11px; height: 11px; border-radius: 50%; background: #3b3556; }
+    .screen-bar i:nth-child(1) { background: #ff5f56; }
+    .screen-bar i:nth-child(2) { background: #ffbd2e; }
+    .screen-bar i:nth-child(3) { background: #27c93f; }
+    .screen-bar span { margin-left: 10px; font-weight: 600; color: #c7c0e2; }
+    .zoom-hint {
+      margin-left: auto; font-size: 12px; color: var(--acc-2);
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+      border-radius: 999px; background: rgba(124, 92, 255, 0.14); border: 1px solid rgba(178, 158, 255, 0.25);
+    }
+    .screen-body {
+      position: relative; aspect-ratio: 16 / 10; overflow: hidden;
+      border-radius: 0 0 22px 22px; cursor: zoom-in;
+    }
+    .screen-body img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      opacity: 0; transform: scale(1.02); transition: opacity 0.45s var(--ease), transform 0.6s var(--ease);
+    }
+    .screen-body img.on { opacity: 1; transform: scale(1); }
+    .phone {
+      position: absolute; right: -7.5%; bottom: -8%; width: 18.5%;
+      border-radius: 28px; padding: 6px;
+      background: linear-gradient(160deg, #2b234e, #120e24);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 36px 70px -18px rgba(0, 0, 0, 0.9);
+      transition: transform 0.4s var(--ease);
+    }
+    .phone img { border-radius: 22px; }
+    .shot-note { margin-top: 38px; font-size: 13px; color: var(--mute-2); }
+
+    /* ---------- How (Connected Timeline) ---------- */
+    #how::before, #pricing::before {
+      content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1.3px);
+      background-size: 28px 28px;
+      -webkit-mask: radial-gradient(ellipse 72% 65% at 50% 45%, #000, transparent 78%);
+      mask: radial-gradient(ellipse 72% 65% at 50% 45%, #000, transparent 78%);
+    }
+    .steps {
+      position: relative; list-style: none; margin: 0; padding: 0;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; counter-reset: s;
+    }
+    .steps li {
+      position: relative; padding: 30px; border-radius: 24px;
+      background: linear-gradient(180deg, rgba(28, 21, 56, 0.82), rgba(14, 11, 30, 0.9));
+      border: 1px solid var(--line); backdrop-filter: blur(12px);
+      transition: transform 0.3s var(--ease), border-color 0.3s;
+    }
+    .steps li:hover { transform: translateY(-4px); }
+    .steps li::before {
+      counter-increment: s; content: "0" counter(s);
+      position: absolute; right: 24px; top: 18px;
+      font: 700 54px/1 var(--head); color: rgba(178, 158, 255, 0.14);
+    }
+    .si {
+      width: 54px; height: 54px; border-radius: 16px;
+      background: linear-gradient(135deg, var(--acc), #a24dff);
+      display: grid; place-items: center; margin-bottom: 24px;
+      box-shadow: 0 12px 28px -10px rgba(124, 92, 255, 0.9);
+    }
+    .si svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
+    .steps li:first-child .si svg { fill: #fff; stroke: none; }
+    .steps p { margin-top: 10px; color: var(--mute); font-size: 15px; }
+
+    /* ---------- Pricing ---------- */
+    .launch {
+      display: inline-flex; align-items: center; gap: 10px; margin-top: 20px;
+      padding: 8px 16px; border-radius: 999px;
+      border: 1px solid rgba(255, 105, 199, 0.45);
+      background: rgba(255, 105, 199, 0.1);
+      font-size: 14.5px; font-weight: 600; color: #ffe3f4;
+    }
+    .launch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 4px rgba(255, 105, 199, 0.24); animation: blink 1.3s infinite; }
+    .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+    .plan {
+      position: relative; display: flex; flex-direction: column; gap: 14px;
+      padding: 32px; border-radius: 26px;
+      background: linear-gradient(180deg, rgba(28, 21, 56, 0.8), rgba(14, 11, 30, 0.9));
+      border: 1px solid var(--line); backdrop-filter: blur(14px);
+      transition: transform 0.35s var(--ease), border-color 0.3s, box-shadow 0.35s;
+    }
+    .plan.hot {
+      border-color: transparent;
+      background: linear-gradient(180deg, rgba(124, 92, 255, 0.22), rgba(18, 13, 38, 0.94) 58%);
+      box-shadow: 0 34px 90px -28px rgba(124, 92, 255, 0.78);
+    }
+    .plan.hot::before {
+      content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+      background: linear-gradient(135deg, #b29eff 0%, var(--pink) 42%, var(--cyan) 78%, #7c5cff 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    }
+    .plan-badge {
+      position: absolute; top: -13px; left: 28px;
+      padding: 5px 13px; border-radius: 999px;
+      background: linear-gradient(90deg, var(--acc), var(--pink));
+      color: #fff; font-size: 12.5px; font-weight: 700;
+      box-shadow: 0 8px 20px -6px rgba(255, 105, 199, 0.65);
+    }
+    .plan h3 { font-size: 22px; }
+    .plan-was { display: flex; align-items: center; gap: 10px; margin-bottom: -6px; font-size: 15.5px; color: #8c85a8; }
+    .plan-was s { text-decoration-color: rgba(255, 105, 199, 0.9); text-decoration-thickness: 2px; }
+    .off {
+      padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      background: linear-gradient(90deg, var(--pink), var(--acc-2)); color: #120b24;
+    }
+    .plan-price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .plan-price b { font: 700 clamp(28px, 2.8vw, 38px)/1.05 var(--head); letter-spacing: -0.03em; white-space: nowrap; }
+    .plan-price span { color: var(--mute); font-weight: 600; }
+    .plan-d { color: var(--mute); font-size: 14.5px; }
+    .plan-list { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 10px; font-size: 14.5px; }
+    .plan-list li { position: relative; padding-left: 28px; color: #e9e4fc; }
+    .plan-list li::before {
+      content: ''; position: absolute; left: 0; top: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: rgba(124, 92, 255, 0.25) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23b29eff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+    }
+    .plan .btn { margin-top: auto; width: 100%; }
+
+    .buy { margin-top: clamp(42px, 5vw, 64px); }
+    .buy-title { font-size: clamp(22px, 2.2vw, 30px); margin-bottom: 20px; }
+    .buy-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .buy-col { padding: 26px 28px; border-radius: 22px; border: 1px solid var(--line); background: rgba(24, 18, 48, 0.5); backdrop-filter: blur(12px); }
+    .buy-col h4 { margin: 0 0 14px; font: 700 17px var(--head); letter-spacing: -0.02em; }
+    .buy-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; font-size: 14.5px; }
+    .buy-col li { position: relative; padding-left: 30px; }
+    .buy-col li::before { content: ''; position: absolute; left: 0; top: 2px; width: 19px; height: 19px; border-radius: 50%; background: center / 12px no-repeat; }
+    .buy-col.yes { border-color: rgba(61, 220, 132, 0.35); }
+    .buy-col.yes h4 { color: var(--ok); }
+    .buy-col.yes li::before { background-color: rgba(61, 220, 132, 0.16); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%233ddc84' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+    .buy-col.no h4 { color: var(--warn); }
+    .buy-col.no li::before { background-color: rgba(255, 184, 107, 0.14); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5v14M5 12h14' fill='none' stroke='%23ffb86b' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
+    .buy-note {
+      margin-top: 18px; padding: 16px 20px; border-radius: 16px;
+      border-left: 3px solid var(--acc-2); background: rgba(124, 92, 255, 0.11);
+      color: #dcd6f2; font-size: 14.5px;
+    }
+    .plans-note { margin-top: 22px; color: var(--mute); font-size: 14.5px; }
+
+    /* ---------- FAQ ---------- */
+    .faq-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 48px; }
+    .faq-wrap::before { grid-column: 1 / -1; margin-bottom: calc(clamp(68px, 8.5vw, 124px) - 48px) !important; }
+    .faq { display: grid; gap: 10px; }
+    .faq details {
+      border-radius: 18px; border: 1px solid var(--line);
+      background: rgba(20, 15, 42, 0.55); backdrop-filter: blur(10px);
+      transition: border-color 0.25s, background 0.25s;
+    }
+    .faq details[open] { border-color: rgba(178, 158, 255, 0.42); background: rgba(28, 21, 56, 0.78); }
+    .faq summary {
+      list-style: none; cursor: pointer; padding: 20px 52px 20px 22px;
+      position: relative; font-weight: 600; font-size: 16.5px;
+    }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after {
+      content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
+      font: 500 24px/1 var(--head); color: var(--acc-2); transition: transform 0.28s var(--ease);
+    }
+    .faq details[open] summary::after { transform: translateY(-50%) rotate(45deg); color: var(--pink); }
+    .faq details p { padding: 0 22px 20px; color: var(--mute); font-size: 15px; line-height: 1.62; }
+
+    /* ---------- Final CTA ---------- */
+    .final {
+      position: relative; overflow: hidden; isolation: isolate;
+      padding-block: clamp(96px, 12vw, 168px); text-align: center;
+    }
+    .final-wall {
+      position: absolute; inset: 0; z-index: -2;
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; padding: 12px;
+      opacity: 0.42; pointer-events: none;
+    }
+    .final-wall .tile { aspect-ratio: 3 / 4; cursor: default; }
+    .final-wall .cap, .final-wall .done-b, .final-wall .prog { display: none; }
+    .final::before {
+      content: ''; position: absolute; inset: 0; z-index: -1;
+      background: radial-gradient(ellipse 62% 72% at 50% 50%, rgba(7, 5, 17, 0.94), rgba(7, 5, 17, 0.72) 58%, var(--bg));
+    }
+    .final h2 {
+      font-size: clamp(30px, 4.5vw, 62px); max-width: 960px; margin-inline: auto;
+      background: linear-gradient(135deg, #ffffff 0%, #f1ecff 50%, #c8b8ff 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .final p { margin: 20px auto 34px; font-size: 17.5px; color: #d5d0e8; max-width: 600px; }
+    .final .btn-primary { box-shadow: 0 16px 48px -10px rgba(124, 92, 255, 0.95), 0 0 32px -8px rgba(255, 105, 199, 0.45); }
+
+    /* ---------- Footer & FAB ---------- */
+    .foot { border-top: 1px solid var(--line); padding: 40px 0 56px; background: rgba(7, 5, 17, 0.7); }
+    .foot-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: start; }
+    .foot .muted { margin-top: 10px; font-size: 14px; }
+    .foot-links { display: flex; gap: 24px; flex-wrap: wrap; font-size: 15px; }
+    .foot-links a:hover { color: var(--acc-2); }
+    .foot-note { grid-column: 1 / -1; }
+    .fab {
+      position: fixed; right: 20px; bottom: 20px; z-index: 70;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--acc), var(--pink)); color: #fff;
+      display: grid; place-items: center;
+      box-shadow: 0 14px 40px -10px rgba(124, 92, 255, 0.95);
+      transform: scale(0); transition: transform 0.35s var(--spring);
+    }
+    .fab.show { transform: scale(1); }
+    .fab:hover { transform: scale(1.08); }
+    .fab svg { width: 24px; height: 24px; }
+    .to-top {
+      position: fixed; right: 24px; bottom: 88px; z-index: 70;
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(16, 12, 34, 0.78);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--line-2);
+      color: var(--ink);
+      display: grid; place-items: center;
+      box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.85);
+      transform: scale(0) translateY(12px); opacity: 0; pointer-events: none;
+      transition: transform 0.35s var(--spring), opacity 0.25s, background 0.2s, border-color 0.2s;
+    }
+    .to-top.show { transform: scale(1) translateY(0); opacity: 1; pointer-events: auto; }
+    .to-top:hover { background: rgba(124, 92, 255, 0.28); border-color: var(--acc-2); transform: scale(1.08) translateY(-2px); }
+    .to-top:active { transform: scale(0.95); }
+    .to-top .ring {
+      position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px);
+      transform: rotate(-90deg); pointer-events: none;
+    }
+    .to-top .ring circle {
+      fill: none; stroke: url(#topGrad); stroke-width: 2.5; stroke-linecap: round;
+      stroke-dasharray: 144.5; stroke-dashoffset: 144.5;
+      transition: stroke-dashoffset 0.12s linear;
+    }
+    .to-top .arrow { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 1; }
+    @media (max-width: 560px) {
+      .fab { right: 16px; bottom: 16px; width: 52px; height: 52px; }
+      .to-top { right: 18px; bottom: 78px; width: 46px; height: 46px; }
+    }
+
+    /* ---------- Lightbox Modals ---------- */
+    .modal {
+      position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; padding: 20px;
+      background: rgba(5, 3, 12, 0.84); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      opacity: 0; pointer-events: none; transition: opacity 0.3s var(--ease);
+    }
+    .modal.open { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      position: relative; width: min(980px, 100%); max-height: 90vh; overflow: auto;
+      border-radius: 26px; background: #120d26; border: 1px solid var(--line-2);
+      box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.95);
+      transform: scale(0.94) translateY(16px); transition: transform 0.35s var(--spring);
+    }
+    .modal.open .modal-card { transform: scale(1) translateY(0); }
+    .modal-close {
+      position: absolute; top: 14px; right: 14px; z-index: 4;
+      width: 38px; height: 38px; border-radius: 50%;
+      background: rgba(7, 5, 17, 0.78); border: 1px solid var(--line-2); color: #fff;
+      display: grid; place-items: center; font-size: 20px; line-height: 1;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .modal-close:hover { background: rgba(255, 255, 255, 0.16); transform: rotate(90deg); }
+    .scene-modal-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 0; }
+    .scene-modal-media { position: relative; aspect-ratio: 3 / 4; max-height: 78vh; overflow: hidden; background: #070511; }
+    .scene-modal-media img, .scene-modal-media video { width: 100%; height: 100%; object-fit: cover; }
+    .scene-modal-media img { animation: kenBurns 14s ease-in-out infinite alternate; }
+    .scene-modal-media video { display: none; }
+    .scene-modal-info { padding: 30px; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+    .scene-modal-info h3 { font-size: 22px; line-height: 1.2; }
+    .prompt-box {
+      padding: 16px; border-radius: 16px; background: rgba(7, 5, 17, 0.75);
+      border: 1px solid var(--line-2); font-size: 15px; line-height: 1.55; color: #ece8ff;
+    }
+    .modal-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+    .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .zoom-modal-card { width: min(1160px, 100%); background: #0a0716; padding: 12px; }
+    .zoom-modal-card img { width: 100%; border-radius: 16px; }
+
+    /* Toast */
+    #toast {
+      position: fixed; left: 50%; bottom: 26px; z-index: 200;
+      transform: translate(-50%, 24px); opacity: 0; pointer-events: none;
+      padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+      background: #fff; color: #0b0718; box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.8);
+      transition: transform 0.3s var(--spring), opacity 0.25s;
+    }
+    #toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    /* Reveal on scroll */
+    .js .rv { opacity: 0; transform: translateY(30px); transition: opacity 0.78s var(--ease), transform 0.85s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
+    .js .rv.in { opacity: 1; transform: none; }
+    .js .screen.rv { transform: perspective(1600px) rotateX(14deg) translateY(50px) scale(0.95); transition-duration: 0.95s, 1.2s; }
+    .js .screen.rv.in { transform: none; }
+    .paused .track { animation-play-state: paused !important; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1024px) {
+      .feat { grid-template-columns: minmax(0, 1fr); }
+      .nodes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wires-svg { display: none; }
+      .minis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .faq-wrap { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .plan { padding: 24px; }
+      .scene-modal-grid { grid-template-columns: 1fr; }
+      .scene-modal-media { max-height: 44vh; aspect-ratio: 4 / 3; }
+    }
+    /* ---------- Mobile burger & drawer ---------- */
+    .burger {
+      display: none; width: 38px; height: 38px; border-radius: 999px;
+      border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.05);
+      align-items: center; justify-content: center; flex-direction: column; gap: 4.5px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .burger i { display: block; width: 16px; height: 1.8px; border-radius: 2px; background: #fff; transition: transform 0.28s var(--ease), opacity 0.2s; }
+    .burger[aria-expanded="true"] i:nth-child(1) { transform: translateY(6.3px) rotate(45deg); }
+    .burger[aria-expanded="true"] i:nth-child(2) { opacity: 0; }
+    .burger[aria-expanded="true"] i:nth-child(3) { transform: translateY(-6.3px) rotate(-45deg); }
+    .mobile-menu {
+      position: fixed; inset: 0; z-index: 75;
+      background: rgba(7, 5, 17, 0.88); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s var(--ease);
+    }
+    .mobile-menu.open { opacity: 1; pointer-events: auto; }
+    .mobile-menu a { font: 700 22px var(--head); color: var(--ink); padding: 8px 18px; transition: color 0.2s, transform 0.2s; }
+    .mobile-menu a:hover { color: var(--acc-2); transform: scale(1.04); }
+
+    /* ---------- Zero-Risk Billing & Clear Errors ---------- */
+    .trust-strip {
+      grid-column: 1 / -1;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px;
+    }
+    .trust-card {
+      padding: 26px 28px; border-radius: 22px;
+      display: flex; gap: 18px; align-items: flex-start;
+      background: linear-gradient(135deg, rgba(24, 34, 52, 0.78), rgba(16, 12, 34, 0.9));
+      border: 1px solid rgba(61, 220, 132, 0.32);
+      backdrop-filter: blur(12px);
+    }
+    .trust-card.err {
+      background: linear-gradient(135deg, rgba(32, 22, 62, 0.82), rgba(16, 12, 34, 0.9));
+      border-color: rgba(56, 232, 255, 0.32);
+    }
+    .trust-card .mi { flex: none; margin: 0; }
+    .trust-card.ok .mi { background: rgba(61, 220, 132, 0.16); border-color: rgba(61, 220, 132, 0.35); color: var(--ok); }
+    .trust-card.err .mi { background: rgba(56, 232, 255, 0.14); border-color: rgba(56, 232, 255, 0.35); color: var(--cyan); }
+    .trust-card h3 { font-size: 18.5px; }
+    .trust-card p { margin-top: 7px; font-size: 14.5px; color: var(--mute); line-height: 1.56; }
+    @media (max-width: 860px) { .trust-strip { grid-template-columns: 1fr; } }
+
+    /* ---------- Prompt Enhance Before/After ---------- */
+    .enhance-card {
+      margin-top: 22px; padding: 30px; border-radius: 26px;
+      background: linear-gradient(180deg, rgba(28, 21, 56, 0.82), rgba(14, 11, 30, 0.92));
+      border: 1px solid var(--line); backdrop-filter: blur(14px);
+    }
+    .enhance-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+    .enhance-head h3 { font-size: clamp(20px, 2.2vw, 26px); }
+    .enhance-head p { margin-top: 8px; color: var(--mute); font-size: 15px; max-width: 580px; }
+    .enhance-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .enhance-grid { display: grid; grid-template-columns: 0.9fr auto 1.1fr; gap: 16px; align-items: stretch; }
+    .pbox {
+      padding: 20px; border-radius: 18px; display: flex; flex-direction: column; gap: 12px;
+      background: rgba(7, 5, 17, 0.72); border: 1px solid var(--line-2);
+    }
+    .pbox.after {
+      border-color: rgba(178, 158, 255, 0.48);
+      background: linear-gradient(145deg, rgba(124, 92, 255, 0.14), rgba(7, 5, 17, 0.84) 65%);
+      box-shadow: 0 20px 48px -26px rgba(124, 92, 255, 0.85);
+    }
+    .pbox-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pbox-tag {
+      font: 700 11.5px var(--body); text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--mute);
+    }
+    .pbox.after .pbox-tag { background: linear-gradient(90deg, var(--acc), var(--pink)); color: #fff; }
+    .pbox-text { font-size: 15px; line-height: 1.58; color: #f1eeff; min-height: 76px; }
+    .pbox.after .pbox-text mark {
+      background: rgba(56, 232, 255, 0.14); color: #d6fbff; padding: 1px 5px; border-radius: 5px;
+    }
+    .pbox-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+    .pbox-tags span { font-size: 11.5px; color: var(--acc-2); padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(178, 158, 255, 0.25); background: rgba(124, 92, 255, 0.1); }
+    .enhance-arrow { display: grid; place-items: center; }
+    .enhance-btn {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--acc), var(--pink)); color: #fff;
+      display: grid; place-items: center; font-size: 20px;
+      box-shadow: 0 12px 30px -10px rgba(255, 105, 199, 0.85);
+      transition: transform 0.35s var(--spring);
+    }
+    .enhance-btn:hover { transform: scale(1.1) rotate(12deg); }
+
+    /* ---------- Monthly Savings Slider ---------- */
+    .roi-card {
+      margin-top: 22px; padding: 30px; border-radius: 26px;
+      background: linear-gradient(135deg, rgba(22, 16, 48, 0.9), rgba(14, 11, 30, 0.92));
+      border: 1px solid rgba(61, 220, 132, 0.28);
+      display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 28px; align-items: center;
+    }
+    .roi-card h3 { font-size: clamp(20px, 2.2vw, 26px); }
+    .roi-card .sub-s { margin-top: 8px; color: var(--mute); font-size: 15px; }
+    .roi-slider-wrap { margin-top: 22px; }
+    .roi-slider-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+    .roi-slider-top span { font-size: 14px; color: var(--mute); }
+    .roi-slider-top b { font: 700 26px var(--head); color: #fff; font-variant-numeric: tabular-nums; }
+    .roi-range {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12); outline: none; cursor: pointer;
+    }
+    .roi-range::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--acc)); border: 3px solid #fff;
+      box-shadow: 0 4px 16px rgba(56, 232, 255, 0.65); cursor: pointer; transition: transform 0.2s;
+    }
+    .roi-range::-webkit-slider-thumb:hover { transform: scale(1.14); }
+    .roi-range::-moz-range-thumb {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--acc)); border: 3px solid #fff;
+      box-shadow: 0 4px 16px rgba(56, 232, 255, 0.65); cursor: pointer;
+    }
+    .roi-bars { display: grid; gap: 14px; }
+    .rbar-meta { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 6px; color: #dcd6f2; font-variant-numeric: tabular-nums; }
+    .rbar-track { height: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .rbar-fill { height: 100%; border-radius: 999px; transition: width 0.35s var(--ease); }
+    .rbar-fill.bad { background: linear-gradient(90deg, #ff5f7a, #ff9966); width: 100%; }
+    .rbar-fill.good { background: linear-gradient(90deg, var(--acc), var(--ok)); width: 25%; }
+    .roi-total {
+      margin-top: 16px; padding: 16px 20px; border-radius: 18px;
+      background: rgba(61, 220, 132, 0.1); border: 1px solid rgba(61, 220, 132, 0.35);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .roi-total span { font-size: 13.5px; color: #c7f7db; }
+    .roi-total b { font: 700 clamp(22px, 2.4vw, 30px) var(--head); color: var(--ok); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .roi-payback { font-size: 12.5px; color: var(--mute-2); margin-top: 10px; }
+
+    /* ---------- Audience / Use Cases ---------- */
+    .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .case {
+      padding: 28px; border-radius: 24px;
+      background: linear-gradient(180deg, rgba(28, 21, 56, 0.78), rgba(14, 11, 30, 0.9));
+      border: 1px solid var(--line); backdrop-filter: blur(12px);
+      display: flex; flex-direction: column; gap: 14px;
+      transition: transform 0.3s var(--ease), border-color 0.3s;
+    }
+    .case:hover { transform: translateY(-4px); }
+    .case h3 { font-size: 19px; }
+    .case p { font-size: 14.5px; color: var(--mute); line-height: 1.58; }
+    .case-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+    .case-tags span { font-size: 12px; font-weight: 600; color: var(--acc-2); padding: 4px 10px; border-radius: 999px; background: rgba(124, 92, 255, 0.14); border: 1px solid rgba(178, 158, 255, 0.25); }
+
+    @media (max-width: 1024px) {
+      .enhance-grid { grid-template-columns: 1fr; }
+      .enhance-arrow { transform: rotate(90deg); margin: -4px 0; }
+      .roi-card { grid-template-columns: 1fr; }
+      .cases { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+      .burger { display: inline-flex; }
+      .wall { inset: -8% -45% -8% -45%; opacity: 0.55; }
+      .shade { background: linear-gradient(0deg, var(--bg) 10%, rgba(7, 5, 17, 0.72) 52%, rgba(7, 5, 17, 0.9)); }
+      .hero-copy { padding-top: 112px; }
+      .scroll-cue { display: none; }
+      .tabs { grid-template-columns: minmax(0, 1fr); }
+      .tabs button span { display: none; }
+      .tabs button[aria-selected='true'] span { display: block; }
+      .steps { grid-template-columns: minmax(0, 1fr); }
+      .plans { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+      .buy-cols { grid-template-columns: minmax(0, 1fr); }
+      .screen { margin-right: 0; }
+      .phone { display: none; }
+      .final-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .wrap { width: calc(100% - 28px); }
+      .nav-shell { padding: 0 10px 0 12px; gap: 10px; }
+      .nav-right .btn-sm span { display: none; }
+      .nav-right .btn-sm { width: 38px; padding: 0; }
+      .hero-cta { flex-direction: column; }
+      .btn-lg { width: 100%; --h: 54px; }
+      .nodes-grid { grid-template-columns: 1fr; }
+      .minis { grid-template-columns: 1fr; }
+      .fcard { padding: 22px; }
+      .plan { padding: 24px; }
+      .chans li { padding: 11px 12px; font-size: 13.5px; }
+      .st { min-width: 64px; }
+      .foot-in { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+      html { scroll-behavior: auto; }
+      #bgCanvas, .glow { display: none; }
+    }
+
+    /* ---------- V3 Design System Polish: Specular Glass, Editorial Kickers & Depth ---------- */
+    .sec-kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      margin-bottom: 14px; padding: 5px 12px; border-radius: 999px;
+      font: 600 11.5px/1 var(--body); letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--acc-2);
+      background: rgba(124, 92, 255, 0.12);
+      border: 1px solid rgba(178, 158, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .sec-kicker::before {
+      content: ''; width: 5px; height: 5px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--pink));
+    }
+    .fcard, .plan, .case, .steps li, .mini, .enhance-card, .roi-card, .trust-card, .buy-col {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 24px 56px -28px rgba(0, 0, 0, 0.78);
+    }
+    .fcard:hover, .plan:hover, .case:hover, .steps li:hover, .mini:hover, .trust-card:hover {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 32px 68px -24px rgba(124, 92, 255, 0.28), 0 16px 32px -20px rgba(0, 0, 0, 0.85);
+    }
+    .plan.hot {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 38px 96px -26px rgba(124, 92, 255, 0.82), 0 0 40px -12px rgba(255, 105, 199, 0.25);
+    }
+    .plan.hot:hover {
+      transform: translateY(-6px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 46px 110px -24px rgba(124, 92, 255, 0.92), 0 0 54px -10px rgba(255, 105, 199, 0.35);
+    }
+    .plan-price b, .calc-sum b, .roi-total b, .stat b { font-variant-numeric: tabular-nums; }
+    .sec-head h2 { letter-spacing: -0.032em; line-height: 1.04; }
+    .shade {
+      background:
+        radial-gradient(ellipse 46% 52% at 14% 46%, rgba(124, 92, 255, 0.34), transparent 72%),
+        radial-gradient(ellipse 32% 38% at 5% 94%, rgba(255, 105, 199, 0.2), transparent 72%),
+        radial-gradient(ellipse 38% 48% at 92% 86%, rgba(56, 232, 255, 0.14), transparent 70%),
+        linear-gradient(90deg, var(--bg) 0%, rgba(7, 5, 17, 0.97) 34%, rgba(7, 5, 17, 0.72) 52%, rgba(7, 5, 17, 0.06) 78%),
+        linear-gradient(0deg, var(--bg) 0%, transparent 24%),
+        linear-gradient(180deg, rgba(7, 5, 17, 0.88) 0%, transparent 20%);
+    }
+    .screen {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 64px 136px -42px rgba(124, 92, 255, 0.65), 0 28px 60px -24px rgba(0, 0, 0, 0.9);
+    }
+    .faq details {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .faq details[open] {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -24px rgba(124, 92, 255, 0.55);
+    }
+    .foot {
+      background: linear-gradient(180deg, rgba(7, 5, 17, 0.4), rgba(7, 5, 17, 0.95));
+      border-top-color: rgba(255, 255, 255, 0.1);
+    }
+    /* Crisp desktop balance */
+    @media (min-width: 1400px) {
+      .hero-copy { padding: 138px 0 98px; }
+      .sec { padding-block: 118px; }
+    }
+    /* Generous mobile tap targets */
+    @media (max-width: 560px) {
+      .pill { min-height: 40px; padding: 0 14px; }
+      .btn-sm { --h: 40px; }
+      .enhance-card, .roi-card, .case, .trust-card { padding: 22px; }
+    }
+  </style>
 </head>
 <body>
+  <div id="scrollBar" aria-hidden="true"></div>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
   <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="grain" aria-hidden="true"></div>
   <div class="glow" aria-hidden="true"></div>
   <a class="skip" href="#main" data-i18n="skip">Asosiy mazmunga o‘tish</a>
 
   <header class="nav" id="nav">
-    <div class="wrap nav-in">
-      <a class="logo" href="#top" aria-label="ArtStudio">
-        <span class="logo-mark"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><mask id="vtMark1" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><path d="M256 108 L420 404 L92 404 Z" fill="#fff" stroke="#fff" stroke-width="30" stroke-linejoin="round"/><path d="M256 330 L310 440 L202 440 Z" fill="#000" stroke="#000" stroke-width="18" stroke-linejoin="round"/><rect x="0" y="418" width="512" height="94" fill="#000"/><path d="M256 180 C267.22 234.78 267.22 234.78 322 246 C267.22 257.22 267.22 257.22 256 312 C244.78 257.22 244.78 257.22 190 246 C244.78 234.78 244.78 234.78 256 180Z" fill="#000"/></mask></defs><rect width="512" height="512" fill="#fff" mask="url(#vtMark1)"/></svg></span>
-        <span>ArtStudio</span>
-      </a>
-      <nav class="nav-links" aria-label="Bo‘limlar bo‘yicha navigatsiya" data-i18n-aria="nav.aria">
-        <a href="#features" data-i18n="nav.features">Imkoniyatlar</a>
-        <a href="#showcase" data-i18n="nav.showcase">Interfeys</a>
-        <a href="#pricing" data-i18n="nav.pricing">Narxlar</a>
-        <a href="#how" data-i18n="nav.how">Qanday boshlash mumkin</a>
-        <a href="#faq" data-i18n="nav.faq">Savol-javoblar</a>
-      </nav>
-      <div class="nav-right">
-        <div class="lang" role="group" aria-label="Til / Язык">
-          <button type="button" data-lang="ru" aria-pressed="false">RU</button>
-          <button type="button" data-lang="uz" aria-pressed="true">UZ</button>
-        </div>
-        <a class="btn btn-sm btn-primary" data-bot href="https://t.me/artstudiouzbot?start=site_uz" target="_blank" rel="noopener">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg>
-          <span data-i18n="cta.short">Bog‘lanish</span>
+    <div class="wrap">
+      <div class="nav-shell">
+        <a class="logo" href="#top" aria-label="ArtStudio">
+          <span class="logo-mark"><img src="img/logo-a.png" width="22" height="20" alt="" /></span>
+          <span>ArtStudio</span>
         </a>
+        <nav class="nav-links" aria-label="Bo‘limlar bo‘yicha navigatsiya" data-i18n-aria="nav.aria">
+          <a href="#features" data-i18n="nav.features">Imkoniyatlar</a>
+          <a href="#showcase" data-i18n="nav.showcase">Interfeys</a>
+          <a href="#how" data-i18n="nav.how">Qanday boshlash mumkin</a>
+          <a href="#pricing" data-i18n="nav.pricing">Narxlar</a>
+          <a href="#faq" data-i18n="nav.faq">Savol-javoblar</a>
+        </nav>
+        <div class="nav-right">
+          <div class="lang" id="langSwitch" data-active="uz" role="group" aria-label="Til / Язык">
+            <span class="lang-pill" aria-hidden="true"></span>
+            <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+            <button type="button" data-lang="uz" aria-pressed="true">UZ</button>
+          </div>
+          <a class="btn btn-sm btn-primary" data-bot href="https://t.me/artstudiouzbot?start=site_uz" target="_blank" rel="noopener">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg>
+            <span data-i18n="cta.short">Bog‘lanish</span>
+          </a>
+          <button type="button" class="burger" id="burger" aria-expanded="false" aria-controls="mobileMenu" aria-label="Menyu" data-i18n-aria="nav.menu">
+            <i></i><i></i><i></i>
+          </button>
+        </div>
       </div>
     </div>
   </header>
+  <nav class="mobile-menu" id="mobileMenu" aria-label="Mobil menyu" data-i18n-aria="nav.aria">
+    <a href="#features" data-i18n="nav.features">Imkoniyatlar</a>
+    <a href="#showcase" data-i18n="nav.showcase">Interfeys</a>
+    <a href="#cases" data-i18n="nav.cases">Kimlar uchun</a>
+    <a href="#how" data-i18n="nav.how">Qanday boshlash mumkin</a>
+    <a href="#pricing" data-i18n="nav.pricing">Narxlar</a>
+    <a href="#faq" data-i18n="nav.faq">Savol-javoblar</a>
+  </nav>
 
   <main id="main">
-    <!-- HERO: the headline over a moving wall of clips -->
+    <!-- HERO -->
     <section class="hero" id="top">
       <div class="wall" aria-hidden="true"><div class="wall-in" id="wall"></div></div>
       <div class="shade" aria-hidden="true"></div>
@@ -197,22 +1295,36 @@
           <p class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">Kompyuteringizdagi AI-video studiya</span></p>
           <a class="promo" href="#pricing"><b>−50%</b><span data-i18n="hero.promo">ilk xaridorlarga</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
-        <h1><span data-i18n="hero.t1">Barcha video AI modellari</span> <span class="h1-2" data-i18n="hero.t2">bitta dasturda.</span></h1>
-        <p class="lead" data-i18n="hero.lead">Seedance, Kling, HappyWan va boshqa video AI modellari — yagona ish muhitida. ArtStudio sizning API kalitingiz orqali provayderga bevosita ulanadi va har bir generatsiya narxini oldindan so‘mda ko‘rsatadi.</p>
+        <h1>
+          <span data-i18n="hero.t1">Matndan kino yarating —</span>
+          <span class="h1-2" data-i18n="hero.t2">qimmat obunalarsiz.</span>
+        </h1>
+        <p class="lead" data-i18n="hero.lead">Seedance, Kling, HappyWan va yana 7 ta video AI modeli — bitta dasturda. Ishga tushirishdan oldin har bir rolik narxini aniq so‘mda ko‘rasiz.</p>
         <div class="hero-cta">
-          <a class="btn btn-lg btn-primary" data-bot href="https://t.me/artstudiouzbot?start=site_uz" target="_blank" rel="noopener">
+          <a class="btn btn-lg btn-primary shine" data-bot href="https://t.me/artstudiouzbot?start=site_uz" target="_blank" rel="noopener">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg>
-            <span data-i18n="cta.main">ArtStudio’ni olish</span>
+            <span data-i18n="cta.main">−50% chegirma bilan olish</span>
           </a>
           <a class="btn btn-lg btn-ghost" href="#showcase"><span data-i18n="cta.look">Interfeys bilan tanishish</span></a>
         </div>
-        <p class="live" aria-hidden="true"><span class="live-dot"></span><span data-i18n="hero.live">Hozir yaratilmoqda:</span> <b id="liveModel">Seedance 2.5</b></p>
-        <ul class="hero-trust"><li data-i18n="trust1">API orqali bevosita ulanish</li><li data-i18n="trust2">Narx oldindan — so‘mda</li><li data-i18n="trust3">Dastur bir marta sotib olinadi</li></ul>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px">
+          <p class="live" aria-hidden="true">
+            <span class="live-dot"></span>
+            <span data-i18n="hero.live">Hozir yaratilmoqda:</span>
+            <b id="liveModel">Seedance 2.5</b>
+          </p>
+        </div>
+        <ul class="hero-trust">
+          <li data-i18n="trust1">API orqali bevosita ulanish</li>
+          <li data-i18n="trust2">Narx oldindan — so‘mda</li>
+          <li data-i18n="trust3">Dastur bir marta sotib olinadi</li>
+          <li data-i18n="trust4">Pul faqat muvaffaqiyatli generatsiyada yechiladi</li>
+        </ul>
       </div>
     </section>
 
-    <!-- MODELS: a flat violet band with the names running across -->
-    <section class="band violet" aria-label="Modellar ro‘yxati" data-i18n-aria="models.aria">
+    <!-- MODELS MARQUEE -->
+    <section class="band" aria-label="Modellar ro‘yxati" data-i18n-aria="models.aria">
       <div class="wrap"><p class="band-kicker" data-i18n="models.title">Dasturdagi mashhur video AI modellari</p></div>
       <div class="ticker" aria-hidden="true">
         <div class="ticker-track">
@@ -228,92 +1340,272 @@
       </div>
     </section>
 
-    <!-- FEATURES: each shown working -->
+    <!-- FEATURES BENTO -->
     <section class="sec" id="features">
       <div class="wrap">
         <div class="sec-head">
+          <span class="sec-kicker" data-i18n="k.feat">01 · Imkoniyatlar</span>
           <h2 data-i18n="feat.title">AI-video yaratish uchun barcha kerakli vositalar — bitta dasturda</h2>
           <p class="sub" data-i18n="feat.sub">Sahnani tasvirlang, modelni tanlang va ishga tushirishdan oldin narxini biling. ArtStudio kanallarni solishtirish, narxlarni so‘mga aylantirish, fayllarni tartiblash va xarajatlarni nazorat qilishga yordam beradi.</p>
         </div>
 
         <div class="feat">
-          <article class="fcard f-price">
+          <!-- Interactive Price Calculator -->
+          <article class="fcard lit">
             <div class="ftxt">
               <h3 data-i18n="f.price.t">Narx so‘mda — ishga tushirishdan oldin</h3>
               <p data-i18n="f.price.d">ArtStudio yuan va dollardagi narxlarni avtomatik ravishda so‘mga aylantiradi. Generatsiya narxini boshlashdan oldin ko‘rasiz, «Xarajatlar» bo‘limida esa jami sarflarni kuzatib borasiz.</p>
             </div>
             <div class="calc">
+              <div class="calc-label" data-i18n="calc.model">Model</div>
+              <div class="calc-row" id="modelRow" role="group" aria-label="Model">
+                <button type="button" class="pill on" data-model="seedance" aria-pressed="true">Seedance 2.5</button>
+                <button type="button" class="pill" data-model="happywan" aria-pressed="false">HappyWan</button>
+                <button type="button" class="pill" data-model="kling" aria-pressed="false">Kling</button>
+                <button type="button" class="pill" data-model="omni" aria-pressed="false">Gemini Omni</button>
+                <button type="button" class="pill" data-model="wan" aria-pressed="false">Wan 3</button>
+              </div>
+              <div class="calc-label" data-i18n="calc.dur">Davomiyligi</div>
               <div class="calc-row" role="group" aria-label="Davomiyligi" data-i18n-aria="calc.dur">
                 <button type="button" class="pill on" data-dur="5" aria-pressed="true">5 <span data-i18n="u.sec">soniya</span></button>
                 <button type="button" class="pill" data-dur="10" aria-pressed="false">10 <span data-i18n="u.sec">soniya</span></button>
                 <button type="button" class="pill" data-dur="15" aria-pressed="false">15 <span data-i18n="u.sec">soniya</span></button>
               </div>
+              <div class="calc-label" data-i18n="calc.res">Sifat</div>
               <div class="calc-row" role="group" aria-label="Sifat" data-i18n-aria="calc.res">
                 <button type="button" class="pill on" data-res="720" aria-pressed="true">720p</button>
                 <button type="button" class="pill" data-res="1080" aria-pressed="false">1080p</button>
               </div>
-              <p class="calc-sum" aria-live="polite"><b id="calcSum">2 100</b> <span data-i18n="u.sum">so‘m</span></p>
+              <div class="calc-result">
+                <p class="calc-sum" aria-live="polite"><b id="calcSum">2 100</b> <span data-i18n="u.sum">so‘m</span></p>
+                <span class="calc-per" id="calcPer">420 so‘m / s</span>
+              </div>
               <small class="calc-note" data-i18n="calc.note">Bu taxminiy hisob-kitob. Amaldagi narxlarni dastur bevosita provayderdan oladi.</small>
             </div>
           </article>
 
-          <article class="fcard f-auto">
+          <!-- Interactive Auto-channel Simulator -->
+          <article class="fcard lit">
             <div class="ftxt">
-              <h3 data-i18n="f.auto.t">Avto-kanal: tejamkor va ishonchli</h3>
-              <p data-i18n="f.auto.d">888API’da bitta model bir nechta kanal orqali taklif qilinadi, ularning narxi esa sezilarli farq qilishi mumkin. ArtStudio ishlayotgan kanallar orasidan eng arzonini tanlaydi, nosozlik yuz bersa, vazifani avtomatik ravishda keyingi kanalga o‘tkazadi.</p>
+              <div class="chan-head">
+                <h3 data-i18n="f.auto.t">Har bir generatsiyada 75% gacha tejamkorlik</h3>
+                <button type="button" class="chan-btn" id="replayChan" data-i18n="chan.replay">▶ Sinab ko‘rish</button>
+              </div>
+              <p data-i18n="f.auto.d">ArtStudio kanallarni qo‘lda tekshirmasdan eng arzon ishlayotganini tanlaydi. Nosozlik bo‘lsa, vazifani darhol keyingi kanalga o‘tkazadi.</p>
             </div>
-            <ul class="chans" id="chans" aria-hidden="true">
+            <ul class="chans" id="chans">
               <li><span class="led"></span><b>HappyWan · AZ</b><em>1 300</em><i class="st"></i></li>
               <li><span class="led"></span><b>HappyWan · C5</b><em>1 500</em><i class="st"></i></li>
               <li><span class="led"></span><b>HappyWan · HW</b><em>2 000</em><i class="st"></i></li>
               <li><span class="led"></span><b>HappyWan · HJ</b><em>6 000</em><i class="st"></i></li>
             </ul>
-          </article>
-
-          <article class="fcard f-canvas">
-            <div class="ftxt">
-              <h3 data-i18n="f.canvas.t">Ijod maydoni: butun jarayon ko‘z oldingizda</h3>
-              <p data-i18n="f.canvas.d">Matn, rasm, video va ovozni o‘zaro bog‘langan bloklarga birlashtiring. Masalan, bir model yaratgan tasvirni boshqa modelda video uchun boshlang‘ich kadr sifatida ishlating.</p>
-            </div>
-            <div class="nodes" aria-hidden="true">
-              <svg class="wires" viewBox="0 0 600 200" preserveAspectRatio="none"><path d="M180 60 C 240 60, 240 140, 300 140"/><path d="M420 140 C 470 140, 470 60, 520 60"/></svg>
-              <div class="node n1"><small data-i18n="node.text">Matn</small><span data-i18n="node.textV">Registon maydonida atlas ko‘ylak kiygan qiz</span></div>
-              <div class="node n2"><small data-i18n="node.img">Rasm</small><span class="thumb" id="nodeImg"></span></div>
-              <div class="node n3"><small data-i18n="node.video">Video</small><span class="thumb" id="nodeVid"></span></div>
+            <div class="chan-save">
+              <span data-i18n="chan.saveLabel">Eng qimmat kanalga nisbatan tejamkorlik:</span>
+              <b>−75%</b>
             </div>
           </article>
 
+          <!-- Interactive Creative Canvas Node Graph -->
+          <article class="fcard f-canvas lit">
+            <div class="canvas-top">
+              <div class="ftxt">
+                <h3 data-i18n="f.canvas.t">Ijod maydoni: butun jarayon ko‘z oldingizda</h3>
+                <p data-i18n="f.canvas.d">Matn, rasm, video va ovozni o‘zaro bog‘langan bloklarga birlashtiring. Masalan, bir model yaratgan tasvirni boshqa modelda video uchun boshlang‘ich kadr sifatida ishlating.</p>
+              </div>
+              <span class="canvas-status" id="nodeStatus" data-i18n="canvas.hint">Zanjirni ko‘rish uchun istalgan blokni bosing</span>
+            </div>
+            <div class="nodes-stage">
+              <svg class="wires-svg" id="wiresSvg" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+                <path data-edge="0" d="M 220 120 C 250 120, 240 120, 265 120" />
+                <path data-edge="1" d="M 480 120 C 510 120, 500 120, 525 120" />
+                <path data-edge="2" d="M 740 120 C 770 120, 760 120, 785 120" />
+              </svg>
+              <div class="nodes-grid">
+                <button type="button" class="node active" data-node="0">
+                  <div class="node-head"><small data-i18n="node.text">Matn</small><span class="node-badge">Prompt</span></div>
+                  <p data-i18n="node.textV">Quyosh botayotganda Registon maydoni, iliq oltin yorug‘lik</p>
+                </button>
+                <button type="button" class="node" data-node="1">
+                  <div class="node-head"><small data-i18n="node.img">Rasm</small><span class="node-badge">Nano Banana</span></div>
+                  <div class="thumb"><img src="img/scene_registan.webp" alt="Registon" loading="lazy" /></div>
+                </button>
+                <button type="button" class="node" data-node="2">
+                  <div class="node-head"><small data-i18n="node.video">Video</small><span class="node-badge">Seedance 2.5</span></div>
+                  <div class="thumb play"><img src="img/scene_registan.webp" alt="Registon video" loading="lazy" /><span class="play-pill"><i></i> 720p · 5s</span></div>
+                </button>
+                <button type="button" class="node" data-node="3">
+                  <div class="node-head"><small data-i18n="node.voice">Ovoz</small><span class="node-badge">Dublyaj</span></div>
+                  <div class="wave-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- 4 Mini Spotlight Cards -->
           <div class="minis">
-            <div class="mini"><span class="mi"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></span><h3 data-i18n="f.voice.t">Ovoz va dublyaj</h3><p data-i18n="f.voice.d">Matnni tanlangan ovoz namunasida o‘qiting, videoni ovozlang yoki undagi nutqni boshqa tilga tarjima qiling — hammasi ArtStudio’ning o‘zida.</p></div>
-            <div class="mini"><span class="mi"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span><h3 data-i18n="f.lib.t">Barcha loyihalaringiz bir joyda</h3><p data-i18n="f.lib.d">Har bir video, rasm va prompt kutubxonada saqlanadi. Materiallarni papkalarga ajrating va tayyor fayllarni bir bosishda yuklab oling.</p></div>
-            <div class="mini"><span class="mi"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h3 data-i18n="f.local.t">Fayllaringiz o‘z kompyuteringizda</h3><p data-i18n="f.local.d">Akkaunt, balans va API kaliti siz tanlagan provayderda, o‘z nomingizga rasmiylashtiriladi. Fayllar kompyuteringizda saqlanadi, so‘rovlar esa bevosita provayderga yuboriladi.</p></div>
-            <div class="mini"><span class="mi"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span><h3 data-i18n="f.upd.t">Modellar katalogi o‘zi yangilanadi</h3><p data-i18n="f.upd.d">888API’ga qo‘shilgan yangi modellar dasturda o‘zi paydo bo‘ladi: katalog va narxlar har daqiqada yangilanadi. ArtStudio’ning yangi versiyasi chiqsa, dastur xabar beradi — u bitta fayl bilan o‘rnatiladi, sozlamalar va kutubxona saqlanib qoladi.</p></div>
+            <div class="mini lit">
+              <span class="mi"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></span>
+              <h3 data-i18n="f.voice.t">Ovoz va dublyaj</h3>
+              <p data-i18n="f.voice.d">Matnni tanlangan ovoz namunasida o‘qiting, videoni ovozlang yoki undagi nutqni boshqa tilga tarjima qiling — hammasi ArtStudio’ning o‘zida.</p>
+            </div>
+            <div class="mini lit">
+              <span class="mi"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span>
+              <h3 data-i18n="f.lib.t">Barcha loyihalaringiz bir joyda</h3>
+              <p data-i18n="f.lib.d">Har bir video, rasm va prompt kutubxonada saqlanadi. Materiallarni papkalarga ajrating va tayyor fayllarni bir bosishda yuklab oling.</p>
+            </div>
+            <div class="mini lit">
+              <span class="mi"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+              <h3 data-i18n="f.local.t">Loyihalar va kalitlar — faqat kompyuteringizda</h3>
+              <p data-i18n="f.local.d">Videolar kompyuteringizda qoladi, API kaliti esa faqat siz tanlagan provayderga bevosita yuboriladi.</p>
+            </div>
+            <div class="mini lit">
+              <span class="mi"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span>
+              <h3 data-i18n="f.upd.t">Modellar katalogi o‘zi yangilanadi</h3>
+              <p data-i18n="f.upd.d">888API’ga qo‘shilgan yangi modellar dasturda o‘zi paydo bo‘ladi: katalog va narxlar har daqiqada yangilanadi. ArtStudio’ning yangi versiyasi chiqsa, dastur xabar beradi — u bitta fayl bilan o‘rnatiladi, sozlamalar va kutubxona saqlanib qoladi.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Billing Protection & Clear Error Explanation -->
+        <div class="trust-strip">
+          <div class="trust-card ok lit">
+            <span class="mi"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <div>
+              <h3 data-i18n="safe.bill.t">Pul faqat muvaffaqiyatli generatsiyada yechiladi</h3>
+              <p data-i18n="safe.bill.d">Agar provayder yoki kanal xato qaytarsa, balansdan mablag‘ yechilmaydi. ArtStudio vazifani boshqa kanalga o‘tkazadi va faqat tayyor natija uchun to‘lov qilasiz.</p>
+            </div>
+          </div>
+          <div class="trust-card err lit">
+            <span class="mi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></span>
+            <div>
+              <h3 data-i18n="safe.err.t">Xatolarni tushunarli tilda izohlash tizimi</h3>
+              <p data-i18n="safe.err.d">Noaniq API kodlari o‘rniga (429, 502, content_policy) ArtStudio o‘zbek va rus tillarida nima bo‘lganini va qanday tuzatishni sodda qilib tushuntiradi.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prompt Enhance Before / After -->
+        <div class="enhance-card lit">
+          <div class="enhance-head">
+            <div>
+              <h3 data-i18n="enh.title">«Yaxshilash» tugmasi qanday ishlaydi: Oldin / Keyin</h3>
+              <p data-i18n="enh.sub">Oddiy g‘oyani yozing — ArtStudio kamera harakati, yorug‘lik, optika va atmosfera bilan batafsil kino-promptga aylantiradi.</p>
+            </div>
+            <div class="enhance-pills" role="group" aria-label="Prompt namunalari">
+              <button type="button" class="pill on" data-enh="0" aria-pressed="true" data-i18n="enh.p0">Registon</button>
+              <button type="button" class="pill" data-enh="1" aria-pressed="false" data-i18n="enh.p1">Toshkent Siti</button>
+              <button type="button" class="pill" data-enh="2" aria-pressed="false" data-i18n="enh.p2">Atir reklama</button>
+            </div>
+          </div>
+          <div class="enhance-grid">
+            <div class="pbox">
+              <div class="pbox-top"><span class="pbox-tag" data-i18n="enh.before">Oldin</span></div>
+              <p class="pbox-text" id="enhBefore"></p>
+            </div>
+            <div class="enhance-arrow">
+              <button type="button" class="enhance-btn" id="enhNext" title="Next" aria-label="Next">✨</button>
+            </div>
+            <div class="pbox after">
+              <div class="pbox-top">
+                <span class="pbox-tag" data-i18n="enh.after">Keyin · ArtStudio</span>
+                <button type="button" class="chan-btn" id="enhCopy" data-i18n="modal.copy">Promptni nusxalash</button>
+              </div>
+              <p class="pbox-text" id="enhAfter"></p>
+              <div class="pbox-tags" id="enhTags"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Savings Calculator -->
+        <div class="roi-card lit">
+          <div>
+            <h3 data-i18n="roi.title">ArtStudio bilan oylik tejamkorlik</h3>
+            <p class="sub-s" data-i18n="roi.sub">Avto-kanal eng arzon ishlayotgan kanalni tanlaydi. Oyiga qancha video yaratishingizni tanlang:</p>
+            <div class="roi-slider-wrap">
+              <div class="roi-slider-top">
+                <span data-i18n="roi.countLabel">Oyiga video soni:</span>
+                <b><span id="roiCount">60</span> <span data-i18n="roi.unit" style="font-size:15px;font-weight:500;color:var(--mute)">ta</span></b>
+              </div>
+              <input type="range" class="roi-range" id="roiRange" min="10" max="300" step="10" value="60" aria-label="Oyiga video soni" />
+            </div>
+            <p class="roi-payback" id="roiPayback"></p>
+          </div>
+          <div>
+            <div class="roi-bars">
+              <div>
+                <div class="rbar-meta"><span data-i18n="roi.exp">Qimmat kanal (6 000 so‘m)</span><b id="roiExp">360 000 so‘m</b></div>
+                <div class="rbar-track"><div class="rbar-fill bad"></div></div>
+              </div>
+              <div>
+                <div class="rbar-meta"><span data-i18n="roi.auto">ArtStudio avto-kanal (1 500 so‘m)</span><b id="roiAuto">90 000 so‘m</b></div>
+                <div class="rbar-track"><div class="rbar-fill good"></div></div>
+              </div>
+            </div>
+            <div class="roi-total">
+              <span data-i18n="roi.saved">Oylik taxminiy tejamkorlik:</span>
+              <b id="roiSaved">270 000 so‘m</b>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SHOWCASE: the real program, by tab -->
+    <!-- SHOWCASE -->
     <section class="sec showcase" id="showcase">
       <div class="wrap">
         <div class="sec-head">
+          <span class="sec-kicker" data-i18n="k.show">02 · Interfeys</span>
           <h2 data-i18n="show.title">Uzoq ishlash uchun qulay va puxta interfeys</h2>
         </div>
         <div class="tabs" role="tablist" aria-label="Dastur interfeysi ekranlari" data-i18n-aria="show.aria">
-          <button type="button" role="tab" id="tab0" aria-selected="true" aria-controls="shot" data-shot="0"><b data-i18n="s1.t">Studiya</b><span data-i18n="s1.d">Sahnani tasvirlang va «Yaxshilash» tugmasini bosing — ArtStudio promptni batafsilroq shakllantirishga yordam beradi. Model, davomiylik va video formatini tanlang: narx darhol ko‘rinadi.</span></button>
-          <button type="button" role="tab" id="tab1" aria-selected="false" aria-controls="shot" data-shot="1" tabindex="-1"><b data-i18n="s2.t">Ijod maydoni</b><span data-i18n="s2.d">Murakkab loyihalar uchun matn, referens, rasm va videolarni o‘zaro bog‘langan bosqichlarga birlashtiring. Har bir blok alohida ishga tushadi, tayyor natija esa keyingi blokka avtomatik uzatiladi.</span></button>
-          <button type="button" role="tab" id="tab2" aria-selected="false" aria-controls="shot" data-shot="2" tabindex="-1"><b data-i18n="s3.t">Narxlar va kanallar</b><span data-i18n="s3.d">Turli provayderlardagi modellar va kanallarni bitta jadvalda solishtiring: so‘mdagi narx, ishonchlilik va ayni paytdagi mavjudlik.</span></button>
+          <button type="button" class="lit" role="tab" id="tab0" aria-selected="true" aria-controls="shot" data-shot="0"><b data-i18n="s1.t">Studiya</b><span data-i18n="s1.d">Sahnani tasvirlang va «Yaxshilash» tugmasini bosing — ArtStudio promptni batafsilroq shakllantirishga yordam beradi. Model, davomiylik va video formatini tanlang: narx darhol ko‘rinadi.</span></button>
+          <button type="button" class="lit" role="tab" id="tab1" aria-selected="false" aria-controls="shot" data-shot="1" tabindex="-1"><b data-i18n="s2.t">Ijod maydoni</b><span data-i18n="s2.d">Murakkab loyihalar uchun matn, referens, rasm va videolarni o‘zaro bog‘langan bosqichlarga birlashtiring. Har bir blok alohida ishga tushadi, tayyor natija esa keyingi blokka avtomatik uzatiladi.</span></button>
+          <button type="button" class="lit" role="tab" id="tab2" aria-selected="false" aria-controls="shot" data-shot="2" tabindex="-1"><b data-i18n="s3.t">Narxlar va kanallar</b><span data-i18n="s3.d">Turli provayderlardagi modellar va kanallarni bitta jadvalda solishtiring: so‘mdagi narx, ishonchlilik va ayni paytdagi mavjudlik.</span></button>
         </div>
         <div class="screen" id="shot" role="tabpanel" aria-labelledby="tab0">
-          <div class="screen-bar"><i></i><i></i><i></i><span>ArtStudio</span></div>
-          <div class="screen-body">
-            <img class="on" src="img/studio.webp" width="1600" height="1000" alt="ArtStudio studiyasi: sahna tavsifi, AI modelini tanlash va video narxini oldindan ko‘rish" data-i18n-alt="alt.studio" loading="lazy" />
-            <img src="img/canvas.webp" width="1600" height="1000" alt="ArtStudio ijod maydoni: matn, rasm va videodan tuzilgan yagona zanjir" data-i18n-alt="alt.canvas" loading="lazy" />
-            <img src="img/prices.webp" width="1600" height="1000" alt="ArtStudio jadvali: AI modellar, provayderlar va generatsiya narxlarini so‘mda solishtirish" data-i18n-alt="alt.prices" loading="lazy" />
+          <div class="screen-bar">
+            <i></i><i></i><i></i><span>ArtStudio</span>
+            <span class="zoom-hint" data-i18n="zoom.hint">Kattalashtirish uchun bosing</span>
           </div>
-          <div class="phone" aria-hidden="true"><img src="img/mobile.webp" width="600" height="1298" alt="" loading="lazy" /></div>
+          <div class="screen-body" id="screenBody">
+            <img class="on" src="img/studio.webp" width="1600" height="1000" alt="ArtStudio studiyasi: sahna tavsifi, AI modelini tanlash va video narxini oldindan ko‘rish" data-i18n-alt="alt.studio" />
+            <img src="img/canvas.webp" width="1600" height="1000" alt="ArtStudio ijod maydoni: matn, rasm va videodan tuzilgan yagona zanjir" data-i18n-alt="alt.canvas" />
+            <img src="img/prices.webp" width="1600" height="1000" alt="ArtStudio jadvali: AI modellar, provayderlar va generatsiya narxlarini so‘mda solishtirish" data-i18n-alt="alt.prices" />
+          </div>
+          <div class="phone" id="phoneMock" aria-hidden="true"><img src="img/mobile.webp" width="600" height="1298" alt="" /></div>
         </div>
         <p class="shot-note" data-i18n="shotNote">Dastur interfeysi. Skrinshotlardagi narxlar namuna sifatida keltirilgan.</p>
+      </div>
+    </section>
+
+    <!-- USE CASES -->
+    <section class="sec" id="cases">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-kicker" data-i18n="k.cases">03 · Kimlar uchun</span>
+          <h2 data-i18n="cases.title">Kimlar uchun qulay</h2>
+          <p class="sub" data-i18n="cases.sub">Kontent yaratuvchidan tortib videostudiyagacha — bir xil qulay jarayon.</p>
+        </div>
+        <div class="cases">
+          <article class="case lit">
+            <span class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg></span>
+            <h3 data-i18n="c1.t">Blogerlar va SMM</h3>
+            <p data-i18n="c1.d">Reels, Shorts va TikTok uchun tezda kadrlarni yarating, narxni oldindan so‘mda ko‘ring va bir nechta modellarni bir joyda sinab ko‘ring.</p>
+            <div class="case-tags"><span>Reels · Shorts</span><span>9:16</span><span data-i18n="c1.tag">Tez start</span></div>
+          </article>
+          <article class="case lit">
+            <span class="mi"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+            <h3 data-i18n="c2.t">Tovar va brend reklamasi</h3>
+            <p data-i18n="c2.d">Mahsulot fotosuratini boshlang‘ich kadr qilib oling va Ijod maydonida kinematografik reklama roliklariga aylantiring.</p>
+            <div class="case-tags"><span>E-commerce</span><span>1080p</span><span data-i18n="c2.tag">Kino-sifat</span></div>
+          </article>
+          <article class="case lit">
+            <span class="mi"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            <h3 data-i18n="c3.t">Studiyalar va agentliklar</h3>
+            <p data-i18n="c3.d">Barcha mijoz loyihalari papkalarda tartibli saqlanadi, xarajatlar hisobi va avto-kanal esa jamoa byudjetini nazoratda ushlaydi.</p>
+            <div class="case-tags"><span>3 PC</span><span data-i18n="c3.tag">Ovoz + dublyaj</span><span data-i18n="c3.tag2">Xarajatlar nazorati</span></div>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -321,20 +1613,24 @@
     <section class="sec" id="how">
       <div class="wrap">
         <div class="sec-head">
+          <span class="sec-kicker" data-i18n="k.how">04 · Boshlash</span>
           <h2 data-i18n="how.title">Uch qadamda ilk videongizni yarating</h2>
         </div>
         <ol class="steps">
-          <li>
+          <li class="lit">
             <span class="si"><svg viewBox="0 0 24 24"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z"/></svg></span>
-            <h3 data-i18n="h1.t">Telegram orqali yozing</h3><p data-i18n="h1.d">ArtStudio’dan qanday maqsadda foydalanmoqchi ekaningizni ayting. Sizga mos tarif va provayderni tanlashda yordam beramiz.</p>
+            <h3 data-i18n="h1.t">Telegram orqali yozing</h3>
+            <p data-i18n="h1.d">ArtStudio’dan qanday maqsadda foydalanmoqchi ekaningizni ayting. Sizga mos tarif va provayderni tanlashda yordam beramiz.</p>
           </li>
-          <li>
+          <li class="lit">
             <span class="si"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg></span>
-            <h3 data-i18n="h2.t">Dasturni yuklab oling</h3><p data-i18n="h2.d">Operatsion tizimingizga mos arxiv va qisqa qo‘llanmani oling. Windows versiyasida ishlash uchun zarur barcha fayllar mavjud — qo‘shimcha o‘rnatish talab etilmaydi.</p>
+            <h3 data-i18n="h2.t">Dasturni yuklab oling</h3>
+            <p data-i18n="h2.d">Operatsion tizimingizga mos arxiv va qisqa qo‘llanmani oling. Windows versiyasida ishlash uchun zarur barcha fayllar mavjud — qo‘shimcha o‘rnatish talab etilmaydi.</p>
           </li>
-          <li>
+          <li class="lit">
             <span class="si"><svg viewBox="0 0 24 24"><path d="M6 3l13 8-6 1.5L10 19z"/></svg></span>
-            <h3 data-i18n="h3.t">Ishga tushiring va boshlang</h3><p data-i18n="h3.d">Dastlabki ishga tushirishda dastur provayderning API kaliti va parolini so‘raydi, so‘ng brauzerda ochiladi. Endi video yaratishni boshlashingiz mumkin.</p>
+            <h3 data-i18n="h3.t">Ishga tushiring va boshlang</h3>
+            <p data-i18n="h3.d">Dastlabki ishga tushirishda dastur provayderning API kaliti va parolini so‘raydi, so‘ng brauzerda ochiladi. Endi video yaratishni boshlashingiz mumkin.</p>
           </li>
         </ol>
       </div>
@@ -344,52 +1640,54 @@
     <section class="sec" id="pricing">
       <div class="wrap">
         <div class="sec-head">
-          <h2 data-i18n="pr.title">Bir marta xarid qiling — dastur sizniki bo‘lib qoladi</h2>
-          <p class="sub" data-i18n="pr.sub">ArtStudio bir marta sotib olinadi. Generatsiyalar alohida to‘lanadi — bevosita provayderga, uning tariflari bo‘yicha. ArtStudio tomonidan ustama qo‘shilmaydi.</p>
+          <span class="sec-kicker" data-i18n="k.pr">05 · Narxlar</span>
+          <h2 data-i18n="pr.title">Dastur uchun bir martalik to‘lov. Generatsiya uchun — faqat foydalanganingizga to‘laysiz.</h2>
+          <p class="sub" data-i18n="pr.sub">Generatsiyalar to‘g‘ridan-to‘g‘ri provayderga uning tariflari bo‘yicha to‘lanadi — ArtStudio ustamasisiz.</p>
           <p class="launch"><span class="launch-dot"></span><span data-i18n="pr.launch">Ilk xaridorlarga 50% chegirma</span></p>
         </div>
         <div class="plans">
-        <article class="plan">
-          <h3 data-i18n="p1.n">Start</h3>
-          <p class="plan-was"><s>690&nbsp;000 <span data-i18n="pr.cur">so‘m</span></s><span class="off">−50%</span></p>
-          <p class="plan-price"><b>345&nbsp;000</b> <span data-i18n="pr.cur">so‘m</span></p>
-          <p class="plan-d" data-i18n="p1.d">Dastur bilan tanishish va shaxsiy videolar yaratish uchun.</p>
-          <ul class="plan-list">
-            <li data-i18n="f.one">1 ta kompyuter uchun litsenziya</li>
-            <li data-i18n="f.all">Barcha modellar va provayderlardan foydalanish</li>
-            <li data-i18n="f.upd3">3 oy davomida yangilanishlar</li>
-            <li data-i18n="f.help">Telegram-bot orqali yordam</li>
-          </ul>
-          <a class="btn btn-ghost" data-bot="start" href="https://t.me/artstudiouzbot?start=site-start_uz" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg><span data-i18n="pr.cta" data-x data-x>Tarifni tanlash</span></a>
-        </article>
-        <article class="plan hot">
-          <span class="plan-badge" data-i18n="pr.badge">Eng maqbul tanlov</span>
-          <h3 data-i18n="p2.n">Pro</h3>
-          <p class="plan-was"><s>1&nbsp;290&nbsp;000 <span data-i18n="pr.cur">so‘m</span></s><span class="off">−50%</span></p>
-          <p class="plan-price"><b>645&nbsp;000</b> <span data-i18n="pr.cur">so‘m</span></p>
-          <p class="plan-d" data-i18n="p2.d">Muntazam video tayyorlaydigan blogerlar va SMM mutaxassislari uchun.</p>
-          <ul class="plan-list">
-            <li data-i18n="f.one">1 ta kompyuter uchun litsenziya</li>
-            <li data-i18n="f.all">Barcha modellar va provayderlardan foydalanish</li>
-            <li data-i18n="f.upd12">12 oy davomida yangilanishlar</li>
-            <li data-i18n="f.setup">Dasturni o‘rnatish, 888API kalitini sozlash va balansni ilk bor to‘ldirishda yordam</li>
-          </ul>
-          <a class="btn btn-primary" data-bot="pro" href="https://t.me/artstudiouzbot?start=site-pro_uz" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg><span data-i18n="pr.cta">Tarifni tanlash</span></a>
-        </article>
-        <article class="plan">
-          <h3 data-i18n="p3.n">Studiya</h3>
-          <p class="plan-was"><s>2&nbsp;490&nbsp;000 <span data-i18n="pr.cur">so‘m</span></s><span class="off">−50%</span></p>
-          <p class="plan-price"><b>1&nbsp;245&nbsp;000</b> <span data-i18n="pr.cur">so‘m</span></p>
-          <p class="plan-d" data-i18n="p3.d">Jamoalar, videostudiyalar va agentliklar uchun.</p>
-          <ul class="plan-list">
-            <li data-i18n="f.three">3 tagacha kompyuter uchun litsenziya</li>
-            <li data-i18n="f.upd12">12 oy davomida yangilanishlar</li>
-            <li data-i18n="f.setup3">Dasturni barcha kompyuterlarga o‘rnatib, sozlab beramiz</li>
-            <li data-i18n="f.train">Jamoa uchun 1 soatlik o‘quv mashg‘uloti</li>
-          </ul>
-          <a class="btn btn-ghost" data-bot="studio" href="https://t.me/artstudiouzbot?start=site-studio_uz" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg><span data-i18n="pr.cta">Tarifni tanlash</span></a>
-        </article>
+          <article class="plan lit">
+            <h3 data-i18n="p1.n">Start</h3>
+            <p class="plan-was"><s>690&nbsp;000 <span data-i18n="pr.cur">so‘m</span></s><span class="off">−50%</span></p>
+            <p class="plan-price"><b>345&nbsp;000</b> <span data-i18n="pr.cur">so‘m</span></p>
+            <p class="plan-d" data-i18n="p1.d">Dastur bilan tanishish va shaxsiy videolar yaratish uchun.</p>
+            <ul class="plan-list">
+              <li data-i18n="f.one">1 ta kompyuter uchun litsenziya</li>
+              <li data-i18n="f.all">Barcha modellar va provayderlardan foydalanish</li>
+              <li data-i18n="f.upd3">3 oy davomida yangilanishlar</li>
+              <li data-i18n="f.help">Telegram-bot orqali yordam</li>
+            </ul>
+            <a class="btn btn-ghost" data-bot="start" href="https://t.me/artstudiouzbot?start=site-start_uz" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg><span data-i18n="pr.cta.start">Start’ni tanlash</span></a>
+          </article>
+          <article class="plan hot lit">
+            <span class="plan-badge" data-i18n="pr.badge">Eng maqbul tanlov</span>
+            <h3 data-i18n="p2.n">Pro</h3>
+            <p class="plan-was"><s>1&nbsp;290&nbsp;000 <span data-i18n="pr.cur">so‘m</span></s><span class="off">−50%</span></p>
+            <p class="plan-price"><b>645&nbsp;000</b> <span data-i18n="pr.cur">so‘m</span></p>
+            <p class="plan-d" data-i18n="p2.d">Muntazam video tayyorlaydigan blogerlar va SMM mutaxassislari uchun.</p>
+            <ul class="plan-list">
+              <li data-i18n="f.one">1 ta kompyuter uchun litsenziya</li>
+              <li data-i18n="f.all">Barcha modellar va provayderlardan foydalanish</li>
+              <li data-i18n="f.upd12">12 oy davomida yangilanishlar</li>
+              <li data-i18n="f.setup">Dasturni o‘rnatish, 888API kalitini sozlash va balansni ilk bor to‘ldirishda yordam</li>
+            </ul>
+            <a class="btn btn-primary shine" data-bot="pro" href="https://t.me/artstudiouzbot?start=site-pro_uz" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg><span data-i18n="pr.cta.pro">Pro’dan boshlash</span></a>
+          </article>
+          <article class="plan lit">
+            <h3 data-i18n="p3.n">Studiya</h3>
+            <p class="plan-was"><s>2&nbsp;490&nbsp;000 <span data-i18n="pr.cur">so‘m</span></s><span class="off">−50%</span></p>
+            <p class="plan-price"><b>1&nbsp;245&nbsp;000</b> <span data-i18n="pr.cur">so‘m</span></p>
+            <p class="plan-d" data-i18n="p3.d">Jamoalar, videostudiyalar va agentliklar uchun.</p>
+            <ul class="plan-list">
+              <li data-i18n="f.three">3 tagacha kompyuter uchun litsenziya</li>
+              <li data-i18n="f.upd12">12 oy davomida yangilanishlar</li>
+              <li data-i18n="f.setup3">Dasturni barcha kompyuterlarga o‘rnatib, sozlab beramiz</li>
+              <li data-i18n="f.train">Jamoa uchun 1 soatlik o‘quv mashg‘uloti</li>
+            </ul>
+            <a class="btn btn-ghost" data-bot="studio" href="https://t.me/artstudiouzbot?start=site-studio_uz" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg><span data-i18n="pr.cta.studio">Studiya’ni tanlash</span></a>
+          </article>
         </div>
+
         <div class="buy">
           <h3 class="buy-title" data-i18n="buy.title">Xarid narxiga nimalar kiradi?</h3>
           <div class="buy-cols">
@@ -422,6 +1720,7 @@
     <section class="sec" id="faq">
       <div class="wrap faq-wrap">
         <div class="sec-head">
+          <span class="sec-kicker" data-i18n="k.faq">06 · Savol-javoblar</span>
           <h2 data-i18n="faq.title">Ko‘p beriladigan savollar</h2>
         </div>
         <div class="faq">
@@ -435,6 +1734,7 @@
           <details><summary data-i18n="q4">Maxsus texnik bilim talab etiladimi?</summary><p data-i18n="a4">Yo‘q. Windows va macOS’da dastur ikki marta bosish bilan ishga tushadi, Linux’da esa bitta buyruq bilan — interfeys brauzerda ochiladi. Savol yoki qiyinchilik tug‘ilsa, Telegram-bot orqali yordam beramiz.</p></details>
           <details><summary data-i18n="q5">Yangilanishlar qanday o‘rnatiladi?</summary><p data-i18n="a5">ArtStudio yangi versiyalar mavjudligini avtomatik tekshiradi va sizga xabar beradi. Yangilanish bitta fayl orqali o‘rnatiladi. Sozlamalar, API kalitlari va loyihalar kutubxonasi saqlanib qoladi.</p></details>
           <details><summary data-i18n="q6">Kalitlarim va videolarim qayerda saqlanadi?</summary><p data-i18n="a6">Fayllar kompyuteringizda, dastur papkasida saqlanadi. API kaliti faqat siz tanlagan provayderga yuboriladi — ArtStudio u bilan bevosita ishlaydi.</p></details>
+          <details><summary data-i18n="q10">Generatsiya xato bilan tugasa, pul yechiladimi?</summary><p data-i18n="a10">Yo‘q. Mablag‘ faqat muvaffaqiyatli yaratilgan video yoki rasm uchun yechiladi. Xatolik yuz bersa, ArtStudio uning sababini tushunarli tilda (uz/ru) ko‘rsatadi va nima qilish kerakligini aytadi.</p></details>
         </div>
       </div>
     </section>
@@ -444,8 +1744,8 @@
       <div class="final-wall" aria-hidden="true" id="finalWall"></div>
       <div class="wrap final-in">
         <h2 data-i18n="final.title">Bugunoq ilk videongizni yarating</h2>
-        <p data-i18n="final.sub">Telegram orqali yozing — tarif tanlash, dasturni o‘rnatish va ishni boshlashda yordam beramiz. Ilk xaridorlar uchun 50% chegirma amal qiladi.</p>
-        <a class="btn btn-lg btn-primary" data-bot href="https://t.me/artstudiouzbot?start=site_uz" target="_blank" rel="noopener">
+        <p data-i18n="final.sub">Telegram’da yozing — tarif tanlash, o‘rnatish va ilk videoni yaratishda yordam beramiz. Ilk xaridorlarga 50% chegirma!</p>
+        <a class="btn btn-lg btn-primary shine" data-bot href="https://t.me/artstudiouzbot?start=site_uz" target="_blank" rel="noopener">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg>
           <span>@artstudiouzbot</span>
         </a>
@@ -456,7 +1756,7 @@
   <footer class="foot">
     <div class="wrap foot-in">
       <div>
-        <a class="logo" href="#top"><span class="logo-mark"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><mask id="vtMark2" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><path d="M256 108 L420 404 L92 404 Z" fill="#fff" stroke="#fff" stroke-width="30" stroke-linejoin="round"/><path d="M256 330 L310 440 L202 440 Z" fill="#000" stroke="#000" stroke-width="18" stroke-linejoin="round"/><rect x="0" y="418" width="512" height="94" fill="#000"/><path d="M256 180 C267.22 234.78 267.22 234.78 322 246 C267.22 257.22 267.22 257.22 256 312 C244.78 257.22 244.78 257.22 190 246 C244.78 234.78 244.78 234.78 256 180Z" fill="#000"/></mask></defs><rect width="512" height="512" fill="#fff" mask="url(#vtMark2)"/></svg></span><span>ArtStudio</span></a>
+        <a class="logo" href="#top"><span class="logo-mark"><img src="img/logo-a.png" width="22" height="20" alt="" /></span><span>ArtStudio</span></a>
         <p class="muted">© <span id="year">2026</span> ArtStudio</p>
       </div>
       <div class="foot-links">
@@ -467,11 +1767,684 @@
     </div>
   </footer>
 
+  <button type="button" class="to-top" id="scrollTop" aria-label="Yuqoriga qaytish" data-i18n-aria="nav.top">
+    <svg class="ring" viewBox="0 0 50 50" aria-hidden="true">
+      <defs><linearGradient id="topGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7c5cff"/><stop offset="55%" stop-color="#ff69c7"/><stop offset="100%" stop-color="#38e8ff"/></linearGradient></defs>
+      <circle id="topProgress" cx="25" cy="25" r="23" />
+    </svg>
+    <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
+
   <a class="fab" data-bot href="https://t.me/artstudiouzbot?start=site_uz" target="_blank" rel="noopener" aria-label="Telegram">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.8.4l2.6-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7L23 5.8c.2-1-.6-1.7-1.5-1.3Z" fill="currentColor"/></svg>
   </a>
 
-  <script src="scenes.js" defer></script>
-  <script src="main.js" defer></script>
+  <!-- Scene Lightbox Modal -->
+  <div class="modal" id="sceneModal" role="dialog" aria-modal="true" aria-labelledby="smTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="smClose" aria-label="Yopish">×</button>
+      <div class="scene-modal-grid">
+        <div class="scene-modal-media"><img id="smImg" src="" alt="" /><video id="smVid" muted loop playsinline controls preload="none"></video></div>
+        <div class="scene-modal-info">
+          <div class="modal-meta">
+            <span class="chip" id="smModel"></span>
+            <span class="chip sum" id="smPrice"></span>
+          </div>
+          <h3 id="smTitle">Prompt</h3>
+          <div class="prompt-box" id="smPrompt"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-sm btn-ghost" id="smCopy" data-i18n="modal.copy">Promptni nusxalash</button>
+            <a class="btn btn-sm btn-primary" data-bot href="https://t.me/artstudiouzbot?start=site_uz" target="_blank" rel="noopener" data-i18n="cta.main">−50% chegirma bilan olish</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screenshot Zoom Modal -->
+  <div class="modal" id="zoomModal" role="dialog" aria-modal="true">
+    <div class="modal-card zoom-modal-card">
+      <button type="button" class="modal-close" id="zmClose" aria-label="Yopish">×</button>
+      <img id="zmImg" src="" alt="" />
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    const BOT = 'artstudiouzbot';
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = matchMedia('(pointer: fine)').matches;
+    const fmtSum = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+
+    // Чтобы включить настоящие видео, положите файлы в landing/video/ (например, registan.mp4)
+    // и пропишите путь в поле video (например: video: 'video/registan.mp4').
+    const SCENES = [
+      { id: 'registan', video: '', img: 'img/scene_registan.webp', ru: 'Регистан на закате, камера медленно поднимается над площадью', uz: 'Quyosh botayotganda Registon, kamera maydon ustidan sekin ko‘tariladi', model: 'Seedance 2.5 · 720p', price: 2100 },
+      { id: 'city', img: 'img/scene_city.webp', ru: 'Ташкент-Сити под дождём, неон отражается в лужах', uz: 'Yomg‘ir ostidagi Toshkent Siti, ko‘lmaklarda neon aksi', model: 'HappyWan · 720p', price: 1300 },
+      { id: 'perfume', img: 'img/scene_perfume.webp', ru: 'Флакон духов на подиуме, блик скользит по стеклу', uz: 'Podiumdagi atir shishasi, shisha bo‘ylab yorug‘lik sirpanadi', model: 'Seedance 2.6 · 1080p', price: 6870 },
+      { id: 'mountains', img: 'img/scene_mountains.webp', ru: 'Утро в горах Чимгана, туман стекает по склонам', uz: 'Chimyon tog‘larida tong, tuman yonbag‘irlardan pastga oqadi', model: 'Kling · 1080p', price: 4800 },
+      { id: 'dunes', img: 'img/scene_dunes.webp', ru: 'Ночная пустыня, караван идёт под луной', uz: 'Tungi cho‘l: karvon oy yorug‘ida yo‘lda', model: 'Gemini Omni · 720p', price: 2440 },
+      { id: 'sea', img: 'img/scene_sea.webp', ru: 'Закат над морем, волны в замедленной съёмке', uz: 'Dengizda quyosh botmoqda, to‘lqinlar sekin chayqaladi', model: 'Wan 3 · 720p', price: 2260 },
+      { id: 'planet', img: 'img/scene_planet.webp', ru: 'Планета с кольцами, камера медленно пролетает мимо', uz: 'Kamera halqali sayyora yonidan sekin uchib o‘tadi', model: 'Muse · 720p', price: 3260 },
+    ];
+
+    /* ---------------- i18n ---------------- */
+    const RU = {
+      'nav.aria': 'Навигация по разделам', skip: 'Перейти к основному содержимому',
+      'nav.features': 'Возможности', 'nav.top': 'Наверх', 'nav.menu': 'Меню', 'nav.cases': 'Для кого',
+      'k.feat': '01 · Возможности', 'k.show': '02 · Интерфейс', 'k.cases': '03 · Для кого',
+      'k.how': '04 · Как начать', 'k.pr': '05 · Тарифы', 'k.faq': '06 · Вопросы и ответы',
+      'enh.title': 'Как работает кнопка «Улучшить»: До / После',
+      'enh.sub': 'Напишите короткую идею — ArtStudio превратит её в детальный кинопромпт с движением камеры, светом, оптикой и атмосферой.',
+      'enh.p0': 'Регистан', 'enh.p1': 'Ташкент-Сити', 'enh.p2': 'Реклама духов',
+      'enh.before': 'До', 'enh.after': 'После · ArtStudio',
+      'roi.title': 'Экономия в месяц с ArtStudio',
+      'roi.sub': 'Автовыбор канала сам находит самый дешёвый рабочий канал. Выберите, сколько видео в месяц вы создаёте:',
+      'roi.countLabel': 'Видео в месяц:', 'roi.unit': 'шт.',
+      'roi.exp': 'Дорогой канал (6 000 сум)', 'roi.auto': 'Автовыбор ArtStudio (1 500 сум)',
+      'roi.saved': 'Ориентировочная экономия в месяц:',
+      'cases.title': 'Кому подойдёт ArtStudio',
+      'cases.sub': 'От сольного контент-мейкера до видеостудии — единый удобный рабочий процесс.',
+      'c1.t': 'Блогеры и SMM', 'c1.d': 'Быстро собирайте кадры для Reels, Shorts и TikTok, заранее видьте цену в сумах и тестируйте разные модели в одном окне.', 'c1.tag': 'Быстрый старт',
+      'c2.t': 'Реклама товаров и брендов', 'c2.d': 'Берите фото продукта как первый кадр и превращайте его в кинематографичный рекламный ролик прямо на Холсте.', 'c2.tag': 'Кинокачество',
+      'c3.t': 'Студии и агентства', 'c3.d': 'Все клиентские проекты лежат по папкам, а учёт расходов и автовыбор канала держат бюджет команды под контролем.', 'c3.tag': 'Озвучка + дубляж', 'c3.tag2': 'Контроль бюджета', 'nav.showcase': 'Интерфейс', 'nav.pricing': 'Цены', 'nav.how': 'Как начать', 'nav.faq': 'Вопросы и ответы',
+      'cta.short': 'Связаться', 'cta.main': 'Забрать со скидкой 50%', 'cta.look': 'Посмотреть интерфейс',
+      'hero.eyebrow': 'Ваша AI-видеостудия на компьютере', 'hero.t1': 'Создавайте кино из текста —', 'hero.t2': 'без дорогих подписок.',
+      'hero.lead': 'Seedance, Kling, HappyWan и ещё 7 видеомоделей — в одной программе. Точную цену каждого ролика в сумах видно ещё до запуска.',
+      trust1: 'Прямое подключение по API', trust2: 'Стоимость заранее — в сумах', trust3: 'Разовая покупка программы', trust4: 'Списание только за успешную генерацию',
+      'safe.bill.t': 'Деньги списываются только при удачной генерации',
+      'safe.bill.d': 'Если провайдер или канал вернул ошибку, баланс не тратится. ArtStudio автоматически переводит задачу на другой канал — вы платите только за готовый результат.',
+      'safe.err.t': 'Понятная система объяснения ошибок',
+      'safe.err.d': 'Вместо непонятных API-кодов (429, 502, content_policy) ArtStudio простым языком на русском и узбекском объясняет, что случилось и как это быстро исправить.',
+      q10: 'Спишутся ли деньги, если генерация завершилась ошибкой?',
+      a10: 'Нет. Оплата проходит только за успешно созданное видео или изображение. При ошибке ArtStudio простыми словами объясняет причину и подсказывает, что сделать дальше.',
+      'hero.live': 'Сейчас создаётся:', 'hero.promo': 'первым покупателям', 'hero.next': 'Прокрутить вниз',
+      'models.aria': 'Список моделей', 'models.title': 'Популярные AI-модели для видео',
+      'stat.providers': 'провайдера: 888API, Brioi, kie.ai', 'stat.families': 'семейств видеомоделей',
+      'stat.lang': 'интерфейс на русском и узбекском языках', 'stat.os': 'работает на вашем компьютере',
+      'feat.title': 'Всё необходимое для создания AI-видео — в одной программе',
+      'feat.sub': 'Опишите сцену, выберите модель и узнайте стоимость ещё до запуска. ArtStudio поможет сравнить каналы, пересчитать цены в сумах, организовать файлы и контролировать расходы.',
+      'f.price.t': 'Стоимость в сумах — до запуска',
+      'f.price.d': 'ArtStudio автоматически пересчитывает цены в юанях и долларах в сумы. Вы видите стоимость генерации до запуска, а в разделе «Расходы» можете отслеживать все затраты.',
+      'calc.model': 'Модель', 'calc.dur': 'Длительность', 'calc.res': 'Качество',
+      'calc.note': 'Расчёт ориентировочный. Актуальную стоимость программа получает напрямую от провайдера.',
+      'u.sec': 'сек.', 'u.sum': 'сум',
+      'f.auto.t': 'До 75% дешевле на каждой генерации',
+      'f.auto.d': 'ArtStudio сама выбирает самый выгодный рабочий канал без ручной проверки. При сбое задача мгновенно уходит на следующий.',
+      'chan.replay': '▶ Запустить тест', 'chan.saveLabel': 'Экономия против самого дорогого канала:',
+      'f.canvas.t': 'Холст: весь сценарий — перед глазами',
+      'f.canvas.d': 'Объединяйте текст, изображения, видео и звук в единую последовательность блоков. Например, изображение, созданное одной моделью, можно использовать как первый кадр видео в другой.',
+      'canvas.hint': 'Нажмите на любой блок, чтобы увидеть связь',
+      'node.text': 'Текст', 'node.textV': 'Площадь Регистан на закате, тёплый золотой свет',
+      'node.img': 'Изображение', 'node.video': 'Видео', 'node.voice': 'Озвучка',
+      'f.voice.t': 'Озвучка и перевод видео', 'f.voice.d': 'Озвучивайте текст голосом по образцу, озвучивайте видео или переводите речь в нём на другой язык — прямо в ArtStudio.',
+      'f.lib.t': 'Все проекты в одном месте', 'f.lib.d': 'Видео, изображения и промпты сохраняются в библиотеке. Сортируйте материалы по папкам и скачивайте готовые файлы в один клик.',
+      'f.local.t': 'Проекты и ключи — только у вас на ПК', 'f.local.d': 'Видео хранятся на вашем компьютере, а API-ключ уходит напрямую выбранному провайдеру — без посредников.',
+      'f.upd.t': 'Каталог моделей обновляется сам', 'f.upd.d': 'Новые модели, которые появляются в 888API, сами возникают в программе: каталог и цены обновляются каждую минуту. О новой версии ArtStudio программа сообщит сама — она ставится одним файлом, настройки и библиотека сохраняются.',
+      'show.title': 'Продуманный интерфейс для комфортной работы', 'show.aria': 'Скриншоты интерфейса программы',
+      'zoom.hint': 'Нажмите для увеличения',
+      's1.t': 'Студия', 's1.d': 'Опишите сцену и нажмите «Улучшить» — ArtStudio поможет сделать промпт подробнее. Выберите модель, длительность и формат видео: стоимость отобразится сразу.',
+      's2.t': 'Холст', 's2.d': 'Для сложных проектов объединяйте текст, референсы, изображения и видео в цепочку связанных этапов. Каждый блок запускается отдельно, а готовый результат автоматически передаётся в следующий.',
+      's3.t': 'Цены и каналы', 's3.d': 'Сравнивайте модели и каналы разных провайдеров в одной таблице: стоимость в сумах, надёжность и доступность каналов в данный момент.',
+      shotNote: 'Интерфейс программы. Цены на скриншотах приведены для примера.',
+      'alt.studio': 'Студия ArtStudio: описание сцены, выбор AI-модели и предварительная стоимость видео',
+      'alt.canvas': 'Холст ArtStudio: единая цепочка из текста, изображений и видео',
+      'alt.prices': 'Таблица ArtStudio: сравнение AI-моделей, провайдеров и стоимости генерации в сумах',
+      'how.title': 'Три шага — и можно создавать первое видео',
+      'h1.t': 'Напишите нам в Telegram', 'h1.d': 'Расскажите, для чего вам ArtStudio. Поможем подобрать подходящий тариф и провайдера.',
+      'h2.t': 'Скачайте программу', 'h2.d': 'Получите архив для вашей операционной системы и краткую инструкцию. В версии для Windows всё необходимое уже включено — дополнительная установка не требуется.',
+      'h3.t': 'Запустите и начните работу', 'h3.d': 'При первом запуске программа запросит API-ключ провайдера и пароль, после чего откроется в браузере. Теперь можно создавать видео.',
+      'faq.title': 'Часто задаваемые вопросы',
+      q0: 'Что именно я покупаю?', a0: 'Вы приобретаете ArtStudio — программу для компьютера, которая объединяет инструменты работы с AI-моделями для видео. Сами нейросети работают на серверах провайдеров (888API, Brioi, kie.ai). У провайдера вы создаёте аккаунт, пополняете баланс через Alipay и получаете API-ключ. ArtStudio подключается по этому ключу, показывает стоимость генераций в сумах и объединяет рабочие инструменты в одном интерфейсе.',
+      q1: 'Сколько стоит программа?', a1: 'ArtStudio приобретается один раз: Старт — 345\u00a0000\u00a0сумов, Про — 645\u00a0000\u00a0сумов, Студия — 1\u00a0245\u00a0000\u00a0сумов. Генерации в стоимость программы не входят: они оплачиваются отдельно провайдеру по его тарифам.',
+      q2: 'Как оплачиваются генерации?', a2: 'Вы самостоятельно пополняете баланс у провайдера через Alipay (888API, а также при желании Brioi или kie.ai) и вводите свой API-ключ в программу. ArtStudio заранее показывает стоимость каждой генерации в сумах и ведёт учёт расходов. В тарифах «Про» и «Студия» поможем с первым пополнением.',
+      q3: 'На каких компьютерах работает ArtStudio?', a3: 'ArtStudio работает на Windows, macOS и Linux. В версии для Windows уже есть всё необходимое; на macOS и Linux ставится бесплатный Node.js 22 — с этим поможем. Нужен интернет: генерация выполняется на серверах нейросетей, поэтому мощная видеокарта не требуется.',
+      q4: 'Нужны ли специальные технические знания?', a4: 'Нет. На Windows и macOS программа запускается двойным щелчком, на Linux — одной командой, а интерфейс открывается в браузере. Если возникнут вопросы или сложности, поможем через Telegram-бот.',
+      q5: 'Как устанавливаются обновления?', a5: 'ArtStudio самостоятельно проверяет наличие новых версий и уведомляет вас об обновлении. Для установки достаточно одного файла. Ваши настройки, API-ключи и библиотека проектов сохраняются.',
+      q6: 'Где хранятся мои ключи и видео?', a6: 'Файлы сохраняются на вашем компьютере, в папке программы. API-ключ передаётся только выбранному вами провайдеру: ArtStudio взаимодействует с ним напрямую.',
+      q7: 'Какие AI-модели для видео доступны в программе?', a7: 'Seedance 2.0–2.6, Kling 4.0 и 4.5, HappyWan, Wan 3, MiniMax H3, Gemini Omni, Grok Imagine, PixVerse, Magi и Muse. Большинство работает по ключу 888API; Gemini Omni — через Brioi или kie.ai, Grok Imagine — через Brioi. Список пополняется по мере того, как провайдеры добавляют новые модели.',
+      q8: 'Можно ли создавать изображения?', a8: 'Да. Для этого предусмотрен Холст. Блок «Изображение» поддерживает Nano Banana, Seedream, GPT Image и Muse Image. Создавайте обложки, референсы и первые кадры для будущих видео.',
+      q9: 'Можно ли подключить другого провайдера?', a9: 'Да. Если провайдер предоставляет API для генерации видео или изображений, мы можем добавить его в программу по запросу. Напишите в бот, какого провайдера вы хотели бы подключить.',
+      'final.title': 'Создайте своё первое видео уже сегодня', 'final.sub': 'Напишите в Telegram — поможем выбрать тариф, установить программу и запустить первый ролик. Первым покупателям скидка 50%.',
+      'pr.title': 'За программу платите один раз. За генерации — только по факту.', 'pr.sub': 'Генерации оплачиваются напрямую провайдеру по его тарифам — без наценки со стороны ArtStudio.',
+      'pr.cur': 'сум', 'pr.launch': 'Стартовая скидка 50% первым покупателям', 'pr.cta.start': 'Выбрать Старт', 'pr.cta.pro': 'Начать с Про', 'pr.cta.studio': 'Выбрать Студию', 'pr.badge': 'Оптимальный выбор',
+      'p1.n': 'Старт', 'p1.d': 'Для знакомства с программой и создания личных видео.',
+      'p2.n': 'Про', 'p2.d': 'Для блогеров и SMM-специалистов, которые регулярно выпускают видео.',
+      'p3.n': 'Студия', 'p3.d': 'Для команд, видеостудий и агентств.',
+      'f.one': 'Лицензия на 1 компьютер', 'f.all': 'Доступ ко всем моделям и провайдерам',
+      'f.upd3': 'Обновления в течение 3 месяцев', 'f.help': 'Поддержка через Telegram-бот',
+      'f.upd12': 'Обновления в течение 12 месяцев', 'f.setup': 'Помощь с установкой, настройкой API-ключа 888API и первым пополнением баланса',
+      'f.three': 'Лицензия — до 3 компьютеров', 'f.setup3': 'Установим и настроим программу на всех компьютерах', 'f.train': 'Обучение команды — 1 час',
+      'pr.renew': 'Продление обновлений — 195\u00a0000\u00a0сумов в год. Даже без продления программа продолжит работать, но новые версии будут недоступны.',
+      'buy.title': 'Что входит в стоимость', 'buy.yes.t': 'В стоимость входит',
+      'buy.y1': 'Программа для вашего компьютера: Студия, Холст, озвучка и библиотека проектов',
+      'buy.y2': 'Прямое подключение к API 888API, Brioi и kie.ai с использованием вашего ключа',
+      'buy.y3': 'Предварительный расчёт стоимости каждой генерации в сумах, автовыбор канала и учёт расходов',
+      'buy.y5': 'По запросу подключим другого провайдера, если у него есть API',
+      'buy.y4': 'Обновления и поддержка — в соответствии с выбранным тарифом',
+      'buy.no.t': 'Оплачивается отдельно',
+      'buy.n1': 'Генерации — напрямую провайдеру по его тарифам',
+      'buy.n2': 'Аккаунт и баланс провайдера — пополняете самостоятельно через Alipay',
+      'buy.n3': 'Подключение к интернету: генерация выполняется на серверах провайдеров',
+      'buy.note': 'ArtStudio — программа-интерфейс, которая делает работу с AI-моделями удобнее и понятнее. Аккаунт, баланс и API-ключ оформляются у выбранного провайдера на ваше имя. Генерации оплачиваются отдельно — по тарифам провайдера.',
+      'foot.note': 'Названия моделей принадлежат их правообладателям. ArtStudio не аффилирована с разработчиками указанных моделей. Кадры на демонстрационной стене служат иллюстрациями, цены приведены для примера.',
+      'modal.copy': 'Скопировать промпт',
+      _copied: 'Промпт скопирован', _done: 'Готово ✓', _try: 'пробуем…', _fail: 'сбой', _ok: 'готово',
+      _title: 'Создание видео с помощью ИИ — Seedance, Kling и другие | ArtStudio',
+      _desc: 'Seedance, Kling, HappyWan, MiniMax и Gemini Omni — в одной программе. Прямое подключение к провайдерам и предварительный расчёт стоимости каждого видео в сумах.',
+      _nodeNotes: [
+        'Шаг 1: Вы пишете сцену — ArtStudio помогает улучшить промпт.',
+        'Шаг 2: Модель создаёт стартовый кадр по вашему описанию.',
+        'Шаг 3: Готовый кадр автоматически уходит в видеомодель.',
+        'Шаг 4: Добавляем озвучку, дубляж или перевод речи в одном окне.'
+      ]
+    };
+
+    const UZ = {
+      _copied: 'Prompt nusxalandi', _done: 'Tayyor ✓', _try: 'urinib ko‘rilyapti…', _fail: 'xato', _ok: 'tayyor',
+      _nodeNotes: [
+        '1-bosqich: Sahnani yozasiz — ArtStudio promptni yaxshilashga yordam beradi.',
+        '2-bosqich: Model tavsifingiz bo‘yicha boshlang‘ich kadr yaratadi.',
+        '3-bosqich: Tayyor kadr avtomatik ravishda video modeliga uzatiladi.',
+        '4-bosqich: Ovoz, dublyaj yoki tarjimani bitta oynada qo‘shasiz.'
+      ]
+    };
+    $$('[data-i18n]').forEach((el) => { UZ[el.dataset.i18n] = el.textContent; });
+    $$('[data-i18n-alt]').forEach((el) => { UZ[el.dataset.i18nAlt] = el.alt; });
+    $$('[data-i18n-aria]').forEach((el) => { UZ[el.dataset.i18nAria] = el.getAttribute('aria-label'); });
+    UZ._title = document.title;
+    UZ._desc = $('meta[name="description"]').content;
+
+    let lang = 'uz';
+    const t = (k) => (lang === 'ru' ? RU : UZ)[k] ?? UZ[k] ?? k;
+
+    const showToast = (msg) => {
+      const el = $('#toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    };
+
+    /* ---------------- Render Walls ---------------- */
+    const wall = $('#wall');
+    const tileHTML = (i) => {
+      const s = SCENES[i];
+      const vid = s.video ? `<video class="clip" src="${s.video}" poster="${s.img}" muted loop playsinline preload="metadata" aria-hidden="true"></video>` : '';
+      return `<div class="tile${s.video ? ' has-vid' : ''}" data-i="${i}" role="button" tabindex="-1">
+        <img src="${s.img}" alt="${s[lang]}" loading="eager" />${vid}
+        <span class="prog"></span><span class="done-b"></span>
+        <div class="cap"><p></p><div class="chips"><span class="chip">${s.model}</span><span class="chip sum"></span></div></div>
+      </div>`;
+    };
+    if (wall) {
+      const COLS = 4, PER = 6;
+      wall.innerHTML = Array.from({ length: COLS }, (_, c) => {
+        const html = Array.from({ length: PER }, (_, k) => tileHTML((c * 2 + k * 3) % SCENES.length)).join('');
+        return `<div class="col"><div class="track" style="--d:${46 + c * 8}s">${html}${html}</div></div>`;
+      }).join('');
+    }
+    const finalWall = $('#finalWall');
+    if (finalWall) finalWall.innerHTML = Array.from({ length: 14 }, (_, k) => `<div class="tile"><img src="${SCENES[k % SCENES.length].img}" alt="" loading="lazy"/></div>`).join('');
+
+    /* ---------------- Scene Lightbox ---------------- */
+    let activePrompt = '';
+    const openScene = (idx) => {
+      const s = SCENES[idx];
+      if (!s) return;
+      activePrompt = s[lang];
+      const smImg = $('#smImg'), smVid = $('#smVid');
+      smImg.src = s.img;
+      smImg.alt = s[lang];
+      if (s.video && smVid) {
+        smVid.src = s.video;
+        smVid.poster = s.img;
+        smVid.style.display = 'block';
+        smImg.style.display = 'none';
+        smVid.play().catch(() => { smVid.style.display = 'none'; smImg.style.display = 'block'; });
+      } else if (smVid) {
+        smVid.pause();
+        smVid.removeAttribute('src');
+        smVid.style.display = 'none';
+        smImg.style.display = 'block';
+      }
+      $('#smModel').textContent = s.model;
+      $('#smPrice').textContent = `~${fmtSum(s.price)} ${t('u.sum')}`;
+      $('#smPrompt').textContent = s[lang];
+      $('#smTitle').textContent = lang === 'ru' ? 'Пример генерации' : 'Generatsiya namunasi';
+      $('#sceneModal').classList.add('open');
+    };
+    wall?.addEventListener('click', (e) => {
+      const tile = e.target.closest('.tile[data-i]');
+      if (tile) openScene(Number(tile.dataset.i));
+    });
+    const closeSceneModal = () => {
+      $('#sceneModal').classList.remove('open');
+      const v = $('#smVid'); if (v) { v.pause(); v.removeAttribute('src'); }
+    };
+    $('#smClose')?.addEventListener('click', closeSceneModal);
+    $('#sceneModal')?.addEventListener('click', (e) => { if (e.target.id === 'sceneModal') closeSceneModal(); });
+    $('#smCopy')?.addEventListener('click', () => {
+      const done = () => showToast(t('_copied'));
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(activePrompt).then(done).catch(() => fallbackCopy(activePrompt, done));
+      else fallbackCopy(activePrompt, done);
+    });
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch {}
+      ta.remove(); cb();
+    }
+
+    /* ---------------- Screenshot Zoom Lightbox ---------------- */
+    $('#screenBody')?.addEventListener('click', () => {
+      const active = $('.screen-body img.on');
+      if (!active) return;
+      $('#zmImg').src = active.src;
+      $('#zmImg').alt = active.alt;
+      $('#zoomModal').classList.add('open');
+    });
+    $('#zmClose')?.addEventListener('click', () => $('#zoomModal').classList.remove('open'));
+    $('#zoomModal')?.addEventListener('click', (e) => { if (e.target.id === 'zoomModal') e.currentTarget.classList.remove('open'); });
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { $('#sceneModal')?.classList.remove('open'); $('#zoomModal')?.classList.remove('open'); }
+    });
+
+    /* ---------------- Price Calculator ---------------- */
+    const RATES = {
+      seedance: { 720: 420, 1080: 820 },
+      happywan: { 720: 260, 1080: 520 },
+      kling:    { 720: 540, 1080: 960 },
+      omni:     { 720: 488, 1080: 890 },
+      wan:      { 720: 452, 1080: 810 },
+    };
+    const calc = { model: 'seedance', dur: 5, res: 720 };
+    let shownSum = 2100;
+    const sumEl = $('#calcSum');
+    const perEl = $('#calcPer');
+    const updateCalc = () => {
+      const rate = RATES[calc.model][calc.res];
+      const to = rate * calc.dur;
+      const from = shownSum;
+      shownSum = to;
+      perEl.textContent = `${fmtSum(rate)} ${t('u.sum')} / s`;
+      if (reduce) { sumEl.textContent = fmtSum(to); return; }
+      const t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / 420);
+        sumEl.textContent = fmtSum(from + (to - from) * (1 - (1 - k) ** 3));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    $$('[data-model],[data-dur],[data-res]').forEach((b) => b.addEventListener('click', () => {
+      const key = b.dataset.model ? 'model' : b.dataset.dur ? 'dur' : 'res';
+      calc[key] = key === 'model' ? b.dataset[key] : Number(b.dataset[key]);
+      $$(`[data-${key}]`).forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      updateCalc();
+    }));
+
+    /* ---------------- Auto-Channel Failover Simulator ---------------- */
+    const chans = $$('#chans li');
+    const STEPS = [[], ['try'], ['fail'], ['fail', 'try'], ['fail', 'ok'], ['fail', 'ok']];
+    let chanStep = 0;
+    let chanTimer = 0;
+    const renderChans = () => {
+      const st = STEPS[chanStep];
+      chans.forEach((li, i) => {
+        li.className = st[i] || '';
+        li.querySelector('.st').textContent = st[i] ? t(`_${st[i]}`) : '';
+      });
+    };
+    const startChanCycle = () => {
+      clearInterval(chanTimer);
+      chanStep = 0;
+      renderChans();
+      chanTimer = setInterval(() => { chanStep = (chanStep + 1) % STEPS.length; renderChans(); }, 1050);
+    };
+    $('#replayChan')?.addEventListener('click', startChanCycle);
+
+    /* ---------------- Creative Canvas Nodes ---------------- */
+    const nodes = $$('.node[data-node]');
+    const edges = $$('#wiresSvg path');
+    const selectNode = (idx) => {
+      nodes.forEach((n, i) => n.classList.toggle('active', i === idx));
+      edges.forEach((p, i) => p.classList.toggle('active-wire', i === idx - 1 || i === idx));
+      const notes = t('_nodeNotes');
+      if (notes && notes[idx]) $('#nodeStatus').textContent = notes[idx];
+    };
+    nodes.forEach((n) => n.addEventListener('click', () => selectNode(Number(n.dataset.node))));
+
+    /* ---------------- Prompt Enhance Before/After ---------------- */
+    const ENH = [
+      {
+        uz: {
+          before: 'Quyosh botayotganda Registon',
+          after: 'Quyosh botayotganda Samarqanddagi Registon maydoni, <mark>kamera pastdan yuqoriga sekin ko‘tariladi</mark>, <mark>iliq oltin soat yorug‘ligi</mark>, firuza gumbazlarda uzun soyalar, <mark>35mm kino ob’ektivi</mark>, yengil oltin tuman, fotorealistik kadr.',
+          tags: ['Drone rise', 'Golden hour', '35mm lens', 'HDR']
+        },
+        ru: {
+          before: 'Регистан на закате',
+          after: 'Площадь Регистан в Самарканде на закате, <mark>камера плавно поднимается снизу вверх</mark>, <mark>тёплый свет золотого часа</mark>, длинные тени от бирюзовых куполов, <mark>объектив 35 мм</mark>, лёгкая золотистая дымка, фотореалистичный кинокадр.',
+          tags: ['Drone rise', 'Golden hour', '35mm lens', 'HDR']
+        }
+      },
+      {
+        uz: {
+          before: 'Toshkent Siti yomg‘irda',
+          after: 'Tungi Toshkent Siti osmono‘par binolari yengil yomg‘ir ostida, <mark>ho‘l asfaltda pushti va moviy neon akslari</mark>, <mark>sekin oldinga harakatlanuvchi kamera</mark>, kinematografik tuman, <mark>sayoz fokus chuqurligi</mark>, yuqori detalizatsiya.',
+          tags: ['Dolly in', 'Neon rain', 'Reflections', 'Bokeh']
+        },
+        ru: {
+          before: 'Ташкент-Сити под дождём',
+          after: 'Ночные небоскрёбы Ташкент-Сити под лёгким дождём, <mark>неоновые отражения мадженты и циана на мокром асфальте</mark>, <mark>плавный пролёт камеры вперёд</mark>, атмосферный туман, <mark>малая глубина резкости</mark>, киношная цветокоррекция.',
+          tags: ['Dolly in', 'Neon rain', 'Reflections', 'Bokeh']
+        }
+      },
+      {
+        uz: {
+          before: 'Podiumdagi atir shishasi',
+          after: 'Qora nam obsidian podiumda qahrabo rangli atir shishasi, <mark>shisha bo‘ylab sekin sirpanuvchi oltin nur</mark>, <mark>atrofda yengil bug‘ zarralari</mark>, makro suratga olish, <mark>kontrastli studiya yorug‘ligi</mark>, hashamatli reklama estetikasi.',
+          tags: ['Macro orbit', 'Rim light', 'Mist FX', 'Luxury ad']
+        },
+        ru: {
+          before: 'Флакон духов на подиуме',
+          after: 'Янтарный стеклянный флакон на мокром чёрном обсидиане, <mark>золотой блик плавно скользит по граням стекла</mark>, <mark>парящие частицы лёгкой дымки</mark>, макросъёмка, <mark>контровой студийный свет</mark>, эстетика люксовой рекламы.',
+          tags: ['Macro orbit', 'Rim light', 'Mist FX', 'Luxury ad']
+        }
+      }
+    ];
+    let enhIdx = 0;
+    const renderEnh = (idx) => {
+      enhIdx = idx;
+      const item = ENH[idx][lang];
+      if (!item) return;
+      $('#enhBefore').textContent = item.before;
+      $('#enhAfter').innerHTML = item.after;
+      $('#enhTags').innerHTML = item.tags.map((tag) => `<span>${tag}</span>`).join('');
+      $$('[data-enh]').forEach((b) => {
+        const on = Number(b.dataset.enh) === idx;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    };
+    $$('[data-enh]').forEach((b) => b.addEventListener('click', () => renderEnh(Number(b.dataset.enh))));
+    $('#enhNext')?.addEventListener('click', () => renderEnh((enhIdx + 1) % ENH.length));
+    $('#enhCopy')?.addEventListener('click', () => {
+      const plain = $('#enhAfter').textContent;
+      const done = () => showToast(t('_copied'));
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(plain).then(done).catch(() => fallbackCopy(plain, done));
+      else fallbackCopy(plain, done);
+    });
+
+    /* ---------------- Monthly Savings Calculator ---------------- */
+    const roiRange = $('#roiRange');
+    const renderRoi = () => {
+      if (!roiRange) return;
+      const n = Number(roiRange.value);
+      const exp = n * 6000;
+      const auto = n * 1500;
+      const saved = exp - auto;
+      const u = t('u.sum');
+      $('#roiCount').textContent = String(n);
+      $('#roiExp').textContent = `${fmtSum(exp)} ${u}`;
+      $('#roiAuto').textContent = `${fmtSum(auto)} ${u}`;
+      $('#roiSaved').textContent = `${fmtSum(saved)} ${u}`;
+      const months = Math.max(0.1, 645000 / Math.max(1, saved));
+      $('#roiPayback').textContent = lang === 'ru'
+        ? `Пример по тарифам HappyWan (5 сек.). При таком объёме тариф «Про» окупается примерно за ${months < 1 ? 'меньше месяца' : months.toFixed(1) + ' мес.'}`
+        : `HappyWan (5 son.) namuna narxlari bo‘yicha. Bunday hajmda «Pro» tarifi taxminan ${months < 1 ? '1 oydan kam vaqtda' : months.toFixed(1) + ' oyda'} o‘zini oqlaydi.`;
+    };
+    roiRange?.addEventListener('input', renderRoi);
+
+    /* ---------------- Mobile Burger Menu ---------------- */
+    const burger = $('#burger');
+    const mobileMenu = $('#mobileMenu');
+    const closeMenu = () => {
+      burger?.setAttribute('aria-expanded', 'false');
+      mobileMenu?.classList.remove('open');
+      document.body.style.overflow = '';
+    };
+    burger?.addEventListener('click', () => {
+      const open = burger.getAttribute('aria-expanded') !== 'true';
+      burger.setAttribute('aria-expanded', String(open));
+      mobileMenu?.classList.toggle('open', open);
+      document.body.style.overflow = open ? 'hidden' : '';
+    });
+    $$('#mobileMenu a').forEach((a) => a.addEventListener('click', closeMenu));
+
+    /* ---------------- Showcase Tabs ---------------- */
+    const tabs = $$('[role=tab][data-shot]');
+    const shots = $$('.screen-body img');
+    const pick = (i, focus) => {
+      tabs.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+      shots.forEach((im, k) => im.classList.toggle('on', k === i));
+      $('#shot').setAttribute('aria-labelledby', tabs[i].id);
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => pick(i));
+      b.addEventListener('keydown', (e) => {
+        const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (d) { e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true); }
+      });
+    });
+
+    /* ---------------- Language Switcher ---------------- */
+    function setLang(next) {
+      lang = next;
+      const dict = lang === 'ru' ? RU : UZ;
+      document.documentElement.lang = lang;
+      $('#langSwitch')?.setAttribute('data-active', lang);
+      $$('[data-i18n]').forEach((el) => { const v = dict[el.dataset.i18n]; if (v != null) el.textContent = v; });
+      $$('[data-i18n-alt]').forEach((el) => { const v = dict[el.dataset.i18nAlt]; if (v != null) el.alt = v; });
+      $$('[data-i18n-aria]').forEach((el) => { const v = dict[el.dataset.i18nAria]; if (v != null) el.setAttribute('aria-label', v); });
+      document.title = dict._title;
+      $('meta[name="description"]').content = dict._desc;
+      $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+      $$('[data-bot]').forEach((a) => { a.href = `https://t.me/${BOT}?start=site${a.dataset.bot ? '-' + a.dataset.bot : ''}_${lang}`; });
+      $$('.tile[data-i]').forEach((tile) => {
+        const s = SCENES[tile.dataset.i];
+        tile.querySelector('.cap p').textContent = s[lang];
+        tile.querySelector('.chip.sum').textContent = `${fmtSum(s.price)} ${t('u.sum')}`;
+        tile.querySelector('.done-b').textContent = t('_done');
+      });
+      $$('.chans em').forEach((em) => em.setAttribute('data-u', t('u.sum')));
+      renderChans();
+      updateCalc();
+      const activeNode = nodes.findIndex((n) => n.classList.contains('active'));
+      if (activeNode >= 0) selectNode(activeNode);
+      renderEnh(enhIdx);
+      renderRoi();
+    }
+
+    const fromUrl = new URLSearchParams(location.search).get('lang');
+    let saved = null;
+    try { saved = localStorage.getItem('artstudio.lang'); } catch {}
+    setLang(['ru', 'uz'].includes(fromUrl) ? fromUrl : saved === 'ru' ? 'ru' : 'uz');
+    $$('[data-lang]').forEach((b) => b.addEventListener('click', () => {
+      setLang(b.dataset.lang);
+      try { localStorage.setItem('artstudio.lang', b.dataset.lang); } catch {}
+    }));
+    const yr = $('#year'); if (yr) yr.textContent = String(new Date().getFullYear());
+
+    /* ---------------- Scroll UI & Active Nav ---------------- */
+    const nav = $('#nav');
+    const fab = $('.fab');
+    const toTop = $('#scrollTop');
+    const topProgress = $('#topProgress');
+    const RING_LEN = 144.5;
+    const hero = $('.hero');
+    const scrollBar = $('#scrollBar');
+    const phoneMock = $('#phoneMock');
+    toTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }));
+    const onScroll = () => {
+      const y = scrollY;
+      nav.classList.toggle('scrolled', y > 16);
+      fab.classList.toggle('show', y > hero.offsetHeight * 0.72);
+      toTop?.classList.toggle('show', y > 360);
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const pct = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+      if (scrollBar && max > 0) scrollBar.style.width = `${pct * 100}%`;
+      if (topProgress) topProgress.style.strokeDashoffset = String(RING_LEN * (1 - pct));
+      const links = $$('.nav-links a');
+      let current = '';
+      links.forEach((a) => {
+        const sec = document.querySelector(a.getAttribute('href'));
+        if (sec && sec.getBoundingClientRect().top <= 160) current = a.getAttribute('href');
+      });
+      links.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === current));
+      if (phoneMock && !reduce) {
+        const r = phoneMock.getBoundingClientRect();
+        const delta = Math.max(-36, Math.min(36, (innerHeight * 0.5 - r.top) * 0.06));
+        phoneMock.style.transform = `translateY(${delta.toFixed(1)}px)`;
+      }
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    if (reduce) return;
+
+    /* ---------------- Ambient Starfield Canvas ---------------- */
+    const canvas = $('#bgCanvas');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, pts = [], px = 0, py = 0;
+      const resize = () => {
+        W = canvas.width = innerWidth;
+        H = canvas.height = innerHeight;
+        const count = Math.min(90, Math.floor((W * H) / 18000));
+        pts = Array.from({ length: count }, () => ({
+          x: Math.random() * W, y: Math.random() * H,
+          r: 0.7 + Math.random() * 1.6,
+          vx: (Math.random() - 0.5) * 0.16,
+          vy: (Math.random() - 0.5) * 0.16,
+          a: 0.25 + Math.random() * 0.55,
+          c: Math.random() > 0.7 ? '255,105,199' : Math.random() > 0.45 ? '178,158,255' : '56,232,255'
+        }));
+      };
+      resize();
+      addEventListener('resize', resize, { passive: true });
+      if (finePointer) addEventListener('pointermove', (e) => { px = (e.clientX / W - 0.5) * 14; py = (e.clientY / H - 0.5) * 14; }, { passive: true });
+      let running = true;
+      document.addEventListener('visibilitychange', () => { running = !document.hidden; });
+      const draw = () => {
+        if (running) {
+          ctx.clearRect(0, 0, W, H);
+          for (const p of pts) {
+            p.x += p.vx; p.y += p.vy;
+            if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+            if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+            ctx.beginPath();
+            ctx.arc(p.x + px * p.r * 0.35, p.y + py * p.r * 0.35, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${p.c},${p.a})`;
+            ctx.fill();
+          }
+        }
+        requestAnimationFrame(draw);
+      };
+      draw();
+    }
+
+    /* ---------------- Off-screen pause & Live render simulation ---------------- */
+    const pauseIo = new IntersectionObserver((entries) => {
+      for (const e of entries) e.target.classList.toggle('paused', !e.isIntersecting);
+    });
+    [hero, $('.final')].forEach((el) => el && pauseIo.observe(el));
+
+    const live = $('#liveModel');
+    setInterval(() => {
+      if (hero.classList.contains('paused') || document.hidden) return;
+      const shown = $$('.tile[data-i]', wall).filter((x) => {
+        const r = x.getBoundingClientRect();
+        return r.top > 70 && r.bottom < innerHeight - 30 && r.left > innerWidth * 0.4 && r.right < innerWidth;
+      });
+      const x = shown[Math.floor(Math.random() * shown.length)];
+      if (!x) return;
+      live.textContent = SCENES[x.dataset.i].model.split(' · ')[0];
+      live.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+      const clip = x.querySelector('video.clip');
+      x.classList.add('gen');
+      if (clip) { clip.classList.add('ready'); clip.play().catch(() => {}); }
+      setTimeout(() => { x.classList.remove('gen'); x.classList.add('done'); }, 2200);
+      setTimeout(() => { x.classList.remove('done'); if (clip) { clip.pause(); clip.classList.remove('ready'); } }, 5000);
+    }, 3200);
+
+    const chanIo = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) startChanCycle();
+      else clearInterval(chanTimer);
+    });
+    if (chans.length) chanIo.observe($('#chans'));
+
+    /* ---------------- 3D Wall Parallax ---------------- */
+    if (finePointer && wall) {
+      let raf = 0;
+      addEventListener('pointermove', (e) => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          const x = e.clientX / innerWidth - 0.5;
+          const y = e.clientY / innerHeight - 0.5;
+          wall.querySelector('.wall-in').style.transform = `rotateX(${13 - y * 6}deg) rotateY(${-17 + x * 7}deg) rotateZ(-8deg)`;
+        });
+      }, { passive: true });
+    }
+
+    /* ---------------- Scroll Reveal ---------------- */
+    const groups = [
+      ['.sec-head'], ['.feat > .fcard', '.minis > .mini'], ['.tabs'], ['.screen'],
+      ['.trust-card'], ['.enhance-card', '.roi-card'], ['.cases > .case'], ['.steps > li'], ['.plans > .plan'], ['.buy', '.plans-note'], ['.faq > details'], ['.stats > .stat'], ['.final-in'],
+    ];
+    const revealIo = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); revealIo.unobserve(e.target); }
+    }, { rootMargin: '0px 0px -6% 0px' });
+    for (const sels of groups) for (const sel of sels) $$(sel).forEach((el, i) => {
+      el.classList.add('rv'); el.style.setProperty('--i', String(Math.min(i, 5))); revealIo.observe(el);
+    });
+
+    /* ---------------- Stats Count-Up ---------------- */
+    const countIo = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        countIo.unobserve(e.target);
+        const b = e.target;
+        const [, n, rest] = /^(\d+)(.*)$/.exec(b.textContent) || [];
+        if (!n) continue;
+        const to = Number(n), t0 = performance.now();
+        const step = (now) => {
+          const k = Math.min(1, (now - t0) / 1100);
+          b.textContent = `${Math.round(to * (1 - (1 - k) ** 3))}${rest}`;
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    });
+    $$('.stat b').forEach((b) => /^\d/.test(b.textContent) && countIo.observe(b));
+
+    /* ---------------- Pointer Spotlight Glow ---------------- */
+    if (finePointer) {
+      $$('.lit').forEach((card) => {
+        card.addEventListener('pointermove', (e) => {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          card.style.setProperty('--my', `${e.clientY - r.top}px`);
+        }, { passive: true });
+      });
+      const glow = $('.glow');
+      let graf = 0;
+      addEventListener('pointermove', (e) => {
+        if (graf) return;
+        graf = requestAnimationFrame(() => {
+          graf = 0;
+          glow.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+          glow.classList.toggle('on', scrollY > hero.offsetHeight * 0.5);
+        });
+      }, { passive: true });
+    }
+  })();
+  </script>
 </body>
 </html>
