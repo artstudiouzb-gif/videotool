@@ -27,20 +27,64 @@ export function lineOf(model) {
   return null;
 }
 
-/** Mark every 888API model that shares its line with another one: `line: { key, name }`. */
+// Tags that say how a channel is sold, not which model it is.
+const TAG_NOISE = /^(video|\d{3,4}p|[248]k|per-?second|persecond|per-?call|recommended|new-listed|special-offer|face|full|fullparam|stable|multimodal|vertical|\d+s|\d{3}|omni|special|deal|sec|call)$/;
+// Kinds of a model that are a different model (Seedance 2.5 vs Seedance 2.5 Flash).
+const TAG_KIND = /^(flash|fast|mini|pro|lite|turbo|prime|plus|max|ultra)$/;
+
+/** «pixverse» → «Pixverse», «seedance3.0flash» → «Seedance 3.0 Flash». */
+function tagName(s) {
+  return s
+    .replace(/([a-z])(\d)/g, '$1 $2')
+    .replace(/(\d)([a-z])/g, '$1 $2')
+    .replace(/\b[a-z]/g, (c) => c.toUpperCase());
+}
+
+/**
+ * A line read from 888API's own tags ("video,pixverse,720p"), for models no LINES entry knows:
+ * a model 888API adds later gets its auto choice without a new release. Null when the tags say nothing.
+ */
+export function tagLineOf(model) {
+  if (!model || (model.provider || '888') !== '888') return null;
+  const tags = String(model.tags || '').toLowerCase().split(/[,，\s]+/).filter(Boolean);
+  const words = tags.filter((t) => !TAG_NOISE.test(t));
+  const baseTag = words.find((t) => !TAG_KIND.test(t) && /[a-z]/.test(t));
+  if (!baseTag) return null;
+  const base = baseTag.replace(/(\d)\.0\b/g, '$1');
+  const kinds = words.filter((t) => TAG_KIND.test(t));
+  // «seedance2.6flash»: the kind is already in the tag.
+  const kind = kinds.find((k) => !base.endsWith(k)) || '';
+  const id = String(model.id || '').toLowerCase();
+  // A kind the name says but the tags leave out still makes another model (Prime, Flash…).
+  const named = !kind && (id.match(/(flash|fast|mini|prime|turbo|lite)/) || [])[1];
+  const k = kind || (named && !base.endsWith(named) ? named : '');
+  const key = `tag-${base}${k ? `-${k}` : ''}`;
+  // A known model's spelling (HappyWan); a seller prefix (kk-muse) is not part of the name.
+  const known = LINES.find((l) => l.re.test(baseTag));
+  const name = `${known ? known.name : tagName(baseTag.replace(/^[a-z]{1,3}-(?=[a-z])/, ''))}${k ? ` ${tagName(k)}` : ''}`;
+  return { key, name };
+}
+
+/**
+ * Mark every 888API model that shares its line with another one: `line: { key, name }`.
+ * Known lines come first (LINES, by the model name); the rest are grouped by 888API's tags.
+ */
 export function linkLines(models) {
   const byLine = new Map();
   for (const m of models) {
-    const l = lineOf(m);
+    let l = lineOf(m);
+    if (l) m.lineName = l.name; // a readable name even for a model sold through one channel only
+    else l = tagLineOf(m);
     if (!l) continue;
-    m.lineName = l.name; // a readable name even for a model sold through one channel only
-    if (!byLine.has(l.key)) byLine.set(l.key, []);
-    byLine.get(l.key).push(m);
+    if (!byLine.has(l.key)) byLine.set(l.key, { name: l.name, list: [] });
+    byLine.get(l.key).list.push(m);
   }
-  for (const [key, list] of byLine) {
+  for (const [key, { name, list }] of byLine) {
     if (list.length < 2) continue;
-    const name = LINES.find((l) => l.key === key).name;
-    for (const m of list) m.line = { key, name };
+    for (const m of list) {
+      m.line = { key, name };
+      if (!m.lineName) m.lineName = name;
+    }
   }
 }
 
