@@ -2,6 +2,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
 import express from 'express';
 import { config } from './config.js';
 import { db, now, tx, applyBalance, setSetting } from './db.js';
@@ -62,6 +64,45 @@ function publicUser(u) {
 
 // ---------------------------------------------------------------- public
 
+/** The app's version (package.json), shown in Settings so a buyer knows what they run. */
+const VERSION = createRequire(import.meta.url)('../package.json').version;
+
+/** Author, contacts and licensee from about.json (filled in by the seller), for Settings → About. */
+function aboutInfo() {
+  const root = path.join(__dirname, '..');
+  let about = {};
+  try { about = JSON.parse(fs.readFileSync(path.join(root, 'about.json'), 'utf8')); } catch { /* optional */ }
+  const str = (k) => (typeof about[k] === 'string' ? about[k].trim().slice(0, 300) : '');
+  // What's new: the first section of CHANGELOG.md, as plain lines.
+  let changes = [];
+  try {
+    const log = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
+    const first = log.split(/^## /m)[1] || '';
+    changes = first.split('\n').slice(1).filter((l) => /^- /.test(l)).map((l) => l.slice(2).replace(/\*\*/g, '')).slice(0, 12);
+  } catch { /* not shipped */ }
+  return {
+    name: 'VideoTool',
+    version: VERSION,
+    released: str('released'),
+    author: str('author'),
+    website: /^https?:\/\//.test(str('website')) ? str('website') : '',
+    telegram: str('telegram').replace(/^@|^https?:\/\/t\.me\//, ''),
+    email: str('email'),
+    phone: str('phone'),
+    support: str('support'),
+    licensee: str('licensee'),
+    license: 'Лицензия на одну установку: без перепродажи и публикации. Полный текст — LICENSE.md в папке программы.',
+    node: process.versions.node,
+    platform: `${process.platform} ${process.arch}`,
+    mode: config.personalMode ? 'личный' : 'сервис для клиентов',
+    startedAt: STARTED_AT,
+    changes,
+  };
+}
+const STARTED_AT = Date.now();
+
+app.get('/api/about', auth.requireUser, (_req, res) => res.json(aboutInfo()));
+
 app.get('/api/config', wrap(async (req, res) => {
   const s = pricing.moneySettings();
   const owner = config.personalMode && req.user;
@@ -69,6 +110,7 @@ app.get('/api/config', wrap(async (req, res) => {
   const wallets = owner ? await pricing.wallets() : undefined;
   res.json({
     personalMode: config.personalMode,
+    version: VERSION,
     wallet: owner ? wallets['888'] : undefined,
     wallets,
     kieRate: owner && kie.enabled() ? pricing.kieRateInfo() : undefined,
@@ -887,6 +929,16 @@ app.use((err, _req, res, _next) => {
 
 // ---------------------------------------------------------------- start
 
+// Opens a URL in the default browser of this computer; failures only cost the convenience.
+function openBrowser(url) {
+  const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
+    : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  try {
+    spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+  } catch { /* no browser: the address is in the log */ }
+  console.log(`Откройте в браузере: ${url}`);
+}
+
 export async function start() {
   auth.ensureAdmin();
   db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now());
@@ -901,11 +953,19 @@ export async function start() {
   // within a few seconds, and the upstream refreshes below can be slow.
   const server = await new Promise((resolve) => {
     const s = app.listen(config.port, config.host, () => {
-      console.log(`videotool listening on http://${config.host}:${s.address().port}`);
+      console.log(`videotool ${VERSION} listening on http://${config.host}:${s.address().port}`);
       if (!config.apiKey) console.warn('API_KEY is not set: 888API models are off.');
       if (!kie.enabled()) console.warn('KIE_API_KEY is not set: kie.ai models are off.');
       if (!brioi.enabled()) console.warn('BRIOI_API_KEY is not set: Brioi models are off.');
+      if (config.openBrowser) openBrowser(`http://localhost:${s.address().port}`);
       resolve(s);
+    });
+    s.on('error', (err) => {
+      if (err.code !== 'EADDRINUSE') throw err;
+      // Usually VideoTool is already running (a second double-click): show that one instead.
+      console.error(`Порт ${config.port} уже занят — возможно, VideoTool уже запущен. Закройте другое окно или поменяйте PORT в .env.`);
+      if (config.openBrowser) openBrowser(`http://localhost:${config.port}`);
+      process.exit(1);
     });
   });
 

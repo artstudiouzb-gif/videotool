@@ -66,6 +66,12 @@ test('sign-up is closed and the catalog is private', async () => {
   const cfg = await call('GET', '/api/config');
   assert.equal(cfg.data.personalMode, true);
   assert.equal(cfg.data.wallet.cny, 123.45);
+  // Settings → About: version from package.json, contacts from about.json, what's new from the changelog.
+  const about = (await call('GET', '/api/about')).data;
+  assert.equal(about.version, cfg.data.version);
+  assert.equal(about.mode, 'личный');
+  assert.ok(about.changes.length > 0);
+  assert.equal(typeof about.author, 'string');
 });
 
 test('rate comes from Alipay top-ups, prices have no markup', async () => {

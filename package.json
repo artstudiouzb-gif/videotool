@@ -1,8 +1,9 @@
 {
   "name": "videotool",
   "version": "1.0.0",
-  "description": "AI video generation service on top of 888api.xin with a UZS wallet",
+  "description": "VideoTool — студия ИИ-видео и картинок на 888API, Brioi и kie.ai (устанавливается на свой сервер)",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",
   "main": "src/main.js",
   "engines": {
@@ -11,7 +12,8 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/main.js",
     "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "release": "node scripts/release.js"
   },
   "dependencies": {
     "express": "^4.21.2"

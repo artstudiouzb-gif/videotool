@@ -118,8 +118,14 @@ setInterval(() => {
   for (const [k, v] of hits) if (t - v.start > 3600000) hits.delete(k);
 }, 600000).unref();
 
+/** The example password from .env.example, never to be used for real. */
+const EXAMPLE_PASSWORD = 'смените-этот-пароль';
+
 export function ensureAdmin() {
   if (!config.adminLogin || !config.adminPassword) return;
+  if (config.adminPassword === EXAMPLE_PASSWORD || config.adminPassword.length < 8) {
+    throw Object.assign(new Error('ADMIN_PASSWORD в .env — пароль из примера или короче 8 символов. Задайте свой пароль и запустите снова.'), { code: 'CONFIG' });
+  }
   const login = normalizeLogin(config.adminLogin);
   const existing = db.prepare('SELECT id FROM users WHERE login = ?').get(login);
   if (existing) {
