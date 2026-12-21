@@ -129,7 +129,7 @@ export async function refreshCbuRate(force = false) {
   if (!force && Date.now() - state.cbuRateAt < RATE_TTL) return state.cbuRate;
   state.cbuRateAt = Date.now();
   try {
-    const res = await fetch('https://cbu.uz/ru/arkhiv-kursov-valyut/json/CNY/', { signal: AbortSignal.timeout(15000) });
+    const res = await fetch(`${config.cbuUrl}/CNY/`, { signal: AbortSignal.timeout(15000) });
     const data = await res.json();
     const row = Array.isArray(data) ? data.find((r) => r.Ccy === 'CNY') : null;
     const rate = row ? Number(String(row.Rate).replace(',', '.')) / Number(row.Nominal || 1) : NaN;
@@ -142,7 +142,7 @@ export async function refreshCbuRate(force = false) {
   }
   if (kie.enabled()) {
     try {
-      const res = await fetch('https://cbu.uz/ru/arkhiv-kursov-valyut/json/USD/', { signal: AbortSignal.timeout(15000) });
+      const res = await fetch(`${config.cbuUrl}/USD/`, { signal: AbortSignal.timeout(15000) });
       const data = await res.json();
       const row = Array.isArray(data) ? data.find((r) => r.Ccy === 'USD') : null;
       const usd = row ? Number(String(row.Rate).replace(',', '.')) / Number(row.Nominal || 1) : NaN;

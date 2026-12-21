@@ -26,6 +26,7 @@ before(async () => {
     ADMIN_PASSWORD: 'adminpass',
     RATE_SOURCE: 'manual',
     CNY_UZS_RATE: '1700',
+    CBU_URL: 'http://127.0.0.1:9',
     MARKUP_PERCENT: '30',
     PRICE_ROUND_TO: '100',
     MIN_TOPUP_UZS: '10000',

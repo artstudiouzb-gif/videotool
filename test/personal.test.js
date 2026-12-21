@@ -24,6 +24,7 @@ before(async () => {
     ADMIN_LOGIN: 'me@example.com',
     ADMIN_PASSWORD: 'mypassword',
     CNY_UZS_RATE: '1700',
+    CBU_URL: 'http://127.0.0.1:9',
     POLL_INTERVAL_MS: '3600000',
   });
   const srv = await import('../src/server.js');

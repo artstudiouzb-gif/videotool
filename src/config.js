@@ -55,6 +55,8 @@ export const config = {
   markupPercent: personalMode ? 0 : num(process.env.MARKUP_PERCENT, 30),
   cnyUzsRate: num(process.env.CNY_UZS_RATE, 1750),
   rateSource: process.env.RATE_SOURCE || (personalMode ? 'funding' : 'cbu'), // funding | cbu | manual
+  // Central Bank rates (JSON per currency). Tests point it at a closed port so they never use the network.
+  cbuUrl: (process.env.CBU_URL || 'https://cbu.uz/ru/arkhiv-kursov-valyut/json').replace(/\/+$/, ''),
   priceRoundTo: num(process.env.PRICE_ROUND_TO, personalMode ? 10 : 100),
   minTopup: num(process.env.MIN_TOPUP_UZS, 10000),
   welcomeBonus: num(process.env.WELCOME_BONUS_UZS, 0),
