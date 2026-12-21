@@ -170,7 +170,7 @@ pm2 save && pm2 startup
 
 ## Поддержка
 
-ArtStudio, Ulugbek Pulatov
+ArtStudio
 
 - Telegram-бот: [@artstudiouzbot](https://t.me/artstudiouzbot) — вопросы, покупка, помощь
 - Сайт: [artstudio.uz](https://artstudio.uz)

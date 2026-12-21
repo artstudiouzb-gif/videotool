@@ -31,8 +31,9 @@ $steps['Вебхук ' . $hook] = tg('setWebhook', [
 ]);
 $p = $T['profile'];
 $steps['Имя'] = tg('setMyName', ['name' => $p['name']]);
-foreach (['ru' => 'RU', 'uz' => 'UZ'] as $code => $label) {
-    $lc = $code === 'ru' ? [] : ['language_code' => $code]; // Russian is also the default for everyone else
+// Uzbek is the default for everyone; Russian Telegram gets Russian.
+foreach (['uz' => 'по умолчанию (UZ)', 'ru' => 'RU'] as $code => $label) {
+    $lc = $code === 'uz' ? [] : ['language_code' => $code];
     $cmds = [];
     foreach ($p[$code]['commands'] as $c => $d) $cmds[] = ['command' => $c, 'description' => $d];
     $steps["Описание $label"] = tg('setMyDescription', ['description' => $p[$code]['description']] + $lc);

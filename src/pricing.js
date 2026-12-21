@@ -129,7 +129,7 @@ export async function refreshCbuRate(force = false) {
   if (!force && Date.now() - state.cbuRateAt < RATE_TTL) return state.cbuRate;
   state.cbuRateAt = Date.now();
   try {
-    const res = await fetch('https://cbu.uz/ru/arkhiv-kursov-valyut/json/CNY/', { signal: AbortSignal.timeout(15000) });
+    const res = await fetch(`${config.cbuUrl}/CNY/`, { signal: AbortSignal.timeout(15000) });
     const data = await res.json();
     const row = Array.isArray(data) ? data.find((r) => r.Ccy === 'CNY') : null;
     const rate = row ? Number(String(row.Rate).replace(',', '.')) / Number(row.Nominal || 1) : NaN;
@@ -142,7 +142,7 @@ export async function refreshCbuRate(force = false) {
   }
   if (kie.enabled()) {
     try {
-      const res = await fetch('https://cbu.uz/ru/arkhiv-kursov-valyut/json/USD/', { signal: AbortSignal.timeout(15000) });
+      const res = await fetch(`${config.cbuUrl}/USD/`, { signal: AbortSignal.timeout(15000) });
       const data = await res.json();
       const row = Array.isArray(data) ? data.find((r) => r.Ccy === 'USD') : null;
       const usd = row ? Number(String(row.Rate).replace(',', '.')) / Number(row.Nominal || 1) : NaN;
@@ -430,12 +430,17 @@ export async function refreshPricing(force = false) {
   return state.pricing;
 }
 
+const noticeListeners = [];
+/** Called with the notices page HTML each time it is fetched (src/notices.js stores and translates it). */
+export const onNotice = (fn) => noticeListeners.push(fn);
+
 /** 888API publishes a list of stable models (24 h success rate) in its notices; picked up every 30 min. */
 export async function refreshRecommendations(force = false) {
   if (!force && Date.now() - state.noticeAt < NOTICE_TTL) return state.recommended;
   state.noticeAt = Date.now();
   try {
     const data = await api.getNotice();
+    for (const fn of noticeListeners) Promise.resolve().then(() => fn(data?.data)).catch((err) => console.warn('[notice] listener failed:', err.message));
     const r = rules.parseRecommendations(data?.data);
     if (r) state.recommended = { names: new Set(r.names), picks: new Map(r.picks.map((p) => [p.name, p])), publishedAt: r.publishedAt };
   } catch (err) {

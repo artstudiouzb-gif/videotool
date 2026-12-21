@@ -6,6 +6,7 @@ import { ic } from './icons.js';
 const I18N = {
   ru: {
     'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
+    'nav.notices': 'Уведомления', 'notices.title': 'Уведомления 888API', 'notices.subtitle': 'Новые модели, цены, технические работы и снятые каналы — как их пишет 888API (по-китайски). Видны только админу.', 'notices.refresh': 'Обновить', 'notices.empty': 'Уведомлений пока нет', 'notices.translate': 'Перевести в Google', 'notices.all': 'Все', 'notices.new': 'Новое', 'notices.k.new': 'Новинка', 'notices.k.price': 'Цена', 'notices.k.maintenance': 'Работы', 'notices.k.restored': 'Снова работает', 'notices.k.delisted': 'Снято', 'notices.k.info': 'Новость', 'notices.source': 'Источник: 888api.xin',
     'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
     'auth.welcome': 'Добро пожаловать', 'auth.subtitle': 'Войдите, чтобы создавать видео и пополнять баланс.',
@@ -30,7 +31,7 @@ const I18N = {
     'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
     'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
     'job.errorOriginal': 'Ответ сервиса', 'job.requestId': 'номер запроса',
-    'models.autoPick': 'Автовыбор канала:', 'models.modelLabel': 'Модель:', 'models.other': 'Другие', 'models.autoRowTitle': 'Авто · самый дешёвый канал', 'models.autoRowDesc': 'Студия сама возьмёт самый дешёвый рабочий канал {name}, при сбое — следующий · работают {w} из {n}', 'models.channels': 'каналов: {n}',
+    'models.autoPick': 'Модель:', 'models.autoCard': 'Авто — лучший канал', 'models.autoCardDesc': 'Сайт сам берёт самый дешёвый из работающих каналов ({w} из {n}), при сбое — следующий', 'models.channels': 'каналов: {n}', 'models.more': 'Ещё {n} ▾', 'models.less': 'Свернуть ▴',
     'models.autoLineHint': 'Всего каналов: {n}, работают: {w}. Берётся самый дешёвый рабочий, при сбое — следующий',
     'studio.auto': 'Авто-канал', 'studio.autoShort': 'авто',
     'studio.autoOn': ' — самый дешёвый рабочий из {n} каналов «{line}» (работают {w}). Сейчас: {ch}',
@@ -189,7 +190,8 @@ const I18N = {
     'led.type': 'Тип', 'led.model': 'Модель', 'led.money': 'Деньги', 'led.prompt': 'Промпт',
   },
   uz: {
-    'nav.studio': 'Studiya', 'nav.canvas': 'Kanvas', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.studio': 'Studiya', 'nav.canvas': 'Ijod maydoni', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.notices': 'Xabarnomalar', 'notices.title': '888API xabarnomalari', 'notices.subtitle': 'Yangi modellar, narxlar, texnik ishlar va olib tashlangan kanallar — 888API yozganidek (xitoy tilida). Faqat admin ko‘radi.', 'notices.refresh': 'Yangilash', 'notices.empty': 'Hozircha xabarnoma yo‘q', 'notices.translate': 'Google’da tarjima', 'notices.all': 'Hammasi', 'notices.new': 'Yangi', 'notices.k.new': 'Yangilik', 'notices.k.price': 'Narx', 'notices.k.maintenance': 'Texnik ishlar', 'notices.k.restored': 'Yana ishlaydi', 'notices.k.delisted': 'Olib tashlandi', 'notices.k.info': 'Xabar', 'notices.source': 'Manba: 888api.xin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
     'auth.welcome': 'Xush kelibsiz', 'auth.subtitle': "Video yaratish va balansni to'ldirish uchun kiring.",
@@ -214,7 +216,7 @@ const I18N = {
     'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
     'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
     'job.errorOriginal': 'Xizmat javobi', 'job.requestId': "so'rov raqami",
-    'models.autoPick': 'Kanalni avto tanlash:', 'models.modelLabel': 'Model:', 'models.other': 'Boshqalar', 'models.autoRowTitle': 'Avto · eng arzon kanal', 'models.autoRowDesc': 'Studiya {name} ning ishlayotgan kanallaridan eng arzonini o‘zi oladi, xato bo‘lsa — keyingisini · {n} tadan {w} tasi ishlayapti', 'models.channels': 'kanallar: {n}',
+    'models.autoPick': 'Model:', 'models.autoCard': 'Avto — eng yaxshi kanal', 'models.autoCardDesc': 'Sayt ishlayotgan kanallardan eng arzonini o‘zi oladi ({w} / {n}), xato bo‘lsa — keyingisini', 'models.channels': 'kanallar: {n}', 'models.more': 'Yana {n} ▾', 'models.less': 'Yig‘ish ▴',
     'models.autoLineHint': 'Jami kanallar: {n}, ishlayapti: {w}. Eng arzon ishlayotgani olinadi, xato bo‘lsa — keyingisi',
     'studio.auto': 'Avto-kanal', 'studio.autoShort': 'avto',
     'studio.autoOn': ' — «{line}» ning {n} ta kanalidan eng arzon ishlayotgani (ishlayapti: {w}). Hozir: {ch}',
@@ -259,7 +261,7 @@ const I18N = {
     'studio.lowRating': "Bu modelning reytingi 100 dan {n}: hozir ko'p videolar chiqmayapti. Muvaffaqiyatsizlari uchun 888API pul olmaydi, lekin vaqt ketadi. Reytingi 85 dan yuqori modellarni ko'ring.",
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
-    'studio.fromLibrary': 'Mediatekadan', 'studio.libraryTitle': 'Mediateka', 'studio.libraryEmpty': "Bu yerda yuklangan fayllar, Kanvasdagi rasmlar va tayyor videolar paydo bo'ladi.",
+    'studio.fromLibrary': 'Mediatekadan', 'studio.libraryTitle': 'Mediateka', 'studio.libraryEmpty': "Bu yerda yuklangan fayllar, Ijod maydonidagi rasmlar va tayyor videolar paydo bo'ladi.",
     'studio.libraryHint': "Barcha yuklangan fayllar serveringizda saqlanadi. Qo'shish uchun bosing.",
     'studio.project': 'Loyiha', 'studio.noProject': 'Loyihasiz', 'studio.newProject': 'Yangi loyiha…', 'studio.newProjectPrompt': 'Loyiha nomi (mediatekadagi papka):',
     'studio.projectMade': '«{n}» loyihasi yaratildi', 'studio.projectHint': "Bu yerda yuklangan fayllar va tayyor videolar mediatekadagi loyiha papkasiga tushadi",
@@ -537,6 +539,7 @@ function setUser(user) {
   $('#kiePill').hidden = true; // shown by paintBalance when kie.ai is on
   $('#brioiPill').hidden = true; // …and Brioi
   $$('.admin-only').forEach((el) => (el.hidden = !user?.isAdmin));
+  pollNotices();
   $$('.pm-only').forEach((el) => (el.hidden = !PM() || !user));
   $$('.rs-only').forEach((el) => (el.hidden = PM()));
   // Personal mode before sign-in: only the sign-in card, no menu that leads back to it.
@@ -2134,7 +2137,7 @@ function openModelPicker() {
   // Each service is its own tab, with its own balance; opens on the service of the current model.
   const providers = PROVIDERS.filter((p) => state.models.some((m) => provOf(m) === p));
   const current = state.models.find((m) => m.id === state.form.model);
-  const filters = { family: 'all', line: 'all', photo: false, fit: hasRefs, rec: false, minRes: minRes(), sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
+  const filters = { family: 'all', line: current?.line?.key || 'all', linesOpen: false, photo: false, fit: hasRefs, rec: false, minRes: minRes(), sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
   const RES_FILTERS = ['all', '720P', '1080P', '2K'];
   const fitsRes = (r) => filters.minRes === 'all' || resRank(r) >= resRank(filters.minRes);
   // A model and its 888API variants (one model per resolution) are one row: the variant shown is the
@@ -2198,30 +2201,14 @@ function openModelPicker() {
       const meta = b.querySelector('.prov-meta');
       if (meta) meta.textContent = `${walletText(p) ? `${walletText(p)} · ` : ''}${t('models.count', { n: countAt(p) })}`;
     });
-    // Model chips: on 888API one chip per line (a model sold through several channels) plus «Other»;
-    // elsewhere one chip per family.
+    // Family chips only where there is no auto choice by model (services other than 888API).
     const families = [...new Set(inTab.map((m) => m.family))];
     if (filters.family !== 'all' && !families.includes(filters.family)) filters.family = 'all';
-    const lineMap = new Map();
-    for (const m of inTab) if (m.line && m.resolutions.some(fitsRes)) {
-      if (!lineMap.has(m.line.key)) lineMap.set(m.line.key, { line: m.line, list: [] });
-      lineMap.get(m.line.key).list.push(m);
-    }
-    const lineList = [...lineMap.values()].sort((a, b) => b.list.length - a.list.length || a.line.name.localeCompare(b.line.name));
-    const hasLines = lineList.length > 0;
-    const hasOther = hasLines && rowsOf(inTab).some(({ m }) => !m.line);
-    if (filters.line !== 'all' && filters.line !== 'other' && !lineMap.has(filters.line)) filters.line = 'all';
-    if (filters.line === 'other' && !hasOther) filters.line = 'all';
-    const modelLabel = `<span class="dim small" style="align-self:center">${t('models.modelLabel')}</span>`;
-    $('#mfam', body).innerHTML = hasLines ? `${modelLabel}
-      <button type="button" class="chip" data-line="all">${t('models.all')}</button>
-      ${lineList.map((l) => `<button type="button" class="chip line-chip" data-line="${esc(l.line.key)}" title="${esc(t('models.channels', { n: l.list.length }))}">${esc(l.line.name)}<small>${l.list.length}</small></button>`).join('')}
-      ${hasOther ? `<button type="button" class="chip" data-line="other">${t('models.other')}</button>` : ''}`
-      : families.length > 1 ? `${modelLabel}
+    const hasLines = inTab.some((m) => m.line);
+    $('#mfam', body).innerHTML = !hasLines && families.length > 1 ? `
       <button type="button" class="chip" data-fam="all">${t('models.all')}</button>
       ${families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('')}` : '';
     $('#mfam', body).hidden = !$('#mfam', body).innerHTML.trim();
-    $$('[data-line]', body).forEach((b) => b.classList.toggle('active', b.dataset.line === filters.line));
     $$('[data-fam]', body).forEach((b) => b.classList.toggle('active', b.dataset.fam === filters.family));
     $$('[data-sort]', body).forEach((b) => b.classList.toggle('active', b.dataset.sort === filters.sort));
     $('[data-photo]', body).classList.toggle('active', filters.photo);
@@ -2238,7 +2225,7 @@ function openModelPicker() {
     const list = rowsOf(state.models.filter((m) => provOf(m) === filters.provider))
       .map(({ m, resolutions }) => (resOf.set(m.id, resolutions), m))
       .filter((m) => filters.family === 'all' || m.family === filters.family)
-      .filter((m) => filters.line === 'all' || (filters.line === 'other' ? !m.line : m.line?.key === filters.line))
+      .filter((m) => filters.line === 'all' || m.line?.key === filters.line)
       .filter((m) => !filters.photo || m.maxImages > 0)
       .filter((m) => !filters.rec || m.recommended)
       .filter((m) => !filters.fit || fitsRefs(m))
@@ -2248,29 +2235,58 @@ function openModelPicker() {
           : (b.featured - a.featured) ||
             (filters.sort === 'price' ? price(a) - price(b) : b.resRank - a.resRank || price(a) - price(b)),
       );
-    // A model picked in the chips: its first row is the auto choice, the cheapest working channel.
-    const sel = lineMap.get(filters.line);
-    const selOk = sel ? sel.list.filter((x) => channelWorks(x) && (!filters.fit || fitsRefs(x))) : [];
-    const autoNow = autoOn() && current?.line;
-    let autoRow = '';
-    if (sel && selOk.length && (!q || sel.line.name.toLowerCase().includes(q) || sel.list.some(matches))) {
-      const cheapest = Math.min(...selOk.map((x) => priceFor(x, x.durations.includes(seconds) ? seconds : x.durations[0], x.resolutions.find(fitsRes))));
-      autoRow = `<button type="button" class="model-row auto-row ${autoNow && current.line.key === sel.line.key ? 'active' : ''}" data-autoline="${esc(sel.line.key)}">
-        <span class="model-icon auto-ico">${ic('zap')}</span>
-        <div class="info">
-          <div class="title-row"><span class="title">${t('models.autoRowTitle')}</span></div>
-          <div class="desc">${esc(t('models.autoRowDesc', { name: sel.line.name, n: sel.list.length, w: selOk.length }))}</div>
-        </div>
-        <div class="price"><small class="from">${t('models.from')}</small><b>${sum(cheapest)}</b><small>${t('models.forDur', { n: seconds })}</small></div>
-      </button>`;
+    // Auto choice by model: one button per line (HappyWan, Seedance 2.5…), the cheapest working channel.
+    const lines = new Map();
+    for (const m of inTab) if (m.line && m.resolutions.some(fitsRes)) {
+      if (!lines.has(m.line.key)) lines.set(m.line.key, { line: m.line, list: [] });
+      lines.get(m.line.key).list.push(m);
     }
-    $('#mauto', body).innerHTML = '';
-    $('#mlist', body).innerHTML = autoRow + (list.length
-      ? list
+    // A model picked above that is gone (another resolution, another service) lets the list show all.
+    if (filters.line !== 'all' && !lines.has(filters.line)) filters.line = 'all';
+    const autoRows = [...lines.values()]
+      .filter((l) => l.line.key === filters.line || !q || l.line.name.toLowerCase().includes(q) || l.list.some(matches))
+      .map((l) => {
+        const ok = l.list.filter((x) => channelWorks(x) && x.resolutions.some(fitsRes) && (!filters.fit || fitsRefs(x)));
+        const cheapest = ok.length ? Math.min(...ok.map((x) => priceFor(x, x.durations.includes(seconds) ? seconds : x.durations[0], x.resolutions.find(fitsRes)))) : null;
+        return { ...l, ok: ok.length, cheapest };
+      })
+      .filter((l) => l.ok || l.line.key === filters.line)
+      .sort((a, b) => b.list.length - a.list.length);
+    const autoNow = autoOn() && current?.line;
+    // The models with several channels are a filter: a click shows only that model's channels,
+    // and on top of them the «auto» row, which picks the cheapest working channel by itself.
+    // The chips wrap instead of scrolling: the first ones are shown, the rest behind «Ещё N»
+    // (the chosen model always stays in sight). Channel counts are in the hint.
+    const LINES_SHOWN = 6;
+    let shownRows = filters.linesOpen ? autoRows : autoRows.slice(0, LINES_SHOWN);
+    const picked = autoRows.find((l) => l.line.key === filters.line);
+    if (picked && !shownRows.includes(picked)) shownRows = [...shownRows, picked];
+    const hiddenN = autoRows.length - shownRows.length;
+    $('#mauto', body).innerHTML = autoRows.length ? `
+      <div class="auto-lines"><span class="dim small">${ic('zap')}${t('models.autoPick')}</span>
+        <button type="button" class="chip auto-line ${filters.line === 'all' ? 'active' : ''}" data-line="all"><strong>${t('models.all')}</strong><small>${rowsOf(inTab).length}</small></button>
+        ${shownRows.map((l) => `<button type="button" class="chip auto-line ${filters.line === l.line.key ? 'active' : ''}" data-line="${esc(l.line.key)}" title="${esc(`${t('models.channels', { n: l.ok })}. ${t('models.autoLineHint', { n: l.list.length, w: l.ok })}`)}">
+          <strong>${esc(l.line.name)}</strong>${l.ok ? `<small>${t('models.from')}${sum(l.cheapest)}</small>` : ''}</button>`).join('')}
+        ${hiddenN > 0 ? `<button type="button" class="chip auto-line more" data-lines-more>${t('models.more', { n: hiddenN })}</button>`
+          : filters.linesOpen && autoRows.length > LINES_SHOWN ? `<button type="button" class="chip auto-line more" data-lines-more>${t('models.less')}</button>` : ''}
+      </div>` : '';
+    const sel = filters.line !== 'all' ? autoRows.find((l) => l.line.key === filters.line) : null;
+    // While auto is on, the «auto» row is the one marked chosen, not the channel it last went to.
+    const autoPicked = Boolean(sel?.ok && autoNow && current.line.key === sel.line.key);
+    const autoCard = sel?.ok ? `<button type="button" class="model-row auto-row ${autoPicked ? 'active' : ''}" data-autoline="${esc(sel.line.key)}">
+            <span class="model-icon auto-icon">${ic('zap')}</span>
+            <div class="info">
+              <div class="title-row"><span class="title">${esc(sel.line.name)}</span><span class="chan">${t('models.autoCard')}</span></div>
+              <div class="desc">${t('models.autoCardDesc', { n: sel.list.length, w: sel.ok })}</div>
+            </div>
+            <div class="price"><small class="from">${t('models.from')}</small><b>${sum(sel.cheapest)}</b><small>${t('models.forDur', { n: seconds })}</small></div>
+          </button>` : '';
+    $('#mlist', body).innerHTML = list.length
+      ? autoCard + list
         .map((m) => {
           const d = m.durations.includes(seconds) ? seconds : m.durations.reduce((best, x) => (Math.abs(x - seconds) < Math.abs(best - seconds) ? x : best), m.durations[0]);
           const famRes = resOf.get(m.id) || m.resolutions;
-          return `<button type="button" class="model-row ${m.variants?.some((v) => v.id === state.form.model) || m.id === state.form.model ? 'active' : ''}" data-pick="${esc(m.id)}">
+          return `<button type="button" class="model-row ${!autoPicked && (m.variants?.some((v) => v.id === state.form.model) || m.id === state.form.model) ? 'active' : ''}" data-pick="${esc(m.id)}">
             ${familyBadge(m.family)}
             <div class="info">
               <div class="title-row"><span class="title">${esc(m.lineName ? (m.variants ? m.lineName : modelName(m)) : m.familyName || modelName(m))}</span>${m.lineName ? `<span class="chan">${esc(m.variants ? m.familyName : m.id)}</span>` : ''}</div>
@@ -2281,7 +2297,7 @@ function openModelPicker() {
           </button>`;
         })
         .join('')
-      : `<div class="empty">${t('models.empty')}</div>`);
+      : `<div class="empty">${t('models.empty')}</div>`;
     // A search that finds models in the other tab says so.
     const elsewhere = q ? providers.filter((p) => p !== filters.provider).map((p) => [p, state.models.filter((m) => provOf(m) === p && matches(m)).length]).filter(([, n]) => n) : [];
     if (elsewhere.length) {
@@ -2292,8 +2308,6 @@ function openModelPicker() {
   body.addEventListener('click', (e) => {
     const fam = e.target.closest('[data-fam]');
     if (fam) { filters.family = fam.dataset.fam; draw(); return; }
-    const line = e.target.closest('[data-line]');
-    if (line) { filters.line = line.dataset.line; draw(); $('#mlist', body).scrollTop = 0; return; }
     const sort = e.target.closest('[data-sort]');
     if (sort) { filters.sort = sort.dataset.sort; draw(); return; }
     if (e.target.closest('[data-photo]')) { filters.photo = !filters.photo; draw(); return; }
@@ -2303,6 +2317,9 @@ function openModelPicker() {
     if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
     const prov = e.target.closest('[data-prov]');
     if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; filters.line = 'all'; draw(); return; }
+    if (e.target.closest('[data-lines-more]')) { filters.linesOpen = !filters.linesOpen; draw(); return; }
+    const ln = e.target.closest('[data-line]');
+    if (ln) { filters.line = ln.dataset.line === filters.line ? 'all' : ln.dataset.line; draw(); return; }
     const al = e.target.closest('[data-autoline]');
     if (al) {
       // Auto by model: start from any channel of the line; the form moves to the best one.
@@ -3988,18 +4005,102 @@ function updateBanner() {
   $('#updateBar .update-close').addEventListener('click', () => { localStorage.setItem('vt.updateDismissed', u.version); $('#updateBar').remove(); });
 }
 
+// ------------------------------------------------------------------ 888API notices (admins)
+let noticesTimer = null;
+/** The bell's badge: unread notices, checked every 2 minutes while an admin is signed in. */
+async function pollNotices() {
+  clearTimeout(noticesTimer);
+  if (!state.user?.isAdmin) return paintNoticeBadge(0);
+  try {
+    const { unread } = await api('GET', '/api/notices/unread');
+    paintNoticeBadge(unread);
+  } catch { /* offline: try again later */ }
+  noticesTimer = setTimeout(pollNotices, 120000);
+}
+function paintNoticeBadge(n) {
+  for (const el of $$('[data-notice-badge]')) {
+    el.textContent = n > 99 ? '99+' : String(n);
+    el.hidden = !n;
+  }
+}
+
+const NOTICE_KINDS = { new: 'good', restored: 'good', price: 'mid', maintenance: 'mid', delisted: 'badtag', info: '' };
+let noticesFilter = 'all';
+
+async function renderNotices() {
+  const app = $('#app');
+  if (!state.user?.isAdmin) return (location.hash = '#/studio');
+  app.innerHTML = `
+    <div class="page-head">
+      <div><h1>${t('notices.title')}</h1><p class="muted">${t('notices.subtitle')}</p></div>
+      <div class="exp-head-r notice-head">
+        <div class="seg" role="group" id="nfilter"></div>
+        <button class="btn btn-sm btn-ghost" id="nrefresh" type="button">${t('notices.refresh')}</button>
+      </div>
+    </div>
+    <div class="notice-list" id="nlist"><div class="muted">${t('common.loading')}</div></div>
+    <p class="dim small" style="margin-top:18px"><a href="https://888api.xin/rankings?view=notices" target="_blank" rel="noopener">${t('notices.source')}</a></p>`;
+  let data = null;
+  let alive = true;
+  const onClick = (e) => {
+    const k = e.target.closest('[data-nkind]');
+    if (k) { noticesFilter = k.dataset.nkind; draw(); }
+  };
+  app.addEventListener('click', onClick);
+  routeCleanup = () => { alive = false; app.removeEventListener('click', onClick); };
+  // Free translation: Google Translate in a new tab (nothing is spent on the 888API balance).
+  const gt = (n) => `https://translate.google.com/?sl=zh-CN&tl=${lang === 'uz' ? 'uz' : 'ru'}&op=translate&text=${encodeURIComponent(`${n.title}\n\n${n.body}`.slice(0, 4500))}`;
+  const draw = () => {
+    const kinds = ['all', ...Object.keys(NOTICE_KINDS).filter((k) => data.notices.some((n) => n.kind === k))];
+    if (!kinds.includes(noticesFilter)) noticesFilter = 'all';
+    $('#nfilter').innerHTML = kinds.map((k) => `<button data-nkind="${k}" class="${k === noticesFilter ? 'active' : ''}">${k === 'all' ? t('notices.all') : t(`notices.k.${k}`)}</button>`).join('');
+    const list = data.notices.filter((n) => noticesFilter === 'all' || n.kind === noticesFilter);
+    $('#nlist').innerHTML = list.length
+      ? list.map((n) => `<article class="card ncard ${n.unread ? 'unread' : ''}">
+          <div class="ncard-meta">
+            <span class="tag-s ${NOTICE_KINDS[n.kind] ?? ''}">${t(`notices.k.${n.kind}`)}</span>
+            ${n.unread ? `<span class="tag-s star">${t('notices.new')}</span>` : ''}
+            <span class="dim small">${date(n.publishedAt)}</span>
+          </div>
+          <div lang="zh"><h3>${esc(n.title)}</h3>
+          ${n.body ? `<div class="ncard-body">${esc(n.body)}</div>` : ''}</div>
+          <a class="small" href="${esc(gt(n))}" target="_blank" rel="noopener">${t('notices.translate')} ↗</a>
+        </article>`).join('')
+      : `<div class="empty">${t('notices.empty')}</div>`;
+  };
+  const load = async (method = 'GET', path = '/api/notices') => {
+    try {
+      data = await api(method, path);
+    } catch (err) {
+      if (!data) $('#nlist').innerHTML = `<div class="empty">${esc(errText(err))}</div>`;
+      else toast(errText(err), 'error');
+      return;
+    }
+    if (!alive) return;
+    draw();
+    // Shown means read: the badge goes out.
+    if (data.unread) api('POST', '/api/notices/seen').then(() => paintNoticeBadge(0)).catch(() => {});
+  };
+  $('#nrefresh').addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    await load('POST', '/api/notices/refresh');
+    if ($('#nrefresh')) $('#nrefresh').disabled = false;
+  });
+  await load();
+}
+
 function render() {
   const route = (location.hash.replace(/^#\/?/, '') || 'studio').split('?')[0];
   routeCleanup?.();
   routeCleanup = null;
-  state.route = ['studio', 'canvas', 'voice', 'videos', 'wallet', 'prices', 'admin', 'expenses'].includes(route) ? route : 'studio';
+  state.route = ['studio', 'canvas', 'voice', 'videos', 'wallet', 'prices', 'admin', 'expenses', 'notices'].includes(route) ? route : 'studio';
   if (PM() && state.route === 'wallet') state.route = 'expenses';
   if (!PM() && state.route === 'expenses') state.route = 'wallet';
   $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === state.route));
-  $('#tabMore')?.classList.toggle('active', ['prices', 'admin'].includes(state.route));
+  $('#tabMore')?.classList.toggle('active', ['prices', 'admin', 'notices'].includes(state.route));
   $('#tabMoreMenu')?.setAttribute('hidden', '');
   $('#tabMore')?.setAttribute('aria-expanded', 'false');
-  ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses })[state.route]();
+  ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses, notices: renderNotices })[state.route]();
   schedulePoll();
 }
 

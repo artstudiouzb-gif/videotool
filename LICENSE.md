@@ -2,7 +2,7 @@
 
 Версия соглашения: 1.0
 
-**Правообладатель:** ArtStudio, Ulugbek Pulatov — Telegram [@artstudiouzbot](https://t.me/artstudiouzbot), сайт [artstudio.uz](https://artstudio.uz) (далее — «Правообладатель»).
+**Правообладатель:** ArtStudio — Telegram [@artstudiouzbot](https://t.me/artstudiouzbot), сайт [artstudio.uz](https://artstudio.uz) (далее — «Правообладатель»).
 **Пользователь:** лицо, купившее лицензию на программу ArtStudio (далее — «Покупатель»).
 
 Устанавливая, копируя или запуская программу, Покупатель соглашается с условиями ниже. Если Покупатель с ними не согласен, он не должен устанавливать и использовать программу.

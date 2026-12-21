@@ -24,6 +24,7 @@ before(async () => {
     ADMIN_LOGIN: 'me@example.com',
     ADMIN_PASSWORD: 'mypassword',
     CNY_UZS_RATE: '1700',
+    CBU_URL: 'http://127.0.0.1:9',
     POLL_INTERVAL_MS: '3600000',
   });
   const srv = await import('../src/server.js');
@@ -529,4 +530,41 @@ test('stops before 888API runs out of money', async () => {
   assert.equal(r.status, 402);
   assert.equal(r.data.error, 'INSUFFICIENT_888');
   assert.equal((await call('GET', '/api/me')).data.wallet.low, true);
+});
+
+test('888API notices: parsed, listed as written (no paid translation), marked read', async () => {
+  const notices = await import('../src/notices.js');
+  const html = '<div data-notice="a1"><p><strong>【新增 HJ-Happywan 渠道】</strong>：上线 1080p，价格 3 元/条</p><p>发布于 2026-12-21 19:27</p></div>'
+    + '<div data-notice="seedance25-recommendation"><strong>推荐</strong> 发布于 2026-12-21 10:00</div>'
+    + '<div data-notice="a2"><strong>【magi-2 下架】</strong><br>该模型停售 发布于 2026-12-20 09:05</div>';
+  const list = notices.parseNotices(html);
+  assert.deepEqual(list.map((n) => [n.id, n.kind]), [['a1', 'new'], ['a2', 'delisted']], 'the stable-models list is not news');
+  assert.equal(list[0].title, '新增 HJ-Happywan 渠道');
+  assert.equal(list[0].body, '上线 1080p，价格 3 元/条');
+  assert.equal(list[0].publishedAt, Date.UTC(2026, 11, 21, 11, 27) / 1000, 'Beijing time is UTC+8');
+  assert.equal(notices.noticeKind('通道恢复正常'), 'restored');
+  assert.equal(notices.noticeKind('C8 通道维护中'), 'maintenance');
+  assert.equal(notices.noticeKind('Seedance 调价通知'), 'price');
+
+  await call('POST', '/api/auth/login', { login: 'me@example.com', password: 'mypassword' });
+  const textJobs = () => db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE kind = 'text'").get().n;
+  const before = textJobs();
+  notices.sync(html);
+  assert.ok((await call('GET', '/api/notices/unread')).data.unread >= 1, 'fresh notices count as unread');
+  const r = await call('GET', '/api/notices');
+  assert.equal(r.status, 200);
+  const a1 = r.data.notices.find((n) => n.id === 'a1');
+  assert.equal(a1.title, '新增 HJ-Happywan 渠道');
+  assert.equal(a1.kind, 'new');
+  assert.ok(!r.data.notices.some((n) => /recommendation/.test(n.id)));
+  assert.equal((await call('POST', '/api/notices/refresh')).status, 200);
+  assert.equal(textJobs(), before, 'nothing is spent on the 888API balance');
+
+  await call('POST', '/api/notices/seen');
+  assert.equal((await call('GET', '/api/notices/unread')).data.unread, 0);
+});
+
+test('notices are for admins only', async () => {
+  cookie = '';
+  assert.equal((await call('GET', '/api/notices')).status, 401);
 });
