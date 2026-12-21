@@ -158,9 +158,9 @@
     { id: 'city', ru: 'Ташкент-Сити под дождём, неон отражается в лужах', uz: 'Yomg‘ir ostidagi Toshkent Siti, ko‘lmaklarda neon aksi', model: 'HappyWan · 720p', price: 1300 },
     { id: 'perfume', ru: 'Флакон духов на подиуме, блик скользит по стеклу', uz: 'Podiumdagi atir shishasi, shisha bo‘ylab yorug‘lik sirpanadi', model: 'Seedance 2.6 · 1080p', price: 6870 },
     { id: 'mountains', ru: 'Утро в горах Чимгана, туман стекает по склонам', uz: 'Chimyon tog‘larida tong, tuman yonbag‘irlardan pastga oqadi', model: 'Kling · 1080p', price: 4800 },
-    { id: 'dunes', ru: 'Ночная пустыня, караван идёт под луной', uz: 'Tungi cho‘l, karvon oy ostida ketmoqda', model: 'Gemini Omni · 720p', price: 2440 },
-    { id: 'sea', ru: 'Закат над морем, волны в замедленной съёмке', uz: 'Dengiz ustida quyosh botishi, sekinlashtirilgan to‘lqinlar', model: 'Wan 3 · 720p', price: 2260 },
-    { id: 'planet', ru: 'Планета с кольцами, камера медленно пролетает мимо', uz: 'Halqali sayyora, kamera sekin uchib o‘tadi', model: 'Muse · 720p', price: 3260 },
+    { id: 'dunes', ru: 'Ночная пустыня, караван идёт под луной', uz: 'Tungi cho‘l: karvon oy yorug‘ida yo‘lda', model: 'Gemini Omni · 720p', price: 2440 },
+    { id: 'sea', ru: 'Закат над морем, волны в замедленной съёмке', uz: 'Dengizda quyosh botmoqda, to‘lqinlar sekin chayqaladi', model: 'Wan 3 · 720p', price: 2260 },
+    { id: 'planet', ru: 'Планета с кольцами, камера медленно пролетает мимо', uz: 'Kamera halqali sayyora yonidan sekin uchib o‘tadi', model: 'Muse · 720p', price: 3260 },
   ];
   let n = 0;
   window.sceneSVG = (id) => { const u = `sc${id}${n++}`; return `<svg class="sc" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${D[id](u)}</svg>`; };
