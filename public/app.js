@@ -5,7 +5,7 @@ import { ic } from './icons.js';
 // ------------------------------------------------------------------ i18n
 const I18N = {
   ru: {
-    'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
+    'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'nav.reel': 'Монтаж', 'job.toReel': 'В ролик', 'job.toReelDone': 'Добавлено в «Монтаж»: клипов {n}', 'job.reelEdit': 'Изменить', 'job.reelWork': 'Собираем ролик…', 'job.reelFree': 'бесплатно', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
     'nav.notices': 'Уведомления', 'notices.title': 'Уведомления 888API', 'notices.subtitle': 'Новые модели, цены, технические работы и снятые каналы — как их пишет 888API (по-китайски). Видны только админу.', 'notices.refresh': 'Обновить', 'notices.empty': 'Уведомлений пока нет', 'notices.translate': 'Перевести в Google', 'notices.all': 'Все', 'notices.new': 'Новое', 'notices.k.new': 'Новинка', 'notices.k.price': 'Цена', 'notices.k.maintenance': 'Работы', 'notices.k.restored': 'Снова работает', 'notices.k.delisted': 'Снято', 'notices.k.info': 'Новость', 'notices.source': 'Источник: 888api.xin',
     'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
@@ -104,6 +104,8 @@ const I18N = {
     'videos.f.all': 'Все', 'videos.f.done': 'Готовые', 'videos.f.active': 'В работе', 'videos.f.failed': 'Ошибки',
     'videos.empty': 'Здесь пока пусто', 'videos.emptyText': 'Создайте первое видео в студии', 'videos.toStudio': 'Открыть студию',
     'videos.more': 'Показать ещё',
+    'job.play': 'Смотреть видео', 'alt.make': 'Создать на {p} за {s}', 'alt.confirm': 'Создать это видео на {p} ({m}) за {s}? Настройки те же.',
+    'disk.low': 'На диске осталось {n}. Освободите место, иначе новые видео не сохранятся.', 'disk.backup': 'Копия базы не создаётся: {e}', 'disk.open': 'Открыть настройки',
     'wallet.title': 'Кошелёк', 'wallet.balance': 'Баланс', 'wallet.spent': 'Потрачено на видео: {n}',
     'wallet.topup': 'Пополнить баланс', 'wallet.amount': 'Сумма, сум', 'wallet.method': 'Способ оплаты',
     'wallet.comment': 'Комментарий (например, последние 4 цифры карты)', 'wallet.submit': 'Отправить заявку',
@@ -190,7 +192,7 @@ const I18N = {
     'led.type': 'Тип', 'led.model': 'Модель', 'led.money': 'Деньги', 'led.prompt': 'Промпт',
   },
   uz: {
-    'nav.studio': 'Studiya', 'nav.canvas': 'Ijod maydoni', 'nav.voice': 'Ovoz', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.studio': 'Studiya', 'nav.canvas': 'Ijod maydoni', 'nav.voice': 'Ovoz', 'nav.reel': 'Montaj', 'job.toReel': "Rolikka", 'job.toReelDone': "«Montaj»ga qo'shildi: {n} ta klip", 'job.reelEdit': "O'zgartirish", 'job.reelWork': "Rolik yig'ilmoqda…", 'job.reelFree': 'bepul', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
     'nav.notices': 'Xabarnomalar', 'notices.title': '888API xabarnomalari', 'notices.subtitle': 'Yangi modellar, narxlar, texnik ishlar va olib tashlangan kanallar — 888API yozganidek (xitoy tilida). Faqat admin ko‘radi.', 'notices.refresh': 'Yangilash', 'notices.empty': 'Hozircha xabarnoma yo‘q', 'notices.translate': 'Google’da tarjima', 'notices.all': 'Hammasi', 'notices.new': 'Yangi', 'notices.k.new': 'Yangilik', 'notices.k.price': 'Narx', 'notices.k.maintenance': 'Texnik ishlar', 'notices.k.restored': 'Yana ishlaydi', 'notices.k.delisted': 'Olib tashlandi', 'notices.k.info': 'Xabar', 'notices.source': 'Manba: 888api.xin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
@@ -289,6 +291,8 @@ const I18N = {
     'videos.f.all': 'Hammasi', 'videos.f.done': 'Tayyor', 'videos.f.active': 'Jarayonda', 'videos.f.failed': 'Xatolar',
     'videos.empty': "Hozircha bo'sh", 'videos.emptyText': 'Studiyada birinchi videoni yarating', 'videos.toStudio': 'Studiyani ochish',
     'videos.more': "Yana ko'rsatish",
+    'job.play': "Videoni ko'rish", 'alt.make': '{p} da yaratish: {s}', 'alt.confirm': "Bu video {p} da ({m}) {s} ga yaratilsinmi? Sozlamalar o'sha.",
+    'disk.low': "Diskda {n} qoldi. Joy bo'shating, aks holda yangi videolar saqlanmaydi.", 'disk.backup': 'Baza nusxasi yaratilmayapti: {e}', 'disk.open': 'Sozlamalarni ochish',
     'wallet.title': 'Hamyon', 'wallet.balance': 'Balans', 'wallet.spent': 'Videolarga sarflangan: {n}',
     'wallet.topup': "Balansni to'ldirish", 'wallet.amount': "Summa, so'm", 'wallet.method': "To'lov usuli",
     'wallet.comment': "Izoh (masalan, kartaning oxirgi 4 raqami)", 'wallet.submit': 'Ariza yuborish',
@@ -950,9 +954,12 @@ async function loadJobs() {
     state.jobs = [];
     return;
   }
-  const { jobs } = await api('GET', '/api/jobs?limit=60');
+  const { jobs } = await api('GET', '/api/jobs?limit=60&active=1');
   state.jobs = jobs;
 }
+
+/** A job on the screen: one of the latest, or an older one from the archive page. */
+const findJob = (id) => state.jobs.find((x) => x.id === id) || archive.jobs.find((x) => x.id === id);
 
 const ACTIVE = new Set(['submitting', 'queued', 'in_progress']);
 
@@ -981,7 +988,7 @@ function schedulePoll() {
         notifyDone(j.id, true, cleanPrompt(j.prompt));
       }
       if (prev && prev !== j.status && j.status === 'failed') {
-        toast(`${t('job.failed')}. ${j.refunded ? refundedText(j) : ''}`, 'error');
+        toast(`${t('job.failed')}. ${j.refunded && !isReel(j) ? refundedText(j) : ''}`, 'error');
         notifyDone(j.id, false, cleanPrompt(j.prompt));
       }
     }
@@ -991,16 +998,21 @@ function schedulePoll() {
 }
 
 // ------------------------------------------------------------------ job cards
+/** A video put together on the «Монтаж» page: free, no service behind it. */
+const isReel = (j) => j?.provider === 'local';
 function jobMedia(j) {
   if (j.status === 'completed' && j.hasVideo) {
-    return `<video src="/api/jobs/${j.id}/video" controls preload="metadata" playsinline></video>`;
+    // The cover; the video itself is loaded only when it is played.
+    return `<button type="button" class="job-cover" data-play="${j.id}" aria-label="${esc(t('job.play'))}">
+      ${j.hasPoster ? `<img src="/api/jobs/${j.id}/poster" alt="" loading="lazy" decoding="async" />` : ''}
+      <span class="play-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg></span></button>`;
   }
   if (j.status === 'failed') {
     return `<div class="state"><div class="state-ic bad">${ic('alert')}</div><div>${t('job.failed')}</div>
       ${j.error ? `<div class="small" style="margin-top:6px">${esc(j.error.slice(0, 260))}</div>` : ''}
       ${j.errorOriginal ? `<details class="err-orig"><summary>${t('job.errorOriginal')}</summary>
         <div>${esc(j.errorOriginal.slice(0, 400))}</div>${j.errorRequestId ? `<div>${t('job.requestId')}: <code>${esc(j.errorRequestId)}</code></div>` : ''}</details>` : ''}
-      ${j.refunded ? `<div class="small" style="color:var(--ok);margin-top:6px">${refundedText(j)}</div>` : ''}</div>`;
+      ${j.refunded && !isReel(j) ? `<div class="small" style="color:var(--ok);margin-top:6px">${refundedText(j)}</div>` : ''}</div>`;
   }
   if (j.status === 'completed') return `<div class="state"><div class="state-ic">${ic('film')}</div><div class="small">${t('job.noFile')}</div></div>`;
   if (j.status === 'review') {
@@ -1012,7 +1024,7 @@ function jobMedia(j) {
   }
   const generating = j.status === 'in_progress';
   if (j.retryAt) return `<div class="state"><div class="state-ic">${ic('clock')}</div><div class="small">${esc(retryText(j))}</div></div>`;
-  return `<div class="state"${j.taskId ? ` title="${esc(j.taskId)}"` : ''}><div class="spinner"></div><div>${generating ? t('job.generating') : t('job.waiting')}</div>
+  return `<div class="state"${j.taskId ? ` title="${esc(j.taskId)}"` : ''}><div class="spinner"></div><div>${isReel(j) ? t('job.reelWork') : generating ? t('job.generating') : t('job.waiting')}</div>
     <div class="progress ${j.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, j.progress)}%"></i></div>
     <div class="dim small" style="margin-top:6px"><span data-pct>${j.progress > 0 ? `${j.progress}% · ` : ''}</span><span data-elapsed>${elapsed(j)}</span></div>
 </div>`;
@@ -1086,20 +1098,23 @@ function jobCard(j) {
       </div>
       <div class="job-prompt" title="${esc(j.prompt)}">${esc(j.prompt)}</div>
       <div class="job-meta">
-        <span class="tag-s" title="${esc(j.model)}">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)}</span>
-        <span class="tag-s">${esc(p.seconds)} ${t('common.sec')}</span>
+        <span class="tag-s" title="${esc(j.model)}">${isReel(j) ? t('nav.reel') : esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)}</span>
+        ${p.seconds ? `<span class="tag-s">${esc(p.seconds)} ${t('common.sec')}</span>` : ''}
         <span class="tag-s">${esc(p.ratio)}</span>
-        <span class="tag-s">${PM() ? '≈ ' : ''}${sum(j.costUzs)}</span>
+        <span class="tag-s">${isReel(j) ? t('job.reelFree') : `${PM() ? '≈ ' : ''}${sum(j.costUzs)}`}</span>
         ${moneyTag(j)}
         ${attemptsTag(j)}
       </div>
+      ${j.status === 'failed' ? `<div class="job-alt" data-alt="${j.id}">${altButtons(j.id)}</div>` : ''}
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1" download>${t('job.download')}</a>` : ''}
         ${j.status === 'review' && (!isKie(j) || j.taskId) ? `<button class="btn btn-sm btn-primary" data-check="${j.id}">${ic('search')}${isKie(j) ? t('job.retryKie') : provText(t('job.check'), j.provider)}</button>` : ''}
         ${j.status === 'review' && isKie(j) && !j.taskId ? `<a class="btn btn-sm btn-primary" href="https://kie.ai/logs" target="_blank" rel="noopener">${ic('search')}${t('job.checkKie')}</a>` : ''}
         ${j.status === 'review' && state.user?.isAdmin ? `<button class="btn btn-sm btn-ghost" data-settask="${j.id}">${t('job.setTask')}</button>
           <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
-        ${ACTIVE.has(j.status) ? '' : `<button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>`}
+        ${isReel(j) && p.reel ? `<button class="btn btn-sm btn-ghost" data-reeledit="${j.id}">${t('job.reelEdit')}</button>` : ''}
+        ${j.status === 'completed' && j.hasVideo ? `<button class="btn btn-sm btn-ghost" data-reeladd="${j.id}">${ic('film')}${t('job.toReel')}</button>` : ''}
+        ${ACTIVE.has(j.status) || isReel(j) ? '' : `<button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>`}
         ${j.status === 'completed' && j.hasVideo && state.config?.providers?.['888'] ? `<button class="btn btn-sm btn-ghost" data-voice="${j.id}" title="${esc(t('job.voiceTitle'))}">${ic('mic')}${t('job.voice')}</button>` : ''}
         ${['completed', 'failed'].includes(j.status) ? `<button class="btn btn-sm btn-ghost" data-delete="${j.id}" title="${t('job.delete')}" style="margin-left:auto">✕</button>` : ''}
       </div>
@@ -1107,18 +1122,137 @@ function jobCard(j) {
   </article>`;
 }
 
+// ---- covers and «Создать на …» buttons: asked for only when a card comes into view
+const alts = new Map(); // failed job id → its offers
+
+const altButtons = (id) => (alts.get(id) || [])
+  .map((a) => `<button type="button" class="btn btn-sm btn-primary" data-altmake="${id}" data-altmodel="${esc(a.model)}">${ic('repeat')}${esc(t('alt.make', { p: a.label, s: sum(a.priceUzs) }))}</button>`).join('');
+
+async function loadAlts(id) {
+  if (alts.has(id)) return;
+  alts.set(id, []);
+  try {
+    alts.set(id, (await api('GET', `/api/jobs/${id}/alternatives`)).alternatives);
+  } catch {
+    return alts.delete(id);
+  }
+  for (const el of $$(`[data-alt="${id}"]`)) el.innerHTML = altButtons(id);
+}
+
+async function makeAlt(btn, confirmOverBudget = false) {
+  const id = btn.dataset.altmake;
+  const a = alts.get(id)?.find((x) => x.model === btn.dataset.altmodel);
+  if (!a || (!confirmOverBudget && !confirm(t('alt.confirm', { p: a.label, m: a.name, s: sum(a.priceUzs) })))) return;
+  btn.disabled = true;
+  try {
+    const { job, balance } = await api('POST', `/api/jobs/${id}/alternative`, { model: a.model, priceUzs: a.priceUzs, confirmOverBudget });
+    state.jobs.unshift(job);
+    setBalance(balance);
+    if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
+    toast(job.status === 'failed' ? `${t('job.failed')}: ${job.error || ''}` : t('studio.started'), job.status === 'failed' ? 'error' : 'ok');
+    refreshCards();
+    schedulePoll();
+  } catch (err) {
+    if (err.code === 'OVER_BUDGET') {
+      if (confirm(t('pm.overBudget', { spent: sum(state.config.monthSpent?.uzs || 0), budget: sum(state.config.monthlyBudget) }))) return makeAlt(btn, true);
+      return;
+    }
+    toast(errText(err), 'error');
+    if (['PRICE_CHANGED', 'NO_ALTERNATIVE'].includes(err.code)) {
+      alts.delete(id);
+      loadAlts(id);
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/** One frame of the video as a small picture; kept on the server for every later visit. */
+const coverQueue = [];
+const coverSeen = new Set();
+let coversBusy = 0;
+function queueCover(id) {
+  if (coverSeen.has(id)) return;
+  coverSeen.add(id);
+  coverQueue.push(id);
+  nextCover();
+}
+async function nextCover() {
+  if (coversBusy >= 2 || !coverQueue.length) return;
+  coversBusy++;
+  const id = coverQueue.shift();
+  const v = document.createElement('video');
+  try {
+    const blob = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('timeout')), 30000);
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'auto';
+      v.onerror = () => { clearTimeout(timer); reject(new Error('video')); };
+      v.onloadeddata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); };
+      v.onseeked = () => {
+        clearTimeout(timer);
+        const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(v.videoWidth * k));
+        c.height = Math.max(1, Math.round(v.videoHeight * k));
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas'))), 'image/jpeg', 0.8);
+      };
+      v.src = `/api/jobs/${id}/video`;
+    });
+    await api('PUT', `/api/jobs/${id}/poster`, blob, { raw: true, headers: { 'Content-Type': 'image/jpeg' } });
+    const j = findJob(id);
+    if (j) j.hasPoster = true;
+    for (const el of $$(`[data-play="${id}"]`)) {
+      if (!$('img', el)) el.insertAdjacentHTML('afterbegin', `<img src="/api/jobs/${id}/poster" alt="" />`);
+    }
+  } catch {
+    /* no cover: the card still plays */
+  } finally {
+    v.removeAttribute('src');
+    v.load();
+    coversBusy--;
+    nextCover();
+  }
+}
+
+const cardWatch = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    cardWatch.unobserve(e.target);
+    const j = findJob(e.target.dataset.job);
+    if (!j) continue;
+    if (j.status === 'failed') loadAlts(j.id);
+    else if (j.status === 'completed' && j.hasVideo && !j.hasPoster) queueCover(j.id);
+  }
+}, { rootMargin: '200px' });
+const watchCards = () => $$('[data-job]').forEach((el) => cardWatch.observe(el));
+
 /** Re-render only the cards whose status/progress changed, so playing videos are not interrupted. */
 function updateJobCards() {
   updateNowPanel();
   const grid = $('[data-jobs-grid]');
   if (!grid) return;
   const limit = Number(grid.dataset.limit) || Infinity;
-  const jobs = (grid.dataset.filtered ? videoJobs() : state.jobs).slice(0, limit);
-  if (grid.dataset.filtered && $('#videosChips')) $('#videosChips').innerHTML = videosChips();
+  if (grid.dataset.filtered) syncArchive();
+  const jobs = (grid.dataset.filtered ? archive.jobs : state.jobs).slice(0, limit);
   const existing = new Map($$('[data-job]', grid).map((el) => [el.dataset.job, el]));
-  if (jobs.some((j) => !existing.has(j.id)) || existing.size !== jobs.length) {
-    grid.innerHTML = jobs.map(jobCard).join('');
-    return;
+  // New cards go in, gone ones go out; the others stay where they are, so a playing video plays on.
+  const want = new Set(jobs.map((j) => j.id));
+  for (const [id, el] of existing) if (!want.has(id)) el.remove();
+  let prev = null;
+  for (const j of jobs) {
+    let el = existing.get(j.id);
+    if (!el) {
+      const box = document.createElement('template');
+      box.innerHTML = jobCard(j).trim();
+      el = box.content.firstElementChild;
+      if (prev) prev.after(el);
+      else grid.prepend(el);
+      existing.set(j.id, el);
+    }
+    prev = el;
   }
   for (const j of jobs) {
     const el = existing.get(j.id);
@@ -1136,6 +1270,13 @@ function updateJobCards() {
     const el2 = $('[data-elapsed]', el);
     if (el2) el2.textContent = elapsed(j);
   }
+  watchCards();
+}
+
+/** After a job was added or removed: the archive page may go from empty to a list and back. */
+function refreshCards() {
+  if (state.route === 'videos' && !$('[data-jobs-grid]')) renderVideos();
+  else updateJobCards();
 }
 
 // ------------------------------------------------------------------ «Сейчас создаётся»
@@ -1173,7 +1314,7 @@ function nowItem(j) {
   const p = j.params || {};
   return `<div class="now-item" data-now="${j.id}">
     <div class="now-head"><span class="now-prompt" title="${esc(cleanPrompt(j.prompt))}">${esc(cleanPrompt(j.prompt).slice(0, 90))}</span>
-      <span class="dim small nowrap" title="${esc(j.model)}">${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)} · ${esc(p.seconds)} ${t('common.sec')}</span></div>
+      <span class="dim small nowrap" title="${esc(j.model)}">${isReel(j) ? t('nav.reel') : `${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)} · ${esc(p.seconds)} ${t('common.sec')}`}</span></div>
     <div class="now-line"><span class="now-stage" title="${esc(t('now.stageOf', { n: stage + 1 }))}">${stage + 1}/4 · ${stageName}</span>
       ${j.retryAt || j.status === 'review' ? '' : `<div class="progress ${pct ? '' : 'indeterminate'}"><i style="width:${Math.max(4, pct)}%"></i></div>`}
       <span class="dim small now-note">${note}</span></div>
@@ -1306,15 +1447,38 @@ document.addEventListener('click', async (e) => {
   if (voiceBtn) {
     // Translate or voice this video on the «Озвучка» page.
     const ref = `j:${voiceBtn.dataset.voice}`;
-    const j = state.jobs.find((x) => x.id === voiceBtn.dataset.voice);
+    const j = findJob(voiceBtn.dataset.voice);
     state.voice = { ...(state.voice || {}), video: { ref, preview: refPreview(ref), name: j?.prompt || '' } };
     if (state.voice.mode === 'voice_text') state.voice.mode = 'voice_translation';
     location.hash = '#/voice';
     return;
   }
+  const play = e.target.closest('[data-play]');
+  if (play) {
+    const v = document.createElement('video');
+    Object.assign(v, { src: `/api/jobs/${play.dataset.play}/video`, controls: true, autoplay: true, playsInline: true });
+    play.replaceWith(v);
+    v.focus();
+    return;
+  }
+  const toReel = e.target.closest('[data-reeladd]');
+  if (toReel) {
+    const { addClip } = await import('./reel.js');
+    toast(t('job.toReelDone', { n: addClip({ ref: `j:${toReel.dataset.reeladd}`, kind: 'video', name: cleanPrompt(findJob(toReel.dataset.reeladd)?.prompt || '') }) }), 'ok');
+    return;
+  }
+  const editReel = e.target.closest('[data-reeledit]');
+  if (editReel) {
+    const j = findJob(editReel.dataset.reeledit);
+    const { openReel } = await import('./reel.js');
+    if (j && openReel(j)) location.hash = '#/reel';
+    return;
+  }
+  const altBtn = e.target.closest('[data-altmake]');
+  if (altBtn) return makeAlt(altBtn);
   const rep = e.target.closest('[data-repeat]');
   if (rep) {
-    const j = state.jobs.find((x) => x.id === rep.dataset.repeat);
+    const j = findJob(rep.dataset.repeat);
     if (!j) return;
     Object.assign(state.form, { model: j.model, prompt: j.prompt, seconds: j.params.seconds, ratio: j.params.ratio, resolution: j.params.resolution, frames: Boolean(j.params.frames) });
     // Files kept here come back; plain 888API links (older videos) live only 6 hours.
@@ -1353,13 +1517,15 @@ document.addEventListener('click', async (e) => {
         toast(t('job.found'), 'ok');
       } else {
         if (!confirm(t('job.dismissConfirm'))) return;
-        const kieJob = isKie(state.jobs.find((x) => x.id === id));
-        const pj = state.jobs.find((x) => x.id === id);
+        const pj = findJob(id);
+        const kieJob = isKie(pj);
         await api('POST', `/api/admin/jobs/${id}/refund`, { note: `Видео не создано (проверено в консоли ${kieJob ? 'kie.ai' : PROVIDER_NAMES[pj?.provider] || '888API'})` });
         ({ job } = await api('GET', `/api/jobs/${id}`));
       }
       const i = state.jobs.findIndex((x) => x.id === id);
       if (i >= 0 && job) state.jobs[i] = job;
+      const k = archive.jobs.findIndex((x) => x.id === id);
+      if (k >= 0 && job) archive.jobs[k] = job;
       updateJobCards();
       schedulePoll();
       if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
@@ -1376,7 +1542,9 @@ document.addEventListener('click', async (e) => {
     try {
       await api('DELETE', `/api/jobs/${del.dataset.delete}`);
       state.jobs = state.jobs.filter((j) => j.id !== del.dataset.delete);
+      archive.jobs = archive.jobs.filter((j) => j.id !== del.dataset.delete);
       updateJobCards();
+      refreshCounts();
     } catch (err) {
       toast(errText(err), 'error');
     }
@@ -1757,6 +1925,7 @@ function renderStudio() {
     </div>`;
 
   bindStudio();
+  watchCards();
 }
 
 const promptMax = (m) => m?.promptMax || 5000;
@@ -2016,7 +2185,7 @@ async function pickFromLibrary() {
     $('#libGrid', body).innerHTML = shown.length ? `<div class="lib-grid">${shown.map((a) => `
       <button type="button" class="lib-item ${on.has(a.ref) ? 'picked' : ''}" data-ref="${esc(a.ref)}" data-kind="${a.kind}" title="${esc(a.name || '')}">
         ${a.kind === 'image' ? `<img src="${esc(a.url)}" alt="" loading="lazy" />`
-          : a.kind === 'video' ? `<video src="${esc(a.url)}#t=0.1" muted preload="metadata"></video>`
+          : a.kind === 'video' ? (a.poster ? `<img src="${esc(a.poster)}" alt="" loading="lazy" />` : `<video src="${esc(a.url)}#t=0.1" muted preload="metadata"></video>`)
             : `<div class="ref-audio">${ic('music')}</div>`}
         <span>${esc((a.name || '').slice(0, 28))}</span>
       </button>`).join('')}</div>` : `<div class="empty">${t(folder ? 'studio.libFolderEmpty' : 'studio.libraryEmpty')}</div>`;
@@ -2363,7 +2532,6 @@ function openModelPicker() {
 }
 
 // ------------------------------------------------------------------ videos
-let videosLimit = 24;
 let videosFilter = 'all';
 let videosQuery = '';
 const VIDEO_FILTERS = {
@@ -2373,16 +2541,70 @@ const VIDEO_FILTERS = {
   failed: (j) => j.status === 'failed',
 };
 
-/** Jobs shown on «Мои видео»: the chosen filter and search applied. */
-function videoJobs() {
+/** «Мои видео»: the pages of the archive loaded so far; the server filters, searches and counts. */
+const archive = { jobs: [], cursor: null, counts: null, loading: false, seq: 0 };
+const VIDEOS_PAGE = 24;
+let videosWatch = null;
+
+const archiveUrl = (extra) => `/api/jobs?filter=${videosFilter}&q=${encodeURIComponent(videosQuery.trim())}${extra}`;
+const inArchive = (j) => {
   const q = videosQuery.trim().toLowerCase();
-  return state.jobs.filter(VIDEO_FILTERS[videosFilter] || VIDEO_FILTERS.all).filter((j) => !q || `${j.prompt} ${j.model}`.toLowerCase().includes(q));
+  return (VIDEO_FILTERS[videosFilter] || VIDEO_FILTERS.all)(j) && (!q || `${j.prompt} ${j.model}`.toLowerCase().includes(q));
+};
+
+/** The next page, or the first one after the filter or the search changed. */
+async function loadArchive(reset = false) {
+  if (!reset && (archive.loading || !archive.cursor)) return;
+  const seq = reset ? ++archive.seq : archive.seq;
+  archive.loading = true;
+  try {
+    const r = await api('GET', archiveUrl(`&limit=${VIDEOS_PAGE}${reset ? '' : `&cursor=${archive.cursor}`}`));
+    if (seq !== archive.seq) return; // an answer to an older search
+    const have = new Set(reset ? [] : archive.jobs.map((j) => j.id));
+    archive.jobs = [...(reset ? [] : archive.jobs), ...r.jobs.filter((j) => !have.has(j.id))];
+    archive.cursor = r.nextCursor;
+    if (r.counts) archive.counts = r.counts;
+  } catch (err) {
+    if (seq !== archive.seq) return;
+    toast(errText(err), 'error');
+    archive.failed = true;
+  } finally {
+    if (seq === archive.seq) archive.loading = false;
+  }
+  if (state.route !== 'videos') return;
+  if (reset) drawVideos();
+  else {
+    updateJobCards();
+    drawMore();
+  }
+}
+
+/** Bring the statuses and new videos of the studio's list into the archive on the screen. */
+function syncArchive() {
+  const fresh = new Map(state.jobs.map((j) => [j.id, j]));
+  const before = archive.jobs.map((j) => `${j.id}${j.status}`).join();
+  archive.jobs = archive.jobs.map((j) => fresh.get(j.id) || j).filter(inArchive);
+  const have = new Set(archive.jobs.map((j) => j.id));
+  // Only those newer than what is loaded: older ones come with their own page.
+  const oldest = archive.cursor ? archive.jobs.at(-1)?.createdAt ?? Infinity : 0;
+  archive.jobs.push(...state.jobs.filter((j) => !have.has(j.id) && j.createdAt >= oldest && inArchive(j)));
+  archive.jobs.sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1));
+  if (before !== archive.jobs.map((j) => `${j.id}${j.status}`).join()) refreshCounts();
+}
+
+async function refreshCounts() {
+  if (state.route !== 'videos') return;
+  const seq = archive.seq;
+  const r = await api('GET', archiveUrl('&limit=1')).catch(() => null);
+  if (!r || seq !== archive.seq) return;
+  archive.counts = r.counts;
+  if ($('#videosChips')) $('#videosChips').innerHTML = videosChips();
 }
 
 function videosChips() {
   return Object.keys(VIDEO_FILTERS)
     .map((k) => {
-      const n = state.jobs.filter(VIDEO_FILTERS[k]).length;
+      const n = archive.counts?.[k] ?? 0;
       return k === 'all' || n || k === videosFilter
         ? `<button class="chip ${k === videosFilter ? 'active' : ''}" data-vfilter="${k}" aria-pressed="${k === videosFilter}">${t(`videos.f.${k}`)} <span class="chip-n">${n}</span></button>`
         : '';
@@ -2390,15 +2612,33 @@ function videosChips() {
     .join('');
 }
 
+/** The end of the list: the next page comes by itself; the button is for when it could not. */
+function drawMore() {
+  const el = $('#videosMore');
+  if (!el) return;
+  videosWatch?.disconnect();
+  el.innerHTML = archive.cursor ? `<button class="btn btn-ghost" id="more">${t('videos.more')}</button>` : '';
+  if (!archive.cursor) return;
+  $('#more').addEventListener('click', () => { archive.failed = false; loadArchive(); });
+  if (archive.failed) return;
+  videosWatch = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && loadArchive(), { rootMargin: '600px' });
+  videosWatch.observe(el);
+}
+
 function drawVideos() {
-  const list = videoJobs();
-  const jobs = list.slice(0, videosLimit);
+  if (!$('#videosList')) return;
   $('#videosChips').innerHTML = videosChips();
-  $('#videosList').innerHTML = jobs.length
-    ? `<div class="jobs-grid" data-jobs-grid data-filtered="1" data-limit="${videosLimit}">${jobs.map(jobCard).join('')}</div>
-       ${list.length > videosLimit ? `<div style="text-align:center;margin-top:20px"><button class="btn btn-ghost" id="more">${t('videos.more')}</button></div>` : ''}`
+  $('#videosList').innerHTML = archive.jobs.length
+    ? `<div class="jobs-grid" data-jobs-grid data-filtered="1">${archive.jobs.map(jobCard).join('')}</div>
+       <div id="videosMore" style="text-align:center;margin-top:20px"></div>`
     : `<div class="empty"><div class="big">${ic('search')}</div><p class="muted">${t('videos.nothing')}</p></div>`;
-  $('#more')?.addEventListener('click', () => { videosLimit += 24; drawVideos(); });
+  drawMore();
+  watchCards();
+}
+
+function reloadVideos() {
+  archive.failed = false;
+  return loadArchive(true);
 }
 
 function renderVideos() {
@@ -2417,19 +2657,19 @@ function renderVideos() {
       <div class="chips" id="videosChips" role="group"></div>
       <input class="input input-sm" id="videosSearch" type="search" placeholder="${t('videos.search')}" value="${esc(videosQuery)}" />
     </div>
-    <div id="videosList"></div>`;
-  drawVideos();
+    <div id="videosList"><div class="muted">${t('common.loading')}</div></div>`;
+  reloadVideos();
   $('#videosChips').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-vfilter]');
     if (!b) return;
     videosFilter = b.dataset.vfilter;
-    videosLimit = 24;
-    drawVideos();
+    $('#videosChips').innerHTML = videosChips();
+    reloadVideos();
   });
   let timer;
   $('#videosSearch').addEventListener('input', (ev) => {
     clearTimeout(timer);
-    timer = setTimeout(() => { videosQuery = ev.target.value; videosLimit = 24; drawVideos(); }, 150);
+    timer = setTimeout(() => { videosQuery = ev.target.value; reloadVideos(); }, 250);
   });
 }
 
@@ -2978,7 +3218,8 @@ async function adminSettings(body) {
     adminSettings(body);
   };
   $('#setForm').addEventListener('submit', (e) => { e.preventDefault(); save().catch((err) => toast(errText(err), 'error')); });
-  aboutCard($('#setForm')).catch(() => {});
+  const form = $('#setForm');
+  aboutCard(form).catch(() => {}).then(() => form.isConnected && storageCard(form)).catch(() => {});
   $('#rateRefresh').addEventListener('click', () => save({ refreshRate: true }).catch((err) => toast(errText(err), 'error')));
 }
 
@@ -3982,11 +4223,51 @@ async function renderVoice() {
   });
 }
 
+async function renderReel() {
+  if (!state.user) return renderNeedLogin();
+  const app = $('#app');
+  const { mountReel } = await import('./reel.js');
+  if (state.route !== 'reel') return;
+  routeCleanup = mountReel(app, { api, esc, ic, toast, errText, openModal, closeModal, lang: () => lang, folderId: projectId,
+    onJob: (job) => { state.jobs.unshift(job); schedulePoll(); location.hash = '#/videos'; } });
+}
+
 // ------------------------------------------------------------------ router
 async function loadConfig() {
   state.config = await api('GET', '/api/config');
   updateBanner();
+  storageBanner();
   return state.config;
+}
+
+const gb = (n) => (n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} ${lang === 'uz' ? 'GB' : 'ГБ'}` : `${Math.round(n / 1024 ** 2)} ${lang === 'uz' ? 'MB' : 'МБ'}`);
+
+// Little space on the disk, or database copies that fail: the owner must know at once.
+function storageBanner() {
+  const s = state.config?.storage;
+  $('#diskBar')?.remove();
+  if (!s) return;
+  const text = [s.low && t('disk.low', { n: gb(s.freeBytes) }), s.backupError && t('disk.backup', { e: s.backupError })].filter(Boolean).join(' ');
+  $('#app').insertAdjacentHTML('beforebegin', `<div class="update-bar warn" id="diskBar" role="alert">${ic('alert')}<span>${esc(text)}</span><a href="#/admin">${t('disk.open')}</a></div>`);
+}
+
+// Settings → Storage: free space and the daily copies of the database.
+async function storageCard(after) {
+  const s = await api('GET', '/api/admin/storage');
+  const last = s.backups[0];
+  after.insertAdjacentHTML('afterend', `
+    <section class="card" style="margin-top:16px">
+      <h3 style="margin:0 0 10px">Хранилище и копии</h3>
+      <div class="about-grid">
+        ${s.freeBytes != null ? `<div class="about-k">Свободно на диске</div><div>${gb(s.freeBytes)}</div>` : ''}
+        <div class="about-k">Готовые видео</div><div>${gb(s.videos)}</div>
+        <div class="about-k">Медиатека</div><div>${gb(s.assets)}</div>
+        <div class="about-k">Копия базы</div><div>${last ? `${esc(new Date(last.at * 1000).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }))} · ${gb(last.size)} · хранится копий: ${s.backups.length} из ${s.keep}` : 'ещё нет'}</div>
+      </div>
+      ${s.backupError ? `<p class="error-text small">Последняя копия не создалась: ${esc(s.backupError)}</p>` : ''}
+      <div class="row" style="margin-top:12px;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="/api/admin/backup" download>Скачать копию базы</a>
+        <span class="dim small">Копия создаётся сама раз в день и лежит на этом же диске: время от времени скачивайте её себе. Внутри история, расходы и ключи сервисов — никому не передавайте. Видео в копию не входят.</span></div>
+    </section>`);
 }
 
 // A slim bar under the top bar when a newer version is out; closed per version.
@@ -4093,14 +4374,14 @@ function render() {
   const route = (location.hash.replace(/^#\/?/, '') || 'studio').split('?')[0];
   routeCleanup?.();
   routeCleanup = null;
-  state.route = ['studio', 'canvas', 'voice', 'videos', 'wallet', 'prices', 'admin', 'expenses', 'notices'].includes(route) ? route : 'studio';
+  state.route = ['studio', 'canvas', 'voice', 'reel', 'videos', 'wallet', 'prices', 'admin', 'expenses', 'notices'].includes(route) ? route : 'studio';
   if (PM() && state.route === 'wallet') state.route = 'expenses';
   if (!PM() && state.route === 'expenses') state.route = 'wallet';
   $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === state.route));
-  $('#tabMore')?.classList.toggle('active', ['prices', 'admin', 'notices'].includes(state.route));
+  $('#tabMore')?.classList.toggle('active', ['reel', 'prices', 'admin', 'notices'].includes(state.route));
   $('#tabMoreMenu')?.setAttribute('hidden', '');
   $('#tabMore')?.setAttribute('aria-expanded', 'false');
-  ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses, notices: renderNotices })[state.route]();
+  ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, reel: renderReel, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses, notices: renderNotices })[state.route]();
   schedulePoll();
 }
 

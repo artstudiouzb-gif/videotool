@@ -26,7 +26,8 @@ export async function notifyJob(id) {
   if (!db.prepare('UPDATE jobs SET notified_at = ? WHERE id = ? AND notified_at IS NULL').run(now(), id).changes) return;
 
   const p = JSON.parse(job.params || '{}');
-  const what = `${tg.escapeHtml(job.model)} · ${p.seconds || '?'} с`;
+  const local = job.provider === 'local'; // a reel made here, free
+  const what = `${tg.escapeHtml(local ? 'Монтаж' : job.model)} · ${p.seconds || '?'} с`;
   const prompt = String(job.prompt).replace(/\n\nReferences: [^\n]*$/, '');
   const short = tg.escapeHtml(prompt.length > 300 ? `${prompt.slice(0, 300)}…` : prompt);
   const origin = getSetting('site_origin', '');
@@ -46,7 +47,7 @@ export async function notifyJob(id) {
       await tg.sendMessage(user.tg_chat_id, text);
     } else {
       const reason = job.error ? `\n${tg.escapeHtml(String(job.error).slice(0, 300))}` : '';
-      const money = config.personalMode ? '\n888API за неудавшиеся задачи деньги не берёт или возвращает.' : '\nДеньги возвращены на баланс.';
+      const money = local ? '' : config.personalMode ? '\n888API за неудавшиеся задачи деньги не берёт или возвращает.' : '\nДеньги возвращены на баланс.';
       await tg.sendMessage(user.tg_chat_id, `⚠️ <b>Видео не получилось</b> · ${what}\n«${short}»${reason}${money}${link}`);
     }
   } catch (err) {

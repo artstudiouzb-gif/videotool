@@ -1844,7 +1844,7 @@ export function mountCanvas(root, ctx) {
         <div class="cv-scroll"><div class="cv-media-grid">${list.length
           ? list.map((m) => `<div class="cv-media-item" draggable="true" data-media='${esc(JSON.stringify(m))}' title="${esc(m.name || '')}">
               ${m.kind === 'image' ? `<img src="${esc(m.url)}" alt="" loading="lazy" draggable="false" />`
-                : m.kind === 'video' ? `<video src="${esc(m.url)}#t=0.5" muted preload="metadata"></video><span class="cv-badge">${ic('video')}</span>`
+                : m.kind === 'video' ? `${m.poster ? `<img src="${esc(m.poster)}" alt="" loading="lazy" draggable="false" />` : `<video src="${esc(m.url)}#t=0.5" muted preload="metadata"></video>`}<span class="cv-badge">${ic('video')}</span>`
                   : `<div class="cv-audio-thumb">${ic('music')}<small>${esc((m.name || '').slice(0, 24))}</small></div>`}
               ${m.ref.startsWith('a:') ? `<button class="cv-mini cv-media-del" data-mdel="${esc(m.id)}" title="${esc(t('cv.del'))}">✕</button>` : ''}
               <button class="cv-mini cv-media-move" data-mmove="${esc(m.ref)}" title="${esc(t('cv.f.move'))}" aria-label="${esc(t('cv.f.move'))}">${ic('folder')}</button>

@@ -26,6 +26,7 @@ import { router as canvasRouter } from './canvas.js';
 import { checkReferences } from './specRules.js';
 import * as notices from './notices.js';
 import { listJobs } from './archive.js';
+import * as reel from './reel.js';
 import * as posters from './posters.js';
 import * as backup from './backup.js';
 import { alternatives, createAlternative } from './alternatives.js';
@@ -41,7 +42,12 @@ if (config.trustProxy) app.set('trust proxy', 1);
 // Canvas boards are bigger than ordinary API calls.
 const jsonSmall = express.json({ limit: '200kb' });
 const jsonBoard = express.json({ limit: '2mb' });
-app.use((req, res, next) => (req.path.startsWith('/api/canvases/') ? jsonBoard : jsonSmall)(req, res, next));
+// A reel comes with its captions drawn as pictures.
+const jsonReel = express.json({ limit: '30mb' });
+app.use((req, res, next) => {
+  if (req.path === '/api/reels') return next(); // read after the sign-in check
+  return (req.path.startsWith('/api/canvases/') ? jsonBoard : jsonSmall)(req, res, next);
+});
 app.use('/api', compressJson);
 app.use(auth.sessionMiddleware);
 
@@ -315,6 +321,16 @@ app.put('/api/jobs/:id/poster', auth.requireUser, express.raw({ type: () => true
   posters.savePoster(row, req.body);
   res.json({ ok: true });
 });
+
+// «Монтаж»: clips → one video, made on this machine.
+app.get('/api/reels', auth.requireUser, wrap(async (req, res) => {
+  const again = Boolean(req.query.again) && auth.rateLimit(`ffmpeg:${req.user.id}`, 10, 60000);
+  res.json({ ready: Boolean(await reel.findFfmpeg(again)), platform: process.platform, maxClips: reel.MAX_CLIPS });
+}));
+app.post('/api/reels', auth.requireUser, jsonReel, wrap(async (req, res) => {
+  notify.rememberOrigin(req.get('origin'));
+  res.json({ job: await reel.createReel(req.user, req.body || {}) });
+}));
 
 /** A video whose create response was lost: look it up in the 888API usage log now. */
 app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
@@ -981,6 +997,7 @@ export async function start() {
   db.prepare(`UPDATE jobs SET status = 'review', error = 'Сервер перезапущен во время отправки' WHERE status = 'submitting'`).run();
   images.recoverInterrupted();
   audio.recoverInterrupted();
+  reel.recoverInterrupted();
 
   // Listen first: managed hosts (Hostinger) kill the app if listen() isn't called
   // within a few seconds, and the upstream refreshes below can be slow.

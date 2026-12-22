@@ -316,6 +316,15 @@ h3 { font-size: 16px; font-weight: 650; }
 .job:hover { border-color: rgba(178, 158, 255, 0.4); box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.12), 0 28px 60px -24px rgba(124, 92, 255, 0.45); }
 .job-media { position: relative; aspect-ratio: 16 / 9; background: #05030c; display: grid; place-items: center; overflow: hidden; }
 .job-media video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+/* The cover of a video: a picture until it is played. */
+.job-cover { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.job-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.job-cover:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.play-ic { position: relative; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(5, 3, 12, .62); border: 1px solid rgba(255, 255, 255, .28); transition: transform .15s, background .15s; }
+.play-ic svg { width: 26px; height: 26px; fill: #fff; }
+.job-cover:hover .play-ic { transform: scale(1.07); background: var(--accent); }
+.job-alt { display: flex; flex-wrap: wrap; gap: 6px; }
+.job-alt:empty { display: none; }
 .job-media .state { text-align: center; padding: 16px; color: var(--muted); font-size: 13.5px; }
 .job-media .job-review { max-width: 320px; }
 .job-media .review-note { margin-top: 10px; padding: 8px 10px; border-radius: 7px; background: rgba(124, 92, 255, .12); color: var(--text); line-height: 1.4; }
@@ -971,6 +980,7 @@ label.btn input[type=file] { display: none; }
 .about-update code { font-size: 12px; }
 .update-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 20px; font-size: 13px;
   background: color-mix(in srgb, var(--accent, #7c8cff) 12%, var(--bg, #111)); border-bottom: 1px solid color-mix(in srgb, var(--accent, #7c8cff) 30%, transparent); }
+.update-bar.warn { background: rgba(245, 158, 11, .14); border-bottom-color: rgba(245, 158, 11, .4); }
 .update-bar a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .update-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent, #7c8cff); flex: none; }
 .update-close { margin-left: auto; background: none; border: 0; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; opacity: .7; padding: 2px 6px; }
@@ -1073,3 +1083,55 @@ body.signed-out .nav, body.signed-out .tabbar, body.signed-out #loginBtn { displ
 #nfilter { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 #nfilter button { white-space: nowrap; }
 @media (max-width: 720px) { .notice-head { flex-wrap: wrap; } .notice-head #nfilter { flex: 1 1 100%; min-width: 0; } }
+
+/* ---------------------------------------------------------------- «Монтаж» (public/reel.js) */
+.reel-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.reel-main { display: grid; gap: 16px; min-width: 0; }
+.reel h3 { margin: 0 0 12px; }
+.reel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.reel-head h3 { margin: 0; }
+.reel-clips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.reel-clip { display: flex; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.reel-clip.active { border-color: var(--accent); background: rgba(124, 92, 255, .1); }
+.reel-thumb { position: relative; width: 64px; height: 64px; flex: none; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #05030c; color: var(--muted); cursor: pointer; }
+.reel-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.reel-thumb b { position: absolute; left: 4px; top: 4px; min-width: 18px; padding: 1px 5px; border-radius: 6px; font-size: 11px; background: rgba(5, 3, 12, .75); color: #fff; }
+.reel-clip-body { flex: 1; min-width: 0; }
+.reel-trim { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 6px; color: var(--muted); }
+.reel-trim .input { width: 76px; display: inline-block; }
+.reel-check { display: inline-flex; gap: 6px; align-items: center; }
+.reel-clip-act { display: flex; gap: 4px; flex: none; }
+.reel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.reel-grid .field { margin: 0; }
+.reel-grid .select { min-width: 0; flex: 1; }
+.reel-vol { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); }
+.reel-vol input { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.reel-warn { color: #fbbf24; margin: 10px 0 0; }
+.reel-warn:empty { display: none; }
+.reel-caprow { justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.reel-sticky { position: sticky; top: 84px; display: grid; gap: 12px; }
+.reel-view { position: relative; width: 100%; max-height: 52vh; margin: 0 auto; background: #05030c; border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
+.reel-view > * { grid-area: 1 / 1; }
+.reel-view img, .reel-view video { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.reel-view.contain img, .reel-view.contain video { object-fit: contain; }
+.reel-view canvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+.reel-cut { gap: 6px; }
+.reel-cut:empty { display: none; }
+.reel-cut .btn { flex: 1; }
+.reel-total { justify-content: space-between; }
+.reel-noff { max-width: 560px; }
+.reel-noff pre { padding: 12px; border-radius: 8px; background: #05030c; overflow-x: auto; }
+@media (max-width: 900px) {
+  .reel-cols { grid-template-columns: minmax(0, 1fr); }
+  .reel-sticky { position: static; }
+  .reel-clip { flex-wrap: wrap; }
+  .reel-clip-body { flex: 1 1 65%; }
+  .reel-clip-act { margin-left: auto; }
+}
+/* Eight pages in the top bar: tighter on laptops, and the menu scrolls rather than pushing «Выйти» off the screen. */
+@media (min-width: 721px) and (max-width: 1420px) {
+  .topbar .nav { gap: 15px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .topbar .nav a { font-size: 13.5px; flex: none; }
+  .topbar .topbar-right { flex: none; gap: 7px; }
+  .topbar .balance-val small { display: none; }
+}
