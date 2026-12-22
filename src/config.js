@@ -48,6 +48,13 @@ export const config = {
   brioiGroup: process.env.BRIOI_GROUP || 'auto', // the key's group; 'auto' picks the first that has the model
   lowBalanceBrioi: num(process.env.LOW_BALANCE_BRIOI, 20), // CNY
 
+  // «Улучшить» with the owner's own key (keys are set in Settings).
+  textAiBase: {
+    openai: (process.env.OPENAI_API_BASE || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+    anthropic: (process.env.ANTHROPIC_API_BASE || 'https://api.anthropic.com').replace(/\/+$/, ''),
+    google: (process.env.GOOGLE_AI_API_BASE || 'https://generativelanguage.googleapis.com/v1beta/openai').replace(/\/+$/, ''),
+  },
+
   // Fallback rate when there are no kie.ai top-ups recorded and the CBU rate is unavailable.
   usdUzsRate: num(process.env.USD_UZS_RATE, 12800),
 

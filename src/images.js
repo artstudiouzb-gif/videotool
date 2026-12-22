@@ -7,11 +7,12 @@ import * as api from './api888.js';
 import * as kie from './kie.js';
 import * as brioi from './brioi.js';
 import {
-  findModel, findImageModel, imagePriceUzs, imageCost, currentRate, rateFor, getWallet, getKieWallet, getBrioiWallet, textModel, textCostCny,
+  findModel, findImageModel, imagePriceUzs, imageCost, currentRate, rateFor, getWallet, getKieWallet, getBrioiWallet,
 } from './pricing.js';
 import { UserError, checkSpend, failAndRefund, getJob, kieRefusal } from './jobs.js';
 import { resolveRef, readRef, saveAsset, sniffImage, referenceUrl } from './media.js';
 import { openRemote } from './providers.js';
+import * as textAi from './textAi.js';
 import { systemPrompt, checkAnswer, correction, tidy } from './promptGuide.js';
 
 /** Validate canvas input against the model and build the request. */
@@ -385,21 +386,16 @@ export async function enhancePrompt(user, input) {
   if (text.length > 5000) throw new UserError('PROMPT_TOO_LONG', 'Текст слишком длинный');
   const ctx = enhanceContext(input);
   const { mode } = ctx;
-  const model = textModel();
-  if (!model) throw new UserError('NO_TEXT_MODEL', 'Для вашего ключа 888API нет текстовой модели (нужна группа с Gemini 4)', 503);
+  const ai = textAi.current();
+  if (!ai) throw new UserError('NO_TEXT_MODEL', 'Для вашего ключа 888API нет текстовой модели. Выберите другой ИИ: «Настройки» → «API-ключи» → «ИИ для „Улучшить“»', 503);
 
   let pictures = pictureParts(input.pictures, ctx);
   const usage = { prompt_tokens: 0, completion_tokens: 0 };
   let requestId = null;
   const ask = async (more = []) => {
-    const send = () => api.chatCompletion({
-      model: model.id,
-      messages: [
-        { role: 'system', content: systemPrompt(ctx) },
-        { role: 'user', content: pictures.length ? [{ type: 'text', text }, ...pictures] : text },
-        ...more,
-      ],
-      max_tokens: 4000, // room for models that think before they answer
+    const send = () => textAi.chat(ai, {
+      system: systemPrompt(ctx),
+      messages: [{ role: 'user', content: pictures.length ? [{ type: 'text', text }, ...pictures] : text }, ...more],
       temperature: mode === 'translate' ? 0.2 : 0.7,
     });
     let r;
@@ -411,15 +407,21 @@ export async function enhancePrompt(user, input) {
       pictures = [];
       r = await send();
     }
-    usage.prompt_tokens += Number(r.data?.usage?.prompt_tokens || 0);
-    usage.completion_tokens += Number(r.data?.usage?.completion_tokens || 0);
+    usage.prompt_tokens += Number(r.usage.prompt_tokens || 0);
+    usage.completion_tokens += Number(r.usage.completion_tokens || 0);
     requestId = r.requestId || requestId;
-    const said = String(r.data?.choices?.[0]?.message?.content || '').trim().replace(/^```\w*\n|\n?```$/g, '').trim();
+    const said = r.text.trim().replace(/^```\w*\n|\n?```$/g, '').trim();
     // The whole answer in quotes: take them off, but not those of a phrase inside it.
     return /^"[^"]*"$|^«[^»]*»$/.test(said) ? said.slice(1, -1).trim() : said;
   };
 
-  let out = await ask();
+  let out;
+  try {
+    out = await ask();
+  } catch (err) {
+    if (err instanceof textAi.TextAiError) throw new UserError('TEXT_AI', err.message, 502);
+    throw err;
+  }
   let bad = out ? checkAnswer(text, out, ctx) : null;
   if (bad) {
     // One more try with the mistakes named; the better answer stays.
@@ -430,8 +432,17 @@ export async function enhancePrompt(user, input) {
   }
   out = tidy(out, bad, ctx);
   if (!out) throw new UserError('EMPTY_ANSWER', 'Модель вернула пустой ответ, попробуйте ещё раз', 502);
+  // The owner's own key: the money is at that service, nothing to record here.
+  const own = ai.provider !== '888';
+  const reply = {
+    text: out,
+    model: ai.model,
+    saw: pictures.length / 2,
+    lostQuotes: bad?.quotes?.length ? bad.quotes : undefined,
+  };
+  if (own) return { ...reply, tokens: config.personalMode ? usage.prompt_tokens + usage.completion_tokens : undefined, via: ai.via };
   // Token cost is tiny, but the owner should see every yuan in «Расходы».
-  const cny = textCostCny(model, usage);
+  const cny = textAi.costOf(ai, usage);
   const rate = currentRate();
   const t = now();
   db.prepare(
@@ -440,7 +451,7 @@ export async function enhancePrompt(user, input) {
   ).run(
     crypto.randomUUID(),
     user.id,
-    model.id,
+    ai.model,
     text.slice(0, 500),
     JSON.stringify({ mode, usage }),
     config.personalMode ? Math.round(cny * rate) : 0, // resold service: prompt help is free for clients
@@ -451,11 +462,5 @@ export async function enhancePrompt(user, input) {
     t,
     requestId ? String(requestId).slice(0, 200) : null,
   );
-  return {
-    text: out,
-    model: model.id,
-    saw: pictures.length / 2,
-    lostQuotes: bad?.quotes?.length ? bad.quotes : undefined,
-    costCny: config.personalMode ? Math.round(cny * 10000) / 10000 : undefined,
-  };
+  return { ...reply, costCny: config.personalMode ? Math.round(cny * 10000) / 10000 : undefined };
 }

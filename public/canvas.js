@@ -21,7 +21,7 @@ const STR = {
     'cv.videoPh': 'Опишите видео: действие, камера, стиль… или подключите узел «Текст»',
     'cv.enhance': 'Улучшить', 'cv.enhanceTitle': 'ИИ посмотрит на подключённые картинки и видео и перепишет идею в промпт под выбранную модель',
     'cv.translate': 'EN', 'cv.translateTitle': 'Перевести на английский', 'cv.toLibrary': 'В библиотеку',
-    'cv.enhanced': 'Промпт улучшен (модель {m}{c})', 'cv.savedPrompt': 'Сохранено в «Промпты»',
+    'cv.tokens': 'токенов: {n}', 'cv.enhanced': 'Промпт улучшен (модель {m}{c})', 'cv.savedPrompt': 'Сохранено в «Промпты»',
     'cv.transparent': 'Прозрачный фон (PNG)',
     'cv.model': 'Модель', 'cv.channel': 'Канал', 'cv.from': 'от', 'cv.channels': 'каналов: {n}', 'cv.ratio': 'Кадр', 'cv.quality': 'Качество', 'cv.autoQuality': 'Авто', 'cv.duration': 'Длина',
     'cv.generate': 'Сгенерировать', 'cv.createVideo': 'Создать видео', 'cv.regenerate': 'Ещё вариант',
@@ -88,7 +88,7 @@ const STR = {
     'cv.videoPh': 'Videoni tasvirlang: harakat, kamera, uslub… yoki «Matn» tugunini ulang',
     'cv.enhance': 'Yaxshilash', 'cv.enhanceTitle': "Sun'iy intellekt ulangan rasm va videolarni ko'radi va g'oyani tanlangan modelga mos promptga aylantiradi",
     'cv.translate': 'EN', 'cv.translateTitle': 'Ingliz tiliga tarjima', 'cv.toLibrary': 'Kutubxonaga',
-    'cv.enhanced': 'Prompt yaxshilandi (model {m}{c})', 'cv.savedPrompt': '«Promptlar»ga saqlandi',
+    'cv.tokens': 'tokenlar: {n}', 'cv.enhanced': 'Prompt yaxshilandi (model {m}{c})', 'cv.savedPrompt': '«Promptlar»ga saqlandi',
     'cv.transparent': 'Shaffof fon (PNG)',
     'cv.model': 'Model', 'cv.channel': 'Kanal', 'cv.from': 'min.', 'cv.channels': 'kanallar: {n}', 'cv.ratio': 'Kadr', 'cv.quality': 'Sifat', 'cv.autoQuality': 'Avto', 'cv.duration': 'Davomiylik',
     'cv.generate': 'Yaratish', 'cv.createVideo': 'Video yaratish', 'cv.regenerate': 'Yana variant',
@@ -1380,7 +1380,7 @@ export function mountCanvas(root, ctx) {
       const context = mode === 'translate' ? {} : await enhanceContext(n);
       const r = await api('POST', '/api/prompt/enhance', { mode, ...context, text });
       n.data[field] = r.text;
-      toast(t('cv.enhanced', { m: r.model, c: r.costCny != null ? ` · ¥${r.costCny}` : '' }), 'ok');
+      toast(t('cv.enhanced', { m: r.model, c: r.costCny != null ? ` · ¥${r.costCny}` : r.tokens ? ` · ${t('cv.tokens', { n: r.tokens })}` : '' }), 'ok');
       changed();
     } catch (err) {
       toast(errText(err), 'error');

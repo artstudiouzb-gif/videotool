@@ -70,7 +70,7 @@ const I18N = {
     'studio.enhance': 'Улучшить', 'studio.enhanceTitle': 'ИИ посмотрит на ваши референсы и перепишет идею в промпт под выбранную модель и длину ролика',
     'studio.translate': 'EN', 'studio.translateTitle': 'Перевести на английский — модели лучше понимают английский',
     'studio.savePrompt': 'Сохранить', 'studio.myPrompts': 'Мои промпты', 'studio.undoEnhance': '↶ Вернуть',
-    'studio.enhanced': 'Готово (модель {m}{c}{s}). Не понравилось — «↶ Вернуть».', 'studio.saw': ' · просмотрено референсов: {n}', 'studio.lostQuotes': 'Проверьте фразы в кавычках: ИИ изменил {q}', 'studio.saved': 'Промпт сохранён в «Мои промпты»',
+    'studio.enhanced': 'Готово (модель {m}{c}{s}). Не понравилось — «↶ Вернуть».', 'studio.tokens': 'токенов: {n}', 'studio.saw': ' · просмотрено референсов: {n}', 'studio.lostQuotes': 'Проверьте фразы в кавычках: ИИ изменил {q}', 'studio.saved': 'Промпт сохранён в «Мои промпты»',
     'studio.promptsTitle': 'Мои промпты', 'studio.promptsEmpty': 'Сохранённых промптов пока нет. Нажмите «Сохранить» под описанием — или сохраните текст на холсте.',
     'studio.use': 'Вставить', 'studio.needText': 'Сначала напишите описание', 'studio.promptDelete': 'Удалить промпт?',
     'models.title': 'Выбор модели', 'models.all': 'Все', 'models.withPhoto': 'С фото', 'models.sortPrice': 'Дешевле',
@@ -260,7 +260,7 @@ const I18N = {
     'studio.enhance': 'Yaxshilash', 'studio.enhanceTitle': "Sun'iy intellekt referenslaringizni ko'radi va g'oyani tanlangan model va video uzunligiga mos promptga aylantiradi",
     'studio.translate': 'EN', 'studio.translateTitle': 'Ingliz tiliga tarjima — modellar inglizchani yaxshiroq tushunadi',
     'studio.savePrompt': 'Saqlash', 'studio.myPrompts': 'Promptlarim', 'studio.undoEnhance': '↶ Qaytarish',
-    'studio.enhanced': "Tayyor (model {m}{c}{s}). Yoqmasa — «↶ Qaytarish».", 'studio.saw': " · ko'rilgan referenslar: {n}", 'studio.lostQuotes': "Qo'shtirnoqdagi gaplarni tekshiring: {q} o'zgargan", 'studio.saved': 'Prompt «Promptlarim»ga saqlandi',
+    'studio.enhanced': "Tayyor (model {m}{c}{s}). Yoqmasa — «↶ Qaytarish».", 'studio.tokens': 'tokenlar: {n}', 'studio.saw': " · ko'rilgan referenslar: {n}", 'studio.lostQuotes': "Qo'shtirnoqdagi gaplarni tekshiring: {q} o'zgargan", 'studio.saved': 'Prompt «Promptlarim»ga saqlandi',
     'studio.promptsTitle': 'Promptlarim', 'studio.promptsEmpty': "Saqlangan promptlar hali yo'q. Tavsif ostidagi «Saqlash»ni bosing — yoki matnni xolstda saqlang.",
     'studio.use': "Qo'yish", 'studio.needText': 'Avval tavsif yozing', 'studio.promptDelete': "Prompt o'chirilsinmi?",
     'models.title': 'Model tanlash', 'models.all': 'Hammasi', 'models.withPhoto': 'Rasm bilan', 'models.sortPrice': 'Arzonroq',
@@ -1746,7 +1746,7 @@ async function enhanceStudioPrompt(mode, btn) {
     promptUndo = state.form.prompt;
     state.form.prompt = r.text.slice(0, promptMax(currentModel()));
     saveForm();
-    toast(t('studio.enhanced', { m: r.model, c: r.costCny != null ? ` · ¥${r.costCny}` : '', s: r.saw ? t('studio.saw', { n: r.saw }) : '' }), 'ok');
+    toast(t('studio.enhanced', { m: r.model, c: r.costCny != null ? ` · ¥${r.costCny}` : r.tokens ? ` · ${t('studio.tokens', { n: r.tokens })}` : '', s: r.saw ? t('studio.saw', { n: r.saw }) : '' }), 'ok');
     if (r.lostQuotes) toast(t('studio.lostQuotes', { q: r.lostQuotes.map((q) => `«${q}»`).join(', ') }), 'error', 9000);
     renderStudio();
   } catch (err) {
@@ -3399,7 +3399,9 @@ async function adminKeys(body) {
       <summary><strong>+ ${lang === 'uz' ? 'Boshqa servisni ulash' : 'Подключить другой сервис'}</strong>
         <span class="dim small">${keys.filter((k) => !keyShown(k)).map((k) => esc(k.name)).join(' · ')} — ${lang === 'uz' ? 'ixtiyoriy, asosiysi 888API' : 'необязательно, основной — 888API'}</span></summary>
       <div class="key-list" style="margin-top:12px">${keys.filter((k) => !keyShown(k)).map(card).join('')}</div>
-    </details>` : ''}`;
+    </details>` : ''}
+    <section class="card key-card" id="textAi" style="margin-top:14px"></section>`;
+  textAiCard($('#textAi', body)).catch((err) => { $('#textAi', body).innerHTML = `<span class="key-bad">${esc(errText(err))}</span>`; });
 
   const paint = (id) => {
     const el = $(`[data-key="${id}"] [data-status]`, body);
@@ -3450,6 +3452,88 @@ async function adminKeys(body) {
       }
     });
   }
+}
+
+/** «ИИ для „Улучшить“»: a model of 888API, or the owner's own key of another service. */
+async function textAiCard(box, st, view, note = '') {
+  st ||= await api('GET', '/api/admin/text-ai');
+  view ||= st.provider;
+  const own = st.own.find((o) => o.id === view);
+  let models = own ? [] : st.models888;
+  if (own?.set) {
+    box.setAttribute('aria-busy', 'true');
+    try {
+      ({ models } = await api('GET', `/api/admin/text-ai/${view}/models`));
+    } catch (err) {
+      note ||= errText(err);
+    }
+    box.removeAttribute('aria-busy');
+  }
+  if (!box.isConnected) return;
+  const active = st.provider === view;
+  const price = (m) => (m.inputPerM ? ` · ¥${+m.inputPerM.toFixed(2)} / ¥${+m.outputPerM.toFixed(2)} за 1 млн токенов` : '');
+  // A saved model stays in the list even if the service no longer names it.
+  const list = active && st.model && !models.some((m) => m.id === st.model) ? [{ id: st.model }, ...models] : models;
+  const nameNow = st.provider === '888' ? '888API' : st.own.find((o) => o.id === st.provider).name;
+  box.innerHTML = `
+    <div><h3 style="margin:0 0 4px">ИИ для «Улучшить»</h3>
+      <div class="dim small">Пишет промпты в студии и на холсте и смотрит на референсы. Сейчас: <strong>${st.now ? `${esc(st.now)} · ${esc(nameNow)}` : 'нет доступной модели'}</strong></div></div>
+    <div class="chips" role="group" aria-label="Сервис">
+      ${[{ id: '888', name: '888API' }, ...st.own].map((o) => `<button type="button" class="chip ${o.id === view ? 'active' : ''}" aria-pressed="${o.id === view}" data-ai="${o.id}">${esc(o.name)}</button>`).join('')}
+    </div>
+    ${own ? `
+      <div class="dim small">Оплата по токенам на вашем счёте у ${esc(own.name)}. Подписка (ChatGPT Plus, Claude Pro, Google AI Pro) ключа не даёт. Текст и уменьшенные копии референсов уходят в этот сервис.</div>
+      ${own.set ? `<div class="key-now"><code class="key-mask">${esc(own.masked)}</code></div>` : ''}
+      <form class="key-form" data-aikey autocomplete="off">
+        <input class="input" name="key" type="password" autocomplete="new-password" spellcheck="false" placeholder="${own.set ? 'Новый ключ, чтобы заменить' : 'Вставьте API-ключ'}" aria-label="API-ключ ${esc(own.name)}" />
+        <button class="btn ${own.set ? 'btn-ghost' : 'btn-primary'}" type="submit">${own.set ? 'Заменить' : 'Сохранить'}</button>
+        ${own.set ? '<button class="btn btn-ghost" type="button" data-aidel>Удалить</button>' : ''}
+        <a class="btn btn-ghost" href="${esc(own.site)}" target="_blank" rel="noopener">Получить ключ ↗</a>
+      </form>` : '<div class="dim small">Новый ключ не нужен: деньги списываются с баланса 888API.</div>'}
+    ${note ? `<div class="key-bad small" role="alert">${esc(note)}</div>` : ''}
+    ${!own || list.length ? `
+      <form class="key-form" data-aimodel>
+        <select class="select" name="model" aria-label="Модель" style="flex:1 1 260px;min-width:0">
+          ${own ? (active ? '' : '<option value="">Выберите модель</option>') : `<option value="">Автоматически: недорогая модель</option>`}
+          ${list.map((m) => `<option value="${esc(m.id)}" ${active && m.id === st.model ? 'selected' : ''}>${esc(m.name ? `${m.name} (${m.id})` : m.id)}${price(m)}</option>`).join('')}
+        </select>
+        <button class="btn btn-primary" type="submit">Использовать</button>
+      </form>` : ''}`;
+
+  $$('[data-ai]', box).forEach((b) => b.addEventListener('click', () => textAiCard(box, st, b.dataset.ai)));
+  const act = async (btn, fn) => {
+    btn.disabled = true;
+    try {
+      await fn();
+    } catch (err) {
+      toast(errText(err), 'error');
+      btn.disabled = false;
+    }
+  };
+  $('[data-aikey]', box)?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const key = e.target.key.value.trim();
+    if (!key) return e.target.key.focus();
+    act($('button[type=submit]', e.target), async () => {
+      const r = await api('PUT', `/api/admin/text-ai/${view}/key`, { key });
+      toast(r.problem ? `Ключ сохранён, но проверить не удалось: ${r.problem}` : 'Ключ работает. Выберите модель и нажмите «Использовать»', r.problem ? 'error' : 'ok');
+      await textAiCard(box, r, view);
+    });
+  });
+  $('[data-aidel]', box)?.addEventListener('click', (e) => {
+    if (!confirm(`Удалить ключ ${own.name}?${active ? ' «Улучшить» снова будет работать через 888API.' : ''}`)) return;
+    act(e.target, async () => textAiCard(box, await api('DELETE', `/api/admin/text-ai/${view}/key`), view));
+  });
+  $('[data-aimodel]', box)?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const model = e.target.model.value;
+    if (own && !model) return e.target.model.focus();
+    act($('button[type=submit]', e.target), async () => {
+      const r = await api('PUT', '/api/admin/text-ai', { provider: view, model });
+      toast(`«Улучшить» теперь работает на ${r.now || model}`, 'ok');
+      await textAiCard(box, r, view);
+    });
+  });
 }
 
 // ------------------------------------------------------------------ security: login via Telegram
