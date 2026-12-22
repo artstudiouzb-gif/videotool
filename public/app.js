@@ -4240,7 +4240,7 @@ async function loadConfig() {
   return state.config;
 }
 
-const gb = (n) => (n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} ${lang === 'uz' ? 'GB' : 'ГБ'}` : `${Math.round(n / 1024 ** 2)} ${lang === 'uz' ? 'MB' : 'МБ'}`);
+const gb = (n) => (n < 1024 ** 2 ? `${Math.ceil(n / 1024)} ${lang === 'uz' ? 'KB' : 'КБ'}` : n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} ${lang === 'uz' ? 'GB' : 'ГБ'}` : `${Math.round(n / 1024 ** 2)} ${lang === 'uz' ? 'MB' : 'МБ'}`);
 
 // Little space on the disk, or database copies that fail: the owner must know at once.
 function storageBanner() {
