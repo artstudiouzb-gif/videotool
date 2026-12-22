@@ -42,10 +42,13 @@ if (config.trustProxy) app.set('trust proxy', 1);
 // Canvas boards are bigger than ordinary API calls.
 const jsonSmall = express.json({ limit: '200kb' });
 const jsonBoard = express.json({ limit: '2mb' });
+// «Улучшить» brings small copies of the references.
+const jsonEnhance = express.json({ limit: '5mb' });
 // A reel comes with its captions drawn as pictures.
 const jsonReel = express.json({ limit: '60mb' });
 app.use((req, res, next) => {
   if (req.path === '/api/reels') return next(); // read after the sign-in check
+  if (req.path === '/api/prompt/enhance') return jsonEnhance(req, res, next);
   return (req.path.startsWith('/api/canvases/') ? jsonBoard : jsonSmall)(req, res, next);
 });
 app.use('/api', compressJson);

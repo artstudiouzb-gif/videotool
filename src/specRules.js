@@ -216,3 +216,27 @@ export function parseRecommendations(html) {
   const names = [...new Set(picks.length ? picks.map((p) => p.name) : codes)];
   return names.length ? { names, picks, publishedAt: at } : null;
 }
+
+/** What a reference is for (chosen in the studio): the words the model gets next to its tag. */
+export const REF_ROLES = {
+  image: {
+    person: 'the person: keep the same face, hair, build and clothes',
+    product: 'the product: keep the same shape, colours, label and logo',
+    place: 'the location: keep the place and its light',
+    style: 'the visual style only (palette, light, texture), not its objects',
+    pose: 'the pose and framing only, not the person or the place',
+  },
+  video: {
+    motion: 'the movement of the subject only',
+    camera: 'the camera movement and pace only',
+    edit: 'the source video to change: keep everything that is not mentioned',
+    style: 'the visual style only, not its objects',
+  },
+  audio: {
+    voice: 'the voice of the speaker',
+    speech: 'the exact speech, with lips in sync',
+    rhythm: 'the rhythm and mood',
+  },
+};
+
+export const rolePhrase = (kind, role) => (Object.hasOwn(REF_ROLES[kind] || {}, String(role)) ? REF_ROLES[kind][role] : '');

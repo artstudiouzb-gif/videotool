@@ -120,6 +120,40 @@ test('requests that make no sense are refused before any work', opt, async () =>
   cookie = mine;
 });
 
+test('loudness is brought to -14 LUFS, silence is left alone', opt, async () => {
+  ff('-f', 'lavfi', '-i', 'sine=300:d=2', '-af', 'volume=8dB', path.join(tmp, 'say.wav'));
+  ff('-f', 'lavfi', '-i', 'sine=5000:d=3', path.join(tmp, 'tune.wav'));
+  const say = await up('say.wav', 'audio/wav');
+  const tune = await up('tune.wav', 'audio/wav');
+  const build = async (o) => {
+    const job = await done((await call('POST', '/api/reels', { quality: '720P', clips: [{ ref: blue }, { ref: blue }], voice: { ref: say, volume: 100 }, music: { ref: tune, volume: 60 }, ...o })).data.job.id);
+    assert.equal(job.status, 'completed', job.error);
+    return job.id;
+  };
+  const made = await build({ level: true, cleanVoice: true, cleanClips: true });
+  const lufs = Number(/I:\s+(-[\d.]+) LUFS/.exec(String(spawnSync(FF, ['-i', path.join(dataDir, 'videos', `${made}.mp4`), '-af', 'ebur128', '-f', 'null', '-']).stderr).split('Summary:')[1])[1]);
+  assert.ok(Math.abs(lufs + 14) < 2, `${lufs} LUFS`);
+  // Nothing but silence: there is nothing to make louder.
+  const quiet = await done((await call('POST', '/api/reels', { quality: '720P', level: true, clips: [{ ref: blue, to: 1 }] })).data.job.id);
+  assert.equal(quiet.status, 'completed', quiet.error);
+});
+
+test('titles come and go at their times', opt, async () => {
+  ff('-f', 'lavfi', '-i', 'color=white:s=720x1280,format=rgba', '-frames:v', '1', path.join(tmp, 'cap.png'));
+  const png = `data:image/png;base64,${fs.readFileSync(path.join(tmp, 'cap.png')).toString('base64')}`;
+  const send = (titleFrames) => call('POST', '/api/reels', { quality: '720P', clips: [{ ref: blue }, { ref: blue }], titles: { head: { text: 'Привет' }, name: { text: 'Имя', at: 2 } }, titleFrames });
+  const job = await done((await send([{ from: 1, to: 2.5, move: 'up', png }, { from: 4, to: 6, move: 'left', png }])).data.job.id);
+  assert.equal(job.status, 'completed', job.error);
+  assert.equal(job.params.reel.titles.name.at, 2);
+  near(colour(job.id, 0.5), [0, 0, 255]);
+  near(colour(job.id, 1.8), [255, 255, 255]);
+  near(colour(job.id, 3), [0, 0, 255]);
+  near(colour(job.id, 5.8), [255, 255, 255]);
+  assert.equal((await send([{ from: 1, to: 1.2, png }])).status, 400);
+  assert.equal((await send([{ from: 1, to: 3, png: 'zzz' }])).status, 400);
+  assert.equal((await send(Array(4).fill({ from: 1, to: 3, png }))).status, 400);
+});
+
 test('a playlist dressed as a video cannot make ffmpeg open other files', opt, async () => {
   fs.writeFileSync(path.join(tmp, 'evil.mp4'), `#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nfile://${path.join(tmp, 'red.mp4')}\n#EXT-X-ENDLIST\n`);
   const ref = await up('evil.mp4', 'video/mp4');

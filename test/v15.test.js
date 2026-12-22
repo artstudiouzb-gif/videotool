@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { installFfmpeg, ffmpegFile } from '../src/ffmpeg.js';
-import { spokenText, captionFrames, timeCaptions } from '../public/reel.js';
+import { spokenText, captionFrames, timeCaptions, titleTimes } from '../public/reel.js';
 
 /** A zip with one deflated file, made by hand: Windows has no `zip`. */
 function zipOf(name, data) {
@@ -70,4 +70,11 @@ test('word by word: every word once, in order, filling the caption exactly', () 
   f.slice(1).forEach((x, i) => assert.ok(Math.abs(x.from - f[i].to) < 1e-9));
   assert.ok(Math.abs(f.at(-1).to - 6) < 1e-9);
   assert.equal(captionFrames(caps, false), caps);
+});
+
+test('titles: only those with a text, inside the reel', () => {
+  const t = { head: { text: 'A', sub: '' }, name: { text: 'B', sub: 'C', at: 4 }, end: { text: '', sub: '@x' } };
+  assert.deepEqual(titleTimes(t, 10).map((x) => [x.key, x.from, x.to]), [['head', 0, 3], ['name', 4, 8], ['end', 7, 10]]);
+  assert.deepEqual(titleTimes(t, 2).map((x) => [x.key, x.from, x.to]), [['head', 0, 2], ['end', 0, 2]]);
+  assert.deepEqual(titleTimes(undefined, 5), []);
 });

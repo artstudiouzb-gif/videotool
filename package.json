@@ -1,6 +1,6 @@
 {
   "name": "artstudio",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "ArtStudio — студия ИИ-видео и картинок на 888API, Brioi и kie.ai (устанавливается на свой сервер)",
   "private": true,
   "license": "SEE LICENSE IN LICENSE.md",
