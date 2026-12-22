@@ -13,10 +13,11 @@ import { resolveRef, assetPath, sniffImage, ownFolder, moveToFolder } from './me
 import { savePoster } from './posters.js';
 import { diskFree } from './backup.js';
 import { notifyJob } from './notify.js';
+import { ffmpegBuild, ffmpegFile, installFfmpeg } from './ffmpeg.js';
 
 export const MAX_CLIPS = 30;
 const MAX_TOTAL = 600; // seconds
-const MAX_CAPTIONS = 300;
+const MAX_CAPTIONS = 1500; // with word-by-word highlighting every word is one
 const FPS = 30;
 const JOIN = 0.5; // seconds of a transition
 const SIZES = {
@@ -54,24 +55,50 @@ function run(bin, args, { onTime, timeout = 30 * 60000, okCodes = [0] } = {}) {
   });
 }
 
+/** Can this ffmpeg do the work: H.264 and transitions? */
+async function works(bin) {
+  try {
+    const [enc, fil] = await Promise.all([run(bin, ['-encoders'], { timeout: 30000 }), run(bin, ['-filters'], { timeout: 30000 })]);
+    return /libx264/.test(enc.out) && /xfade/.test(fil.out + fil.err);
+  } catch {
+    return false;
+  }
+}
+
 let found = { at: 0, bin: null };
+let looking = null;
 /** The ffmpeg that can do the work (H.264 and transitions), or null. Looked for again after a minute without one. */
-export async function findFfmpeg(again = false) {
-  if (found.bin || (!again && Date.now() - found.at < 60000)) return found.bin;
-  found = { at: Date.now(), bin: null };
-  const exe = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-  for (const bin of [process.env.FFMPEG_PATH, path.join(config.dataDir, 'bin', exe), 'ffmpeg'].filter(Boolean)) {
-    try {
-      const [enc, fil] = await Promise.all([run(bin, ['-encoders'], { timeout: 15000 }), run(bin, ['-filters'], { timeout: 15000 })]);
-      if (/libx264/.test(enc.out) && /xfade/.test(fil.out + fil.err)) {
-        found.bin = bin;
+export function findFfmpeg(again = false) {
+  if (looking) return looking; // asked twice at once: both wait for the same check
+  if (found.bin || (!again && Date.now() - found.at < 60000)) return Promise.resolve(found.bin);
+  looking = (async () => {
+    let bin = null;
+    for (const x of [process.env.FFMPEG_PATH, ffmpegFile(config.dataDir), 'ffmpeg'].filter(Boolean)) {
+      if (await works(x)) {
+        bin = x;
         break;
       }
-    } catch {
-      /* not this one */
     }
-  }
-  return found.bin;
+    if (bin || !found.bin) found = { at: Date.now(), bin }; // the button may have installed one meanwhile
+    return found.bin;
+  })().finally(() => { looking = null; });
+  return looking;
+}
+
+let install = null; // { percent, error }
+/** What the page needs to offer «Установить»: the size of the download and how far it is. */
+export const installState = () => ({ mb: ffmpegBuild()?.mb || null, busy: Boolean(install && !install.error && install.percent < 100), percent: install?.percent || 0, error: install?.error || null });
+
+/** Start the download (asked by the administrator); the page follows it with installState(). */
+export function startInstall() {
+  if (installState().busy) return;
+  if (!ffmpegBuild()) throw new UserError('NO_BUILD', 'Для этого компьютера готовой сборки нет — установите ffmpeg по инструкции');
+  const free = diskFree();
+  if (free != null && free < 600 * 1024 ** 2) throw new UserError('DISK_FULL', 'Нужно 600 МБ свободного места на диске', 507);
+  const mine = install = { percent: 0, error: null };
+  installFfmpeg(config.dataDir, { works, onProgress: (p) => { if (p < 100) mine.percent = p; } })
+    .then((bin) => { found = { at: Date.now(), bin }; mine.percent = 100; })
+    .catch((err) => { console.warn('[ffmpeg]', err.message); mine.error = err.message; });
 }
 
 // Files come from uploads: only local files of known kinds, so a crafted "video" cannot make ffmpeg open links.
@@ -120,20 +147,46 @@ function parse(user, body) {
   return {
     ratio, quality, transition, fit: body.fit === 'contain' ? 'contain' : 'cover', clips,
     clipVolume: number(body.clipVolume, 0, 200, 100),
+    level: Boolean(body.level), cleanVoice: Boolean(body.cleanVoice), cleanClips: Boolean(body.cleanClips),
     voice: track(body.voice, 'Озвучка'), music: track(body.music, 'Музыка'),
+    titles: Object.fromEntries(['head', 'name', 'end'].map((k) => [k, {
+      text: String(body.titles?.[k]?.text || '').slice(0, 120), sub: String(body.titles?.[k]?.sub || '').slice(0, 120), at: number(body.titles?.[k]?.at, 0, MAX_TOTAL, 0),
+    }])),
     // The page's own text of the captions, so that «Изменить» brings the project back.
     captionText: String(body.captionText || '').slice(0, 20000), captionPos: String(body.captionPos || 'bottom').slice(0, 20),
+    captionStyle: {
+      look: String(body.captionStyle?.look || 'outline').slice(0, 20), color: String(body.captionStyle?.color || '').slice(0, 20),
+      size: String(body.captionStyle?.size || 'm').slice(0, 5), words: Boolean(body.captionStyle?.words),
+    },
   };
 }
 
+/** A whole transparent frame drawn by the page. */
+function framePng(data, [w, h], what) {
+  const png = Buffer.from(String(data || '').replace(/^data:image\/png;base64,/, ''), 'base64');
+  if (sniffImage(png) !== 'image/png' || png.length < 33 || png.readUInt32BE(16) !== w || png.readUInt32BE(20) !== h) throw bad(`${what} не читается`);
+  return png;
+}
+
+/** Titles: the heading, the name, the call at the end. Each slides in from below or from the left. */
+function parseTitles(list, size) {
+  if (list == null) return [];
+  if (!Array.isArray(list) || list.length > 3) throw bad('Не больше трёх титров');
+  return list.map((c) => {
+    const from = number(c?.from, 0, MAX_TOTAL, 0);
+    const to = number(c?.to, 0, MAX_TOTAL, 0);
+    if (to - from < 0.5) throw bad('Титр должен держаться хотя бы 0,5 секунды');
+    return { from, to, move: c.move === 'left' ? 'left' : 'up', png: framePng(c.png, size, 'Титр') };
+  });
+}
+
 /** Captions drawn by the page: whole-frame transparent PNGs with their times. */
-function parseCaptions(list, [w, h]) {
+function parseCaptions(list, size) {
   if (list == null) return [];
   if (!Array.isArray(list) || list.length > MAX_CAPTIONS) throw bad(`Не больше ${MAX_CAPTIONS} субтитров`);
   let last = 0;
   return list.map((c) => {
-    const png = Buffer.from(String(c?.png || '').replace(/^data:image\/png;base64,/, ''), 'base64');
-    if (sniffImage(png) !== 'image/png' || png.length < 33 || png.readUInt32BE(16) !== w || png.readUInt32BE(20) !== h) throw bad('Субтитр не читается');
+    const png = framePng(c?.png, size, 'Субтитр');
     const from = number(c.from, 0, MAX_TOTAL, 0);
     const to = number(c.to, 0, MAX_TOTAL, 0);
     if (!(to > from) || from < last - 0.001) throw bad('Субтитры должны идти по порядку и не накладываться');
@@ -151,6 +204,7 @@ export async function createReel(user, body) {
   if (!(await findFfmpeg())) throw new UserError('NO_FFMPEG', 'На этом компьютере нет ffmpeg — он нужен для сборки ролика', 503);
   const spec = parse(user, body);
   const captions = parseCaptions(body.captions, SIZES[spec.quality][spec.ratio]);
+  const titles = parseTitles(body.titleFrames, SIZES[spec.quality][spec.ratio]);
   if (db.prepare(`SELECT COUNT(*) AS c FROM jobs WHERE user_id = ? AND provider = 'local' AND status IN ('queued','in_progress')`).get(user.id).c >= 5) {
     throw new UserError('TOO_MANY', 'Уже собирается 5 роликов — дождитесь их', 429);
   }
@@ -164,7 +218,7 @@ export async function createReel(user, body) {
      VALUES(?, ?, 'video', 'reel', ?, ?, 'queued', 0, 0, 0, 'local', ?, ?)`,
   ).run(id, user.id, title, JSON.stringify({ ratio: spec.ratio, resolution: spec.quality, reel: spec }), now(), now());
   if (folder) moveToFolder(user.id, [`j:${id}`], folder);
-  queue.push({ id, user, spec, captions });
+  queue.push({ id, user, spec, captions, titles });
   next();
   return getJob(id);
 }
@@ -199,7 +253,19 @@ async function sourceFile(user, ref) {
   return file;
 }
 
-async function make({ id, user, spec, captions }, dir) {
+// A voice recorded at home: rumble and hiss out, quiet and loud words closer together.
+const CLEAN = 'highpass=f=70,afftdn=nr=12:nf=-45,acompressor=threshold=-24dB:ratio=3:attack=5:release=80:makeup=2';
+const LOUD = 'loudnorm=I=-14:TP=-1.5:LRA=11'; // what Instagram, TikTok and YouTube bring sound to
+
+/** Loudness is measured first, so that the whole mix is moved evenly. Null: silence or only noise, leave it. */
+async function measure(bin, args, filters) {
+  const { err } = await run(bin, [...args, '-filter_complex', `${filters.join(';')};[mix]${LOUD}:print_format=json[m]`, '-map', '[m]', '-f', 'null', '-']);
+  const m = JSON.parse(/\{[^{}]*"input_i"[^{}]*\}/.exec(err)?.[0] || '{}');
+  if (!(Number(m.input_i) > -45)) return null;
+  return `${LOUD}:measured_I=${Number(m.input_i)}:measured_TP=${Number(m.input_tp)}:measured_LRA=${Number(m.input_lra)}:measured_thresh=${Number(m.input_thresh)}:offset=${Number(m.target_offset)}:linear=true`;
+}
+
+async function make({ id, user, spec, captions, titles }, dir) {
   const bin = await findFfmpeg();
   const [w, h] = SIZES[spec.quality][spec.ratio];
   const setProgress = (p) => db.prepare(`UPDATE jobs SET status = 'in_progress', progress = ?, updated_at = ? WHERE id = ?`).run(Math.max(1, Math.min(99, Math.round(p))), now(), id);
@@ -245,19 +311,22 @@ async function make({ id, user, spec, captions }, dir) {
   // 2. Join, captions on top, sound mixed.
   const args = clips.flatMap((_, i) => input(path.join(dir, `${i}.mkv`)));
   let n = clips.length;
-  const f = [];
+  const f = []; // picture
+  const fa = []; // sound
   let v = '0:v';
   let a = '0:a';
   if (clips.length > 1 && join) {
     let at = 0;
     for (let i = 1; i < clips.length; i++) {
       at += clips[i - 1].seconds - join;
-      f.push(`[${v}][${i}:v]xfade=transition=${effect}:duration=${join}:offset=${at.toFixed(4)}[v${i}]`, `[${a}][${i}:a]acrossfade=d=${join}[a${i}]`);
+      f.push(`[${v}][${i}:v]xfade=transition=${effect}:duration=${join}:offset=${at.toFixed(4)}[v${i}]`);
+      fa.push(`[${a}][${i}:a]acrossfade=d=${join}[a${i}]`);
       v = `v${i}`;
       a = `a${i}`;
     }
   } else if (clips.length > 1) {
-    f.push(`${clips.map((_, i) => `[${i}:v][${i}:a]`).join('')}concat=n=${clips.length}:v=1:a=1[vj][aj]`);
+    f.push(`${clips.map((_, i) => `[${i}:v]`).join('')}concat=n=${clips.length}:v=1:a=0[vj]`);
+    fa.push(`${clips.map((_, i) => `[${i}:a]`).join('')}concat=n=${clips.length}:v=0:a=1[aj]`);
     v = 'vj';
     a = 'aj';
   }
@@ -282,8 +351,20 @@ async function make({ id, user, spec, captions }, dir) {
     v = 'vc';
     n++;
   }
+  for (const [i, c] of titles.filter((x) => x.from < total - 0.2).entries()) {
+    const png = path.join(dir, `t${i}.png`);
+    fs.writeFileSync(png, c.png);
+    const last = c.to >= total - 0.05; // the last one stays until the end
+    const len = Math.min(c.to, total + 0.5) - c.from;
+    args.push('-loop', '1', '-framerate', String(FPS), '-t', len.toFixed(3), ...input(png));
+    const slide = `${Math.round(h * 0.03)}*pow(1-min(max(t-${c.from.toFixed(3)},0)/0.45,1),3)`;
+    f.push(`[${n}:v]format=rgba,fade=t=in:st=0:d=0.35:alpha=1${last ? '' : `,fade=t=out:st=${(len - 0.3).toFixed(3)}:d=0.3:alpha=1`},setpts=PTS+${c.from.toFixed(3)}/TB[t${i}]`,
+      `[${v}][t${i}]overlay=x='${c.move === 'left' ? `-${slide}` : '0'}':y='${c.move === 'left' ? '0' : slide}':eof_action=pass:enable='gte(t,${c.from.toFixed(3)})'[vt${i}]`);
+    v = `vt${i}`;
+    n++;
+  }
   const sound = [];
-  f.push(`[${a}]volume=${spec.clipVolume / 100}[s0]`);
+  fa.push(`[${a}]${spec.cleanClips ? `${CLEAN},` : ''}volume=${spec.clipVolume / 100}[s0]`);
   sound.push('[s0]');
   for (const [name, track] of [['voice', spec.voice], ['music', spec.music]]) {
     if (!track) continue;
@@ -292,11 +373,14 @@ async function make({ id, user, spec, captions }, dir) {
     if (name === 'music') args.push('-stream_loop', '-1');
     args.push(...input(file));
     const fade = Math.min(1.5, total / 4);
-    f.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${track.volume / 100},apad,atrim=0:${total}${name === 'music' ? `,afade=t=out:st=${(total - fade).toFixed(3)}:d=${fade.toFixed(3)}` : ''}[${name}]`);
+    fa.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,${name === 'voice' && spec.cleanVoice ? `${CLEAN},aresample=48000,` : ''}volume=${track.volume / 100},apad,atrim=0:${total}${name === 'music' ? `,afade=t=out:st=${(total - fade).toFixed(3)}:d=${fade.toFixed(3)}` : ''}[${name}]`);
     sound.push(`[${name}]`);
     n++;
   }
-  f.push(`${sound.join('')}${sound.length > 1 ? `amix=inputs=${sound.length}:duration=first:normalize=0,` : ''}alimiter=limit=0.95:level=0[aout]`, `[${v}]format=yuv420p[vout]`);
+  fa.push(`${sound.join('')}${sound.length > 1 ? `amix=inputs=${sound.length}:duration=first:normalize=0` : 'anull'}[mix]`);
+  const loud = spec.level ? await measure(bin, args, fa) : null;
+  fa.push(`[mix]${loud ? `${loud},aresample=48000,` : ''}alimiter=limit=${loud ? 0.85 : 0.95}:level=0[aout]`);
+  f.push(...fa, `[${v}]format=yuv420p[vout]`);
   const out = path.join(dir, 'out.mp4');
   await run(bin, [...args, '-filter_complex', f.join(';'), '-map', '[vout]', '-map', '[aout]', '-t', String(total), '-r', String(FPS),
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-progress', 'pipe:1', '-y', out],

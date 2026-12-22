@@ -15,6 +15,12 @@ const TX = {
     name: 'Название', nameHint: 'Ролик', total: 'Длина ролика', make: 'Собрать ролик', making: 'Отправляем…', started: 'Ролик собирается — он появится в «Мои видео»',
     clear: 'Начать заново', clearAsk: 'Убрать все клипы и настройки?', full: 'Не больше {n} клипов', pickTitle: 'Добавить клипы', pickHint: 'Нажимайте по порядку. Можно добавить один файл несколько раз.', done: 'Готово', libEmpty: 'В медиатеке пока нет видео и картинок',
     noFf: 'Для сборки нужна бесплатная программа ffmpeg', noFfText: 'Её нужно установить один раз на компьютер, где работает ArtStudio, и перезапустить ArtStudio.', again: 'Проверить снова',
+    install: 'Установить ffmpeg ({n} МБ)', installText: 'Нажмите кнопку — программа сама скачает ffmpeg из каталога PyPI, проверит и установит в папку данных. Это нужно один раз.', installing: 'Скачиваем и проверяем…', installed: 'Готово, можно собирать ролики', byHand: 'Установить вручную', askAdmin: 'Попросите администратора открыть эту страницу и установить ffmpeg.',
+    fromVoice: 'Взять текст из озвучки', fromVoiceAsk: 'Заменить текст субтитров текстом озвучки?', style: 'Стиль', outline: 'Обводка', box: 'Плашка', plain: 'Тень', size: 'Размер', s: 'Мелкий', m: 'Средний', l: 'Крупный', color: 'Цвет', hiColor: 'Цвет слова', words: 'Выделять слова по очереди', tooMany: 'Слишком много субтитров с выделением слов. Выключите выделение или сократите текст.',
+    level: 'Ровная громкость для соцсетей', cleanVoice: 'Убрать шум в озвучке', cleanClips: 'Убрать шум в звуке клипов', levelHint: 'Как у Instagram, TikTok и YouTube: −14 LUFS',
+    titles: 'Титры', head: 'Заголовок в начале', name2: 'Имя и должность', end: 'Призыв в конце', headPh: 'Самарканд за 3 дня', headSub: 'Маршрут без спешки', namePh: 'Имя Фамилия', nameSub: 'Кто это', endPh: 'Подпишитесь', endSub: '@ваш_аккаунт', titleSub: 'Вторая строка', at: 'Показать на', titleColor: 'Цвет титров — как у субтитров.',
+    zones: 'Показать, что закроют кнопки Instagram и TikTok', zonesHint: 'Красное закроет приложение. В готовый ролик это не попадает, размеры приблизительные.',
+    playAll: 'Весь ролик', pause: 'Пауза', seek: 'Место в ролике', previewHint: 'Просмотр приблизительный: готовый ролик собирается точнее.',
     win: 'Откройте «Терминал» и выполните:', mac: 'Откройте «Терминал» и выполните (нужен Homebrew):', linux: 'Выполните на сервере:', stillNo: 'ffmpeg пока не найден',
     bad: 'Клип {n}: конец должен быть хотя бы на 0,5 с позже начала',
   },
@@ -32,6 +38,12 @@ const TX = {
     name: 'Nomi', nameHint: 'Rolik', total: 'Rolik uzunligi', make: "Rolikni yig'ish", making: 'Yuborilmoqda…', started: "Rolik yig'ilmoqda — «Videolarim»da chiqadi",
     clear: 'Boshidan boshlash', clearAsk: 'Barcha klip va sozlamalar olib tashlansinmi?', full: "{n} tadan ko'p klip bo'lmaydi", pickTitle: "Kliplar qo'shish", pickHint: "Tartib bilan bosing. Bitta faylni bir necha marta qo'shish mumkin.", done: 'Tayyor', libEmpty: "Mediatekada hali video va rasm yo'q",
     noFf: "Yig'ish uchun bepul ffmpeg dasturi kerak", noFfText: "Uni ArtStudio ishlaydigan kompyuterga bir marta o'rnatib, ArtStudio ni qayta ishga tushiring.", again: 'Qayta tekshirish',
+    install: "ffmpeg o'rnatish ({n} MB)", installText: "Tugmani bosing — dastur ffmpeg'ni PyPI katalogidan o'zi yuklab oladi, tekshiradi va ma'lumotlar papkasiga o'rnatadi. Bu bir marta kerak.", installing: 'Yuklab olinmoqda va tekshirilmoqda…', installed: "Tayyor, rolik yig'ish mumkin", byHand: "Qo'lda o'rnatish", askAdmin: "Administratordan shu sahifani ochib, ffmpeg o'rnatishni so'rang.",
+    fromVoice: 'Matnni ovozdan olish', fromVoiceAsk: 'Subtitr matni ovoz matni bilan almashtirilsinmi?', style: 'Uslub', outline: 'Kontur', box: 'Fonli', plain: 'Soya', size: "O'lcham", s: 'Kichik', m: "O'rta", l: 'Katta', color: 'Rang', hiColor: "So'z rangi", words: "So'zlarni navbat bilan ajratish", tooMany: "So'zlari ajratilgan subtitrlar juda ko'p. Ajratishni o'chiring yoki matnni qisqartiring.",
+    level: 'Ijtimoiy tarmoqlar uchun bir xil balandlik', cleanVoice: 'Ovozdagi shovqinni olib tashlash', cleanClips: 'Kliplar ovozidagi shovqinni olib tashlash', levelHint: 'Instagram, TikTok va YouTube kabi: −14 LUFS',
+    titles: 'Titrlar', head: 'Boshida sarlavha', name2: 'Ism va lavozim', end: 'Oxirida chaqiriq', headPh: 'Samarqand 3 kunda', headSub: 'Shoshilmasdan sayohat', namePh: 'Ism Familiya', nameSub: 'Kim', endPh: "Obuna bo'ling", endSub: '@akkauntingiz', titleSub: 'Ikkinchi qator', at: "Ko'rsatish vaqti", titleColor: 'Titrlar rangi — subtitrlarniki kabi.',
+    zones: "Instagram va TikTok tugmalari nimani yopishini ko'rsatish", zonesHint: "Qizil joyni ilova yopadi. Tayyor rolikka tushmaydi, o'lchamlar taxminiy.",
+    playAll: 'Butun rolik', pause: 'Pauza', seek: 'Rolikdagi joy', previewHint: "Ko'rish taxminiy: tayyor rolik aniqroq yig'iladi.",
     win: '«Terminal»ni oching va bajaring:', mac: '«Terminal»ni oching va bajaring (Homebrew kerak):', linux: 'Serverda bajaring:', stillNo: 'ffmpeg hali topilmadi',
     bad: "{n}-klip: oxiri boshidan kamida 0,5 s keyin bo'lishi kerak",
   },
@@ -39,7 +51,11 @@ const TX = {
 const INSTALL = { win32: ['win', 'winget install Gyan.FFmpeg'], darwin: ['mac', 'brew install ffmpeg'] };
 
 const KEY = 'vt_reel';
-const EMPTY = { title: '', ratio: '9:16', quality: '1080P', fit: 'cover', transition: 'none', clips: [], clipVolume: 100, voice: null, music: null, captionText: '', captionPos: 'bottom' };
+const EMPTY = { title: '', ratio: '9:16', quality: '1080P', fit: 'cover', transition: 'none', clips: [], clipVolume: 100, voice: null, music: null, captionText: '', captionPos: 'bottom', captionStyle: { look: 'outline', color: '#ffffff', size: 'm', words: false },
+  level: true, cleanVoice: false, cleanClips: false,
+  titles: { head: { text: '', sub: '' }, name: { text: '', sub: '', at: 3 }, end: { text: '', sub: '' } } };
+const COLORS = ['#ffffff', '#ffd60a', '#5dff9b', '#38e8ff', '#ff69c7', '#ff5f5f'];
+const MAX_FRAMES = 1500; // as on the server
 const SIZES = {
   '720P': { '9:16': [720, 1280], '16:9': [1280, 720], '1:1': [720, 720], '4:5': [720, 900] },
   '1080P': { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080], '4:5': [1080, 1350] },
@@ -121,37 +137,187 @@ export function timeCaptions(text, span) {
   });
 }
 
-function drawCaption(canvas, text, pos) {
+/** The words that are spoken, out of the request to the voice model: «Голосом @audio1 прочитай: «…»». */
+export function spokenText(prompt) {
+  const text = String(prompt || '');
+  const quoted = /«([\s\S]+)»/.exec(text) || /“([\s\S]+)”/.exec(text) || /"([\s\S]+)"/.exec(text);
+  const said = quoted ? quoted[1] : text.replace(/^[^:\n]*@(?:audio|video)\d+[^:\n]*:\s*/i, '').replace(/@(?:audio|video)\d+/gi, '');
+  // A sentence a line: each becomes a caption.
+  return said.replace(/([.!?…])[ \t]+(?=\S)/g, '$1\n').replace(/[ \t]+/g, ' ').split('\n').map((l) => l.trim()).filter((l) => /[\p{L}\p{N}]/u.test(l)).join('\n');
+}
+
+/** With `words` every word gets its own frame, longer words stay longer. */
+export function captionFrames(list, words) {
+  if (!words) return list;
+  return list.flatMap((c) => {
+    const all = c.text.split(/\s+/).filter(Boolean);
+    const sum = all.reduce((s, w) => s + w.length + 2, 0);
+    let t = c.from;
+    return all.map((w, i) => {
+      const from = t;
+      t = i === all.length - 1 ? c.to : t + ((c.to - c.from) * (w.length + 2)) / sum;
+      return { from, to: t, text: c.text, word: i };
+    });
+  });
+}
+
+const FONT = { s: 0.048, m: 0.06, l: 0.078 };
+function drawCaption(canvas, cap, pos, style) {
   const { width: w, height: h } = canvas;
   const g = canvas.getContext('2d');
   g.clearRect(0, 0, w, h);
-  const size = Math.round(Math.min(w, h) * 0.06);
+  if (!cap) return;
+  const size = Math.round(Math.min(w, h) * (FONT[style.size] || FONT.m));
   g.font = `700 ${size}px Onest, Arial, sans-serif`;
-  g.textAlign = 'center';
+  g.textAlign = 'left';
   g.textBaseline = 'middle';
   g.lineJoin = 'round';
-  const lines = [];
-  for (const row of text.split('\n')) {
-    let cur = '';
-    for (const word of row.split(/\s+/)) {
-      if (cur && g.measureText(`${cur} ${word}`).width > w * 0.84) {
+  // Between the edges of the frame; in a vertical video also left of the app's buttons.
+  const room = h > w * 1.5 && pos !== 'top' ? 0.66 : 0.84;
+  const lines = []; // each a list of words
+  for (const row of cap.text.split('\n')) {
+    let cur = [];
+    for (const word of row.split(/\s+/).filter(Boolean)) {
+      if (cur.length && g.measureText([...cur, word].join(' ')).width > w * room) {
         lines.push(cur);
-        cur = word;
-      } else cur = cur ? `${cur} ${word}` : word;
+        cur = [word];
+      } else cur.push(word);
     }
-    lines.push(cur);
+    if (cur.length) lines.push(cur);
   }
   const lh = size * 1.25;
+  const half = (lh * (lines.length - 1)) / 2;
   // The lowest part of a vertical video is under the app's own buttons.
-  const mid = pos === 'top' ? h * 0.14 + (lh * (lines.length - 1)) / 2 : pos === 'middle' ? h / 2 : h * (h > w ? 0.78 : 0.88) - (lh * (lines.length - 1)) / 2;
-  lines.forEach((l, i) => {
-    const y = mid + (i - (lines.length - 1) / 2) * lh;
-    g.lineWidth = size * 0.22;
-    g.strokeStyle = 'rgba(0,0,0,.85)';
-    g.strokeText(l, w / 2, y, w * 0.94);
-    g.fillStyle = '#fff';
-    g.fillText(l, w / 2, y, w * 0.94);
+  const mid = pos === 'top' ? h * 0.14 + half : pos === 'middle' ? h / 2 : h * (h > w ? 0.755 : 0.88) - half;
+  const rows = lines.map((l, i) => {
+    const text = l.join(' ');
+    const width = Math.min(g.measureText(text).width, w * 0.94);
+    return { l, text, width, x: (w - width) / 2, y: mid - half + i * lh };
   });
+  if (style.look === 'box') {
+    const wide = Math.max(...rows.map((r) => r.width)) + size * 0.9;
+    g.fillStyle = 'rgba(5,3,12,.78)';
+    g.beginPath();
+    g.roundRect((w - wide) / 2, mid - half - lh * 0.72, wide, lines.length * lh + lh * 0.44, size * 0.35);
+    g.fill();
+  }
+  const lit = COLORS.includes(style.color) ? style.color : '#ffffff';
+  let n = 0;
+  for (const r of rows) {
+    if (style.look === 'outline') {
+      g.lineWidth = size * 0.22;
+      g.strokeStyle = 'rgba(0,0,0,.85)';
+      g.strokeText(r.text, r.x, r.y, r.width);
+    }
+    if (style.look === 'plain') Object.assign(g, { shadowColor: 'rgba(0,0,0,.9)', shadowBlur: size * 0.25, shadowOffsetY: size * 0.05 });
+    g.fillStyle = cap.word == null ? lit : '#ffffff';
+    g.fillText(r.text, r.x, r.y, r.width);
+    g.shadowColor = 'transparent';
+    if (cap.word >= n && cap.word < n + r.l.length) {
+      const before = r.l.slice(0, cap.word - n).map((x) => `${x} `).join('');
+      g.fillStyle = lit === '#ffffff' ? '#ffd60a' : lit;
+      g.fillText(r.l[cap.word - n], r.x + g.measureText(before).width, r.y);
+    }
+    n += r.l.length;
+  }
+}
+
+// ---------------------------------------------------------------- titles
+
+const SHOW = { head: 3, name: 4, end: 3 }; // seconds
+/** Titles that have a text, with their times in a reel of `total` seconds. */
+export function titleTimes(titles, total) {
+  const out = [];
+  for (const k of ['head', 'name', 'end']) {
+    const x = titles?.[k];
+    if (!x?.text?.trim() && !x?.sub?.trim()) continue;
+    const from = k === 'head' ? 0 : k === 'name' ? Math.max(0, Number(x.at) || 0) : Math.max(0, total - SHOW.end);
+    const to = Math.min(total, from + SHOW[k]);
+    if (to - from >= 0.5) out.push({ key: k, from, to, text: (x.text || '').trim(), sub: (x.sub || '').trim(), move: k === 'name' ? 'left' : 'up' });
+  }
+  return out;
+}
+
+/** Break a text into lines and shrink it until it has no more than `max` lines, none wider than `room`. */
+function fitText(g, text, font, size, room, max) {
+  for (let s = size; ; s *= 0.92) {
+    g.font = font(Math.round(s));
+    const lines = [];
+    for (const word of text.split(/\s+/).filter(Boolean)) {
+      const next = lines.length ? `${lines.at(-1)} ${word}` : word;
+      if (lines.length && g.measureText(next).width <= room) lines[lines.length - 1] = next;
+      else lines.push(word);
+    }
+    if ((lines.length <= max && lines.every((l) => g.measureText(l).width <= room)) || s < size * 0.4) return { lines, size: Math.round(s) };
+  }
+}
+
+function drawTitle(canvas, c, color) {
+  const { width: w, height: h } = canvas;
+  const g = canvas.getContext('2d');
+  const u = Math.min(w, h);
+  const accent = color === '#ffffff' ? '#ffd60a' : color;
+  const big = (s) => `700 ${s}px Unbounded, Onest, Arial, sans-serif`;
+  const small = (s) => `600 ${s}px Onest, Arial, sans-serif`;
+  g.clearRect(0, 0, w, h);
+  g.textBaseline = 'middle';
+  const shade = (on) => Object.assign(g, on ? { shadowColor: 'rgba(0,0,0,.75)', shadowBlur: u * 0.03, shadowOffsetY: u * 0.004 } : { shadowColor: 'transparent' });
+  if (c.key === 'name') {
+    const a = c.text ? fitText(g, c.text, small, u * 0.055, w * 0.6, 1) : { lines: [], size: 0 };
+    const aw = a.lines[0] ? g.measureText(a.lines[0]).width : 0;
+    const b = c.sub ? fitText(g, c.sub, small, u * 0.036, w * 0.6, 1) : { lines: [], size: 0 };
+    const bw = b.lines[0] ? g.measureText(b.lines[0]).width : 0;
+    const pad = u * 0.032;
+    const x = w * 0.06;
+    const tall = a.size * 1.2 + b.size * 1.35 + pad * 1.6;
+    const y = h * (h > w ? 0.56 : 0.64) - tall / 2;
+    g.fillStyle = 'rgba(5,3,12,.78)';
+    g.beginPath();
+    g.roundRect(x, y, Math.max(aw, bw) + pad * 2.4, tall, u * 0.018);
+    g.fill();
+    g.fillStyle = accent;
+    g.beginPath();
+    g.roundRect(x, y, u * 0.012, tall, u * 0.006);
+    g.fill();
+    g.textAlign = 'left';
+    g.fillStyle = '#fff';
+    g.font = small(a.size);
+    if (a.lines[0]) g.fillText(a.lines[0], x + pad * 1.3, y + pad * 0.8 + a.size * 0.6, w * 0.6);
+    g.fillStyle = 'rgba(255,255,255,.78)';
+    g.font = small(b.size);
+    if (b.lines[0]) g.fillText(b.lines[0], x + pad * 1.3, y + tall - pad * 0.8 - b.size * 0.6, w * 0.6);
+    return;
+  }
+  const end = c.key === 'end';
+  g.textAlign = 'center';
+  const a = c.text ? fitText(g, c.text, big, u * (end ? 0.07 : 0.1), w * (end ? 0.7 : 0.84), end ? 2 : 3) : { lines: [], size: 0 };
+  const lh = a.size * 1.16;
+  const wide = Math.max(0, ...a.lines.map((l) => g.measureText(l).width));
+  let y = h * (end ? 0.45 : h > w ? 0.27 : 0.4) - (lh * (a.lines.length - 1)) / 2;
+  if (end && a.lines.length) {
+    // The call to act looks like a button.
+    g.fillStyle = accent;
+    g.beginPath();
+    g.roundRect((w - wide) / 2 - u * 0.05, y - lh / 2 - u * 0.03, wide + u * 0.1, lh * a.lines.length + u * 0.06, u * 0.04);
+    g.fill();
+  }
+  shade(!end);
+  g.fillStyle = end ? '#0b0716' : '#fff';
+  for (const l of a.lines) {
+    g.fillText(l, w / 2, y, w * 0.9);
+    y += lh;
+  }
+  if (c.sub) {
+    shade(true);
+    const b = fitText(g, c.sub, small, u * 0.048, w * 0.8, 2);
+    g.fillStyle = end ? '#fff' : accent;
+    y += a.lines.length ? b.size * (end ? 1.1 : 0.35) : 0;
+    for (const l of b.lines) {
+      g.fillText(l, w / 2, y, w * 0.86);
+      y += b.size * 1.3;
+    }
+  }
+  shade(false);
 }
 
 // ---------------------------------------------------------------- the page
@@ -210,6 +376,44 @@ export function mountReel(app, ctx) {
     return v ? Math.min(v, total) : total;
   };
   const captions = () => (R.captionText.trim() ? timeCaptions(R.captionText, captionSpan()) : []);
+  const style = () => ({ ...EMPTY.captionStyle, ...R.captionStyle });
+  /** The text of the chosen voice, when the voice was made here from a text. */
+  const titles = () => titleTimes(R.titles, plan().total);
+  const drawnTitles = new Map(); // key → { sign, canvas }: drawn once, then only moved
+  function titleCanvas(c, w, h) {
+    const sign = JSON.stringify([c.text, c.sub, style().color, w, h, document.fonts.status]);
+    let d = drawnTitles.get(c.key);
+    if (d?.sign !== sign) {
+      const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      drawTitle(canvas, c, style().color);
+      drawnTitles.set(c.key, d = { sign, canvas });
+    }
+    return d.canvas;
+  }
+  /** The same movement as ffmpeg gives them. */
+  function showTitles(cv, at) {
+    const g = cv.getContext('2d');
+    const { total } = plan();
+    for (const c of titles()) {
+      if (at < c.from || at > c.to) continue;
+      const t = at - c.from;
+      const shift = cv.height * 0.03 * (1 - Math.min(1, t / 0.45)) ** 3;
+      g.globalAlpha = Math.min(1, t / 0.35, c.to >= total - 0.05 ? 1 : (c.to - at) / 0.3);
+      g.drawImage(titleCanvas(c, cv.width, cv.height), c.move === 'left' ? -shift : 0, c.move === 'left' ? 0 : shift);
+      g.globalAlpha = 1;
+    }
+  }
+  let zones = localStorage.getItem('vt_reel_zones') === '1';
+  const zonesHtml = () => (zones && R.ratio === '9:16' ? '<div class="reel-zones" aria-hidden="true"><i></i><i></i><i></i></div>' : '');
+  const check = (key, hint = '') => `<label class="reel-check small" ${hint ? `title="${esc(hint)}"` : ''}><input type="checkbox" data-opt="${key}" ${R[key] ? 'checked' : ''} /> ${tr(key)}</label>`;
+  const titleRow = (k, label) => {
+    const x = { ...EMPTY.titles[k], ...R.titles?.[k] };
+    return `<div class="field"><label class="label" for="reelT-${k}">${tr(label)}</label>
+      <input class="input" id="reelT-${k}" data-title="${k}" data-part="text" maxlength="120" value="${esc(x.text)}" placeholder="${esc(tr(`${k}Ph`))}" />
+      <input class="input" data-title="${k}" data-part="sub" maxlength="120" value="${esc(x.sub)}" placeholder="${esc(tr(`${k}Sub`))}" aria-label="${esc(tr('titleSub'))}" />
+      ${k === 'name' ? `<label class="small reel-at">${tr('at')} <input class="input input-sm" type="number" min="0" max="600" step="0.5" data-title="name" data-part="at" value="${x.at}" /> ${tr('sec')}</label>` : ''}</div>`;
+  };
+  const voiceText = () => spokenText(item(R.voice?.ref)?.said);
 
   // ---- drawing
   const seg = (key, options) => `<div class="chips" role="group">${options.map(([v, label]) => `<button type="button" class="chip ${R[key] === v ? 'active' : ''}" data-set="${key}" data-v="${v}" aria-pressed="${R[key] === v}">${esc(label)}</button>`).join('')}</div>`;
@@ -244,15 +448,35 @@ export function mountReel(app, ctx) {
       ${v ? `<label class="reel-vol small">${tr('volume')} <input type="range" min="0" max="200" step="5" value="${v.volume}" data-vol="${key}" /> <span>${v.volume}%</span></label>` : ''}</div>`;
   };
 
+  const styleSeg = (key, values) => `<div class="chips" role="group">${values.map((v) => `<button type="button" class="chip ${style()[key] === v ? 'active' : ''}" data-style="${key}" data-v="${v}" aria-pressed="${style()[key] === v}">${tr(v)}</button>`).join('')}</div>`;
+
+  function drawNoFf() {
+    const [k, cmd] = INSTALL[info.platform] || ['linux', 'sudo apt install -y ffmpeg'];
+    const { mb, busy: going, percent, error } = info.install || {};
+    const hand = `<p class="muted">${tr('noFfText')}</p><p class="small">${tr(k)}</p><pre>${esc(cmd)}</pre>
+      <button type="button" class="btn btn-ghost" data-again>${tr('again')}</button>`;
+    const auto = going
+      ? `<p class="muted" role="status">${tr('installing')} ${percent}%</p><div class="progress"><i style="width:${Math.max(4, percent)}%"></i></div>`
+      : `<p class="muted">${tr('installText')}</p>${error ? `<p class="reel-warn small" role="alert">${esc(error)}</p>` : ''}
+        <button type="button" class="btn btn-primary" data-install>${ic('download')}${tr('install', { n: mb })}</button>
+        <details class="reel-hand" ${error ? 'open' : ''}><summary class="small muted">${tr('byHand')}</summary>${hand}</details>`;
+    root.innerHTML = `<div class="page-head"><div><h1>${tr('title')}</h1></div></div>
+      <div class="card reel-noff"><h3>${tr('noFf')}</h3>${!ctx.admin() ? `<p class="muted">${tr('askAdmin')}</p>` : mb ? auto : hand}</div>`;
+    if (going) setTimeout(followInstall, 1000);
+  }
+  async function followInstall() {
+    if (!alive) return;
+    info = await api('GET', '/api/reels').catch(() => info);
+    if (info.ready) toast(tr('installed'), 'ok');
+    draw();
+  }
+
   function draw() {
     if (!alive) return;
+    stopPlay();
     sel = Math.max(0, Math.min(sel, R.clips.length - 1));
     if (info && !info.ready) {
-      const [k, cmd] = INSTALL[info.platform] || ['linux', 'sudo apt install -y ffmpeg'];
-      root.innerHTML = `<div class="page-head"><div><h1>${tr('title')}</h1></div></div>
-        <div class="card reel-noff"><h3>${tr('noFf')}</h3><p class="muted">${tr('noFfText')}</p><p class="small">${tr(k)}</p><pre>${esc(cmd)}</pre>
-        <button type="button" class="btn btn-primary" data-again>${tr('again')}</button></div>`;
-      return;
+      return drawNoFf();
     }
     root.innerHTML = `
       <div class="page-head"><div><h1>${tr('title')}</h1><p class="muted hide-m">${tr('subtitle')}</p></div>
@@ -270,15 +494,29 @@ export function mountReel(app, ctx) {
             <div class="field"><span class="label">${tr('transition')}</span>${seg('transition', ['none', 'fade', 'black'].map((x) => [x, tr(x)]))}</div></div></section>
           <section class="card"><h3>${tr('sound')}</h3><div class="reel-grid">${track('voice')}${track('music')}
             <div class="field"><span class="label">${tr('clipSound')}</span><label class="reel-vol small">${tr('volume')} <input type="range" min="0" max="200" step="5" value="${R.clipVolume}" data-vol="clip" /> <span>${R.clipVolume}%</span></label></div></div>
+            <div class="reel-opts">${check('level', tr('levelHint'))}${R.voice ? check('cleanVoice') : ''}${check('cleanClips')}</div>
             <p class="small reel-warn" id="reelWarn"></p></section>
+          <section class="card"><h3>${tr('titles')}</h3>
+            <div class="reel-grid reel-titles">${titleRow('head', 'head')}${titleRow('name', 'name2')}${titleRow('end', 'end')}</div>
+            <p class="dim small reel-tnote">${tr('titleColor')}</p></section>
           <section class="card"><h3>${tr('captions')}</h3>
             <p class="dim small" id="reelCapHint"></p>
+            ${voiceText() ? `<button type="button" class="btn btn-sm btn-ghost reel-fromvoice" data-fromvoice>${ic('mic')}${tr('fromVoice')}</button>` : ''}
             <textarea class="textarea" id="reelText" rows="5">${esc(R.captionText)}</textarea>
-            <div class="row reel-caprow">${seg('captionPos', ['bottom', 'middle', 'top'].map((x) => [x, tr(x)]))}<button type="button" class="btn btn-sm btn-ghost" data-exact>${ic('clock')}${tr('exact')}</button></div></section>
+            <div class="row reel-caprow">${seg('captionPos', ['bottom', 'middle', 'top'].map((x) => [x, tr(x)]))}<button type="button" class="btn btn-sm btn-ghost" data-exact>${ic('clock')}${tr('exact')}</button></div>
+            <div class="reel-grid reel-style">
+              <div class="field"><span class="label">${tr('style')}</span>${styleSeg('look', ['outline', 'box', 'plain'])}</div>
+              <div class="field"><span class="label">${tr('size')}</span>${styleSeg('size', ['s', 'm', 'l'])}</div>
+              <div class="field"><span class="label">${tr(style().words ? 'hiColor' : 'color')}</span><div class="reel-colors">${COLORS.map((c) => `<button type="button" class="reel-color ${style().color === c ? 'active' : ''}" data-style="color" data-v="${c}" style="background:${c}" aria-label="${c}" aria-pressed="${style().color === c}"></button>`).join('')}</div></div>
+              <label class="reel-check small"><input type="checkbox" data-words ${style().words ? 'checked' : ''} /> ${tr('words')}</label></div></section>
         </div>
         <aside class="reel-side"><div class="card reel-sticky">
           <div class="reel-view ${R.fit}" style="aspect-ratio:${R.ratio.replace(':', ' / ')}" id="reelView"></div>
+          <div class="reel-play" ${R.clips.length ? '' : 'hidden'}>
+            <button type="button" class="btn btn-sm" data-playall title="${tr('previewHint')}"></button>
+            <input type="range" id="reelSeek" min="0" max="1000" value="0" aria-label="${tr('seek')}" /><span class="small muted nowrap" id="reelTime"></span></div>
           <div class="row reel-cut" id="reelCut"></div>
+          ${R.ratio === '9:16' ? `<label class="reel-check small" title="${esc(tr('zonesHint'))}"><input type="checkbox" data-zones ${zones ? 'checked' : ''} /> ${tr('zones')}</label>` : ''}
           <div class="field"><label class="label" for="reelTitle">${tr('name')}</label><input class="input" id="reelTitle" maxlength="200" placeholder="${tr('nameHint')}" value="${esc(R.title)}" /></div>
           <div class="row reel-total"><span class="muted">${tr('total')}</span><b id="reelTotal"></b></div>
           <button type="button" class="btn btn-primary btn-block" data-make ${R.clips.length && !busy ? '' : 'disabled'}>${ic('film')}${tr(busy ? 'making' : 'make')}</button>
@@ -286,6 +524,7 @@ export function mountReel(app, ctx) {
       </div>`;
     drawView();
     refresh();
+    paintPlay();
   }
 
   /** The chosen clip in the reel's frame, with the caption of that moment. */
@@ -294,7 +533,7 @@ export function mountReel(app, ctx) {
     const box = $('#reelView');
     if (!box) return;
     box.innerHTML = c
-      ? `${c.kind === 'image' ? `<img src="${esc(srcOf(c.ref))}" alt="" />` : `<video src="${esc(srcOf(c.ref))}#t=${c.from || 0.1}" controls playsinline preload="metadata"></video>`}<canvas width="360" height="${Math.round((360 * SIZES['720P'][R.ratio][1]) / SIZES['720P'][R.ratio][0])}"></canvas>`
+      ? `${c.kind === 'image' ? `<img src="${esc(srcOf(c.ref))}" alt="" />` : `<video src="${esc(srcOf(c.ref))}#t=${c.from || 0.1}" controls playsinline preload="metadata"></video>`}<canvas width="360" height="${Math.round((360 * SIZES['720P'][R.ratio][1]) / SIZES['720P'][R.ratio][0])}"></canvas>${zonesHtml()}`
       : `<div class="muted small">${tr('choose')}</div>`;
     const v = box.querySelector('video');
     v?.addEventListener('timeupdate', caption);
@@ -308,8 +547,122 @@ export function mountReel(app, ctx) {
     if (!cv) return;
     const c = R.clips[sel];
     const at = plan().starts[sel] + Math.max(0, ($('#reelView video')?.currentTime || 0) - (c.from || 0));
-    const cap = captions().find((x) => at >= x.from && at < x.to);
-    drawCaption(cv, cap?.text || '', R.captionPos);
+    showCaption(cv, at);
+  }
+  const showCaption = (cv, at) => {
+    drawCaption(cv, captionFrames(captions(), style().words).find((x) => at >= x.from && at < x.to), R.captionPos, style());
+    showTitles(cv, at);
+  };
+
+  // ---- the whole reel, played from the clips themselves
+  let P = null; // { t, on, cur, els, raf, last, voice, music, plan }
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const canPlay = () => R.clips.length > 0 && R.clips.every((c) => clipLength(c) > 0);
+  function paintPlay() {
+    const b = $('[data-playall]');
+    if (!b) return;
+    b.disabled = !canPlay();
+    b.innerHTML = P?.on ? `❚❚ ${tr('pause')}` : `▶ ${tr('playAll')}`;
+    const { total } = plan();
+    $('#reelTime').textContent = `${clock(P?.t || 0)} / ${clock(total)}`;
+    if (document.activeElement !== $('#reelSeek') || P?.on) $('#reelSeek').value = total ? Math.round((1000 * (P?.t || 0)) / total) : 0;
+  }
+  function stopPlay() {
+    if (!P) return;
+    cancelAnimationFrame(P.raf);
+    for (const el of [...P.els.values(), P.voice, P.music]) if (el?.pause) { el.pause(); el.removeAttribute('src'); el.load(); }
+    P = null;
+  }
+  function pausePlay() {
+    P.on = false;
+    cancelAnimationFrame(P.raf);
+    for (const el of [...P.els.values(), P.voice, P.music]) el?.pause?.();
+    paintPlay();
+  }
+  function playFrom(t0) {
+    stopPlay();
+    const pl = plan();
+    const lens = R.clips.map(clipLength);
+    const join = R.transition !== 'none' && lens.length > 1 ? pl.starts[0] + lens[0] - pl.starts[1] : 0;
+    const box = $('#reelView');
+    const first = t0 >= pl.total - 0.1 ? 0 : t0;
+    box.innerHTML = '<div class="reel-black"></div><canvas width="360" height="' + Math.round((360 * SIZES['720P'][R.ratio][1]) / SIZES['720P'][R.ratio][0]) + `"></canvas>${zonesHtml()}`;
+    $('#reelCut').innerHTML = '';
+    const p = P = { t: first, on: true, cur: 0, els: new Map(), last: performance.now(), voice: null, music: null };
+    const ensure = (i) => {
+      const c = R.clips[i];
+      if (!c || p.els.has(i)) return p.els.get(i);
+      const el = document.createElement(c.kind === 'image' ? 'img' : 'video');
+      if (c.kind === 'video') {
+        Object.assign(el, { preload: 'auto', playsInline: true, muted: Boolean(c.mute), volume: Math.min(1, R.clipVolume / 100) });
+        el.currentTime = c.from || 0;
+      }
+      el.src = srcOf(c.ref);
+      el.style.opacity = 0;
+      box.insertBefore(el, box.querySelector('.reel-black'));
+      p.els.set(i, el);
+      return el;
+    };
+    const begin = (i, offset) => {
+      p.cur = i;
+      const el = ensure(i);
+      if (!el.play) return;
+      if (offset > 0.05) el.currentTime = (R.clips[i].from || 0) + offset;
+      el.play().catch(() => {});
+    };
+    for (const k of ['voice', 'music']) {
+      if (!R[k]) continue;
+      p[k] = new Audio(srcOf(R[k].ref));
+      p[k].volume = Math.min(1, R[k].volume / 100);
+      p[k].loop = k === 'music';
+    }
+    const sound = (el, k, moving) => {
+      if (!el) return;
+      const len = lengths.get(R[k].ref) || 0;
+      if (!moving || !len || (k === 'voice' && p.t >= len)) return el.pause();
+      const at = p.t % len;
+      if (Math.abs(el.currentTime - at) > 0.3) el.currentTime = at;
+      if (el.paused) el.play().catch(() => {});
+    };
+    begin(Math.max(0, pl.starts.findLastIndex((s) => s <= first)), first - pl.starts[Math.max(0, pl.starts.findLastIndex((s) => s <= first))]);
+    const tick = (time) => {
+      if (P !== p || !p.on) return;
+      if (!root.isConnected) return stopPlay();
+      const dt = Math.min(0.25, (time - p.last) / 1000);
+      p.last = time;
+      const c = R.clips[p.cur];
+      const el = p.els.get(p.cur);
+      // The clip itself is the clock, so a slow download only pauses the show.
+      const waits = el.play && !el.ended && (el.readyState < 3 || el.seeking);
+      if (!el.play || el.ended || el.error) p.t += dt;
+      else if (!waits) p.t = Math.max(p.t, pl.starts[p.cur] + el.currentTime - (c.from || 0));
+      if (p.t >= pl.total) {
+        p.t = pl.total;
+        pausePlay();
+        return;
+      }
+      if (p.cur + 1 < R.clips.length) {
+        if (p.t > pl.starts[p.cur + 1] - 4) ensure(p.cur + 1);
+        if (p.t >= pl.starts[p.cur + 1]) begin(p.cur + 1, 0);
+      }
+      const k = join && p.cur ? Math.min(1, (p.t - pl.starts[p.cur]) / join) : 1;
+      for (const [i, x] of p.els) {
+        if (i < p.cur && k >= 1) {
+          x.pause?.();
+          x.remove();
+          p.els.delete(i);
+        } else x.style.opacity = i > p.cur ? 0 : i < p.cur ? 1 : R.transition === 'black' ? Number(k > 0.5) : k;
+      }
+      box.querySelector('.reel-black').style.opacity = R.transition === 'black' && k < 1 ? 1 - Math.abs(2 * k - 1) : 0;
+      sound(p.voice, 'voice', !waits);
+      if (p.music) p.music.volume = Math.min(1, R.music.volume / 100);
+      sound(p.music, 'music', !waits);
+      showCaption(box.querySelector('canvas'), p.t);
+      paintPlay();
+      p.raf = requestAnimationFrame(tick);
+    };
+    p.raf = requestAnimationFrame(tick);
+    paintPlay();
   }
 
   /** Numbers that depend on the lengths of the files, without redrawing the inputs. */
@@ -324,7 +677,8 @@ export function mountReel(app, ctx) {
       const len = lengths.get(R.clips[el.dataset.i]?.ref);
       if (len) el.placeholder = n1(len);
     }
-    caption();
+    if (!P) caption();
+    paintPlay();
   }
   const change = () => { save(); draw(); };
 
@@ -364,6 +718,7 @@ export function mountReel(app, ctx) {
       }
     });
   }
+  const loadFonts = () => Promise.all(['700 40px Onest', '600 40px Onest', '700 40px Unbounded'].map((f) => document.fonts.load(f, 'Аа Ooʻ').catch(() => {})));
   async function make() {
     if (busy) return;
     const wrong = R.clips.findIndex((c) => c.kind === 'video' && c.to && c.to - (c.from || 0) < 0.5);
@@ -371,17 +726,27 @@ export function mountReel(app, ctx) {
     busy = true;
     draw();
     try {
-      await document.fonts.load('700 40px Onest', 'Аа Oo').catch(() => {});
+      await loadFonts();
       const [w, h] = SIZES[R.quality][R.ratio];
       const cv = document.createElement('canvas');
       cv.width = w;
       cv.height = h;
       const { total } = plan();
-      const caps = captions().filter((c) => !total || c.from < total).map((c) => {
-        drawCaption(cv, c.text, R.captionPos);
-        return { from: c.from, to: c.to, png: cv.toDataURL('image/png') };
+      const frames = captionFrames(captions().filter((c) => !total || c.from < total), style().words);
+      const caps = [];
+      let bytes = 0;
+      for (const [i, c] of frames.entries()) {
+        drawCaption(cv, c, R.captionPos, style());
+        caps.push({ from: c.from, to: c.to, png: cv.toDataURL('image/png') });
+        bytes += caps[i].png.length;
+        if (frames.length > MAX_FRAMES || bytes > 55e6) throw new Error(tr('tooMany'));
+        if (i % 20 === 19) await new Promise((f) => setTimeout(f)); // the page stays alive
+      }
+      const titleFrames = titles().map((c) => {
+        drawTitle(cv, c, style().color);
+        return { from: c.from, to: c.to, move: c.move, png: cv.toDataURL('image/png') };
       });
-      const { job } = await api('POST', '/api/reels', { ...R, clips: R.clips.map(({ ref, from, to, mute }) => ({ ref, from, to: to || null, mute })), captions: caps, folderId: ctx.folderId() || undefined });
+      const { job } = await api('POST', '/api/reels', { ...R, titleFrames, clips: R.clips.map(({ ref, from, to, mute }) => ({ ref, from, to: to || null, mute })), captions: caps, folderId: ctx.folderId() || undefined });
       toast(tr('started'), 'ok');
       ctx.onJob(job);
     } catch (err) {
@@ -397,6 +762,22 @@ export function mountReel(app, ctx) {
     if (!b) return;
     const d = b.dataset;
     if (d.set) { R[d.set] = d.v; return change(); }
+    if (d.style) { R.captionStyle = { ...style(), [d.style]: d.v }; return change(); }
+    if ('playall' in d) return P?.on ? pausePlay() : playFrom(P?.t || 0);
+    if ('fromvoice' in d) {
+      if (R.captionText.trim() && !confirm(tr('fromVoiceAsk'))) return;
+      R.captionText = voiceText();
+      return change();
+    }
+    if ('install' in d) {
+      b.disabled = true;
+      try {
+        info.install = (await api('POST', '/api/admin/ffmpeg')).install;
+      } catch (err) {
+        toast(errText(err), 'error', 8000);
+      }
+      return draw();
+    }
     if (d.sel != null) { sel = Number(d.sel); return draw(); }
     if (d.move) {
       const i = Number(d.i);
@@ -435,6 +816,10 @@ export function mountReel(app, ctx) {
       sel = Number(d.i);
       return change();
     }
+    if (d.opt) { R[d.opt] = el.checked; return save(); }
+    if ('zones' in d) { zones = el.checked; localStorage.setItem('vt_reel_zones', zones ? '1' : '0'); return draw(); }
+    if ('words' in d) { R.captionStyle = { ...style(), words: el.checked }; return change(); }
+    if (el.id === 'reelSeek') return playFrom((plan().total * el.value) / 1000);
     if (d.track) {
       R[d.track] = el.value ? { ref: el.value, volume: R[d.track]?.volume ?? (d.track === 'music' ? 30 : 100) } : null;
       measure(R[d.track]?.ref, 'audio');
@@ -459,7 +844,14 @@ export function mountReel(app, ctx) {
   });
   root.addEventListener('input', (e) => {
     const el = e.target;
-    if (el.id === 'reelText') { R.captionText = el.value; save(); caption(); }
+    if (el.id === 'reelText') { R.captionText = el.value; save(); if (!P) caption(); }
+    if (el.dataset.title) {
+      const k = el.dataset.title;
+      const v = el.dataset.part === 'at' ? Math.max(0, Number(el.value) || 0) : el.value;
+      R.titles = { ...EMPTY.titles, ...R.titles, [k]: { ...EMPTY.titles[k], ...R.titles?.[k], [el.dataset.part]: v } };
+      save();
+      if (!P) caption();
+    }
     if (el.id === 'reelTitle') { R.title = el.value; save(); }
     if (el.dataset.vol) {
       const v = Number(el.value);
@@ -484,7 +876,7 @@ export function mountReel(app, ctx) {
   });
 
   draw();
-  document.fonts.load('700 40px Onest', 'Аа Oo').then(() => alive && caption()).catch(() => {});
+  loadFonts().then(() => { drawnTitles.clear(); if (alive && !P) caption(); });
   Promise.all([api('GET', '/api/reels').then((r) => { info = r; }), loadLibrary()]).catch((err) => toast(errText(err), 'error')).finally(draw);
-  return () => { alive = false; };
+  return () => { stopPlay(); alive = false; };
 }

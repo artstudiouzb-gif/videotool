@@ -5,6 +5,7 @@ import { config } from './config.js';
 import { db, now } from './db.js';
 import * as auth from './auth.js';
 import * as pricing from './pricing.js';
+import * as textAi from './textAi.js';
 import { enabled as providerOn } from './providers.js';
 import * as images from './images.js';
 import * as media from './media.js';
@@ -18,8 +19,7 @@ router.use(['/image-models', '/images', '/prompt', '/assets', '/canvases', '/pro
 // ---------------------------------------------------------------- catalog & generation
 
 router.get('/image-models', (_req, res) => {
-  const text = pricing.textModel();
-  res.json({ models: pricing.publicImageCatalog(), textModel: text ? text.id : null });
+  res.json({ models: pricing.publicImageCatalog(), textModel: textAi.current()?.model || null });
 });
 
 router.post('/images/quote', (req, res) => res.json(images.quoteImage(req.user, req.body)));
@@ -35,7 +35,7 @@ router.post('/images', wrap(async (req, res) => {
 }));
 
 router.post('/prompt/enhance', wrap(async (req, res) => {
-  if (!config.apiKey) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
+  if (!textAi.current() && !config.apiKey) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
   if (!auth.rateLimit(`enh:${req.user.id}`, 40, 3600000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, попробуйте позже' });
   res.json(await images.enhancePrompt(req.user, req.body));
 }));

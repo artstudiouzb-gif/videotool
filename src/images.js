@@ -7,11 +7,13 @@ import * as api from './api888.js';
 import * as kie from './kie.js';
 import * as brioi from './brioi.js';
 import {
-  findImageModel, imagePriceUzs, imageCost, currentRate, rateFor, getWallet, getKieWallet, getBrioiWallet, textModel, textCostCny,
+  findModel, findImageModel, imagePriceUzs, imageCost, currentRate, rateFor, getWallet, getKieWallet, getBrioiWallet,
 } from './pricing.js';
 import { UserError, checkSpend, failAndRefund, getJob, kieRefusal } from './jobs.js';
 import { resolveRef, readRef, saveAsset, sniffImage, referenceUrl } from './media.js';
 import { openRemote } from './providers.js';
+import * as textAi from './textAi.js';
+import { systemPrompt, checkAnswer, correction, tidy } from './promptGuide.js';
 
 /** Validate canvas input against the model and build the request. */
 export function buildImageRequest(user, input) {
@@ -340,42 +342,107 @@ export function recoverInterrupted() {
 
 // ---------------------------------------------------------------- prompt help
 
-const SYSTEM = {
-  video:
-    'You are a prompt engineer for AI video generation models (Seedance, Wan, MiniMax, Sora). ' +
-    'Rewrite the user idea (any language: Russian, Uzbek, English) into one vivid, concrete English prompt: subject, action, setting, ' +
-    'camera movement and framing, lighting, mood, style. Keep every reference tag such as @image1, @video2, @audio1 exactly as written. ' +
-    'Do not invent text overlays. Answer with the prompt only, no quotes, no explanations, at most 120 words.',
-  image:
-    'You are a prompt engineer for AI image generation models (GPT Image, Gemini, Seedream). ' +
-    'Rewrite the user idea (any language: Russian, Uzbek, English) into one detailed English prompt: subject, composition, setting, ' +
-    'lighting, colors, lens or art style, quality cues. Keep reference tags such as @image1 exactly as written. ' +
-    'If the user asks for text in the picture, keep that text verbatim in quotes. Answer with the prompt only, at most 100 words.',
-  translate:
-    'Translate the user text into natural English suitable as a prompt for AI image and video models. ' +
-    'Keep reference tags such as @image1 exactly as written. Answer with the translation only.',
-};
+const MAX_PICTURES = 8;
+const PICTURE_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+
+/** What the page tells about the request the prompt is for: the model, the length, the references. */
+function enhanceContext(input) {
+  const mode = ['image', 'translate'].includes(input.mode) ? input.mode : 'video';
+  const id = String(input.model || '');
+  const model = (id && (mode === 'image' ? findImageModel(id) : findModel(id))) || null;
+  const count = (k) => Math.min(50, Math.max(0, Math.floor(Number(input.counts?.[k]) || 0)));
+  return {
+    mode,
+    model,
+    seconds: mode === 'video' && Number(input.seconds) > 0 ? Math.min(600, Number(input.seconds)) : 0,
+    ratio: /^(\d+:\d+|auto|adaptive)$/.test(input.ratio) ? input.ratio : '',
+    frames: Boolean(input.frames),
+    counts: { image: count('image'), video: count('video'), audio: count('audio') },
+    roles: input.roles && typeof input.roles === 'object' ? input.roles : {},
+    promptMax: model ? model.promptMax || 5000 : 0,
+  };
+}
+
+/** Small copies of the references, each after its tag, for the text model to look at. */
+function pictureParts(list, ctx) {
+  if (!Array.isArray(list) || ctx.mode === 'translate') return [];
+  const parts = [];
+  for (const p of list.slice(0, MAX_PICTURES)) {
+    const data = String(p?.data || '');
+    const m = /^@(image|video)(\d{1,2})$/.exec(String(p?.tag || ''));
+    if (!m || Number(m[2]) < 1 || Number(m[2]) > ctx.counts[m[1]] || data.length > 600000 || !PICTURE_RE.test(data)) continue;
+    const name = ctx.frames && m[1] === 'image' ? (m[2] === '1' ? 'First frame' : 'Last frame') : p.tag;
+    parts.push(
+      { type: 'text', text: m[1] === 'video' ? `${name} (moments of the video, left to right):` : `${name}:` },
+      { type: 'image_url', image_url: { url: data } },
+    );
+  }
+  return parts;
+}
 
 export async function enhancePrompt(user, input) {
   const text = String(input.text || '').trim();
   if (!text) throw new UserError('PROMPT_REQUIRED', 'Сначала напишите идею');
-  if (text.length > 4000) throw new UserError('PROMPT_TOO_LONG', 'Текст слишком длинный');
-  const mode = SYSTEM[input.mode] ? input.mode : 'video';
-  const model = textModel();
-  if (!model) throw new UserError('NO_TEXT_MODEL', 'Для вашего ключа 888API нет текстовой модели (нужна группа с Gemini 4)', 503);
-  const { data: res, requestId } = await api.chatCompletion({
-    model: model.id,
-    messages: [
-      { role: 'system', content: SYSTEM[mode] },
-      { role: 'user', content: text },
-    ],
-    max_tokens: 600,
-    temperature: mode === 'translate' ? 0.2 : 0.8,
-  });
-  const out = String(res?.choices?.[0]?.message?.content || '').trim().replace(/^["«]|["»]$/g, '');
+  if (text.length > 5000) throw new UserError('PROMPT_TOO_LONG', 'Текст слишком длинный');
+  const ctx = enhanceContext(input);
+  const { mode } = ctx;
+  const ai = textAi.current();
+  if (!ai) throw new UserError('NO_TEXT_MODEL', 'Для вашего ключа 888API нет текстовой модели. Выберите другой ИИ: «Настройки» → «API-ключи» → «ИИ для „Улучшить“»', 503);
+
+  let pictures = pictureParts(input.pictures, ctx);
+  const usage = { prompt_tokens: 0, completion_tokens: 0 };
+  let requestId = null;
+  const ask = async (more = []) => {
+    const send = () => textAi.chat(ai, {
+      system: systemPrompt(ctx),
+      messages: [{ role: 'user', content: pictures.length ? [{ type: 'text', text }, ...pictures] : text }, ...more],
+      temperature: mode === 'translate' ? 0.2 : 0.7,
+    });
+    let r;
+    try {
+      r = await send();
+    } catch (err) {
+      // The text model of this key may not take pictures: then the words alone (a refusal is free).
+      if (!pictures.length || ![400, 413, 415, 422].includes(err.status)) throw err;
+      pictures = [];
+      r = await send();
+    }
+    usage.prompt_tokens += Number(r.usage.prompt_tokens || 0);
+    usage.completion_tokens += Number(r.usage.completion_tokens || 0);
+    requestId = r.requestId || requestId;
+    const said = r.text.trim().replace(/^```\w*\n|\n?```$/g, '').trim();
+    // The whole answer in quotes: take them off, but not those of a phrase inside it.
+    return /^"[^"]*"$|^«[^»]*»$/.test(said) ? said.slice(1, -1).trim() : said;
+  };
+
+  let out;
+  try {
+    out = await ask();
+  } catch (err) {
+    if (err instanceof textAi.TextAiError) throw new UserError('TEXT_AI', err.message, 502);
+    throw err;
+  }
+  let bad = out ? checkAnswer(text, out, ctx) : null;
+  if (bad) {
+    // One more try with the mistakes named; the better answer stays.
+    const again = await ask([{ role: 'assistant', content: out }, { role: 'user', content: correction(bad, ctx) }]).catch(() => '');
+    const worse = (b) => (b ? b.lost.length + b.extra.length + b.quotes.length * 2 + (b.late ? 1 : 0) + (b.long ? 1 : 0) : 0);
+    const next = again ? checkAnswer(text, again, ctx) : bad;
+    if (again && worse(next) < worse(bad)) [out, bad] = [again, next];
+  }
+  out = tidy(out, bad, ctx);
   if (!out) throw new UserError('EMPTY_ANSWER', 'Модель вернула пустой ответ, попробуйте ещё раз', 502);
+  // The owner's own key: the money is at that service, nothing to record here.
+  const own = ai.provider !== '888';
+  const reply = {
+    text: out,
+    model: ai.model,
+    saw: pictures.length / 2,
+    lostQuotes: bad?.quotes?.length ? bad.quotes : undefined,
+  };
+  if (own) return { ...reply, tokens: config.personalMode ? usage.prompt_tokens + usage.completion_tokens : undefined, via: ai.via };
   // Token cost is tiny, but the owner should see every yuan in «Расходы».
-  const cny = textCostCny(model, res?.usage);
+  const cny = textAi.costOf(ai, usage);
   const rate = currentRate();
   const t = now();
   db.prepare(
@@ -384,9 +451,9 @@ export async function enhancePrompt(user, input) {
   ).run(
     crypto.randomUUID(),
     user.id,
-    model.id,
+    ai.model,
     text.slice(0, 500),
-    JSON.stringify({ mode, usage: res?.usage || null }),
+    JSON.stringify({ mode, usage }),
     config.personalMode ? Math.round(cny * rate) : 0, // resold service: prompt help is free for clients
     cny,
     rate,
@@ -395,5 +462,5 @@ export async function enhancePrompt(user, input) {
     t,
     requestId ? String(requestId).slice(0, 200) : null,
   );
-  return { text: out, model: model.id, costCny: config.personalMode ? Math.round(cny * 10000) / 10000 : undefined };
+  return { ...reply, costCny: config.personalMode ? Math.round(cny * 10000) / 10000 : undefined };
 }

@@ -2,6 +2,7 @@
 // Text feeds prompts, pictures/videos/audio feed references; generation runs through our API.
 import { checkReferences } from './specRules.js';
 import { ic } from './icons.js';
+import { refPictures } from './refPictures.js';
 
 const STR = {
   ru: {
@@ -18,9 +19,9 @@ const STR = {
     'cv.textPh': 'Напишите идею или промпт. Подключите этот узел к картинке или видео — текст станет их описанием.',
     'cv.imagePh': 'Опишите картинку… или подключите узел «Текст»',
     'cv.videoPh': 'Опишите видео: действие, камера, стиль… или подключите узел «Текст»',
-    'cv.enhance': 'Улучшить', 'cv.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт',
+    'cv.enhance': 'Улучшить', 'cv.enhanceTitle': 'ИИ посмотрит на подключённые картинки и видео и перепишет идею в промпт под выбранную модель',
     'cv.translate': 'EN', 'cv.translateTitle': 'Перевести на английский', 'cv.toLibrary': 'В библиотеку',
-    'cv.enhanced': 'Промпт улучшен (модель {m}{c})', 'cv.savedPrompt': 'Сохранено в «Промпты»',
+    'cv.tokens': 'токенов: {n}', 'cv.enhanced': 'Промпт улучшен (модель {m}{c})', 'cv.savedPrompt': 'Сохранено в «Промпты»',
     'cv.transparent': 'Прозрачный фон (PNG)',
     'cv.model': 'Модель', 'cv.channel': 'Канал', 'cv.from': 'от', 'cv.channels': 'каналов: {n}', 'cv.ratio': 'Кадр', 'cv.quality': 'Качество', 'cv.autoQuality': 'Авто', 'cv.duration': 'Длина',
     'cv.generate': 'Сгенерировать', 'cv.createVideo': 'Создать видео', 'cv.regenerate': 'Ещё вариант',
@@ -85,9 +86,9 @@ const STR = {
     'cv.textPh': "G'oya yoki promptni yozing. Bu tugunni rasm yoki videoga ulang — matn ularning tavsifi bo'ladi.",
     'cv.imagePh': 'Rasmni tasvirlang… yoki «Matn» tugunini ulang',
     'cv.videoPh': 'Videoni tasvirlang: harakat, kamera, uslub… yoki «Matn» tugunini ulang',
-    'cv.enhance': 'Yaxshilash', 'cv.enhanceTitle': "Sun'iy intellekt g'oyani batafsil inglizcha promptga aylantiradi",
+    'cv.enhance': 'Yaxshilash', 'cv.enhanceTitle': "Sun'iy intellekt ulangan rasm va videolarni ko'radi va g'oyani tanlangan modelga mos promptga aylantiradi",
     'cv.translate': 'EN', 'cv.translateTitle': 'Ingliz tiliga tarjima', 'cv.toLibrary': 'Kutubxonaga',
-    'cv.enhanced': 'Prompt yaxshilandi (model {m}{c})', 'cv.savedPrompt': '«Promptlar»ga saqlandi',
+    'cv.tokens': 'tokenlar: {n}', 'cv.enhanced': 'Prompt yaxshilandi (model {m}{c})', 'cv.savedPrompt': '«Promptlar»ga saqlandi',
     'cv.transparent': 'Shaffof fon (PNG)',
     'cv.model': 'Model', 'cv.channel': 'Kanal', 'cv.from': 'min.', 'cv.channels': 'kanallar: {n}', 'cv.ratio': 'Kadr', 'cv.quality': 'Sifat', 'cv.autoQuality': 'Avto', 'cv.duration': 'Davomiylik',
     'cv.generate': 'Yaratish', 'cv.createVideo': 'Video yaratish', 'cv.regenerate': 'Yana variant',
@@ -1352,6 +1353,23 @@ export function mountCanvas(root, ctx) {
     }, delay);
   }
 
+  /** The node a prompt is for: itself, or the picture or video its text goes to. */
+  const promptTarget = (n) => (n.type !== 'text' ? n
+    : S.edges.filter((e) => e.from === n.id).map((e) => node(e.to)).find((x) => x && (x.type === 'image' || x.type === 'video')));
+
+  async function enhanceContext(n) {
+    const to = promptTarget(n);
+    if (!to) return {};
+    const ins = inputsOf(to);
+    const kinds = to.type === 'image' ? ['image'] : ['image', 'video', 'audio'];
+    return {
+      mode: to.type,
+      model: to.data.model, seconds: Number(to.data.seconds) || 0, ratio: to.data.ratio,
+      counts: Object.fromEntries(kinds.map((k) => [k, ins[k].length])),
+      pictures: await refPictures(kinds.flatMap((k) => ins[k].map((x, i) => ({ tag: `@${k}${i + 1}`, kind: k, src: outputUrl(x) })))),
+    };
+  }
+
   async function enhance(n, mode) {
     const field = n.type === 'text' ? 'text' : 'prompt';
     const text = String(n.data[field] || '').trim() || (n.type !== 'text' ? composePrompt(n) : '');
@@ -1359,9 +1377,10 @@ export function mountCanvas(root, ctx) {
     n.data.busy = true;
     paintNode(n);
     try {
-      const r = await api('POST', '/api/prompt/enhance', { text, mode });
+      const context = mode === 'translate' ? {} : await enhanceContext(n);
+      const r = await api('POST', '/api/prompt/enhance', { mode, ...context, text });
       n.data[field] = r.text;
-      toast(t('cv.enhanced', { m: r.model, c: r.costCny != null ? ` · ¥${r.costCny}` : '' }), 'ok');
+      toast(t('cv.enhanced', { m: r.model, c: r.costCny != null ? ` · ¥${r.costCny}` : r.tokens ? ` · ${t('cv.tokens', { n: r.tokens })}` : '' }), 'ok');
       changed();
     } catch (err) {
       toast(errText(err), 'error');

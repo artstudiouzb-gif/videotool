@@ -256,6 +256,9 @@ h3 { font-size: 16px; font-weight: 650; }
 .refs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .ref { position: relative; width: 76px; height: 76px; border-radius: 12px; overflow: hidden; background: var(--bg-2); border: 1px solid var(--line); }
 .ref img, .ref video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ref-box { display: grid; gap: 5px; width: 104px; }
+.ref-box .ref { width: 100%; height: 84px; }
+.ref-role { width: 100%; min-height: 30px; padding: 2px 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font: inherit; font-size: 12px; }
 .ref .ref-audio { display: grid; place-items: center; height: 100%; color: var(--muted); }
 .ref .tag { position: absolute; left: 4px; bottom: 4px; background: rgba(0, 0, 0, .7); border-radius: 6px; padding: 1px 6px; font-size: 11px; cursor: pointer; }
 .ref .x { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .7); color: #fff; cursor: pointer; font-size: 13px; line-height: 1; }
@@ -1109,12 +1112,36 @@ body.signed-out .nav, body.signed-out .tabbar, body.signed-out #loginBtn { displ
 .reel-warn { color: #fbbf24; margin: 10px 0 0; }
 .reel-warn:empty { display: none; }
 .reel-caprow { justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.reel-sticky { position: sticky; top: 84px; display: grid; gap: 12px; }
+.reel-side { position: sticky; top: 84px; }
+.reel-sticky { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .reel-view { position: relative; width: 100%; max-height: 52vh; margin: 0 auto; background: #05030c; border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
 .reel-view > * { grid-area: 1 / 1; }
 .reel-view img, .reel-view video { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 .reel-view.contain img, .reel-view.contain video { object-fit: contain; }
 .reel-view canvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+.reel-black { position: absolute; inset: 0; z-index: 1; background: #000; opacity: 0; pointer-events: none; }
+.reel-play { display: flex; align-items: center; gap: 8px; }
+.reel-play[hidden] { display: none; }
+.reel-play .btn { flex: none; }
+.reel-play input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.reel-style { margin-top: 16px; align-items: end; }
+.reel-style .reel-check { min-height: 36px; }
+.reel-fromvoice { margin: 0 0 10px; }
+.reel-colors { display: flex; gap: 8px; }
+.reel-color { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-2); cursor: pointer; padding: 0; }
+.reel-color.active { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.reel-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 16px; margin-top: 16px; }
+.reel-titles .input + .input { margin-top: 8px; }
+.reel-at { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); }
+.reel-at .input { width: 80px; }
+.reel-tnote { margin: 12px 0 0; }
+.reel-zones { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.reel-zones i { position: absolute; background: rgba(255, 60, 80, .32); }
+.reel-zones i:nth-child(1) { inset: 0 0 88% 0; }
+.reel-zones i:nth-child(2) { inset: 80% 0 0 0; }
+.reel-zones i:nth-child(3) { inset: 50% 0 20% 82.4%; }
+.reel-hand { margin-top: 16px; }
+.reel-hand summary { cursor: pointer; }
 .reel-cut { gap: 6px; }
 .reel-cut:empty { display: none; }
 .reel-cut .btn { flex: 1; }
@@ -1123,7 +1150,7 @@ body.signed-out .nav, body.signed-out .tabbar, body.signed-out #loginBtn { displ
 .reel-noff pre { padding: 12px; border-radius: 8px; background: #05030c; overflow-x: auto; }
 @media (max-width: 900px) {
   .reel-cols { grid-template-columns: minmax(0, 1fr); }
-  .reel-sticky { position: static; }
+  .reel-side { position: static; }
   .reel-clip { flex-wrap: wrap; }
   .reel-clip-body { flex: 1 1 65%; }
   .reel-clip-act { margin-left: auto; }

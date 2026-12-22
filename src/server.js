@@ -12,6 +12,7 @@ import * as api from './api888.js';
 import * as kie from './kie.js';
 import * as brioi from './brioi.js';
 import * as keys from './keys.js';
+import * as textAi from './textAi.js';
 import { enabled as providerOn, label, openRemote, directLink, PROVIDERS } from './providers.js';
 import * as pricing from './pricing.js';
 import * as jobs from './jobs.js';
@@ -42,10 +43,13 @@ if (config.trustProxy) app.set('trust proxy', 1);
 // Canvas boards are bigger than ordinary API calls.
 const jsonSmall = express.json({ limit: '200kb' });
 const jsonBoard = express.json({ limit: '2mb' });
+// «Улучшить» brings small copies of the references.
+const jsonEnhance = express.json({ limit: '5mb' });
 // A reel comes with its captions drawn as pictures.
-const jsonReel = express.json({ limit: '30mb' });
+const jsonReel = express.json({ limit: '60mb' });
 app.use((req, res, next) => {
   if (req.path === '/api/reels') return next(); // read after the sign-in check
+  if (req.path === '/api/prompt/enhance') return jsonEnhance(req, res, next);
   return (req.path.startsWith('/api/canvases/') ? jsonBoard : jsonSmall)(req, res, next);
 });
 app.use('/api', compressJson);
@@ -325,7 +329,7 @@ app.put('/api/jobs/:id/poster', auth.requireUser, express.raw({ type: () => true
 // «Монтаж»: clips → one video, made on this machine.
 app.get('/api/reels', auth.requireUser, wrap(async (req, res) => {
   const again = Boolean(req.query.again) && auth.rateLimit(`ffmpeg:${req.user.id}`, 10, 60000);
-  res.json({ ready: Boolean(await reel.findFfmpeg(again)), platform: process.platform, maxClips: reel.MAX_CLIPS });
+  res.json({ ready: Boolean(await reel.findFfmpeg(again)), platform: process.platform, maxClips: reel.MAX_CLIPS, install: reel.installState() });
 }));
 app.post('/api/reels', auth.requireUser, jsonReel, wrap(async (req, res) => {
   notify.rememberOrigin(req.get('origin'));
@@ -537,6 +541,11 @@ app.use('/api/account', account);
 
 const admin = express.Router();
 admin.use(auth.requireUser, auth.requireAdmin);
+/** «Установить» on the «Монтаж» page: downloads ffmpeg into the data folder. */
+admin.post('/ffmpeg', wrap(async (_req, res) => {
+  reel.startInstall();
+  res.json({ install: reel.installState() });
+}));
 
 admin.get('/overview', wrap(async (_req, res) => {
   const day = now() - 86400;
@@ -889,6 +898,63 @@ admin.delete('/keys/:provider', wrap(async (req, res) => {
   await afterKeyChange();
   res.json({ keys: keys.list() });
 }));
+
+// The AI behind «Улучшить»: a model of 888API, or the owner's own OpenAI / Anthropic / Google key.
+const ownAi = (req, res) => {
+  if (!textAi.isOwn(req.params.provider)) res.status(404).json({ message: 'Нет такого сервиса' });
+  else if (!auth.rateLimit(`keycheck:${req.user.id}`, 30, 60000)) res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, подождите минуту' });
+  else return req.params.provider;
+  return null;
+};
+
+admin.get('/text-ai', (_req, res) => res.json(textAi.publicState()));
+
+admin.get('/text-ai/:provider/models', wrap(async (req, res) => {
+  const p = ownAi(req, res);
+  if (!p) return;
+  if (!textAi.hasKey(p)) return res.status(400).json({ message: 'Ключ не задан' });
+  try {
+    res.json({ models: await textAi.ownModels(p) });
+  } catch (err) {
+    if (!(err instanceof textAi.TextAiError)) throw err;
+    res.status(502).json({ message: err.message });
+  }
+}));
+
+admin.put('/text-ai', (req, res) => {
+  const provider = String(req.body?.provider || '');
+  const model = String(req.body?.model || '');
+  if (provider !== '888' && !textAi.isOwn(provider)) return res.status(400).json({ message: 'Нет такого сервиса' });
+  if (provider !== '888' && !textAi.hasKey(provider)) return res.status(400).json({ message: 'Сначала сохраните ключ' });
+  if (!/^[\w.:/@-]{0,120}$/.test(model) || (provider !== '888' && !model)) return res.status(400).json({ message: 'Выберите модель' });
+  textAi.choose(provider, model);
+  res.json(textAi.publicState());
+});
+
+admin.put('/text-ai/:provider/key', wrap(async (req, res) => {
+  const p = ownAi(req, res);
+  if (!p) return;
+  const key = String(req.body?.key || '').trim();
+  if (!keys.validKey(key)) return res.status(400).json({ message: 'Ключ выглядит неверно: одна строка без пробелов' });
+  let models = null;
+  let problem;
+  try {
+    models = await textAi.ownModels(p, key);
+  } catch (err) {
+    if (!(err instanceof textAi.TextAiError)) throw err;
+    if (err.rejected) return res.status(400).json({ message: err.message });
+    problem = err.message; // no connection right now: the key is kept
+  }
+  textAi.saveKey(p, key);
+  res.json({ ...textAi.publicState(), models, problem });
+}));
+
+admin.delete('/text-ai/:provider/key', (req, res) => {
+  const p = ownAi(req, res);
+  if (!p) return;
+  textAi.saveKey(p, '');
+  res.json(textAi.publicState());
+});
 
 /** Keys changed: forget old balances, load the catalogs of services that just got a key. */
 async function afterKeyChange() {
