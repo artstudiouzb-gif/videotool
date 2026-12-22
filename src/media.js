@@ -101,6 +101,7 @@ export function publicVideoJob(row) {
     name: row.prompt.slice(0, 80),
     generated: true,
     url: `/api/jobs/${row.id}/video`,
+    poster: row.poster ? `/api/jobs/${row.id}/poster` : null,
     createdAt: row.completed_at || row.created_at,
   };
 }

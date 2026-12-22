@@ -609,6 +609,7 @@ export function publicJob(row) {
     // Channels that failed before the one shown: the video was sent on by itself.
     attempts: attemptsOf(row).map((a) => ({ model: a.model, error: explainError(a.error).text })),
     hasVideo: (row.kind || 'video') === 'video' && row.status === 'completed' && Boolean(row.local_file || row.remote_url),
+    hasPoster: Boolean(row.poster),
     assetId: row.asset_id || null,
     createdAt: row.created_at,
     completedAt: row.completed_at,
