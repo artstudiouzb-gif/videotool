@@ -13,10 +13,11 @@ import { resolveRef, assetPath, sniffImage, ownFolder, moveToFolder } from './me
 import { savePoster } from './posters.js';
 import { diskFree } from './backup.js';
 import { notifyJob } from './notify.js';
+import { ffmpegBuild, ffmpegFile, installFfmpeg } from './ffmpeg.js';
 
 export const MAX_CLIPS = 30;
 const MAX_TOTAL = 600; // seconds
-const MAX_CAPTIONS = 300;
+const MAX_CAPTIONS = 1500; // with word-by-word highlighting every word is one
 const FPS = 30;
 const JOIN = 0.5; // seconds of a transition
 const SIZES = {
@@ -54,24 +55,44 @@ function run(bin, args, { onTime, timeout = 30 * 60000, okCodes = [0] } = {}) {
   });
 }
 
+/** Can this ffmpeg do the work: H.264 and transitions? */
+async function works(bin) {
+  try {
+    const [enc, fil] = await Promise.all([run(bin, ['-encoders'], { timeout: 30000 }), run(bin, ['-filters'], { timeout: 30000 })]);
+    return /libx264/.test(enc.out) && /xfade/.test(fil.out + fil.err);
+  } catch {
+    return false;
+  }
+}
+
 let found = { at: 0, bin: null };
 /** The ffmpeg that can do the work (H.264 and transitions), or null. Looked for again after a minute without one. */
 export async function findFfmpeg(again = false) {
   if (found.bin || (!again && Date.now() - found.at < 60000)) return found.bin;
   found = { at: Date.now(), bin: null };
-  const exe = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-  for (const bin of [process.env.FFMPEG_PATH, path.join(config.dataDir, 'bin', exe), 'ffmpeg'].filter(Boolean)) {
-    try {
-      const [enc, fil] = await Promise.all([run(bin, ['-encoders'], { timeout: 15000 }), run(bin, ['-filters'], { timeout: 15000 })]);
-      if (/libx264/.test(enc.out) && /xfade/.test(fil.out + fil.err)) {
-        found.bin = bin;
-        break;
-      }
-    } catch {
-      /* not this one */
+  for (const bin of [process.env.FFMPEG_PATH, ffmpegFile(config.dataDir), 'ffmpeg'].filter(Boolean)) {
+    if (await works(bin)) {
+      found.bin = bin;
+      break;
     }
   }
   return found.bin;
+}
+
+let install = null; // { percent, error }
+/** What the page needs to offer «Установить»: the size of the download and how far it is. */
+export const installState = () => ({ mb: ffmpegBuild()?.mb || null, busy: Boolean(install && !install.error && install.percent < 100), percent: install?.percent || 0, error: install?.error || null });
+
+/** Start the download (asked by the administrator); the page follows it with installState(). */
+export function startInstall() {
+  if (installState().busy) return;
+  if (!ffmpegBuild()) throw new UserError('NO_BUILD', 'Для этого компьютера готовой сборки нет — установите ffmpeg по инструкции');
+  const free = diskFree();
+  if (free != null && free < 600 * 1024 ** 2) throw new UserError('DISK_FULL', 'Нужно 600 МБ свободного места на диске', 507);
+  const mine = install = { percent: 0, error: null };
+  installFfmpeg(config.dataDir, { works, onProgress: (p) => { if (p < 100) mine.percent = p; } })
+    .then((bin) => { found = { at: Date.now(), bin }; mine.percent = 100; })
+    .catch((err) => { console.warn('[ffmpeg]', err.message); mine.error = err.message; });
 }
 
 // Files come from uploads: only local files of known kinds, so a crafted "video" cannot make ffmpeg open links.
@@ -123,6 +144,10 @@ function parse(user, body) {
     voice: track(body.voice, 'Озвучка'), music: track(body.music, 'Музыка'),
     // The page's own text of the captions, so that «Изменить» brings the project back.
     captionText: String(body.captionText || '').slice(0, 20000), captionPos: String(body.captionPos || 'bottom').slice(0, 20),
+    captionStyle: {
+      look: String(body.captionStyle?.look || 'outline').slice(0, 20), color: String(body.captionStyle?.color || '').slice(0, 20),
+      size: String(body.captionStyle?.size || 'm').slice(0, 5), words: Boolean(body.captionStyle?.words),
+    },
   };
 }
 

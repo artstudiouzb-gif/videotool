@@ -4228,7 +4228,7 @@ async function renderReel() {
   const app = $('#app');
   const { mountReel } = await import('./reel.js');
   if (state.route !== 'reel') return;
-  routeCleanup = mountReel(app, { api, esc, ic, toast, errText, openModal, closeModal, lang: () => lang, folderId: projectId,
+  routeCleanup = mountReel(app, { api, esc, ic, toast, errText, openModal, closeModal, lang: () => lang, folderId: projectId, admin: () => Boolean(state.user?.isAdmin),
     onJob: (job) => { state.jobs.unshift(job); schedulePoll(); location.hash = '#/videos'; } });
 }
 

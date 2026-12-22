@@ -43,7 +43,7 @@ if (config.trustProxy) app.set('trust proxy', 1);
 const jsonSmall = express.json({ limit: '200kb' });
 const jsonBoard = express.json({ limit: '2mb' });
 // A reel comes with its captions drawn as pictures.
-const jsonReel = express.json({ limit: '30mb' });
+const jsonReel = express.json({ limit: '60mb' });
 app.use((req, res, next) => {
   if (req.path === '/api/reels') return next(); // read after the sign-in check
   return (req.path.startsWith('/api/canvases/') ? jsonBoard : jsonSmall)(req, res, next);
@@ -325,7 +325,7 @@ app.put('/api/jobs/:id/poster', auth.requireUser, express.raw({ type: () => true
 // «Монтаж»: clips → one video, made on this machine.
 app.get('/api/reels', auth.requireUser, wrap(async (req, res) => {
   const again = Boolean(req.query.again) && auth.rateLimit(`ffmpeg:${req.user.id}`, 10, 60000);
-  res.json({ ready: Boolean(await reel.findFfmpeg(again)), platform: process.platform, maxClips: reel.MAX_CLIPS });
+  res.json({ ready: Boolean(await reel.findFfmpeg(again)), platform: process.platform, maxClips: reel.MAX_CLIPS, install: reel.installState() });
 }));
 app.post('/api/reels', auth.requireUser, jsonReel, wrap(async (req, res) => {
   notify.rememberOrigin(req.get('origin'));
@@ -537,6 +537,11 @@ app.use('/api/account', account);
 
 const admin = express.Router();
 admin.use(auth.requireUser, auth.requireAdmin);
+/** «Установить» on the «Монтаж» page: downloads ffmpeg into the data folder. */
+admin.post('/ffmpeg', wrap(async (_req, res) => {
+  reel.startInstall();
+  res.json({ install: reel.installState() });
+}));
 
 admin.get('/overview', wrap(async (_req, res) => {
   const day = now() - 86400;
