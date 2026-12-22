@@ -259,7 +259,7 @@ export function report({ period = 'month' } = {}) {
   const start30 = periodStart('30d', t);
   const rows = db
     .prepare(`SELECT created_at, cost_cny, cost_uzs, provider, COALESCE(money_credits, cost_credits) AS credits FROM jobs
-              WHERE ${COUNTED} AND created_at >= ?`)
+              WHERE ${COUNTED} AND provider != 'local' AND created_at >= ?`)
     .all(start30);
   const byDay = new Map();
   for (let i = 0; i < 30; i++) {
@@ -291,12 +291,12 @@ export function report({ period = 'month' } = {}) {
   const byModel = db
     .prepare(`SELECT model, provider, COUNT(*) AS count, SUM(cost_cny) AS cny, SUM(cost_uzs) AS uzs,
                      SUM(CASE WHEN provider = 'kie' THEN COALESCE(money_credits, cost_credits) END) AS credits
-              FROM jobs WHERE ${COUNTED} AND created_at >= ? GROUP BY model, provider ORDER BY uzs DESC`)
+              FROM jobs WHERE ${COUNTED} AND provider != 'local' AND created_at >= ? GROUP BY model, provider ORDER BY uzs DESC`)
     .all(from)
     .map((m) => ({ ...m, cny: round2(m.cny), credits: m.credits == null ? null : round2(m.credits) }));
 
   const counts = Object.fromEntries(
-    db.prepare(`SELECT status, COUNT(*) AS c FROM jobs WHERE kind = 'video' AND created_at >= ? GROUP BY status`).all(from).map((r) => [r.status, r.c]),
+    db.prepare(`SELECT status, COUNT(*) AS c FROM jobs WHERE kind = 'video' AND provider != 'local' AND created_at >= ? GROUP BY status`).all(from).map((r) => [r.status, r.c]),
   );
   const completed = db
     .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(cost_cny),0) AS cny, COALESCE(SUM(cost_uzs),0) AS uzs FROM jobs

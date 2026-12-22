@@ -88,12 +88,36 @@ export function linkLines(models) {
   }
 }
 
+// Kinds of a model that make it another model. The word must stand alone: "minimax" is not a "max".
+const KIND_WORDS = /(?<![a-z])(flash|fast|mini|pro|lite|turbo|prime|plus|max|ultra|multi|master)(?![a-z])/g;
+
+/**
+ * One key for the same model at different services ("Kling 4.0" at kie.ai and Brioi, "Seedance 2.5"
+ * at 888API and Brioi), or null when the name does not say the version for sure.
+ */
+export function crossKey(model) {
+  if (!model) return null;
+  const on888 = (model.provider || '888') === '888';
+  const text = String((on888 ? model.id : model.name) || '').toLowerCase();
+  const line = LINES.find((l) => l.re.test(text) && !(l.not && l.not.test(text)));
+  const kinds = [...new Set(text.match(KIND_WORDS) || [])].filter((k) => !line?.key.endsWith(k)).sort();
+  if (line) return [line.key, ...kinds].join('+');
+  // 888API's own names say little outside the known lines; the other catalogs are written by hand.
+  return on888 || !text ? null : text.replace(/\bpreview\b/, '').replace(/[\s_-]+/g, ' ').trim();
+}
+
+/** The text or a file was refused: another service is not a way around moderation. */
+export function contentRefusal(message) {
+  return NOT_RETRYABLE.some((re) => re !== NO_MONEY && re.test(String(message || '')));
+}
+
+const NO_MONEY = /token quota is not enough|余额不足|额度不足|insufficient (balance|quota)/i;
 /** Errors that another channel will not cure: the text or a file was refused, or there is no money. */
 const NOT_RETRYABLE = [
   /审核|敏感|违规|违禁|内容安全|不合规|moderation|content policy|safety|sensitive/i,
   /真人|人脸|\bface\b|real person/i,
   /reference_missing|REFERENCE_(ACCESS_DENIED|UNREADABLE)|素材无法读取|video_reference_unavailable/i,
-  /token quota is not enough|余额不足|额度不足|insufficient (balance|quota)/i,
+  NO_MONEY,
   /copyright|版权|celebrit|名人/i,
 ];
 

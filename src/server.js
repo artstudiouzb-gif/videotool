@@ -25,6 +25,12 @@ import * as audio from './audio.js';
 import { router as canvasRouter } from './canvas.js';
 import { checkReferences } from './specRules.js';
 import * as notices from './notices.js';
+import { listJobs } from './archive.js';
+import * as reel from './reel.js';
+import * as posters from './posters.js';
+import * as backup from './backup.js';
+import { alternatives, createAlternative } from './alternatives.js';
+import { compressJson, staticText } from './compress.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Keys saved in Settings win over .env.
@@ -36,7 +42,13 @@ if (config.trustProxy) app.set('trust proxy', 1);
 // Canvas boards are bigger than ordinary API calls.
 const jsonSmall = express.json({ limit: '200kb' });
 const jsonBoard = express.json({ limit: '2mb' });
-app.use((req, res, next) => (req.path.startsWith('/api/canvases/') ? jsonBoard : jsonSmall)(req, res, next));
+// A reel comes with its captions drawn as pictures.
+const jsonReel = express.json({ limit: '30mb' });
+app.use((req, res, next) => {
+  if (req.path === '/api/reels') return next(); // read after the sign-in check
+  return (req.path.startsWith('/api/canvases/') ? jsonBoard : jsonSmall)(req, res, next);
+});
+app.use('/api', compressJson);
 app.use(auth.sessionMiddleware);
 
 // Basic CSRF guard: state-changing API calls must come from our own origin.
@@ -81,6 +93,7 @@ app.get('/api/config', wrap(async (req, res) => {
     version: about.VERSION,
     // A newer release, for the owner's banner.
     update: (config.personalMode ? req.user : req.user?.is_admin) ? about.availableUpdate() || undefined : undefined,
+    storage: req.user?.is_admin ? backup.storageWarning() : undefined,
     wallet: owner ? wallets['888'] : undefined,
     wallets,
     kieRate: owner && kie.enabled() ? pricing.kieRateInfo() : undefined,
@@ -252,7 +265,6 @@ app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
 
 app.get('/api/jobs', auth.requireUser, (req, res) => {
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
-  const before = Number(req.query.before) || 2 ** 31;
   // Canvas asks for the jobs of its nodes by id, any kind.
   if (req.query.ids) {
     const ids = String(req.query.ids).split(',').map((x) => x.trim()).filter(Boolean).slice(0, 100);
@@ -262,10 +274,8 @@ app.get('/api/jobs', auth.requireUser, (req, res) => {
     return res.json({ jobs: rows.map(jobs.publicJob) });
   }
   const kind = ['video', 'image', 'text', 'audio'].includes(req.query.kind) ? req.query.kind : 'video';
-  const rows = db
-    .prepare('SELECT * FROM jobs WHERE user_id = ? AND kind = ? AND created_at < ? ORDER BY created_at DESC LIMIT ?')
-    .all(req.user.id, kind, before, limit);
-  res.json({ jobs: rows.map(jobs.publicJob) });
+  const { filter, q, cursor, active } = req.query;
+  res.json(listJobs(req.user.id, { kind, filter, q, cursor, limit, active: active === '1' }));
 });
 
 function ownJob(req, res) {
@@ -281,6 +291,46 @@ app.get('/api/jobs/:id', auth.requireUser, (req, res) => {
   const row = ownJob(req, res);
   if (row) res.json({ job: jobs.publicJob(row) });
 });
+
+// The same model at another service, for a video that failed: what it costs there, and making it.
+app.get('/api/jobs/:id/alternatives', auth.requireUser, (req, res) => {
+  const row = ownJob(req, res);
+  if (row) res.json({ alternatives: row.user_id === req.user.id ? alternatives(req.user, row) : [] });
+});
+app.post('/api/jobs/:id/alternative', auth.requireUser, wrap(async (req, res) => {
+  const row = ownJob(req, res);
+  if (!row) return;
+  if (row.user_id !== req.user.id) return res.status(403).json({ error: 'FORBIDDEN', message: 'Это видео другого пользователя' });
+  if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
+  notify.rememberOrigin(req.get('origin'));
+  const job = await createAlternative(req.user, row, req.body);
+  const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
+  res.json({ job, balance });
+}));
+
+app.get('/api/jobs/:id/poster', auth.requireUser, (req, res) => {
+  const row = ownJob(req, res);
+  if (!row) return;
+  const file = posters.posterPath(row);
+  if (!file || !fs.existsSync(file)) return res.status(404).json({ error: 'NOT_FOUND', message: 'Не найдено' });
+  res.sendFile(file, { headers: { 'Cache-Control': 'private, max-age=2592000' } });
+});
+app.put('/api/jobs/:id/poster', auth.requireUser, express.raw({ type: () => true, limit: '1mb' }), (req, res) => {
+  const row = ownJob(req, res);
+  if (!row) return;
+  posters.savePoster(row, req.body);
+  res.json({ ok: true });
+});
+
+// «Монтаж»: clips → one video, made on this machine.
+app.get('/api/reels', auth.requireUser, wrap(async (req, res) => {
+  const again = Boolean(req.query.again) && auth.rateLimit(`ffmpeg:${req.user.id}`, 10, 60000);
+  res.json({ ready: Boolean(await reel.findFfmpeg(again)), platform: process.platform, maxClips: reel.MAX_CLIPS });
+}));
+app.post('/api/reels', auth.requireUser, jsonReel, wrap(async (req, res) => {
+  notify.rememberOrigin(req.get('origin'));
+  res.json({ job: await reel.createReel(req.user, req.body || {}) });
+}));
 
 /** A video whose create response was lost: look it up in the 888API usage log now. */
 app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
@@ -329,6 +379,7 @@ app.delete('/api/jobs/:id', auth.requireUser, (req, res) => {
   }
   const file = jobs.localVideoPath(row);
   if (file) fs.rmSync(file, { force: true });
+  posters.removePoster(row);
   db.prepare('DELETE FROM jobs WHERE id = ?').run(row.id);
   res.json({ ok: true });
 });
@@ -866,12 +917,28 @@ admin.put('/telegram', wrap(async (req, res) => {
   res.json({ bot });
 }));
 
+// ---- storage: free space, daily copies of the database, a copy to keep elsewhere
+admin.get('/storage', (_req, res) => res.json(backup.storageInfo()));
+admin.get('/backup', (_req, res, next) => {
+  let copy;
+  try {
+    copy = backup.exportCopy();
+  } catch (err) {
+    return res.status(507).json({ error: 'BACKUP_FAILED', message: `Копия не создана: ${err.message}` });
+  }
+  res.set('Cache-Control', 'no-store').download(copy.file, copy.name, (err) => {
+    fs.rmSync(copy.file, { force: true });
+    if (err && !res.headersSent) next(err);
+  });
+});
+
 app.use('/api/admin', admin);
 
 app.use('/api', canvasRouter);
 
 // ---------------------------------------------------------------- static + errors
 
+app.use(staticText(path.join(__dirname, '..', 'public'), { '/specRules.js': path.join(__dirname, 'specRules.js') }));
 // Limits of the models' references, checked the same way in the browser.
 app.get('/specRules.js', (_req, res) => {
   res.type('js').set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'specRules.js'));
@@ -930,6 +997,7 @@ export async function start() {
   db.prepare(`UPDATE jobs SET status = 'review', error = 'Сервер перезапущен во время отправки' WHERE status = 'submitting'`).run();
   images.recoverInterrupted();
   audio.recoverInterrupted();
+  reel.recoverInterrupted();
 
   // Listen first: managed hosts (Hostinger) kill the app if listen() isn't called
   // within a few seconds, and the upstream refreshes below can be slow.
@@ -952,6 +1020,7 @@ export async function start() {
     });
   });
 
+  backup.startBackups();
   await Promise.allSettled([
     pricing.refreshPricing(true),
     brioi.enabled() ? pricing.refreshBrioiPricing(true) : null,

@@ -74,6 +74,7 @@ export const config = {
   // Emergency switch if Telegram is unreachable: log in with the password only.
   twoFactorOff: bool(process.env.TWO_FACTOR_OFF, false),
 
+  lowDiskGb: num(process.env.LOW_DISK_GB, 2), // warn the owner when less is free
   storeVideos: bool(process.env.STORE_VIDEOS, true),
   // «Скачать» sends the browser straight to the provider's file link when it still works.
   directDownloads: bool(process.env.DIRECT_DOWNLOADS, true),
