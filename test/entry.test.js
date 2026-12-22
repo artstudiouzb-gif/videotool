@@ -30,7 +30,12 @@ test('src/main.js starts when loaded with require() (managed hosts)', async () =
     assert.ok(ok, `server did not start:\n${out}`);
     assert.doesNotMatch(out, /ERR_REQUIRE_ASYNC_MODULE/);
   } finally {
-    child.kill();
-    rmSync(dir, { recursive: true, force: true });
+    // Windows keeps the folder busy until the program is really gone.
+    if (child.exitCode === null && child.signalCode === null) {
+      const gone = new Promise((resolve) => { child.once('exit', resolve); });
+      child.kill();
+      await gone;
+    }
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 });
