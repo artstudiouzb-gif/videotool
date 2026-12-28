@@ -8,7 +8,7 @@ if ! command -v node >/dev/null 2>&1; then
   echo "Не найден Node.js. Установите LTS-версию с https://nodejs.org и запустите снова."
   pause; exit 1
 fi
-if [ ! -d node_modules/express ]; then
+if [ ! -d node_modules/express ] || [ ! -d node_modules/yaml ]; then
   echo "Устанавливаю зависимости, это один раз…"
   npm install --omit=dev --no-audit --no-fund || { echo "Не удалось установить зависимости."; pause; exit 1; }
 fi

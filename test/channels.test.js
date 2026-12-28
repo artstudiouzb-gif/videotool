@@ -66,7 +66,8 @@ async function finish(jobId) {
 
 const created = () => [...mock.tasks.values()].filter((t) => !t.audio).map((t) => t.payload.model);
 const job = (id) => db.prepare('SELECT * FROM jobs WHERE id = ?').get(id);
-const ask = { prompt: 'Registan at dawn', seconds: 10, ratio: '16:9', resolution: '720P' };
+// The same request over and over: confirmed, or the studio would take it for an accidental repeat.
+const ask = { confirmDuplicate: true, prompt: 'Registan at dawn', seconds: 10, ratio: '16:9', resolution: '720P' };
 
 test('channels of one model are one line; Flash and Fast are other lines', async () => {
   assert.equal(lineOf({ id: 'C8-seedance2.5-720p' }).key, 'seedance-2.5');

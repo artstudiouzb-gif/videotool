@@ -348,7 +348,7 @@ export function mountCanvas(root, ctx) {
   function refVideoSeconds(m, vids) {
     if (!m?.refVideoBilling || !m.perSecond || !vids.length) return 0;
     const secs = vids.map((x) => Number(x.data.seconds) || 0);
-    return secs.every((v) => v > 0) ? secs.reduce((a, b) => a + b, 0) : 0;
+    return secs.every((v) => v > 0) ? secs.reduce((a, b) => a + b, 0) * (m.refVideoBilling.share || 1) : 0;
   }
   const nameOf = (m) => m.name || m.id;
   const VIA = { kie: ' · kie.ai', brioi: ' · Brioi' };
@@ -362,7 +362,7 @@ export function mountCanvas(root, ctx) {
     return /[^\x00-\x7f]/.test(f) ? m.lineName || m.name || m.id : f || m.lineName || m.name || m.id;
   };
   const lineOf = (m) => m.lineName || m.name || m.id;
-  const RES_RANK = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 2.5, '1080P': 3, '2K': 4, '4K': 5 };
+  const RES_RANK = { '360P': 0.5, '480P': 1, '540P': 1.5, '720P': 2, '768P': 2.5, '1080P': 3, '1440P': 3.5, '2K': 4, '4K': 5 };
   const resRank = (r) => RES_RANK[String(r).toUpperCase()] ?? 0;
   const minRes = () => ctx.state.form?.minRes || '720P';
   const resOk = (r) => minRes() === 'all' || resRank(r) >= resRank(minRes());
@@ -1230,6 +1230,7 @@ export function mountCanvas(root, ctx) {
     if (!prompt) return toast(t('cv.needPrompt'), 'error');
     const probs = problems(n);
     if (probs.length) return toast(probs[0], 'error');
+    if (n.data.sending) return;
     const ins = inputsOf(n);
     n.data.sending = true;
     n.data.error = null;
@@ -1237,7 +1238,7 @@ export function mountCanvas(root, ctx) {
     try {
       let res;
       if (n.type === 'image') {
-        res = await api('POST', '/api/images', {
+        res = await ctx.createPaid('/api/images', {
           model: n.data.model,
           prompt,
           ratio: n.data.ratio,
@@ -1247,7 +1248,7 @@ export function mountCanvas(root, ctx) {
           confirmOverBudget,
         });
       } else {
-        res = await api('POST', '/api/jobs', {
+        res = await ctx.createPaid('/api/jobs', {
           model: n.data.model,
           prompt,
           seconds: Number(n.data.seconds),
@@ -1282,7 +1283,7 @@ export function mountCanvas(root, ctx) {
         if (confirm(t('cv.overBudget'))) return generate(n, true);
         return;
       }
-      toast(errText(err), 'error', 7000);
+      toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error', 7000);
       if (err.code === 'MODEL_UNAVAILABLE') ctx.reloadModels().then(() => paintNode(n)).catch(() => {});
     } finally {
       n.data.sending = false;

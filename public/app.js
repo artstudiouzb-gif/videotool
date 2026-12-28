@@ -119,6 +119,8 @@ const I18N = {
     'prices.title': 'Цены', 'prices.subtitle': 'Стоимость одного ролика в сумах. Если генерация не удалась — деньги возвращаются автоматически.',
     'prices.model': 'Модель', 'prices.quality': 'Качество', 'prices.length': 'Длина', 'prices.refs': 'Референсы',
     'prices.search': 'Поиск модели…', 'prices.forRes': 'цены за {r}', 'prices.channels': 'каналов: {n}', 'prices.working': 'работают: {n}',
+    'dup.title': 'Такой запрос уже запущен', 'dup.running': 'Точно такой же вы запустили {t} назад, он ещё создаётся. Второй спишет деньги ещё раз.',
+    'dup.recent': 'Точно такой же вы запустили {t} назад. Второй спишет деньги ещё раз.', 'dup.again': 'Запустить ещё один', 'dup.no': 'Не запускать', 'dup.kept': 'Второй запуск отменён, деньги не списаны', 'studio.sending': 'Отправляю…',
     'common.cancel': 'Отмена', 'common.save': 'Сохранить', 'common.error': 'Ошибка', 'common.loading': 'Загрузка…', 'common.sec': 'сек',
     'common.notConfigured': 'Сервис ещё не настроен администратором (нет API-ключа).',
     'err.INSUFFICIENT_FUNDS': 'Недостаточно средств на балансе', 'err.AUTH_REQUIRED': 'Войдите в аккаунт',
@@ -306,6 +308,8 @@ const I18N = {
     'prices.title': 'Narxlar', 'prices.subtitle': "Bitta video narxi so'mda. Generatsiya amalga oshmasa — pul avtomatik qaytariladi.",
     'prices.model': 'Model', 'prices.quality': 'Sifat', 'prices.length': 'Uzunlik', 'prices.refs': 'Referenslar',
     'prices.search': 'Model qidirish…', 'prices.forRes': '{r} narxlari', 'prices.channels': 'kanallar: {n}', 'prices.working': 'ishlayapti: {n}',
+    'dup.title': 'Bunday so‘rov allaqachon yuborilgan', 'dup.running': 'Xuddi shunisini {t} oldin yuborgansiz, u hali tayyorlanmoqda. Ikkinchisi uchun yana pul yechiladi.',
+    'dup.recent': 'Xuddi shunisini {t} oldin yuborgansiz. Ikkinchisi uchun yana pul yechiladi.', 'dup.again': 'Yana birini yaratish', 'dup.no': 'Yubormaslik', 'dup.kept': 'Ikkinchi yuborish bekor qilindi, pul yechilmadi', 'studio.sending': 'Yuborilmoqda…',
     'common.cancel': 'Bekor qilish', 'common.save': 'Saqlash', 'common.error': 'Xato', 'common.loading': 'Yuklanmoqda…', 'common.sec': 'son',
     'common.notConfigured': "Xizmat hali administrator tomonidan sozlanmagan (API kalit yo'q).",
     'err.INSUFFICIENT_FUNDS': "Balansda mablag' yetarli emas", 'err.AUTH_REQUIRED': 'Akkauntga kiring',
@@ -434,6 +438,7 @@ class HttpError extends Error {
     super(data?.message || `HTTP ${status}`);
     this.status = status;
     this.code = data?.error;
+    this.details = data?.details;
   }
 }
 
@@ -457,6 +462,57 @@ async function api(method, path, body, { raw = false, headers = {} } = {}) {
   return data;
 }
 
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Start something paid. One press has one number, so a repeat after a lost connection gets the same job,
+ * not a second one; an identical request made a moment ago is sent again only after the user's «yes».
+ * Throws { code: 'CANCELLED' } when the user says no.
+ */
+async function createPaid(path, body) {
+  const requestKey = newKey();
+  const send = async (extra) => {
+    try {
+      return await api('POST', path, { ...body, ...extra, requestKey });
+    } catch (err) {
+      if (err.status !== 0) throw err;
+      await new Promise((r) => setTimeout(r, 1500)); // the connection blinked: the same number is safe to repeat
+      return api('POST', path, { ...body, ...extra, requestKey });
+    }
+  };
+  try {
+    return await send({});
+  } catch (err) {
+    if (err.code !== 'DUPLICATE') throw err;
+    // The twin is only being sent now: a double click, nothing to ask.
+    if (err.details?.sending || !(await askTwin(err.details))) throw Object.assign(new Error(t('dup.kept')), { code: 'CANCELLED' });
+    return send({ confirmDuplicate: true });
+  }
+}
+
+function askTwin(d = {}) {
+  return new Promise((resolve) => {
+    const s = d.secondsAgo ?? 0;
+    const ago = s < 60 ? `${s} ${t('common.sec')}` : `${Math.round(s / 60)} ${t('job.min')}`;
+    let answered = false;
+    const done = (v) => { if (!answered) { answered = true; resolve(v); } };
+    const body = openModal(`<h2>${t('dup.title')}</h2>
+      <p class="muted">${t(d.running ? 'dup.running' : 'dup.recent', { t: ago })}</p>
+      <div class="row wrap" style="margin-top:18px;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" data-twin="yes">${t('dup.again')}</button>
+        <button type="button" class="btn btn-primary" data-twin="no">${t('dup.no')}</button>
+      </div>`);
+    body.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-twin]');
+      if (!b) return;
+      done(b.dataset.twin === 'yes');
+      closeModal();
+    });
+    $('[data-twin=no]', body)?.focus();
+    onModalClosed = () => done(false);
+  });
+}
+
 function errText(err) {
   return (err.code && I18N[lang][`err.${err.code}`]) || err.message || t('common.error');
 }
@@ -469,8 +525,18 @@ function toast(message, type = 'info', ms = 4200) {
   setTimeout(() => el.remove(), ms);
 }
 
+let onModalClosed = null; // told once when the open modal goes away, whichever way
+function modalGone() {
+  const cb = onModalClosed;
+  onModalClosed = null;
+  cb?.();
+}
 function openModal(html, { wide = false, picker = false } = {}) {
-  $('#modalBody').innerHTML = html;
+  modalGone();
+  // A new element each time: the listeners of the previous modal go with the old one.
+  const fresh = $('#modalBody').cloneNode(false);
+  $('#modalBody').replaceWith(fresh);
+  fresh.innerHTML = html;
   $('.modal-card').classList.toggle('wide', wide);
   // The model picker: filters stay on top, only the list scrolls.
   $('.modal-card').classList.toggle('picker', picker);
@@ -482,6 +548,7 @@ function closeModal() {
   $('#modal').hidden = true;
   $('#modalBody').innerHTML = '';
   document.body.style.overflow = '';
+  modalGone();
 }
 $$('#modal [data-close]').forEach((el) => el.addEventListener('click', closeModal));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && !$('#modal').hidden && closeModal());
@@ -838,7 +905,7 @@ function currentModel() {
 
 /** Price in UZS; kie.ai prices also depend on the resolution (the studio's one by default). */
 // Video resolutions, lowest first (888API, kie.ai and Brioi spell them the same way).
-const RES_RANK = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 2.5, '1080P': 3, '2K': 4, '4K': 5 };
+const RES_RANK = { '360P': 0.5, '480P': 1, '540P': 1.5, '720P': 2, '768P': 2.5, '1080P': 3, '1440P': 3.5, '2K': 4, '4K': 5 };
 const resRank = (r) => RES_RANK[String(r).toUpperCase()] ?? 0;
 /** The lowest resolution worth showing: 720P unless chosen otherwise ('all' — any). */
 const minRes = () => state.form.minRes || '720P';
@@ -873,7 +940,8 @@ function refVideoExtra(m) {
 function studioPrice(m, seconds, res = state.form.resolution) {
   const p = priceFor(m, seconds, res);
   const extra = refVideoExtra(m);
-  return extra ? Math.ceil((p * (Number(seconds) + extra)) / Number(seconds)) : p;
+  // `share`: a second of a reference video may cost less than a second of the result (HappyWan Prime at Brioi).
+  return extra ? Math.ceil((p * (Number(seconds) + extra * (m.refVideoBilling.share || 1))) / Number(seconds)) : p;
 }
 
 /** Cost in the provider's money: {value, unit: 'cny' | 'credits'}. */
@@ -1145,7 +1213,7 @@ async function makeAlt(btn, confirmOverBudget = false) {
   if (!a || (!confirmOverBudget && !confirm(t('alt.confirm', { p: a.label, m: a.name, s: sum(a.priceUzs) })))) return;
   btn.disabled = true;
   try {
-    const { job, balance } = await api('POST', `/api/jobs/${id}/alternative`, { model: a.model, priceUzs: a.priceUzs, confirmOverBudget });
+    const { job, balance } = await createPaid(`/api/jobs/${id}/alternative`, { model: a.model, priceUzs: a.priceUzs, confirmOverBudget });
     state.jobs.unshift(job);
     setBalance(balance);
     if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
@@ -1157,7 +1225,7 @@ async function makeAlt(btn, confirmOverBudget = false) {
       if (confirm(t('pm.overBudget', { spent: sum(state.config.monthSpent?.uzs || 0), budget: sum(state.config.monthlyBudget) }))) return makeAlt(btn, true);
       return;
     }
-    toast(errText(err), 'error');
+    toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error');
     if (['PRICE_CHANGED', 'NO_ALTERNATIVE'].includes(err.code)) {
       alts.delete(id);
       loadAlts(id);
@@ -1908,7 +1976,7 @@ function renderStudio() {
               ? `<a class="btn btn-primary btn-lg btn-block" href="#/wallet">${t('studio.topup')}</a>`
               : lack888
                 ? `<a class="btn btn-primary btn-lg btn-block" href="#/expenses">${t('pm.addFunding')}</a>`
-                : `<button type="submit" class="btn btn-primary btn-lg btn-block" id="createBtn" title="Ctrl/⌘ + Enter">${ic('sparkles')}${t('studio.create')} · ${PM() ? '≈ ' : ''}${sum(price)}</button>`}
+                : `<button type="submit" class="btn btn-primary btn-lg btn-block" id="createBtn" title="Ctrl/⌘ + Enter" ${state.creating ? 'disabled' : ''}><span class="cb-go">${ic('sparkles')}${t('studio.create')} · ${PM() ? '≈ ' : ''}${sum(price)}</span><span class="cb-wait">${t('studio.sending')}</span></button>`}
         </div>` : ''}
       </form>
 
@@ -2237,8 +2305,18 @@ async function addFiles(files) {
   }
 }
 
+/** The button is off while a video is being sent and a moment after, whatever redraws the form. */
+function setCreating(on) {
+  state.creating = on;
+  const btn = $('#createBtn');
+  if (!btn) return;
+  btn.disabled = on;
+  btn.classList.toggle('busy', on);
+}
+
 async function submitJob(e, confirmOverBudget = false) {
   e?.preventDefault();
+  if (state.creating) return;
   const m = currentModel();
   const f = state.form;
   if (!f.prompt.trim()) {
@@ -2258,10 +2336,10 @@ async function submitJob(e, confirmOverBudget = false) {
     else if (list.every((r) => !r.ref && r.url)) links[k] = list.map((r) => r.url);
     else return toast(t('studio.refsMixed'), 'error', 8000);
   }
-  const btn = $('#createBtn');
-  btn.disabled = true;
+  setCreating(true);
+  let pause = 0;
   try {
-    const { job, balance } = await api('POST', '/api/jobs', {
+    const { job, balance } = await createPaid('/api/jobs', {
       model: m.id,
       prompt: f.prompt,
       seconds: f.seconds,
@@ -2275,7 +2353,8 @@ async function submitJob(e, confirmOverBudget = false) {
       refs,
       confirmOverBudget,
     });
-    state.jobs.unshift(job);
+    pause = 1500; // a second click of a double click
+    if (!state.jobs.some((j) => j.id === job.id)) state.jobs.unshift(job);
     setBalance(balance);
     if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
     if (job.status === 'failed') {
@@ -2288,14 +2367,15 @@ async function submitJob(e, confirmOverBudget = false) {
   } catch (err) {
     if (err.code === 'OVER_BUDGET') {
       const ok = confirm(t('pm.overBudget', { spent: sum(state.config.monthSpent?.uzs || 0), budget: sum(state.config.monthlyBudget) }));
-      if ($('#createBtn')) $('#createBtn').disabled = false;
+      setCreating(false);
       if (ok) return submitJob(null, true);
       return;
     }
-    toast(errText(err), 'error');
+    toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error');
     if (err.code === 'MODEL_UNAVAILABLE') await loadModels().then(renderStudio).catch(() => {});
   } finally {
-    if ($('#createBtn')) $('#createBtn').disabled = false;
+    if (pause) setTimeout(() => setCreating(false), pause);
+    else setCreating(false);
   }
 }
 
@@ -4189,7 +4269,7 @@ async function renderCanvas() {
   const { mountCanvas } = await import('./canvas.js');
   if (state.route !== 'canvas') return;
   routeCleanup = mountCanvas(app, {
-    api, t, esc, sum, fmt, toast, errText, openModal, closeModal, I18N, state, PM, notifyDone,
+    api, createPaid, t, esc, sum, fmt, toast, errText, openModal, closeModal, I18N, state, PM, notifyDone,
     lang: () => lang,
     setBalance,
     defaultVideoModel: defaultModel,
@@ -4211,7 +4291,7 @@ async function renderVoice() {
   const { mountVoice } = await import('./voice.js');
   if (state.route !== 'voice') return;
   routeCleanup = mountVoice(app, {
-    api, t, esc, sum, toast, errText, state, PM, notifyDone, saveRefs,
+    api, createPaid, t, esc, sum, toast, errText, state, PM, notifyDone, saveRefs,
     lang: () => lang,
     refreshMe: () =>
       api('GET', '/api/me')

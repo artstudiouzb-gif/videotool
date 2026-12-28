@@ -338,8 +338,8 @@ test('kie.ai Kling 4.5 Preview: text-to-video without pictures, image-to-video w
   const models = (await call('GET', '/api/models')).data.models;
   const k = models.find((m) => m.id === 'kling-4.5-preview');
   assert.equal(k.provider, 'kie');
-  assert.equal(k.costsByRes['1080P'][10], 354, '35.4 credits/s');
-  assert.equal(k.costsByRes['480P'][45], 396);
+  assert.equal(k.costsByRes['1080P'][10], 442, '44.2 credits/s');
+  assert.equal(k.costsByRes['480P'][45], 531);
   assert.equal(k.kieModelFor, undefined, 'no server internals in the catalog');
 
   let r = await call('POST', '/api/jobs', { model: 'kling-4.5-preview', prompt: 'Tashkent at night', seconds: 6, ratio: '21:9', resolution: '480P' });

@@ -534,14 +534,16 @@ test('stops before 888API runs out of money', async () => {
 
 test('888API notices: parsed, listed as written (no paid translation), marked read', async () => {
   const notices = await import('../src/notices.js');
-  const html = '<div data-notice="a1"><p><strong>【新增 HJ-Happywan 渠道】</strong>：上线 1080p，价格 3 元/条</p><p>发布于 2026-12-21 19:27</p></div>'
+  // Yesterday, Beijing time: only the last three days count as unread before the first visit.
+  const day = new Date(Date.now() + 8 * 3600e3 - 86400e3).toISOString().slice(0, 10);
+  const html = `<div data-notice="a1"><p><strong>【新增 HJ-Happywan 渠道】</strong>：上线 1080p，价格 3 元/条</p><p>发布于 ${day} 19:27</p></div>`
     + '<div data-notice="seedance25-recommendation"><strong>推荐</strong> 发布于 2026-12-21 10:00</div>'
     + '<div data-notice="a2"><strong>【magi-2 下架】</strong><br>该模型停售 发布于 2026-12-20 09:05</div>';
   const list = notices.parseNotices(html);
   assert.deepEqual(list.map((n) => [n.id, n.kind]), [['a1', 'new'], ['a2', 'delisted']], 'the stable-models list is not news');
   assert.equal(list[0].title, '新增 HJ-Happywan 渠道');
   assert.equal(list[0].body, '上线 1080p，价格 3 元/条');
-  assert.equal(list[0].publishedAt, Date.UTC(2026, 11, 21, 11, 27) / 1000, 'Beijing time is UTC+8');
+  assert.equal(list[0].publishedAt, Date.parse(`${day}T11:27:00Z`) / 1000, 'Beijing time is UTC+8');
   assert.equal(notices.noticeKind('通道恢复正常'), 'restored');
   assert.equal(notices.noticeKind('C8 通道维护中'), 'maintenance');
   assert.equal(notices.noticeKind('Seedance 调价通知'), 'price');

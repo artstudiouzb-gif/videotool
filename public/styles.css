@@ -1135,3 +1135,10 @@ body.signed-out .nav, body.signed-out .tabbar, body.signed-out #loginBtn { displ
   .topbar .topbar-right { flex: none; gap: 7px; }
   .topbar .balance-val small { display: none; }
 }
+
+/* the create button while the request is on its way: no second press */
+.cb-go { display: inline-flex; align-items: center; gap: 8px; }
+.cb-wait { display: none; }
+.btn.busy { cursor: progress; }
+.btn.busy .cb-go { display: none; }
+.btn.busy .cb-wait { display: inline; }

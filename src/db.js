@@ -272,6 +272,7 @@ for (const [col, def] of [
   // Channels of the same model already tried for this video: [{ model, taskId, error, at }].
   ['attempts', 'TEXT'],
   ['poster', 'TEXT'], // cover picture, a file in DATA_DIR/posters
+  ['fingerprint', 'TEXT'], // the request it was made from, to notice an accidental repeat (src/duplicates.js)
 ]) {
   if (!jobCols.has(col)) db.exec(`ALTER TABLE jobs ADD COLUMN ${col} ${def}`);
 }

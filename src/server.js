@@ -14,6 +14,8 @@ import * as brioi from './brioi.js';
 import * as keys from './keys.js';
 import { enabled as providerOn, label, openRemote, directLink, PROVIDERS } from './providers.js';
 import * as pricing from './pricing.js';
+import { once } from './duplicates.js';
+import { refreshKieAuto } from './autoCatalog.js';
 import * as jobs from './jobs.js';
 import * as expenses from './expenses.js';
 import * as twofa from './twofa.js';
@@ -218,7 +220,7 @@ app.post('/api/voice', auth.requireUser, wrap(async (req, res) => {
   if (!providerOn('888')) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Нужен ключ 888API' });
   if (!auth.rateLimit(`voice:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
   notify.rememberOrigin(req.get('origin'));
-  const job = await audio.createAudioJob(req.user, req.body);
+  const job = await once(req.user.id, 'voice', req.body, () => audio.createAudioJob(req.user, req.body));
   const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
   res.json({ job, balance });
 }));
@@ -226,7 +228,15 @@ app.post('/api/voice', auth.requireUser, wrap(async (req, res) => {
 app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
   if (!PROVIDERS.some(providerOn)) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
   if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
-  const input = { ...req.body };
+  notify.rememberOrigin(req.get('origin'));
+  const job = await once(req.user.id, 'video', req.body, () => createVideo(req.user, req.body));
+  const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
+  res.json({ job, balance });
+}));
+
+/** The studio's request → a video job: library files get links the provider can read. */
+async function createVideo(user, body) {
+  const input = { ...body };
   // The studio's project: the finished video goes into this media folder.
   const folderId = input.folderId ? String(input.folderId) : '';
   delete input.folderId;
@@ -238,9 +248,9 @@ app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
   if (input.refs && typeof input.refs === 'object') {
     // Sizes and picture types are known here: refuse before anything is uploaded or paid.
     const rules = pricing.findModel(String(input.model || ''))?.refRules;
-    const problem = rules && checkReferences(rules, media.describeRefs(req.user, input.refs), { frames: Boolean(input.frames) });
+    const problem = rules && checkReferences(rules, media.describeRefs(user, input.refs), { frames: Boolean(input.frames) });
     if (problem) throw new jobs.UserError('REF_RULES', problem);
-    const urls = await media.resolveVideoRefs(req.user, input.refs, provider);
+    const urls = await media.resolveVideoRefs(user, input.refs, provider);
     input.sourceRefs = {};
     for (const slot of ['images', 'videos', 'audios']) {
       if (!urls[slot]) continue;
@@ -250,18 +260,16 @@ app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
     }
     delete input.refs;
   }
-  notify.rememberOrigin(req.get('origin'));
-  const job = await jobs.createJob(req.user.id, input);
+  const job = await jobs.createJob(user.id, input);
   if (folderId && job.kind !== 'image' && job.kind !== 'audio') {
     try {
-      media.moveToFolder(req.user.id, [`j:${job.id}`], folderId); // shown in the folder once it is ready
+      media.moveToFolder(user.id, [`j:${job.id}`], folderId); // shown in the folder once it is ready
     } catch {
       /* the folder is gone: the video is made all the same */
     }
   }
-  const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
-  res.json({ job, balance });
-}));
+  return job;
+}
 
 app.get('/api/jobs', auth.requireUser, (req, res) => {
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
@@ -303,7 +311,7 @@ app.post('/api/jobs/:id/alternative', auth.requireUser, wrap(async (req, res) =>
   if (row.user_id !== req.user.id) return res.status(403).json({ error: 'FORBIDDEN', message: 'Это видео другого пользователя' });
   if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
   notify.rememberOrigin(req.get('origin'));
-  const job = await createAlternative(req.user, row, req.body);
+  const job = await once(req.user.id, 'alternative', { ...req.body, priceUzs: undefined, of: row.id }, () => createAlternative(req.user, row, req.body));
   const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
   res.json({ job, balance });
 }));
@@ -643,8 +651,10 @@ admin.put('/settings', wrap(async (req, res) => {
 
 admin.get('/models', wrap(async (req, res) => {
   if (req.query.refresh) {
-    await pricing.refreshPricing(true);
-    await pricing.refreshStatus(true);
+    await Promise.allSettled([
+      pricing.refreshPricing(true), pricing.refreshStatus(true), refreshKieAuto(true),
+      brioi.enabled() ? pricing.refreshBrioiPricing(true) : null,
+    ]);
   }
   const models = pricing.videoModels({ includeHidden: true }).map((m) => {
     const d = m.durations.includes(5) ? 5 : m.durations[0];
@@ -663,6 +673,7 @@ admin.get('/models', wrap(async (req, res) => {
     rate: pricing.rateInfo(),
     kieRate: kie.enabled() ? pricing.kieRateInfo() : null,
     brioiRate: brioi.enabled() ? pricing.brioiRateInfo() : null,
+    auto: pricing.autoInfo(),
   });
 }));
 
@@ -894,6 +905,7 @@ admin.delete('/keys/:provider', wrap(async (req, res) => {
 async function afterKeyChange() {
   pricing.resetWallets();
   await Promise.allSettled([pricing.refreshPricing(true), brioi.enabled() ? pricing.refreshBrioiPricing(true) : null, pricing.refreshStatus(true)]);
+  refreshKieAuto().catch(() => {}); // new kie.ai key: its prices and new models, in the background
 }
 
 // Telegram bot for login codes. Changing it would cut off codes, so 2FA must be off first.
@@ -962,7 +974,7 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'NOT_FOUND', messag
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
   if (err instanceof tg.TelegramError) return res.status(502).json({ error: 'TELEGRAM', message: err.message });
-  if (err instanceof jobs.UserError) return res.status(err.status).json({ error: err.code, message: err.message });
+  if (err instanceof jobs.UserError) return res.status(err.status).json({ error: err.code, message: err.message, ...(err.details ? { details: err.details } : {}) });
   if (err instanceof api.ApiError) {
     console.warn('[888api]', err.status, err.message);
     return res.status(502).json({ error: 'UPSTREAM', message: `Ошибка сервиса генерации: ${err.message}` });
@@ -1027,7 +1039,9 @@ export async function start() {
     pricing.refreshCbuRate(true),
     pricing.refreshStatus(true),
   ]);
+  refreshKieAuto().catch(() => {});
   setInterval(() => pricing.refreshPricing().catch(() => {}), 60000).unref();
+  setInterval(() => refreshKieAuto().catch(() => {}), 60000).unref();
   setInterval(() => pricing.refreshStatus().catch(() => {}), 60000).unref();
   setInterval(() => pricing.refreshCbuRate().catch(() => {}), 600000).unref();
   jobs.startPoller();
