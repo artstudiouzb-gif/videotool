@@ -33,9 +33,9 @@ const VIDEO = [
     how: 'Gemini Omni: plain sentences, the goal and the result, without over-prescribing. It cuts between shots on its own: when there is one shot, write "In a single continuous shot, no scene cuts". Name the sounds you want, otherwise it chooses them.',
   },
   {
-    // From guides that retell Meta's own (December 2026): plain sentences, beats of 3-6 seconds, about 10 seconds hold best.
-    re: /muse/i, timing: 'seconds', words: 170, silent: true,
-    how: 'Muse Video: plain sentences: who is in the shot, where, what happens, what the camera does (how it starts, moves and ends), then the light and the sound. A shot lasts 3 to 6 seconds; start every next shot with "Hard cut to". For one shot write "one continuous shot, no cuts". Name each person or object at the first mention and keep that name. Every spoken line once, in quotes, right after its speaker. Everything written may appear in the picture: no notes, no headings for the crew. No signs, menus or labels unless the user gives their exact words.',
+    // openart.ai and oakgen.ai guides to Muse Video 2, which quote Meta's own (December 2026).
+    re: /muse/i, timing: 'seconds', words: 220, silent: true,
+    how: 'Muse Video: plain sentences, like shots of a script: who is there (age, hair, clothes), where, what happens, in order. Then a line "Camera:" with where it starts, how it moves and where it ends, a line "Sound:" with each sound, a line "Look:" with light and style. One clear action, or a short run of actions, in a shot; about 100 words for one shot and 40 more for each next one. Start every next shot with "Hard cut to" and its framing; for one shot write "One continuous shot, no cuts." At the first mention write "Name from @image1", then only the name; a place is "the whole scene takes place in @image2". Every spoken line once, in quotes, right after its speaker and how it is said, short enough for its shot (about five words in 2-3 seconds); with a voice sample do not describe the voice. Text in the picture: "reads exactly" and the user\'s words in quotes; otherwise no signs, menus or labels. Say what is seen, not what is absent; no production notes: they get drawn into the picture.',
   },
   {
     re: /grok/i, timing: 'none', words: 80,
@@ -132,7 +132,7 @@ export function systemPrompt(ctx) {
     lines.push(ctx.model?.sound === false
       ? 'Mention sound or speech only when the user asks for it.'
       : 'Say what is heard: speech, ambience, sounds of the actions. Do not add speech the user did not ask for. No music unless the user asks for it; then write "no music".');
-    if (guide.silent) lines.push('If the user asks for no speech, end with "No speech, no dialogue.": this model makes people talk on its own.');
+    if (guide.silent) lines.push('If the user gives no spoken words, end the sound line with "No speech.": this model makes people talk on its own. If there are spoken lines, add "Only the quoted lines are spoken, each once, by the person named."');
     lines.push('People and objects stay the same from shot to shot: repeat their key features.');
   }
   if (refs.length) {

@@ -32,7 +32,8 @@ test('Muse Video 2: one line, a best length, its own prompt rules', () => {
   }
   const p = systemPrompt({ mode: 'video', model: { id: 'QH-MuseVideo2' }, seconds: 10, counts: { image: 0, video: 0, audio: 0 } });
   assert.match(p, /Hard cut to/);
-  assert.match(p, /No speech, no dialogue/);
+  assert.match(p, /"No speech\."/);
   assert.match(p, /\[0-4s\]/);
-  assert.doesNotMatch(systemPrompt({ mode: 'video', model: { id: 'kling-4.0' }, seconds: 10, counts: {} }), /No speech, no dialogue/);
+  assert.match(p, /Name from @image1/);
+  assert.doesNotMatch(systemPrompt({ mode: 'video', model: { id: 'kling-4.0' }, seconds: 10, counts: {} }), /"No speech\."/);
 });
