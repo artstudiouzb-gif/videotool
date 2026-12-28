@@ -189,3 +189,40 @@ test('a failed launch may be repeated at once', async () => {
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.notEqual(r.data.job.status, 'failed');
 });
+
+test('one model at several services is one entry, and can be switched off for all of them', async () => {
+  const { groupOf } = await import('../src/groups.js');
+  const key = (provider, id, name, kind) => groupOf({ provider, id, name }, kind).key;
+  assert.equal(key('888', 'C5-PixVerseV7'), key('kie', 'kie/pixverse-v7', 'PixVerse V7'));
+  assert.equal(key('888', 'cc-happywan-prime-720'), key('brioi', 'brioi/happywan-prime', 'HappyWan Prime'));
+  assert.notEqual(key('888', 'HappyWan-480p'), key('888', 'cc-happywan-prime-720'));
+  assert.equal(key('888', 'QK-NanoBanana3', '', 'image'), key('kie', 'nano-banana-3', 'Nano Banana 3', 'image'));
+  assert.notEqual(key('888', 'gpt-image-2', '', 'image'), key('888', 'gpt-image-2.6', '', 'image'));
+
+  const groups = (await call('GET', '/api/admin/models')).data.groups;
+  const id = 'video:seedance-2.0-mini';
+  assert.ok(groups.find((g) => g.id === id)?.on);
+  const has = async () => (await call('GET', '/api/models')).data.models.some((m) => m.group.key === 'seedance-2.0-mini');
+  assert.ok(await has());
+  await call('PUT', '/api/admin/settings', { modelGroups: [{ id, on: false }, { id: 'nonsense', on: false }] });
+  assert.equal(await has(), false);
+  const after = await call('GET', '/api/models');
+  assert.ok(Object.values(after.data.hiddenNames).includes('Seedance 2.0 Mini'), 'old videos keep a readable name');
+  assert.equal((await call('GET', '/api/admin/models')).data.groups.find((g) => g.id === id).on, false);
+  await call('PUT', '/api/admin/settings', { modelGroups: [{ id, on: true }] });
+  assert.ok(await has());
+});
+
+test('photo studio: variants of one picture are made, a picture can be deleted', async () => {
+  const ask = { model: 'nano-banana-3', prompt: 'Pomegranate juice', ratio: '1:1', resolution: '2K', images: [] };
+  const a = await call('POST', '/api/images', { ...ask, requestKey: 'photo-0001' });
+  assert.equal(a.status, 200, JSON.stringify(a.data));
+  assert.equal((await call('POST', '/api/images', { ...ask, requestKey: 'photo-0002' })).status, 409);
+  const b = await call('POST', '/api/images', { ...ask, requestKey: 'photo-0002', confirmDuplicate: true });
+  assert.notEqual(b.data.job.id, a.data.job.id);
+  assert.equal((await call('GET', '/api/jobs?kind=image')).data.jobs.length, 2);
+  const { db } = await import('../src/db.js');
+  db.prepare("UPDATE jobs SET status = 'failed' WHERE id = ?").run(a.data.job.id);
+  assert.equal((await call('DELETE', `/api/jobs/${a.data.job.id}`)).status, 200);
+  assert.equal((await call('DELETE', `/api/jobs/${b.data.job.id}`)).status, 409, 'not while it is being made');
+});

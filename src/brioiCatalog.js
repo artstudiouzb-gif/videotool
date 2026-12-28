@@ -64,7 +64,7 @@ function model(remote, o) {
     ...(o.promptMax ? { promptMax: o.promptMax } : {}),
     ...(o.hints ? { hints: o.hints } : {}),
     ...(o.refRules ? { refRules: o.refRules } : {}),
-    ...(o.refVideoBilling ? { refVideoBilling: o.refVideoBilling } : {}),
+    ...(o.refVideoBilling !== undefined ? { refVideoBilling: o.refVideoBilling } : {}),
     ...(o.resRatio ? { resRatio: o.resRatio } : {}),
   };
 }
@@ -349,6 +349,7 @@ export const BRIOI_VIDEO_MODELS = [
     ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
     resolutions: ['720P'],
     maxImages: 20, maxVideos: 5, maxAudios: 5,
+    refVideoBilling: null, // the «Muse» group bills the result only
     hints: ['Аудио-референс — только вместе с картинкой или видео'],
     description: 'Muse Video 2.0 (Meta): со звуком, 4–30 с, 720p, кадр до 21:9; до 20 картинок, 5 видео и 5 аудио.',
     build: unified({ fixedResolution: '720P' }),

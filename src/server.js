@@ -114,7 +114,7 @@ app.get('/api/config', wrap(async (req, res) => {
 
 // In personal mode the catalog shows real costs, so it is only for the signed-in owner.
 app.get('/api/models', (req, res, next) => (config.personalMode ? auth.requireUser(req, res, next) : next()), (_req, res) => {
-  res.json({ models: pricing.publicCatalog() });
+  res.json({ models: pricing.publicCatalog(), hiddenNames: pricing.hiddenNames() });
 });
 
 app.post('/api/auth/register', wrap(async (req, res) => {
@@ -381,7 +381,7 @@ app.post('/api/jobs/:id/check', auth.requireUser, wrap(async (req, res) => {
 app.delete('/api/jobs/:id', auth.requireUser, (req, res) => {
   const row = ownJob(req, res);
   if (!row) return;
-  if (!['video', 'audio'].includes(row.kind)) return res.status(400).json({ error: 'NOT_VIDEO', message: 'Это не видео' });
+  if (!['video', 'audio', 'image'].includes(row.kind)) return res.status(400).json({ error: 'NOT_VIDEO', message: 'Это не видео и не фото' });
   if (!['completed', 'failed'].includes(row.status)) {
     return res.status(409).json({ error: 'IN_PROGRESS', message: 'Нельзя удалить незавершённую задачу' });
   }
@@ -637,6 +637,14 @@ admin.put('/settings', wrap(async (req, res) => {
   }
   if (b.paymentInstructions !== undefined) setSetting('payment_instructions', String(b.paymentInstructions).slice(0, 2000));
   if (Array.isArray(b.hiddenModels)) setSetting('hidden_models', b.hiddenModels.map(String));
+  // One switch at a time, so two open pages do not undo each other: { id: 'video:seedance-2.0-mini', on: false }.
+  for (const g of Array.isArray(b.modelGroups) ? b.modelGroups.slice(0, 500) : []) {
+    if (!/^(video|image):.{1,100}$/.test(String(g?.id))) continue;
+    const off = new Set(pricing.moneySettings().hiddenGroups);
+    if (g.on) off.delete(g.id);
+    else off.add(g.id);
+    setSetting('hidden_groups', [...off]);
+  }
   if (Array.isArray(b.featuredModels)) setSetting('featured_models', b.featuredModels.map(String));
   if (b.modelDescription && typeof b.modelDescription.id === 'string') {
     const all = { ...pricing.moneySettings().modelDescriptions };
@@ -673,7 +681,7 @@ admin.get('/models', wrap(async (req, res) => {
     rate: pricing.rateInfo(),
     kieRate: kie.enabled() ? pricing.kieRateInfo() : null,
     brioiRate: brioi.enabled() ? pricing.brioiRateInfo() : null,
-    auto: pricing.autoInfo(),
+    groups: pricing.modelGroups(), auto: pricing.autoInfo(),
   });
 }));
 

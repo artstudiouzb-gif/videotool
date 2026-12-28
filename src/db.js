@@ -305,17 +305,27 @@ export function tx(fn) {
   }
 }
 
+// Values already read during the current synchronous run: the catalog asks for the same few settings
+// for every price it works out (tens of thousands of reads). Forgotten right after, so nothing gets stale.
+let settingsRead = null;
+
 export function getSetting(key, fallback) {
-  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-  if (!row) return fallback;
+  if (!settingsRead) {
+    settingsRead = new Map();
+    queueMicrotask(() => { settingsRead = null; });
+  }
+  if (!settingsRead.has(key)) settingsRead.set(key, db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value);
+  const value = settingsRead.get(key);
+  if (value === undefined) return fallback;
   try {
-    return JSON.parse(row.value);
+    return JSON.parse(value);
   } catch {
     return fallback;
   }
 }
 
 export function setSetting(key, value) {
+  settingsRead = null;
   db.prepare('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(
     key,
     JSON.stringify(value),

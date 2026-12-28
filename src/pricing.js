@@ -4,6 +4,7 @@ import path from 'node:path';
 import { config } from './config.js';
 import { db, getSetting } from './db.js';
 import { linkLines } from './channels.js';
+import { groupOf } from './groups.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
 import { USD_PER_CREDIT } from './kieCatalog.js';
@@ -75,6 +76,8 @@ export function moneySettings() {
     welcomeBonus: Number(getSetting('welcome_bonus', config.welcomeBonus)),
     paymentInstructions: getSetting('payment_instructions', config.paymentInstructions),
     hiddenModels: getSetting('hidden_models', []),
+    // Whole models switched off by the owner at every service: «video:seedance-2.0-mini».
+    hiddenGroups: getSetting('hidden_groups', []),
     featuredModels: getSetting('featured_models', []),
     modelDescriptions: getSetting('model_descriptions', {}),
     monthlyBudget: Number(getSetting('monthly_budget', config.monthlyBudget)),
@@ -331,7 +334,7 @@ export function brioiCost(model, seconds, res, { withVideo = false, refSeconds =
 /** How reference videos change the price of a Brioi model, for the catalog. */
 function brioiVideoTerms(b, raw) {
   const rates = brioiRates(raw);
-  if (!b.maxVideos || b.flat || !rates) return {};
+  if (!b.maxVideos || b.flat || !rates || b.refVideoBilling === null) return {};
   const total = b.refRules?.video?.totalSeconds || b.refVideoBilling?.reserveSeconds || 30;
   return {
     refVideoBilling: rates.refSecond ? { reserveSeconds: total, ...(rates.refSecond < 1 ? { share: Math.round(rates.refSecond * 100) / 100 } : {}) } : b.refVideoBilling,
@@ -799,11 +802,52 @@ function videoTables(m, rate) {
   };
 }
 
-export function publicCatalog() {
+/** The models the owner uses: without those switched off in «Настройки → Модели» (all, if none would be left). */
+function wanted(list, kind) {
+  const off = moneySettings().hiddenGroups;
+  if (!off.length) return list;
+  const on = list.filter((m) => !off.includes(`${kind}:${m.group.key}`));
+  return on.length ? on : list;
+}
+
+/** Every model as the owner knows it, for the switches: one entry whoever sells it. */
+export function modelGroups() {
+  const off = new Set(moneySettings().hiddenGroups);
+  const out = new Map();
+  const add = (kind, m, price) => {
+    const id = `${kind}:${m.group.key}`;
+    if (!out.has(id)) out.set(id, { id, kind, name: m.group.name, family: m.group.family, providers: [], count: 0, from: Infinity, on: !off.has(id) });
+    const g = out.get(id);
+    if (!g.providers.includes(m.provider)) g.providers.push(m.provider);
+    g.count++;
+    if (price > 0) g.from = Math.min(g.from, price);
+  };
+  for (const m of catalog(true)) {
+    const r = m.resolutions.find((x) => (RES_ORDER[x] || 0) >= RES_ORDER['720P']) || m.resolutions[0];
+    const d = m.durations.includes(5) ? 5 : m.durations[0];
+    add('video', m, (m.pricesByRes?.[r] || m.prices)[d] / d);
+  }
+  for (const m of imageCatalog(true)) add('image', m, m.priceUzs);
+  return [...out.values()].map((g) => ({ ...g, from: Number.isFinite(g.from) ? Math.ceil(g.from) : null }))
+    .sort((a, b) => a.family.localeCompare(b.family) || a.name.localeCompare(b.name));
+}
+
+/** Names of the switched-off models, for videos made with them before. */
+export function hiddenNames() {
+  const off = moneySettings().hiddenGroups;
+  if (!off.length) return {};
+  return Object.fromEntries(videoModels().map((m) => [m.id, groupOf(m)]).filter(([, g]) => off.includes(`video:${g.key}`)).map(([id, g]) => [id, g.name]));
+}
+
+export const publicCatalog = () => catalog(false);
+export const publicImageCatalog = () => imageCatalog(false);
+
+function catalog(all) {
   const rate = currentRate();
   const rateKie = kieRate();
   const rateBrioi = brioiRate();
-  return videoModels().map((m) => {
+  const list = videoModels().map((m) => ({ ...m, group: groupOf(m) }));
+  return (all ? list : wanted(list, 'video')).map((m) => {
     const down = modelDown(m.id);
     m = { ...m, rating: modelRating(m, down) };
     const prices = {};
@@ -1031,11 +1075,12 @@ export function imagePriceUzs(model, rate = rateFor(model), resolution = null, o
   return Math.ceil(raw / s.roundTo) * s.roundTo;
 }
 
-export function publicImageCatalog() {
+function imageCatalog(all) {
   const rate = currentRate();
   const rateKie = kieRate();
   const rateBrioi = brioiRate();
-  return imageModels().map((m) => {
+  const list = imageModels().map((m) => ({ ...m, group: groupOf(m, 'image') }));
+  return (all ? list : wanted(list, 'image')).map((m) => {
     if (m.provider === 'brioi') {
       const pricesByRes = Object.fromEntries(m.resolutions.map((r) => [r, imagePriceUzs(m, rateBrioi, r)]));
       const costsByRes = Object.fromEntries(m.resolutions.map((r) => [r, Math.round(imageCost(m, r) * 100) / 100]));
