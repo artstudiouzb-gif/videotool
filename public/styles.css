@@ -1248,3 +1248,8 @@ body.signed-out .nav, body.signed-out .tabbar, body.signed-out #loginBtn { displ
 .cv-modelbtn > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cv-modelbtn b { font-size: 13.5px; font-weight: 650; } .cv-modelbtn small { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cv-modelbtn .prov-tag { font-size: 11.5px; } .cv-modelbtn .model-icon { width: 30px; height: 30px; border-radius: 8px; font-size: 11px; flex: none; }
+
+/* the description says one thing, the settings another */
+.prompt-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4; color: var(--warn); background: rgba(255, 184, 107, .09); border: 1px solid rgba(255, 184, 107, .32); }
+.prompt-warn > span { flex: 1 1 180px; }
+.cv-promptwarn:not(:empty) { margin-bottom: 8px; } .cv-promptwarn .prompt-warn { font-size: 12px; padding: 7px 9px; }

@@ -2,6 +2,7 @@
 import { checkReferences } from './specRules.js';
 import { ic } from './icons.js';
 import { openPicker, groupBadge } from './picker.js';
+import { promptConflicts, conflictsHtml, conflictLine, conflictText } from './promptCheck.js';
 
 // ------------------------------------------------------------------ i18n
 const I18N = {
@@ -1828,6 +1829,7 @@ function renderStudio() {
           <div class="step-title"><label for="prompt">${t('studio.prompt')}</label><span class="hint" id="promptCount">${f.prompt.length}/${promptMax(m)}</span></div>
           <textarea class="textarea" id="prompt" maxlength="${promptMax(m)}" placeholder="${esc(t(state.animating && state.refs.images.length ? 'studio.motionPh' : 'studio.promptPh'))}">${esc(f.prompt)}</textarea>
           ${state.animating && state.refs.images.length ? `<div class="chips motions"><span class="dim small">${t('studio.motion')}</span>${MOTIONS[lang === 'uz' ? 'uz' : 'ru'].map(([label], i) => `<button type="button" class="chip" data-motion="${i}">${esc(label)}</button>`).join('')}</div>` : ''}
+          <div id="promptWarn">${conflictsHtml(studioConflicts(), lang)}</div>
           <div id="refTagHint">${refTagHint(f.prompt, studioRefCounts())}</div>
           <div class="prompt-tools">
             <button type="button" class="btn btn-sm" data-enhance="video" title="${esc(t('studio.enhanceTitle'))}">${ic('sparkles')}${t('studio.enhance')}</button>
@@ -2048,6 +2050,7 @@ function bindStudio() {
   measureRefs();
   prompt.addEventListener('input', () => {
     state.form.prompt = prompt.value;
+    $('#promptWarn').innerHTML = conflictsHtml(studioConflicts(), lang);
     const hint = $('#refTagHint');
     if (hint) hint.innerHTML = refTagHint(prompt.value, studioRefCounts());
     $('#promptCount').textContent = `${prompt.value.length}/${promptMax(currentModel())}`;
@@ -2072,6 +2075,12 @@ function bindStudio() {
   });
   $('#myPrompts').addEventListener('click', openPrompts);
   $('#pickModel').addEventListener('click', openModelPicker);
+  $('#promptWarn').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-fix]');
+    if (!b) return;
+    applyStudioFix(b.dataset.fix, b.dataset.value);
+    renderStudio();
+  });
   $$('[data-motion]').forEach((b) => b.addEventListener('click', () => {
     state.form.prompt = MOTIONS[lang === 'uz' ? 'uz' : 'ru'][Number(b.dataset.motion)][1];
     saveForm();
@@ -2278,6 +2287,63 @@ function setCreating(on) {
   btn.classList.toggle('busy', on);
 }
 
+/** What the description says against the chosen settings (public/promptCheck.js). */
+function studioConflicts() {
+  const m = currentModel();
+  const f = state.form;
+  if (!m) return [];
+  // With auto on, any channel of the model may be taken: what one of them can do, can be chosen.
+  const can = m.line && autoOn() ? lineOf(m).filter((x) => channelWorks(x) && fitsRefs(x)) : [m];
+  const all = (key) => [...new Set([m, ...can].flatMap((x) => x[key]))];
+  return promptConflicts(f.prompt, { ratio: f.ratio, ratios: all('ratios'), seconds: f.seconds, durations: all('durations'), resolution: f.resolution, resolutions: resolutionOptions(m).map((o) => o.resolution) });
+}
+function applyStudioFix(kind, value) {
+  const f = state.form;
+  if (kind === 'ratio') f.ratio = value;
+  if (kind === 'seconds') f.seconds = Number(value);
+  if (kind === 'resolution') {
+    const o = resolutionOptions(currentModel()).find((x) => x.resolution === value);
+    if (o) f.model = o.id;
+    f.resolution = value;
+  }
+  normalizeForm();
+}
+
+const keptAsIs = new Set(); // «create as is» is asked once for the same text and settings
+/**
+ * Before a launch: the settings differ from the description. Resolves 'go' (nothing to ask, or as is),
+ * 'fixed' (settings changed, stop so that the new price is seen) or 'stop'. `fix(kind, value)` changes
+ * a setting; `samePrice` — a change of the ratio alone may be launched at once.
+ */
+function askConflicts(prompt, list, fix, samePrice = true) {
+  const ask = list.filter((c) => c.ask);
+  const key = JSON.stringify([prompt, ask]);
+  if (!ask.length || keptAsIs.has(key)) return Promise.resolve('go');
+  const fixes = ask.filter((c) => c.fix);
+  const launch = samePrice && fixes.length === ask.length && fixes.every((c) => c.kind === 'ratio');
+  return new Promise((resolve) => {
+    let answered = false;
+    const done = (v) => { if (!answered) { answered = true; resolve(v); } };
+    const body = openModal(`<h2>${conflictText(lang, 'title')}</h2>
+      ${ask.map((c) => `<p>${conflictLine(c, lang)}</p>`).join('')}
+      <p class="muted">${conflictText(lang, 'note')}</p>
+      <div class="row wrap" style="margin-top:18px;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" data-answer="asis">${conflictText(lang, 'asis')}</button>
+        <button type="button" class="btn btn-primary" data-answer="${fixes.length ? 'fix' : 'back'}">${conflictText(lang, !fixes.length ? 'back' : launch ? 'fixGo' : 'fix')}</button>
+      </div>`);
+    body.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-answer]')?.dataset.answer;
+      if (!a) return;
+      if (a === 'asis') keptAsIs.add(key);
+      if (a === 'fix') for (const c of fixes) fix(c.kind, String(c.fix));
+      done(a === 'asis' ? 'go' : a === 'back' ? 'stop' : launch ? 'go' : 'fixed');
+      closeModal();
+    });
+    $('.btn-primary', body)?.focus();
+    onModalClosed = () => done('stop');
+  });
+}
+
 async function submitJob(e, confirmOverBudget = false) {
   e?.preventDefault();
   if (state.creating) return;
@@ -2291,6 +2357,13 @@ async function submitJob(e, confirmOverBudget = false) {
   if (all.some((r) => r.loading)) return toast(t('common.loading'), 'info');
   const problem = refProblem();
   if (problem) return toast(problem, 'error', 8000);
+  const before = f.ratio;
+  const answer = await askConflicts(f.prompt, studioConflicts(), applyStudioFix);
+  if (state.route !== 'studio') return;
+  if (answer === 'fixed' || f.ratio !== before) renderStudio();
+  if (answer !== 'go' || state.creating) return;
+  // A fix may have moved the form to another channel of the model: start over with it.
+  if (f.ratio !== before) return submitJob(null, confirmOverBudget);
   // Library files go as refs; 888API links (a recent video repeated) go as they are.
   const refs = {};
   const links = { images: [], videos: [], audios: [] };
@@ -4079,7 +4152,7 @@ async function renderCanvas() {
   const { mountCanvas } = await import('./canvas.js');
   if (state.route !== 'canvas') return;
   routeCleanup = mountCanvas(app, {
-    api, createPaid, t, esc, sum, fmt, toast, errText, openModal, closeModal, I18N, state, PM, notifyDone, picker: pickerCtx, openPicker, groupBadge,
+    api, createPaid, t, esc, sum, fmt, toast, errText, openModal, closeModal, I18N, state, PM, notifyDone, askConflicts, picker: pickerCtx, openPicker, groupBadge,
     lang: () => lang,
     setBalance,
     defaultVideoModel: defaultModel,
@@ -4101,7 +4174,7 @@ async function renderPhoto() {
   const { mountPhoto } = await import('./photo.js');
   if (state.route !== 'photo') return;
   routeCleanup = mountPhoto(app, {
-    api, createPaid, t, esc, sum, toast, errText, state, PM, notifyDone, setBalance, openModal, closeModal, picker: pickerCtx, animate: animatePhoto,
+    api, createPaid, t, esc, sum, toast, errText, state, PM, notifyDone, setBalance, openModal, closeModal, askConflicts, picker: pickerCtx, animate: animatePhoto,
     lang: () => lang,
     refreshMe: () =>
       api('GET', '/api/me')

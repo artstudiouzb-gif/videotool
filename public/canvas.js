@@ -1,5 +1,6 @@
 // ArtStudio canvas: an infinite board of nodes (text, picture, video, audio) wired together.
 // Text feeds prompts, pictures/videos/audio feed references; generation runs through our API.
+import { promptConflicts, conflictsHtml } from './promptCheck.js';
 import { checkReferences } from './specRules.js';
 import { ic } from './icons.js';
 
@@ -943,6 +944,7 @@ export function mountCanvas(root, ctx) {
       ${showGen ? `
         ${refChips(n, ins)}
         <textarea class="textarea cv-prompt" data-field="prompt" rows="3" maxlength="${(n.type === 'image' ? findImageModel(d.model) : findVideoModel(d.model))?.promptMax || 5000}" placeholder="${esc(t(n.type === 'image' ? 'cv.imagePh' : 'cv.videoPh'))}">${esc(d.prompt || '')}</textarea>
+        <div class="cv-promptwarn">${warnHtml(n)}</div>
         <div class="cv-row" style="margin-top:-2px">
           <button class="btn btn-sm btn-ghost" data-act="enhance" data-mode="${n.type}" title="${esc(t('cv.enhanceTitle'))}" ${d.busy ? 'disabled' : ''}>${d.busy ? '<span class="spinner spinner-sm"></span>' : ic('sparkles')}${t('cv.enhance')}</button>
         </div>
@@ -1162,12 +1164,31 @@ export function mountCanvas(root, ctx) {
   });
 
   // ---------------------------------------------------------------- generation
+  const warnHtml = (n) => conflictsHtml(conflictsOf(n), ctx.lang()).replaceAll('data-fix=', 'data-act="fix" data-fix=');
+  /** The whole description (with the text nodes) against the node's settings. */
+  function conflictsOf(n) {
+    const d = n.data;
+    const m = n.type === 'image' ? findImageModel(d.model) : findVideoModel(d.model);
+    if (!m) return [];
+    const tiers = n.type === 'image' ? Object.keys(m.sizes[d.ratio] || {})
+      : m.variants?.length > 1 ? m.variants.filter((v) => findVideoModel(v.id)).map((v) => v.resolution) : m.resolutions;
+    return promptConflicts(composePrompt(n), { ratio: d.ratio, ratios: m.ratios, seconds: d.seconds, durations: n.type === 'image' ? undefined : m.durations, resolution: d.resolution, resolutions: tiers });
+  }
+  function applyFix(n, kind, value) {
+    const v = kind === 'resolution' && findVideoModel(n.data.model)?.variants?.find((x) => x.resolution === value);
+    if (v) n.data.model = v.id;
+    n.data[kind] = kind === 'seconds' ? Number(value) : value;
+    paintNode(n);
+    changed();
+  }
+
   async function generate(n, confirmOverBudget = false) {
     const prompt = composePrompt(n);
     if (!prompt) return toast(t('cv.needPrompt'), 'error');
     const probs = problems(n);
     if (probs.length) return toast(probs[0], 'error');
     if (n.data.sending) return;
+    if (await ctx.askConflicts(prompt, conflictsOf(n), (kind, v) => applyFix(n, kind, v), !findImageModel(n.data.model)?.pixelPrices) !== 'go' || n.data.sending || !node(n.id)) return;
     const ins = inputsOf(n);
     n.data.sending = true;
     n.data.error = null;
@@ -1322,6 +1343,8 @@ export function mountCanvas(root, ctx) {
       const counter = el.querySelector('.cv-row .dim.small');
       if (counter) counter.textContent = e.target.value.length;
     }
+    const warn = f === 'prompt' && el.querySelector('.cv-promptwarn');
+    if (warn) warn.innerHTML = warnHtml(n);
     changed({ typing: true });
   });
 
@@ -1370,6 +1393,7 @@ export function mountCanvas(root, ctx) {
     if (a === 'dup') return duplicate(n.id);
     if (a === 'generate') return generate(n);
     if (a === 'pickmodel') return pickModel(n);
+    if (a === 'fix') return applyFix(n, act.dataset.fix, act.dataset.value);
     if (a === 'check' && n.data.jobId) {
       n.data.checking = true;
       paintNode(n);

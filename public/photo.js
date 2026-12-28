@@ -2,6 +2,7 @@
 // to the video studio with one press («Анимировать»).
 import { ic } from './icons.js';
 import { openPicker, groupBadge } from './picker.js';
+import { promptConflicts, conflictsHtml } from './promptCheck.js';
 
 const TX = {
   ru: {
@@ -101,6 +102,9 @@ export function mountPhoto(app, ctx) {
     return `<span class="ratio-shape" style="width:${Math.round(w * k)}px;height:${Math.round(h * k)}px"></span>`;
   };
 
+  const conflicts = () => promptConflicts(S.prompt, { ratio: S.ratio, ratios: model().ratios, resolution: S.resolution, resolutions: tiersOf(model()) });
+  const applyFix = (kind, v) => { S[kind] = v; };
+
   function formHtml() {
     const m = model();
     const tiers = tiersOf(m);
@@ -111,6 +115,7 @@ export function mountPhoto(app, ctx) {
       <div class="step">
         <div class="step-title"><label for="phPrompt">${tr('prompt')}</label><span class="hint" id="phCount">${S.prompt.length}/${max}</span></div>
         <textarea class="textarea" id="phPrompt" maxlength="${max}" placeholder="${esc(tr('promptPh'))}">${esc(S.prompt)}</textarea>
+        <div id="phWarn">${conflictsHtml(conflicts(), ctx.lang())}</div>
         ${state.config?.providers?.['888'] ? `<div class="prompt-tools">
           <button type="button" class="btn btn-sm" data-enhance="image">${ic('sparkles')}${tr('enhance')}</button>
           <button type="button" class="btn btn-sm btn-ghost" data-enhance="translate">${tr('translate')}</button>
@@ -238,7 +243,10 @@ export function mountPhoto(app, ctx) {
     if (!S.prompt.trim()) { toast(tr('needPrompt'), 'error'); el('phPrompt')?.focus(); return; }
     if (S.refs.some((r) => r.loading)) return toast(tr('uploading'), 'info');
     busy = true;
-    el('phCreate').disabled = true;
+    const answer = await ctx.askConflicts(S.prompt, conflicts(), applyFix, !model().pixelPrices).catch(() => 'stop');
+    if (!alive) return;
+    if (answer !== 'go') { busy = false; return drawForm(); }
+    drawForm(); // a fixed setting is shown; the button stays off while sending
     const req = request();
     let confirmOverBudget = false;
     try {
@@ -379,6 +387,7 @@ export function mountPhoto(app, ctx) {
     if (!b) return;
     const d = b.dataset;
     if (d.act) { const j = jobs.find((x) => x.id === b.closest('[data-ph]')?.dataset.ph); if (j) act(d.act, j); return; }
+    if (d.fix) { applyFix(d.fix, d.value); return drawForm(); }
     if (d.model !== undefined) return pickModel();
     if (d.library !== undefined) return library();
     if (d.enhance) return enhance(d.enhance, b);
@@ -403,6 +412,7 @@ export function mountPhoto(app, ctx) {
     if (e.target.id !== 'phPrompt') return;
     S.prompt = e.target.value;
     el('phCount').textContent = `${S.prompt.length}/${e.target.maxLength}`;
+    el('phWarn').innerHTML = conflictsHtml(conflicts(), ctx.lang());
     save();
   });
   root.addEventListener('change', (e) => {
