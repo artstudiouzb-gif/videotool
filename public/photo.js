@@ -2,11 +2,12 @@
 // to the video studio with one press («Анимировать»).
 import { ic } from './icons.js';
 import { openPicker, groupBadge } from './picker.js';
-import { promptConflicts, conflictsHtml } from './promptCheck.js';
+import { promptConflicts, conflictsHtml, conflictLine } from './promptCheck.js';
+import { refPictures } from './refPictures.js';
 
 const TX = {
   ru: {
-    prompt: 'Описание фото', promptPh: 'Например: стакан гранатового сока на деревянном столе, мягкий утренний свет, крупный план', enhance: 'Улучшить', translate: 'EN', undo: 'Вернуть мой текст',
+    prompt: 'Описание фото', promptPh: 'Например: стакан гранатового сока на деревянном столе, мягкий утренний свет, крупный план', lostQuotes: 'ИИ не сохранил текст: {q}. Проверьте описание', enhance: 'Улучшить', translate: 'EN', undo: 'Вернуть мой текст',
     refs: 'Референсы', refsHint: 'до {n} фото', drop: 'Перетащите фото, вставьте из буфера или нажмите, чтобы выбрать', fromLibrary: 'Из медиатеки', refTag: 'В тексте на фото можно сослаться: @image1, @image2…', noRefs: 'Эта модель работает только по тексту',
     model: 'Модель', perPhoto: 'за фото', ratio: 'Формат', quality: 'Качество', autoQuality: 'авто', transparent: 'Прозрачный фон', count: 'Сколько вариантов', total: 'Итого',
     create: 'Создать фото', needPrompt: 'Опишите, что должно быть на фото', uploading: 'Фото ещё загружается', overBudget: '{msg}\n\nВсё равно создать?', started: 'Фото создаётся', ready: 'Фото готово', failed: 'Не получилось',
@@ -15,7 +16,7 @@ const TX = {
     delConfirm: 'Удалить это фото? Оно пропадёт и из медиатеки.', noModels: 'Сейчас нет доступных моделей для фото. Проверьте ключи в «Настройках».', library: 'Фото из медиатеки', libraryEmpty: 'В медиатеке пока нет фото', tooMany: 'Не больше {n} фото для этой модели', big: '{n}: больше 30 МБ', notImage: '{n}: нужен PNG, JPG или WebP',
   },
   uz: {
-    prompt: 'Rasm tavsifi', promptPh: 'Masalan: yog‘och stolda anor sharbati, mayin tonggi yorug‘lik, yaqin plan', enhance: 'Yaxshilash', translate: 'EN', undo: 'Matnimni qaytarish',
+    prompt: 'Rasm tavsifi', promptPh: 'Masalan: yog‘och stolda anor sharbati, mayin tonggi yorug‘lik, yaqin plan', lostQuotes: 'Sun’iy intellekt bu matnni saqlamadi: {q}. Tavsifni tekshiring', enhance: 'Yaxshilash', translate: 'EN', undo: 'Matnimni qaytarish',
     refs: 'Referenslar', refsHint: '{n} tagacha rasm', drop: 'Rasmni tashlang, joylang yoki tanlash uchun bosing', fromLibrary: 'Mediatekadan', refTag: 'Matnda rasmga murojaat: @image1, @image2…', noRefs: 'Bu model faqat matn bilan ishlaydi',
     model: 'Model', perPhoto: 'rasm uchun', ratio: 'Format', quality: 'Sifat', autoQuality: 'avto', transparent: 'Shaffof fon', count: 'Nechta variant', total: 'Jami',
     create: 'Rasm yaratish', needPrompt: 'Rasmda nima bo‘lishini yozing', uploading: 'Rasm hali yuklanmoqda', overBudget: '{msg}\n\nBaribir yaratilsinmi?', started: 'Rasm yaratilmoqda', ready: 'Rasm tayyor', failed: 'Bo‘lmadi',
@@ -374,9 +375,16 @@ export function mountPhoto(app, ctx) {
     root.querySelectorAll('[data-enhance]').forEach((b) => { b.disabled = true; });
     btn.insertAdjacentHTML('afterbegin', '<span class="spinner spinner-sm"></span>');
     try {
-      const r = await api('POST', '/api/prompt/enhance', { text, mode });
+      const refs = S.refs.filter((r) => r.ref);
+      // As in the video studio: the prompt is written for this model and frame, and the references are seen.
+      const context = { counts: { image: refs.length }, ...(mode === 'image' ? { model: S.model, ratio: S.ratio, pictures: await refPictures(refs.map((r, i) => ({ tag: `@image${i + 1}`, kind: 'image', src: r.preview }))) } : {}) };
+      const before = conflicts().filter((c) => c.ask);
+      const r = await api('POST', '/api/prompt/enhance', { ...context, text, mode });
       undo = text;
       S.prompt = r.text.slice(0, model().promptMax || 5000);
+      if (r.lostQuotes) toast(tr('lostQuotes', { q: r.lostQuotes.map((q) => `«${q}»`).join(', ') }), 'error', 9000);
+      // The new text no longer names the format, so the warning under it is gone: say it once more.
+      if (before.length && !conflicts().length) toast(conflictLine(before[0], ctx.lang()), 'info', 9000);
     } catch (err) {
       toast(errText(err), 'error');
     }

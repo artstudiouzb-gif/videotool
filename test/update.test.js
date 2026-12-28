@@ -19,11 +19,14 @@ test('zip archives are read without unzip: stored, deflated, folders, permission
   const big = 'видео '.repeat(5000);
   fs.writeFileSync(path.join(dir, 'app', 'src', 'a.txt'), big);
   fs.writeFileSync(path.join(dir, 'app', 'run.sh'), '#!/bin/sh\n', { mode: 0o755 });
-  execFileSync('zip', ['-qr', 'out.zip', 'app'], { cwd: dir });
+  const windows = process.platform === 'win32';
+  // Windows has no zip, but its own tar writes zip archives.
+  if (windows) execFileSync(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-a', '-cf', 'out.zip', 'app'], { cwd: dir });
+  else execFileSync('zip', ['-qr', 'out.zip', 'app'], { cwd: dir });
   const entries = readZip(path.join(dir, 'out.zip'));
   assert.equal(entries.find((e) => e.name === 'app/src/a.txt').read().toString(), big);
   assert.ok(entries.find((e) => e.name === 'app/src/').dir);
-  assert.equal(entries.find((e) => e.name === 'app/run.sh').mode & 0o111, 0o111);
+  if (!windows) assert.equal(entries.find((e) => e.name === 'app/run.sh').mode & 0o111, 0o111); // no such permission there
   fs.writeFileSync(path.join(dir, 'bad.zip'), 'not a zip');
   assert.throws(() => readZip(path.join(dir, 'bad.zip')), /не zip/);
   fs.rmSync(dir, { recursive: true, force: true });

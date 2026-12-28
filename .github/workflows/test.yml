@@ -1,0 +1,31 @@
+# Tests on the systems buyers use. ffmpeg is installed the way the «Установить» button does it.
+name: Тесты
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        # A branch with a pull request would run everything twice: macOS runs for the request only.
+        event: ['${{ github.event_name }}']
+        exclude:
+          - { os: macos-latest, event: push }
+          - { os: ubuntu-latest, event: pull_request }
+          - { os: windows-latest, event: pull_request }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: ffmpeg
+        run: node test/installFfmpeg.js
+      - run: npm test
