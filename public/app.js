@@ -31,7 +31,7 @@ const I18N = {
     'studio.drop': 'Перетащите, вставьте (Ctrl+V) или нажмите', 'studio.dropTypes': 'Фото: PNG, JPG, WebP',
     'studio.total': 'Итого', 'studio.create': 'Создать видео', 'studio.loginToCreate': 'Войти и создать',
     'studio.topup': 'Пополнить баланс', 'studio.notEnough': 'Не хватает {n}',
-    'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
+    'studio.last': 'Последнее видео', 'studio.picked': 'Выбранное видео', 'studio.all': 'Все видео',
     'job.errorOriginal': 'Ответ сервиса', 'job.requestId': 'номер запроса',
    
     'studio.auto': 'Авто-канал', 'studio.autoShort': 'авто',
@@ -220,7 +220,7 @@ const I18N = {
     'studio.drop': "Sudrab tashlang, qo'ying (Ctrl+V) yoki bosing", 'studio.dropTypes': 'Rasm: PNG, JPG, WebP',
     'studio.total': 'Jami', 'studio.create': 'Video yaratish', 'studio.loginToCreate': 'Kirish va yaratish',
     'studio.topup': "Balansni to'ldirish", 'studio.notEnough': '{n} yetishmayapti',
-    'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
+    'studio.last': 'Oxirgi video', 'studio.picked': 'Tanlangan video', 'studio.all': 'Barcha videolar',
     'job.errorOriginal': 'Xizmat javobi', 'job.requestId': "so'rov raqami",
    
     'studio.auto': 'Avto-kanal', 'studio.autoShort': 'avto',
@@ -1146,6 +1146,35 @@ function elapsed(j) {
   return t('job.elapsed', { t: v });
 }
 
+const tallJob = (j) => { const [w, h] = String(j.params?.ratio || '').split(':').map(Number); return h > w; };
+
+// ---- the studio shows one video large and the latest ones as small pictures under it
+const STRIP = 8;
+/** The video on show: the one picked, else the newest. */
+const shownJob = () => state.jobs.find((j) => j.id === state.shownJob) || state.jobs[0];
+
+function stripHtml() {
+  const list = state.jobs.slice(0, STRIP);
+  const shown = shownJob();
+  if (list.length < 2) return '';
+  return list.map((j) => `<button type="button" class="strip-item ${j === shown ? 'active' : ''}" data-show="${j.id}" aria-pressed="${j === shown}" title="${esc(cleanPrompt(j.prompt).slice(0, 160))}" aria-label="${esc(cleanPrompt(j.prompt).slice(0, 80) || t('nav.reel'))}">
+    ${j.hasPoster ? `<img src="/api/jobs/${j.id}/poster" alt="" loading="lazy" decoding="async" />` : ACTIVE.has(j.status) ? '<span class="spinner spinner-sm"></span>' : ic(j.status === 'failed' ? 'alert' : j.status === 'review' ? 'clock' : 'film')}</button>`).join('');
+}
+
+function updateStrip() {
+  const strip = $('#jobStrip');
+  if (!strip) return;
+  const html = stripHtml();
+  if (strip.dataset.html !== html) strip.innerHTML = strip.dataset.html = html;
+  const title = $('#shownTitle');
+  if (title) title.textContent = t(shownJob() === state.jobs[0] ? 'studio.last' : 'studio.picked');
+}
+
+function showJob(id) {
+  state.shownJob = id;
+  updateJobCards();
+}
+
 function aspectStyle(j) {
   const r = String(j.params?.ratio || '16:9').split(':').map(Number);
   return r[0] && r[1] ? `aspect-ratio:${r[0]} / ${r[1]};${r[1] > r[0] ? 'max-height:420px' : ''}` : '';
@@ -1173,7 +1202,7 @@ async function copyText(text) {
 
 function jobCard(j) {
   const p = j.params || {};
-  return `<article class="job" data-job="${j.id}" data-att="${j.attempts?.length || 0}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
+  return `<article class="job${tallJob(j) ? ' tall' : ''}" data-job="${j.id}" data-att="${j.attempts?.length || 0}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
     <div class="job-media" style="${aspectStyle(j)}">${jobMedia(j)}</div>
     <div class="job-body">
       <div class="row" style="justify-content:space-between">
@@ -1288,6 +1317,7 @@ async function nextCover() {
     await api('PUT', `/api/jobs/${id}/poster`, blob, { raw: true, headers: { 'Content-Type': 'image/jpeg' } });
     const j = findJob(id);
     if (j) j.hasPoster = true;
+    updateStrip();
     for (const el of $$(`[data-play="${id}"]`)) {
       if (!$('img', el)) el.insertAdjacentHTML('afterbegin', `<img src="/api/jobs/${id}/poster" alt="" />`);
     }
@@ -1320,7 +1350,9 @@ function updateJobCards() {
   if (!grid) return;
   const limit = Number(grid.dataset.limit) || Infinity;
   if (grid.dataset.filtered) syncArchive();
-  const jobs = (grid.dataset.filtered ? archive.jobs : state.jobs).slice(0, limit);
+  const one = 'one' in grid.dataset;
+  if (one) updateStrip();
+  const jobs = one ? [shownJob()].filter(Boolean) : (grid.dataset.filtered ? archive.jobs : state.jobs).slice(0, limit);
   const existing = new Map($$('[data-job]', grid).map((el) => [el.dataset.job, el]));
   // New cards go in, gone ones go out; the others stay where they are, so a playing video plays on.
   const want = new Set(jobs.map((j) => j.id));
@@ -1407,8 +1439,9 @@ function nowItem(j) {
 
 function nowPanel() {
   const list = state.jobs.filter((j) => !['image', 'audio'].includes(j.kind) && (ACTIVE.has(j.status) || j.status === 'review'));
-  if (!list.length) return '';
   const canAsk = 'Notification' in window && Notification.permission === 'default';
+  // The only one is already on show with its progress.
+  if (!list.length || (list.length === 1 && !canAsk && state.route === 'studio' && list[0] === shownJob())) return '';
   const denied = 'Notification' in window && Notification.permission === 'denied';
   const bell = canAsk
     ? `<button type="button" class="btn btn-sm btn-ghost" id="notifyAsk" title="${esc(t('now.notifyTitle'))}">${ic('bell')}${t('now.notify')}</button>`
@@ -1517,8 +1550,11 @@ document.addEventListener('click', async (e) => {
     updateNowPanel();
     return;
   }
+  const thumb = e.target.closest('[data-show]');
+  if (thumb) return showJob(thumb.dataset.show);
   const nowEl = e.target.closest('[data-now]');
   if (nowEl) {
+    if (state.route === 'studio') showJob(nowEl.dataset.now);
     const card = $(`[data-job="${nowEl.dataset.now}"]`);
     if (card) {
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1539,6 +1575,7 @@ document.addEventListener('click', async (e) => {
   }
   const play = e.target.closest('[data-play]');
   if (play) {
+    if (state.route === 'studio') state.shownJob = play.dataset.play; // a newer video does not take its place
     const v = document.createElement('video');
     Object.assign(v, { src: `/api/jobs/${play.dataset.play}/video`, controls: true, autoplay: true, playsInline: true });
     play.replaceWith(v);
@@ -1882,7 +1919,7 @@ function renderStudio() {
   const budget = state.config?.monthlyBudget || 0;
   const monthSpent = state.config?.monthSpent?.uzs || 0;
   const refsAllowed = m && (m.maxImages || m.maxVideos || m.maxAudios);
-  const recent = state.jobs.slice(0, 6);
+  const shown = shownJob();
 
   app.innerHTML = `
     ${PM()
@@ -2012,14 +2049,14 @@ function renderStudio() {
         </div>` : ''}
       </form>
 
-      <section>
+      <section class="studio-side">
         <div id="nowSlot">${nowPanel()}</div>
         <div class="section-title">
-          <h2>${t('studio.recent')}</h2>
-          ${state.jobs.length > 6 ? `<a class="btn btn-sm btn-ghost" href="#/videos">${t('studio.all')} →</a>` : ''}
+          <h2 id="shownTitle">${t(shown === state.jobs[0] ? 'studio.last' : 'studio.picked')}</h2>
+          ${state.jobs.length > 1 ? `<a class="btn btn-sm btn-ghost" href="#/videos">${t('studio.all')} →</a>` : ''}
         </div>
-        ${recent.length
-          ? `<div class="jobs-grid" data-jobs-grid data-limit="6">${recent.map(jobCard).join('')}</div>`
+        ${shown
+          ? `<div class="one-job" data-jobs-grid data-one>${jobCard(shown)}</div><div class="job-strip" id="jobStrip">${stripHtml()}</div>`
           : `<div class="empty"><div class="big">${ic('video')}</div><div>${t('videos.empty')}</div><div class="dim small">${t('videos.emptyText')}</div></div>`}
       </section>
     </div>`;
@@ -2483,6 +2520,7 @@ async function submitJob(e, confirmOverBudget = false) {
       confirmOverBudget,
     });
     pause = 1500; // a second click of a double click
+    state.shownJob = null; // show the new one
     if (!state.jobs.some((j) => j.id === job.id)) state.jobs.unshift(job);
     setBalance(balance);
     if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
