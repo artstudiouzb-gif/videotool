@@ -13,6 +13,7 @@ import { brioiImageTiers, brioiRates } from './autoBrioi.js';
 import * as brioi from './brioi.js';
 import { BRIOI_VIDEO_MODELS, BRIOI_IMAGE_MODELS } from './brioiCatalog.js';
 import * as rules from './specRules.js';
+import { heldModels, parseNotices } from './notices.js';
 
 /** 888API marks a model it stopped taking tasks for in its description: maintenance, paused, removed. */
 const OFF_SALE = /维护|暂停提供|暂停接收|下架/;
@@ -456,6 +457,8 @@ export async function refreshRecommendations(force = false) {
   try {
     const data = await api.getNotice();
     for (const fn of noticeListeners) Promise.resolve().then(() => fn(data?.data)).catch((err) => console.warn('[notice] listener failed:', err.message));
+    const news = parseNotices(data?.data);
+    if (news.length) state.held = heldModels(news);
     const r = rules.parseRecommendations(data?.data);
     if (r) state.recommended = { names: new Set(r.names), picks: new Map(r.picks.map((p) => [p.name, p])), publishedAt: r.publishedAt };
   } catch (err) {
@@ -781,6 +784,14 @@ function ownStats() {
   return ownCache.map;
 }
 
+/** When 888API asked to hold off this model, or null; a good success rate since then says it works again. */
+function heldSince(m) {
+  const at = (m.provider || '888') === '888' && state.held?.get(String(m.id).toLowerCase());
+  if (!at) return null;
+  return m.stats?.successRate >= 80 && m.stats.status !== 'unknown' ? null : at;
+}
+const HELD_SCORE = 40; // below what «auto» takes, above a model that is down
+
 export function modelRating(m, down = modelDown(m.id)) {
   const own = ownStats().get(m.id) || { ok: 0, failed: 0 };
   const st = m.stats;
@@ -790,7 +801,9 @@ export function modelRating(m, down = modelDown(m.id)) {
   const wOwn = Math.min(20, ownRuns);
   let score = wApi + wOwn ? (rate888 * wApi + (ownRuns ? (own.ok / ownRuns) * 100 : 0) * wOwn) / (wApi + wOwn) : null;
   if (down || st?.status === 'unavailable') score = Math.min(score ?? 0, 5);
-  return { score: score == null ? null : Math.round(score), rate888, own, failing: Boolean(down || st?.status === 'unavailable') };
+  const held = heldSince(m);
+  if (held) score = Math.min(score ?? HELD_SCORE, HELD_SCORE);
+  return { score: score == null ? null : Math.round(score), rate888, own, held, failing: Boolean(down || st?.status === 'unavailable') };
 }
 
 /** Prices and costs of a model that charges more once a reference video is attached. */

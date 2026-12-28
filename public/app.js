@@ -74,8 +74,10 @@ const I18N = {
     'studio.promptsTitle': 'Мои промпты', 'studio.promptsEmpty': 'Сохранённых промптов пока нет. Нажмите «Сохранить» под описанием — или сохраните текст на холсте.',
     'studio.use': 'Вставить', 'studio.needText': 'Сначала напишите описание', 'studio.promptDelete': 'Удалить промпт?',
     'models.title': 'Выбор модели', 'models.sortPrice': 'Дешевле',
-    'models.sortRating': 'Надёжные', 'models.rating': 'рейтинг {n}',
+    'models.sortRating': 'Надёжные', 'models.rating': 'рейтинг {n}', 'models.held': 'сбои',
     'models.own': 'у вас {ok} из {n}', 'models.ratingHint': '888API за 24 ч: {api}. У вас за 30 дней: {own}.',
+    'studio.held': '888API просит пока не отправлять видео через этот канал: у него сбои. Включите «Авто-канал» или выберите другой канал.',
+    'studio.longClip': '{m} лучше всего держит сюжет до {n} сек. В более длинном ролике сцены могут пропасть или поменяться местами: надёжнее снять частями и соединить в «Монтаже».',
     'studio.lowRating': 'У этой модели рейтинг {n} из 100: многие видео сейчас не получаются. За неудачные 888API денег не берёт, но время уйдёт. Посмотрите модели с рейтингом выше 85.',
     'studio.modelDown': '888API в {t} ответил, что у этой модели сейчас нет рабочего канала, и задачу не принял. Деньги не списаны. Выберите другую модель или попробуйте позже.',
     'job.refundedPM': 'За неудавшуюся задачу 888API деньги не берёт',
@@ -261,8 +263,10 @@ const I18N = {
     'studio.promptsTitle': 'Promptlarim', 'studio.promptsEmpty': "Saqlangan promptlar hali yo'q. Tavsif ostidagi «Saqlash»ni bosing — yoki matnni xolstda saqlang.",
     'studio.use': "Qo'yish", 'studio.needText': 'Avval tavsif yozing', 'studio.promptDelete': "Prompt o'chirilsinmi?",
     'models.title': 'Model tanlash', 'models.sortPrice': 'Arzonroq',
-    'models.sortRating': 'Ishonchli', 'models.rating': 'reyting {n}',
+    'models.sortRating': 'Ishonchli', 'models.rating': 'reyting {n}', 'models.held': 'nosozlik',
     'models.own': 'sizda {n} tadan {ok}', 'models.ratingHint': '888API 24 soatda: {api}. Sizda 30 kunda: {own}.',
+    'studio.held': "888API hozircha bu kanal orqali video yubormaslikni so'ragan: unda nosozlik bor. «Avto-kanal»ni yoqing yoki boshqa kanalni tanlang.",
+    'studio.longClip': "{m} syujetni {n} soniyagacha yaxshi ushlaydi. Uzunroq videoda sahnalar yo'qolishi yoki o'rni almashishi mumkin: qismlarga bo'lib olib, «Montaj»da birlashtirgan ma'qul.",
     'studio.lowRating': "Bu modelning reytingi 100 dan {n}: hozir ko'p videolar chiqmayapti. Muvaffaqiyatsizlari uchun 888API pul olmaydi, lekin vaqt ketadi. Reytingi 85 dan yuqori modellarni ko'ring.",
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
@@ -1673,9 +1677,13 @@ function ratingTag(m) {
   const own = r.own.ok + r.own.failed ? `${r.own.ok}/${r.own.ok + r.own.failed}` : '—';
   const hint = isKie(m) ? t('models.own', { ok: r.own.ok, n: r.own.ok + r.own.failed })
     : t('models.ratingHint', { api: r.rate888 != null ? `${Math.round(r.rate888)}%` : '—', own });
+  if (r.held) return `<span class="tag-s badtag" title="${esc(t('studio.held'))}">${t('models.held')}</span>`;
   const cls = r.score >= 85 ? 'good' : r.score >= 60 ? 'mid' : 'badtag';
   return `<span class="tag-s ${cls}" title="${esc(hint)}">★ ${t('models.rating', { n: r.score })}</span>`;
 }
+
+/** A note for a clip longer than the model keeps in order. */
+const lengthHint = (m) => (m?.group?.best && Number(state.form.seconds) > m.group.best ? esc(t('studio.longClip', { m: m.group.name, n: m.group.best })) : '');
 
 /** The "auto channel" switch under the model, with how many channels the line has and which one is on. */
 function autoChannelRow(m) {
@@ -1892,7 +1900,7 @@ function renderStudio() {
             </button>
             ${m?.line ? autoChannelRow(m) : ''}
           </div>
-          ${!m?.down && m?.rating?.score != null && m.rating.score < 60 ? `<div class="notice warn" style="margin-top:10px">${t('studio.lowRating', { n: m.rating.score })}</div>` : ''}
+          ${!m?.down && m?.rating?.held ? `<div class="notice warn" style="margin-top:10px">${t('studio.held')}</div>` : !m?.down && m?.rating?.score != null && m.rating.score < 60 ? `<div class="notice warn" style="margin-top:10px">${t('studio.lowRating', { n: m.rating.score })}</div>` : ''}
           ${m?.down ? `<div class="notice warn" style="margin-top:10px">${t('studio.modelDown', { t: new Date(m.down.since * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) })}</div>` : ''}
         </div>
 
@@ -1904,6 +1912,7 @@ function renderStudio() {
             <input type="range" id="dur" min="0" max="${m.durations.length - 1}" step="1" value="${Math.max(0, m.durations.indexOf(Number(f.seconds)))}" />
             <span class="range-value" id="durVal">${f.seconds} ${t('common.sec')}</span>
           </div>` : `<div class="chips"><span class="chip active">${m.durations[0]} ${t('common.sec')}</span></div>`}
+          <div class="dim small" id="lenHint" style="margin-top:8px">${lengthHint(m)}</div>
         </div>
 
         <div class="step">
@@ -2132,6 +2141,7 @@ function bindStudio() {
     dur.addEventListener('input', () => {
       state.form.seconds = m.durations[Number(dur.value)];
       $('#durVal').textContent = `${state.form.seconds} ${t('common.sec')}`;
+      $('#lenHint').innerHTML = lengthHint(currentModel());
     });
     dur.addEventListener('change', () => {
       saveForm();

@@ -921,7 +921,7 @@ export function mountCanvas(root, ctx) {
         controls = `
           ${modelButton(m)}
           ${m.hints?.length ? `<div class="dim small" style="margin:2px 0 6px">${esc(m.hints.join(' · '))}</div>` : ''}
-          ${m.down ? `<div class="cv-warn">${ic('ban')}${t('cv.modelDown')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
+          ${m.down ? `<div class="cv-warn">${ic('ban')}${t('cv.modelDown')}</div>` : m.rating?.held ? `<div class="cv-warn">${ctx.t('studio.held')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
           <div class="cv-tags">${[
             esc(m.resolutions.join('/')),
             m.maxImages ? `${ic('image')}${esc(m.maxImages)}` : '',
@@ -929,6 +929,7 @@ export function mountCanvas(root, ctx) {
             m.maxAudios ? `${ic('music')}${esc(m.maxAudios)}` : '',
             m.sound ? ic('volume') : '',
           ].filter(Boolean).map((x) => `<span class="tag-s">${x}</span>`).join('')}</div>
+          ${m.group?.best && Number(d.seconds) > m.group.best ? `<div class="dim small" style="margin:6px 0">${esc(ctx.t('studio.longClip', { m: m.group.name, n: m.group.best }))}</div>` : ''}
           <div class="cv-grid3">
             <label class="cv-field"><span>${t('cv.duration')}</span>${sel('seconds', m.durations.map((s) => [s, `${s} ${t('common.sec')}`]), d.seconds)}</label>
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r === 'adaptive' ? 'auto' : r]), d.ratio)}</label>
