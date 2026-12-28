@@ -41,7 +41,7 @@ function unified({ tags = cnTags, fixedResolution } = {}) {
 
 function model(remote, o) {
   return {
-    id: `brioi/${remote}`,
+    id: `brioi/${o.id || remote}`,
     remote,
     name: o.name,
     family: o.family,
@@ -64,7 +64,7 @@ function model(remote, o) {
     ...(o.promptMax ? { promptMax: o.promptMax } : {}),
     ...(o.hints ? { hints: o.hints } : {}),
     ...(o.refRules ? { refRules: o.refRules } : {}),
-    ...(o.refVideoBilling ? { refVideoBilling: o.refVideoBilling } : {}),
+    ...(o.refVideoBilling !== undefined ? { refVideoBilling: o.refVideoBilling } : {}),
     ...(o.resRatio ? { resRatio: o.resRatio } : {}),
   };
 }
@@ -80,8 +80,8 @@ export const BRIOI_VIDEO_MODELS = [
     resRatio: { '720P': 1, '1080P': 3.74 / 1.51, '4K': 6.03 / 1.51 },
     maxImages: 30, maxVideos: 10, maxAudios: 10,
     refRules: { maxItems: 50, video: { minSeconds: 2, maxSeconds: 30, totalSeconds: 30 }, audio: { minSeconds: 2, maxSeconds: 30, totalSeconds: 30 } },
-    hints: ['С видео-референсом цена ×2'],
-    description: 'Seedance 2.6: видео со звуком 4–30 с, 720p–4K; до 30 картинок, 10 видео и 10 аудио. С видео-референсом цена ×2.',
+    hints: ['С видео-референсом цена ×1,5'],
+    description: 'Seedance 2.6: видео со звуком 4–30 с, 720p–4K; до 30 картинок, 10 видео и 10 аудио. С видео-референсом цена ×1,5.',
     build: (p) => ({ ...unified()(p), resolution: p.resolution.toLowerCase() }),
   }),
   model('seedance-2-6-flash', {
@@ -92,17 +92,18 @@ export const BRIOI_VIDEO_MODELS = [
     resRatio: { '720P': 1, '1080P': 2 },
     maxImages: 10, maxVideos: 5, maxAudios: 5,
     refRules: { maxItems: 20, video: { minSeconds: 2, maxSeconds: 30, totalSeconds: 30 }, audio: { minSeconds: 2, maxSeconds: 30, totalSeconds: 30 } },
-    hints: ['С видео-референсом цена ×2'],
-    description: 'Seedance 2.6 Flash: быстрее и дешевле 2.6, 720p или 1080p, 4–30 с. С видео-референсом цена ×2.',
+    hints: ['С видео-референсом цена ×1,5'],
+    description: 'Seedance 2.6 Flash: быстрее и дешевле 2.6, 720p или 1080p, 4–30 с. С видео-референсом цена ×1,5.',
     build: (p) => ({ ...unified()(p), resolution: p.resolution.toLowerCase() }),
   }),
   model('seedance-2-5', {
     name: 'Seedance 2.5',
     family: 'ByteDance Seedance',
     durations: steps(4, 30),
-    resolutions: ['480P', '720P', '1080P'],
+    resolutions: ['480P', '720P', '1080P', '4K'],
     maxImages: 30, maxVideos: 10, maxAudios: 10,
-    description: 'Seedance 2.5: видео со звуком 4–30 с, до 1080p; картинки, видео и аудио как референсы (@image1…).',
+    build: (p) => ({ ...unified()(p), resolution: p.resolution.toLowerCase() }), // '4k' in lower case (docs)
+    description: 'Seedance 2.5: видео со звуком 4–30 с, до 4K; картинки, видео и аудио как референсы (@image1…).',
   }),
   model('seedance-2-5-flash', {
     name: 'Seedance 2.5 Flash',
@@ -293,6 +294,24 @@ export const BRIOI_VIDEO_MODELS = [
       return body;
     },
   }),
+  // The same model with pictures as references instead of the first and last frame: every picture is marked
+  // `role: reference_image` (docs.brioi.com «多图参考»); up to 6 in any frame, more only in some.
+  model('kling-4.5-preview', {
+    id: 'kling-4.5-preview-ref',
+    name: 'Kling 4.5 Preview · референсы',
+    family: 'Kling',
+    durations: steps(4, 45),
+    resolutions: ['480P', '1080P'],
+    textToVideo: false,
+    maxImages: 6,
+    promptMax: 8000,
+    hints: ['Нужна хотя бы одна картинка'],
+    description: 'Kling 4.5 Preview по 1–6 картинкам-референсам (@image1…): персонажи, вещи, места в одном видео. 4–45 с, 480p или 1080p.',
+    build: ({ prompt, seconds, ratio, resolution, images }) => ({
+      prompt: cnTags(prompt), duration: seconds, aspect_ratio: ratio, resolution: resolution.toLowerCase(),
+      ref: images.map((url) => ({ type: 'image', role: 'reference_image', url })),
+    }),
+  }),
   model('pixverse-v7', {
     name: 'PixVerse V7',
     family: 'PixVerse',
@@ -330,6 +349,7 @@ export const BRIOI_VIDEO_MODELS = [
     ratios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
     resolutions: ['720P'],
     maxImages: 20, maxVideos: 5, maxAudios: 5,
+    refVideoBilling: null, // the «Muse» group bills the result only
     hints: ['Аудио-референс — только вместе с картинкой или видео'],
     description: 'Muse Video 2.0 (Meta): со звуком, 4–30 с, 720p, кадр до 21:9; до 20 картинок, 5 видео и 5 аудио.',
     build: unified({ fixedResolution: '720P' }),
@@ -515,6 +535,26 @@ export const BRIOI_IMAGE_MODELS = [
       return body;
     },
   },
+  // docs.brioi.com «GPT Image 2 / 2.5 / 2.6» (2026-12-28): the same request; billed by tokens, ¥0.09–0.15 a picture.
+  ...[
+    ['gpt-image-2.6-sunburst', 'GPT Image 2.6 Sunburst'],
+    ['gpt-image-2.6-flare', 'GPT Image 2.6 Flare'],
+    ['gpt-image-2.5-sunburst', 'GPT Image 2.5 Sunburst'],
+    ['gpt-image-2.5-flare', 'GPT Image 2.5 Flare'],
+  ].map(([remote, name]) => ({
+    id: `brioi/${remote}`,
+    remote,
+    name,
+    family: 'OpenAI',
+    description: `OpenAI ${name}: создание и правка по картинкам (до 16). Цена по токенам, показана верхняя граница.`,
+    ratios: Object.keys(GPT_SIZES),
+    resolutions: ['1K', '2K', '4K'],
+    sizes: GPT_SIZES,
+    maxImages: 16,
+    cny: { '1K': 0.15, '2K': 0.15, '4K': 0.15 },
+    edit: true,
+    build: ({ prompt, size, images }) => ({ prompt, size, quality: 'auto', n: 1, ...(images.length ? { images } : {}) }),
+  })),
   // docs.brioi.com «Muse Image 2.0» (2026-12-21): native 2K, one picture a call, up to 10 references, same price.
   {
     id: 'brioi/muse-image-2.0',

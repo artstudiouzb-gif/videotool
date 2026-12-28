@@ -4,9 +4,12 @@ import path from 'node:path';
 import { config } from './config.js';
 import { db, getSetting } from './db.js';
 import { linkLines } from './channels.js';
+import { groupOf } from './groups.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
-import { KIE_VIDEO_MODELS, KIE_IMAGE_MODELS, USD_PER_CREDIT } from './kieCatalog.js';
+import { USD_PER_CREDIT } from './kieCatalog.js';
+import { brioiAutoModels, kieAutoInfo, kieFirstSeen, kieImageModels, kieVideoModels, refreshBrioiAuto } from './autoCatalog.js';
+import { brioiImageTiers, brioiRates } from './autoBrioi.js';
 import * as brioi from './brioi.js';
 import { BRIOI_VIDEO_MODELS, BRIOI_IMAGE_MODELS } from './brioiCatalog.js';
 import * as rules from './specRules.js';
@@ -73,6 +76,8 @@ export function moneySettings() {
     welcomeBonus: Number(getSetting('welcome_bonus', config.welcomeBonus)),
     paymentInstructions: getSetting('payment_instructions', config.paymentInstructions),
     hiddenModels: getSetting('hidden_models', []),
+    // Whole models switched off by the owner at every service: «video:seedance-2.0-mini».
+    hiddenGroups: getSetting('hidden_groups', []),
     featuredModels: getSetting('featured_models', []),
     modelDescriptions: getSetting('model_descriptions', {}),
     monthlyBudget: Number(getSetting('monthly_budget', config.monthlyBudget)),
@@ -283,6 +288,7 @@ export async function refreshBrioiPricing(force = false) {
       state.brioiPricing = data;
       state.brioiPricingAt = Date.now();
       fs.writeFileSync(BRIOI_CACHE_FILE, JSON.stringify(data));
+      refreshBrioiAuto(data.data, force);
     }
   } catch (err) {
     console.warn('[pricing] Brioi refresh failed:', err.message);
@@ -305,29 +311,35 @@ function brioiGroupRatio(raw) {
   return Number(p.group_ratio?.[g] ?? 1) || 1;
 }
 
-/** Resolution multiplier from the price list (keys like "720p", with aliases). */
-function brioiResRatio(raw, res) {
-  const values = raw?.per_call_field_ratio?.fields?.resolution?.values;
-  if (!values || !res) return 1;
-  const want = String(res).toLowerCase();
-  for (const [k, v] of Object.entries(values)) {
-    if (k.toLowerCase() === want || (v.aliases || []).some((a) => String(a).toLowerCase() === want)) return Number(v.ratio) || 1;
-  }
-  return 1;
-}
-
-/** Estimated Brioi cost of a video in CNY (the usage log has the real one). */
-export function brioiCost(model, seconds, res) {
+/**
+ * Estimated Brioi cost of a video in CNY (the usage log has the real one). Today's price list comes first;
+ * the catalog's own numbers serve when the list does not say how the price grows with the resolution.
+ */
+export function brioiCost(model, seconds, res, { withVideo = false, refSeconds = 0 } = {}) {
   res = res || model.resolutions[0];
-  if (model.perSecTable) return (model.perSecTable[res] ?? model.perSecTable[model.resolutions[0]]) * seconds;
   const raw = brioiRaw(model.remote);
-  if (!raw) return 0;
+  const rates = brioiRates(raw);
+  const known = rates?.byRes?.[res]
+    // A resolution the list does not price: the catalog's ratio, else the dearest one listed — never less than is charged.
+    ?? (rates?.byRes ? model.resRatio?.[res] ?? Math.max(...Object.values(rates.byRes)) : model.perSecTable ? null : model.resRatio?.[res] ?? 1);
+  // Reference videos: some models bill their seconds on top, some multiply the price.
+  const billed = model.flat ? 1 : seconds + (rates?.refSecond || (model.refVideoBilling ? 1 : 0)) * Math.max(0, Number(refSeconds) || 0);
+  if (!raw || known == null) return model.perSecTable ? (model.perSecTable[res] ?? model.perSecTable[model.resolutions[0]]) * billed : 0;
   // model_price is in dollars (Brioi's usd_exchange_rate turns it into yuan).
   const base = Number(raw.model_price || 0) * brioi.yuanPerPriceUnit() * brioiGroupRatio(raw);
   if (model.flat) return base;
-  const perSecond = Boolean(raw.per_call_field_ratio?.fields?.duration);
-  const resRatio = raw.per_call_field_ratio?.fields?.resolution ? brioiResRatio(raw, res) : model.resRatio?.[res] ?? 1;
-  return base * resRatio * (perSecond ? seconds : 1);
+  return base * known * (withVideo ? rates.video : 1) * (rates.perSecond ? billed : 1);
+}
+
+/** How reference videos change the price of a Brioi model, for the catalog. */
+function brioiVideoTerms(b, raw) {
+  const rates = brioiRates(raw);
+  if (!b.maxVideos || b.flat || !rates || b.refVideoBilling === null) return {};
+  const total = b.refRules?.video?.totalSeconds || b.refVideoBilling?.reserveSeconds || 30;
+  return {
+    refVideoBilling: rates.refSecond ? { reserveSeconds: total, ...(rates.refSecond < 1 ? { share: Math.round(rates.refSecond * 100) / 100 } : {}) } : b.refVideoBilling,
+    videoRatio: rates.video > 1 ? rates.video : undefined,
+  };
 }
 
 /**
@@ -366,7 +378,10 @@ function brioiImageCost(model, res, ratio = null, refs = 0) {
   const size = ratio && model.sizes[ratio]?.[r];
   let base;
   const sd = model.cnyBySize && seedreamTiers(raw);
-  if (sd) {
+  const byUnit = brioiImageTiers(raw)?.[r];
+  if (byUnit) {
+    base = byUnit.image + byUnit.ref * refs;
+  } else if (sd) {
     const dear = size ? model.isDearSize(size) : r === '2K';
     base = (dear ? sd.dear : sd.cheap) + sd.perRef * Math.min(10, refs);
   } else {
@@ -493,7 +508,7 @@ function vendorName(pricing, id, modelName = '') {
   return pricing?.vendors?.find((v) => v.id === id)?.name || SERIES.find(([re]) => re.test(modelName))?.[1] || 'Другие';
 }
 
-const RES_ORDER = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 3, '1080P': 4, '2K': 5, '4K': 6 };
+const RES_ORDER = { '360P': 0.5, '480P': 1, '540P': 1.5, '720P': 2, '768P': 3, '1080P': 4, '1440P': 4.5, '2K': 5, '4K': 6 };
 
 // A resolution inside an 888API model name: seedance2.5-720p-jm, HappyWan-1080p, ME-MiniMax-H3-2K, sd-2.5-f2-480.
 const RES_IN_NAME = /(?<![0-9a-z])(480p?|720p?|768p|1080p?|2k|4k)(?![0-9a-z])/i;
@@ -638,14 +653,15 @@ export function videoModels({ includeHidden = false } = {}) {
   linkResolutionVariants(out);
   linkLines(out);
   if (kie.enabled()) {
-    for (const k of KIE_VIDEO_MODELS) {
+    for (const k of kieVideoModels()) {
       const hidden = s.hiddenModels.includes(k.id);
       if (hidden && !includeHidden) continue;
       out.push({
         ...k,
         description: s.modelDescriptions[k.id] || k.description,
         resRank: Math.max(0, ...k.resolutions.map((r) => RES_ORDER[r] || 0)),
-        audioNeedsImage: false,
+        audioNeedsImage: Boolean(k.refRules?.audioNeedsImage),
+        firstSeen: kieFirstSeen(k.id) || undefined,
         featured: s.featuredModels.includes(k.id),
         hidden,
         stats: null,
@@ -654,7 +670,7 @@ export function videoModels({ includeHidden = false } = {}) {
     }
   }
   if (brioi.enabled() && state.brioiPricing?.data) {
-    for (const b of BRIOI_VIDEO_MODELS) {
+    for (const b of [...BRIOI_VIDEO_MODELS, ...brioiAutoModels(state.brioiPricing.data).video]) {
       const raw = brioiRaw(b.remote);
       // Not on Brioi's list any more, or not for our group: leave it out.
       if (!raw && !b.perSecTable) continue;
@@ -663,6 +679,7 @@ export function videoModels({ includeHidden = false } = {}) {
       if (hidden && !includeHidden) continue;
       out.push({
         ...b,
+        ...brioiVideoTerms(b, raw),
         description: s.modelDescriptions[b.id] || b.description,
         resRank: Math.max(0, ...b.resolutions.map((r) => RES_ORDER[r] || 0)),
         audioNeedsImage: Boolean(b.refRules?.audioNeedsImage),
@@ -685,8 +702,7 @@ export function costCny(model, seconds, resolution = null, { withVideo = false, 
   if (model.provider === 'kie') return 0;
   if (model.provider === 'brioi') {
     // PixVerse V7 bills the reference videos' seconds on top of the result.
-    const billed = model.refVideoBilling && !model.flat ? seconds + Math.max(0, Number(refSeconds) || 0) : seconds;
-    return brioiCost(model, billed, resolution);
+    return brioiCost(model, seconds, resolution, { withVideo, refSeconds });
   }
   const res = String(resolution || model.resolutions[0] || '').toUpperCase();
   // Some 888API models cost more once a reference video is attached (specs.prices_with_reference_video).
@@ -777,11 +793,61 @@ export function modelRating(m, down = modelDown(m.id)) {
   return { score: score == null ? null : Math.round(score), rate888, own, failing: Boolean(down || st?.status === 'unavailable') };
 }
 
-export function publicCatalog() {
+/** Prices and costs of a model that charges more once a reference video is attached. */
+function videoTables(m, rate) {
+  const table = (cell) => Object.fromEntries(m.resolutions.map((r) => [r, Object.fromEntries(m.durations.map((d) => [d, cell(d, r)]))]));
+  return {
+    pricesWithVideo: table((d, r) => priceUzs(m, d, rate, r, { withVideo: true })),
+    costsWithVideo: table((d, r) => Math.round(costCny(m, d, r, { withVideo: true }) * 100) / 100),
+  };
+}
+
+/** The models the owner uses: without those switched off in «Настройки → Модели» (all, if none would be left). */
+function wanted(list, kind) {
+  const off = moneySettings().hiddenGroups;
+  if (!off.length) return list;
+  const on = list.filter((m) => !off.includes(`${kind}:${m.group.key}`));
+  return on.length ? on : list;
+}
+
+/** Every model as the owner knows it, for the switches: one entry whoever sells it. */
+export function modelGroups() {
+  const off = new Set(moneySettings().hiddenGroups);
+  const out = new Map();
+  const add = (kind, m, price) => {
+    const id = `${kind}:${m.group.key}`;
+    if (!out.has(id)) out.set(id, { id, kind, name: m.group.name, family: m.group.family, providers: [], count: 0, from: Infinity, on: !off.has(id) });
+    const g = out.get(id);
+    if (!g.providers.includes(m.provider)) g.providers.push(m.provider);
+    g.count++;
+    if (price > 0) g.from = Math.min(g.from, price);
+  };
+  for (const m of catalog(true)) {
+    const r = m.resolutions.find((x) => (RES_ORDER[x] || 0) >= RES_ORDER['720P']) || m.resolutions[0];
+    const d = m.durations.includes(5) ? 5 : m.durations[0];
+    add('video', m, (m.pricesByRes?.[r] || m.prices)[d] / d);
+  }
+  for (const m of imageCatalog(true)) add('image', m, m.priceUzs);
+  return [...out.values()].map((g) => ({ ...g, from: Number.isFinite(g.from) ? Math.ceil(g.from) : null }))
+    .sort((a, b) => a.family.localeCompare(b.family) || a.name.localeCompare(b.name));
+}
+
+/** Names of the switched-off models, for videos made with them before. */
+export function hiddenNames() {
+  const off = moneySettings().hiddenGroups;
+  if (!off.length) return {};
+  return Object.fromEntries(videoModels().map((m) => [m.id, groupOf(m)]).filter(([, g]) => off.includes(`video:${g.key}`)).map(([id, g]) => [id, g.name]));
+}
+
+export const publicCatalog = () => catalog(false);
+export const publicImageCatalog = () => imageCatalog(false);
+
+function catalog(all) {
   const rate = currentRate();
   const rateKie = kieRate();
   const rateBrioi = brioiRate();
-  return videoModels().map((m) => {
+  const list = videoModels().map((m) => ({ ...m, group: groupOf(m) }));
+  return (all ? list : wanted(list, 'video')).map((m) => {
     const down = modelDown(m.id);
     m = { ...m, rating: modelRating(m, down) };
     const prices = {};
@@ -816,9 +882,10 @@ export function publicCatalog() {
           costsByRes[r][d] = Math.round(brioiCost(m, d, r) * 100) / 100;
         }
       }
+      const { pricesWithVideo, costsWithVideo } = m.videoRatio ? videoTables(m, rateBrioi) : {};
       const low = m.resolutions[0];
-      const out = { ...m, build: undefined, remote: undefined, perSecTable: undefined, tagStyle: undefined, prices: pricesByRes[low], pricesByRes, down };
-      if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costUnit: 'cny' };
+      const out = { ...m, build: undefined, remote: undefined, perSecTable: undefined, resRatio: undefined, tagStyle: undefined, prices: pricesByRes[low], pricesByRes, pricesWithVideo, down };
+      if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costsWithVideo, costUnit: 'cny' };
       return out;
     }
     if (m.cnyByRes) {
@@ -834,20 +901,7 @@ export function publicCatalog() {
         }
       }
       // With a reference video attached, when the model charges more for it.
-      let pricesWithVideo;
-      let costsWithVideo;
-      if (m.cnyWithVideo) {
-        pricesWithVideo = {};
-        costsWithVideo = {};
-        for (const r of m.resolutions) {
-          pricesWithVideo[r] = {};
-          costsWithVideo[r] = {};
-          for (const d of m.durations) {
-            pricesWithVideo[r][d] = priceUzs(m, d, rate, r, { withVideo: true });
-            costsWithVideo[r][d] = Math.round(costCny(m, d, r, { withVideo: true }) * 100) / 100;
-          }
-        }
-      }
+      const { pricesWithVideo, costsWithVideo } = m.cnyWithVideo ? videoTables(m, rate) : {};
       const low = m.resolutions[0];
       const out = { ...m, cnyByRes: undefined, cnyWithVideo: undefined, sourceDescription: undefined, prices: pricesByRes[low], pricesByRes, pricesWithVideo, down };
       if (config.personalMode) return { ...out, costs: costsByRes[low], costsByRes, costsWithVideo, costUnit: 'cny' };
@@ -929,13 +983,13 @@ export function imageModels() {
     });
   }
   if (kie.enabled()) {
-    for (const k of KIE_IMAGE_MODELS) {
+    for (const k of kieImageModels()) {
       if (s.hiddenModels.includes(k.id)) continue;
       out.push({ ...k, description: s.modelDescriptions[k.id] || k.description, featured: s.featuredModels.includes(k.id), provider: 'kie' });
     }
   }
   if (brioi.enabled() && state.brioiPricing?.data) {
-    for (const b of BRIOI_IMAGE_MODELS) {
+    for (const b of [...BRIOI_IMAGE_MODELS, ...brioiAutoModels(state.brioiPricing.data).image]) {
       if (s.hiddenModels.includes(b.id) || !brioiRaw(b.remote)) continue;
       out.push({ ...b, description: s.modelDescriptions[b.id] || b.description, featured: s.featuredModels.includes(b.id), provider: 'brioi' });
     }
@@ -1007,7 +1061,7 @@ export function findImageModel(id) {
  * by picture size or per reference; without a ratio the dearer size is assumed.
  */
 export function imageCost(model, resolution, { ratio = null, refs = 0 } = {}) {
-  if (model.provider === 'kie') return model.credits(resolution || model.resolutions[0]);
+  if (model.provider === 'kie') return Math.round((model.credits(resolution || model.resolutions[0]) + (model.refCredits || 0) * refs) * 100) / 100;
   if (model.provider === 'brioi') return brioiImageCost(model, resolution || model.resolutions[0], ratio, refs);
   const res = resolution || model.resolutions[0];
   let cny = model.cnyByRes?.[res] ?? model.priceCny;
@@ -1021,11 +1075,12 @@ export function imagePriceUzs(model, rate = rateFor(model), resolution = null, o
   return Math.ceil(raw / s.roundTo) * s.roundTo;
 }
 
-export function publicImageCatalog() {
+function imageCatalog(all) {
   const rate = currentRate();
   const rateKie = kieRate();
   const rateBrioi = brioiRate();
-  return imageModels().map((m) => {
+  const list = imageModels().map((m) => ({ ...m, group: groupOf(m, 'image') }));
+  return (all ? list : wanted(list, 'image')).map((m) => {
     if (m.provider === 'brioi') {
       const pricesByRes = Object.fromEntries(m.resolutions.map((r) => [r, imagePriceUzs(m, rateBrioi, r)]));
       const costsByRes = Object.fromEntries(m.resolutions.map((r) => [r, Math.round(imageCost(m, r) * 100) / 100]));
@@ -1108,4 +1163,13 @@ export function textCostCny(model, usage) {
 
 export function catalogLoaded() {
   return Boolean(state.pricing?.data) || kie.enabled() || Boolean(brioi.enabled() && state.brioiPricing?.data);
+}
+
+/** What was picked up by itself: when the prices were read, how many models were added, which could not be. */
+export function autoInfo() {
+  const b = brioi.enabled() && state.brioiPricing?.data ? brioiAutoModels(state.brioiPricing.data) : null;
+  return {
+    kie: kie.enabled() ? kieAutoInfo() : null,
+    brioi: b ? { pricesAt: state.brioiPricingAt || null, auto: b.video.length + b.image.length, skipped: b.skipped } : null,
+  };
 }

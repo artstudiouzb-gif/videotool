@@ -7,6 +7,7 @@ import * as auth from './auth.js';
 import * as pricing from './pricing.js';
 import * as textAi from './textAi.js';
 import { enabled as providerOn } from './providers.js';
+import { once } from './duplicates.js';
 import * as images from './images.js';
 import * as media from './media.js';
 
@@ -29,7 +30,7 @@ router.post('/images', wrap(async (req, res) => {
   const provider = pricing.findImageModel(req.body?.model)?.provider || '888';
   if (!providerOn(provider)) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });
   if (!auth.rateLimit(`img:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
-  const job = await images.createImageJob(req.user, req.body);
+  const job = await once(req.user.id, 'image', req.body, () => images.createImageJob(req.user, req.body));
   const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
   res.json({ job, balance });
 }));

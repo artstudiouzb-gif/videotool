@@ -41,10 +41,14 @@ export const config = {
   kieApiBase: (process.env.KIE_API_BASE || 'https://api.kie.ai').replace(/\/+$/, ''),
   // File uploads live on a separate host (docs: File Upload API).
   kieUploadBase: (process.env.KIE_UPLOAD_BASE || 'https://kieai.redpandaai.co').replace(/\/+$/, ''),
+  // Its docs: new models are read from there (src/autoCatalog.js). Off when the API address is changed (tests).
+  kieDocsBase: (process.env.KIE_DOCS_BASE ?? (process.env.KIE_API_BASE ? '' : 'https://docs.kie.ai')).replace(/\/+$/, ''),
   lowBalanceKie: num(process.env.LOW_BALANCE_KIE, 200), // credits
   // Brioi (vip.brioi.com) — third provider, the same new-api engine as 888API. Off without a key.
   brioiApiKey: process.env.BRIOI_API_KEY || '',
   brioiApiBase: (process.env.BRIOI_API_BASE || 'https://vip.brioi.com').replace(/\/+$/, ''),
+  // Its docs: what the new models of its price list take (src/autoCatalog.js). Off when the API address is changed.
+  brioiDocsBase: (process.env.BRIOI_DOCS_BASE ?? (process.env.BRIOI_API_BASE ? '' : 'https://docs.brioi.com')).replace(/\/+$/, ''),
   brioiGroup: process.env.BRIOI_GROUP || 'auto', // the key's group; 'auto' picks the first that has the model
   lowBalanceBrioi: num(process.env.LOW_BALANCE_BRIOI, 20), // CNY
 
