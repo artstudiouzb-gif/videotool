@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { config } from './config.js';
@@ -351,4 +352,45 @@ export function applyBalance(userId, amount, type, { jobId = null, topupId = nul
      VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(userId, amount, balance, type, jobId, topupId, note, adminId, now());
   return balance;
+}
+
+/**
+ * A key for one record of a gateway's usage log that stays the same however often the log is read.
+ * The record's own number is no use: 888API numbers the list anew each time (1 = the newest).
+ * `nth`: which of several identical records without a request id this is.
+ */
+export function ledgerKey(r, nth = 0) {
+  const own = r.requestId ? ['r', r.requestId, r.type, r.quota, r.taskId || ''] : ['h', r.at, r.type, r.model, r.quota, r.taskId || '', r.content, nth];
+  return `${r.provider}:${crypto.createHash('sha1').update(own.join('|')).digest('hex')}`;
+}
+
+/** Once: records stored several times under changing numbers become one, and their videos' sums are corrected. */
+export function dedupeLedger() {
+  tx(() => {
+    const seen = new Map();
+    const touched = new Set();
+    const rows = db.prepare('SELECT * FROM ledger ORDER BY id').all();
+    db.exec("UPDATE ledger SET key = 'old:' || id");
+    for (const r of rows) {
+      const key = ledgerKey({ provider: r.provider, at: r.at, type: r.type, model: r.model, quota: r.quota, requestId: r.request_id, taskId: r.task_id, content: r.content });
+      const first = seen.get(key);
+      if (first) {
+        db.prepare('DELETE FROM ledger WHERE id = ?').run(r.id);
+        if (r.job_id && !first.job_id) db.prepare('UPDATE ledger SET job_id = ? WHERE id = ?').run((first.job_id = r.job_id), first.id);
+        if (first.job_id) touched.add(first.job_id);
+      } else {
+        seen.set(key, r);
+        db.prepare('UPDATE ledger SET key = ? WHERE id = ?').run(key, r.id);
+      }
+    }
+    const sum = db.prepare('SELECT COALESCE(SUM(CASE WHEN type = 2 THEN cny END), 0) AS charged, COALESCE(SUM(CASE WHEN type = 6 THEN cny END), 0) AS refunded FROM ledger WHERE job_id = ?');
+    for (const id of touched) {
+      const s = sum.get(id);
+      db.prepare('UPDATE jobs SET money_charged = ?, money_refunded = ? WHERE id = ?').run(s.charged, s.refunded, id);
+    }
+  });
+}
+if (!getSetting('ledger_keys_v2', false)) {
+  dedupeLedger();
+  setSetting('ledger_keys_v2', true);
 }
