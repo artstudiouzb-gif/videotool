@@ -1,5 +1,5 @@
-// kie.ai models offered in the studio and on the canvas (Google Veo is left out: not used). Checked against docs.kie.ai 2026-12-17. kie.ai has no public price API,
-// so the credit prices come from kie.ai/pricing (1 credit ≈ $0.005) and are an estimate:
+// kie.ai models offered in the studio and on the canvas (Google Veo is left out: not used). Checked against docs.kie.ai 2026-12-17. The prices here
+// are a fallback (checked 2026-12-28): src/autoCatalog.js puts kie.ai's own price list over them. Still an estimate:
 // the real charge of every task is read back from kie.ai (creditsConsumed).
 //
 // Each entry has the same shape as an 888API model (see pricing.videoModels) plus:
@@ -77,7 +77,7 @@ function geminiOmni(id, kieModel, perSecond, { name, description }) {
 
 /**
  * Kling 4.5 Preview (docs.kie.ai, 2026-12): two endpoints. Text only → text-to-video; with pictures →
- * image-to-video, picture 1 the first frame and picture 2 the last one. 480p 8.8, 1080p 35.4 credits a second.
+ * image-to-video, picture 1 the first frame and picture 2 the last one. 480p 11.8, 1080p 44.2 credits a second.
  */
 const KLING45 = {
   id: 'kling-4.5-preview',
@@ -100,7 +100,7 @@ const KLING45 = {
   textToVideo: true,
   modes: ['text_to_video', 'image_to_video', 'first_last_frame'],
   hints: ['Картинка 1 — первый кадр, картинка 2 — последний; с картинкой формат кадра берётся из неё'],
-  credits: (res, seconds) => ({ '480P': 8.8, '1080P': 35.4 }[res] ?? 8.8) * seconds,
+  credits: (res, seconds) => ({ '480P': 11.8, '1080P': 44.2 }[res] ?? 11.8) * seconds,
   build: ({ prompt, seconds, ratio, resolution, images }) => {
     const input = { prompt, duration: seconds, resolution: resolution.toLowerCase() };
     if (images.length) {
@@ -109,6 +109,26 @@ const KLING45 = {
     } else input.aspect_ratio = ratio;
     return input;
   },
+};
+
+/** Kling 4.5 Preview with 1–9 pictures as references (people, things, places), named @image_1… in the text. */
+const KLING45_REF = {
+  ...KLING45,
+  id: 'kling-4.5-preview-ref',
+  name: 'Kling 4.5 Preview · референсы',
+  description: 'Kling 4.5 Preview по 1–9 картинкам-референсам (@image1…): персонажи, вещи, места в одном видео. 3–45 с, 480p или 1080p, со звуком.',
+  kieModel: 'kling-4.5-preview/reference-to-video',
+  kieModelFor: undefined,
+  tagStyle: 'kling',
+  promptMax: 20000,
+  ratios: KLING_RATIOS.filter((r) => r !== 'auto'),
+  maxImages: 9,
+  textToVideo: false,
+  modes: ['reference_to_video'],
+  hints: ['Нужна хотя бы одна картинка'],
+  build: ({ prompt, seconds, ratio, resolution, images }) => ({
+    prompt: klingTags(prompt), duration: seconds, resolution: resolution.toLowerCase(), aspect_ratio: ratio, image_urls: images,
+  }),
 };
 
 export const KIE_VIDEO_MODELS = [
@@ -123,6 +143,7 @@ export const KIE_VIDEO_MODELS = [
     description: 'Kling 4.0: видео со звуком до 30 секунд, до 10 фото-референсов (@image1…).',
   }),
   KLING45,
+  KLING45_REF,
   kling('kling-4.0-flash', 'kling-4.0/flash-reference-to-video', { '720P': 17 }, {
     name: 'Kling 4.0 Flash',
     resolutions: ['720P'],

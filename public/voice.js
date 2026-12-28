@@ -349,8 +349,8 @@ export function mountVoice(app, ctx) {
       };
       if (S.mode === 'voice_translation') body.targetLanguage = S.lang;
       if (S.mode === 'voice_text') Object.assign(body, { duration: S.duration, speech_rate: S.speech_rate, pitch_rate: S.pitch_rate, loudness_rate: S.loudness_rate });
-      const { job } = await api('POST', '/api/voice', body);
-      jobs.unshift(job);
+      const { job } = await ctx.createPaid('/api/voice', body);
+      if (!jobs.some((j) => j.id === job.id)) jobs.unshift(job);
       if (job.status === 'failed') toast(`${tr('failed')}: ${job.error || ''}`, 'error', 9000);
       else toast(ctx.t('studio.started'), 'ok');
       ctx.refreshMe();
@@ -361,7 +361,7 @@ export function mountVoice(app, ctx) {
         if (confirm(tr('overBudget', { msg: errText(err) }))) return submit(true);
         return draw();
       }
-      toast(errText(err), 'error', 8000);
+      toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error', 8000);
     } finally {
       busy = false;
       draw();

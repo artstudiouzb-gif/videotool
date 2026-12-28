@@ -17,7 +17,7 @@ export function createKieMock() {
   // createCode: body code for createTask (200 ok, 402 no credits, 422 bad input, 500 unknown…);
   // createLost: the task is created but the reply never comes (connection dropped);
   // failNext: the next task ends as "fail"; steps: polls before a task finishes.
-  const behaviour = { credits: 500, createCode: 200, createLost: false, failNext: false, steps: 1, cdnDown: 0 };
+  const behaviour = { credits: 500, createCode: 200, createLost: false, failNext: false, steps: 1, cdnDown: 0, prices: null, docs: null };
   let port = 0;
   const origin = () => `http://127.0.0.1:${port}`;
 
@@ -48,6 +48,20 @@ export function createKieMock() {
         ...(png ? {} : { 'Content-Disposition': 'attachment' }),
       });
       return res.end(png ? PNG_BYTES : VIDEO_BYTES);
+    }
+    // Public price list and docs, when a test (or the demo) gives them.
+    if (url.pathname === '/client/v1/model-pricing/page' && behaviour.prices) {
+      const { pageNum = 1, pageSize = 100 } = JSON.parse(raw.toString() || '{}');
+      const from = (pageNum - 1) * pageSize;
+      return json(200, { code: 200, msg: 'success', data: { total: behaviour.prices.length, records: behaviour.prices.slice(from, from + pageSize) } });
+    }
+    if (behaviour.docs && url.pathname === '/llms.txt') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      return res.end(Object.keys(behaviour.docs).map((p) => `- Video Models > X [X](${origin()}${p}): X`).join('\n'));
+    }
+    if (behaviour.docs?.[url.pathname]) {
+      res.writeHead(200, { 'Content-Type': 'text/markdown' });
+      return res.end(behaviour.docs[url.pathname]);
     }
     if (req.headers.authorization !== `Bearer ${MOCK_KIE_KEY}`) return fail(401, 'You do not have access permissions');
 

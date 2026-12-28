@@ -1,5 +1,6 @@
 // ArtStudio canvas: an infinite board of nodes (text, picture, video, audio) wired together.
 // Text feeds prompts, pictures/videos/audio feed references; generation runs through our API.
+import { promptConflicts, conflictsHtml } from './promptCheck.js';
 import { checkReferences } from './specRules.js';
 import { ic } from './icons.js';
 
@@ -22,7 +23,7 @@ const STR = {
     'cv.translate': 'EN', 'cv.translateTitle': 'Перевести на английский', 'cv.toLibrary': 'В библиотеку',
     'cv.enhanced': 'Промпт улучшен (модель {m}{c})', 'cv.savedPrompt': 'Сохранено в «Промпты»',
     'cv.transparent': 'Прозрачный фон (PNG)',
-    'cv.model': 'Модель', 'cv.channel': 'Канал', 'cv.from': 'от', 'cv.channels': 'каналов: {n}', 'cv.ratio': 'Кадр', 'cv.quality': 'Качество', 'cv.autoQuality': 'Авто', 'cv.duration': 'Длина',
+    'cv.channels': 'каналов: {n}', 'cv.ratio': 'Кадр', 'cv.quality': 'Качество', 'cv.autoQuality': 'Авто', 'cv.duration': 'Длина',
     'cv.generate': 'Сгенерировать', 'cv.createVideo': 'Создать видео', 'cv.regenerate': 'Ещё вариант',
     'cv.editAi': 'Изменить с ИИ', 'cv.hideGen': 'Скрыть настройки',
     'cv.genImage': 'Рисуем картинку… обычно 30–120 сек', 'cv.genVideo': 'Генерируем видео…', 'cv.queued': 'В очереди…',
@@ -89,7 +90,7 @@ const STR = {
     'cv.translate': 'EN', 'cv.translateTitle': 'Ingliz tiliga tarjima', 'cv.toLibrary': 'Kutubxonaga',
     'cv.enhanced': 'Prompt yaxshilandi (model {m}{c})', 'cv.savedPrompt': '«Promptlar»ga saqlandi',
     'cv.transparent': 'Shaffof fon (PNG)',
-    'cv.model': 'Model', 'cv.channel': 'Kanal', 'cv.from': 'min.', 'cv.channels': 'kanallar: {n}', 'cv.ratio': 'Kadr', 'cv.quality': 'Sifat', 'cv.autoQuality': 'Avto', 'cv.duration': 'Davomiylik',
+    'cv.channels': 'kanallar: {n}', 'cv.ratio': 'Kadr', 'cv.quality': 'Sifat', 'cv.autoQuality': 'Avto', 'cv.duration': 'Davomiylik',
     'cv.generate': 'Yaratish', 'cv.createVideo': 'Video yaratish', 'cv.regenerate': 'Yana variant',
     'cv.editAi': "Sun'iy intellekt bilan o'zgartirish", 'cv.hideGen': 'Sozlamalarni yashirish',
     'cv.genImage': 'Rasm chizilmoqda… odatda 30–120 soniya', 'cv.genVideo': 'Video yaratilmoqda…', 'cv.queued': 'Navbatda…',
@@ -348,93 +349,47 @@ export function mountCanvas(root, ctx) {
   function refVideoSeconds(m, vids) {
     if (!m?.refVideoBilling || !m.perSecond || !vids.length) return 0;
     const secs = vids.map((x) => Number(x.data.seconds) || 0);
-    return secs.every((v) => v > 0) ? secs.reduce((a, b) => a + b, 0) : 0;
+    return secs.every((v) => v > 0) ? secs.reduce((a, b) => a + b, 0) * (m.refVideoBilling.share || 1) : 0;
   }
   const nameOf = (m) => m.name || m.id;
-  const VIA = { kie: ' · kie.ai', brioi: ' · Brioi' };
-  const via = (m) => VIA[m.provider] || '';
 
-  // ---- grouping for the model lists: family (optgroup) → line → channel
-  // 888API spells some families in Chinese or by vendor: one readable name per family.
-  const FAMILY_ALIAS = { 'GPT 图片': 'GPT Image', GPT: 'GPT Image', OpenAI: 'GPT Image', '可灵': 'Kling', '可灵图片': 'Kling', ByteDance: 'Seedream', Gemini: 'Nano Banana' };
-  const familyOf = (m) => {
-    const f = FAMILY_ALIAS[m.family] || m.family || '';
-    return /[^\x00-\x7f]/.test(f) ? m.lineName || m.name || m.id : f || m.lineName || m.name || m.id;
-  };
-  const lineOf = (m) => m.lineName || m.name || m.id;
-  const RES_RANK = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 2.5, '1080P': 3, '2K': 4, '4K': 5 };
+  const RES_RANK = { '360P': 0.5, '480P': 1, '540P': 1.5, '720P': 2, '768P': 2.5, '1080P': 3, '1440P': 3.5, '2K': 4, '4K': 5 };
   const resRank = (r) => RES_RANK[String(r).toUpperCase()] ?? 0;
   const minRes = () => ctx.state.form?.minRes || '720P';
   const resOk = (r) => minRes() === 'all' || resRank(r) >= resRank(minRes());
-  const modelResOk = (m) => !m.resolutions?.length || m.resolutions.some(resOk);
-  const score = (x) => (x.down ? -1 : x.rating?.score ?? -0.5);
-  /** 5-second price at the lowest allowed resolution (a variant group: its cheapest allowed variant). */
-  const cheap5 = (x) => {
-    const secs = (y) => (y.durations.includes(5) ? 5 : y.durations[0]);
-    const vs = (x.variants || []).map((v) => findVideoModel(v.id)).filter(Boolean);
-    const okVs = vs.filter((y) => y.resolutions.some(resOk));
-    if (okVs.length > 1 || (okVs.length && !x.resolutions.some(resOk))) return Math.min(...okVs.map((y) => videoPrice(y, secs(y))));
-    const res = [...x.resolutions].sort((a, b) => resRank(a) - resRank(b)).find(resOk);
-    return videoPrice(x, secs(x), x.pricesByRes && res ? res : undefined);
-  };
-  /** Channels first by rating, then by price. */
-  const byQuality = (a, b) => score(b) - score(a) || cheap5(a) - cheap5(b);
-
-  /** `<select>` with `<optgroup>`s: groups = [[label, [[value, text], …]], …]. */
-  function selGroups(field, groups, value) {
-    const opt = ([v, label]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(label)}</option>`;
-    return `<select class="select cv-select" data-field="${field}">${groups
-      .map(([g, opts]) => (groups.length > 1 ? `<optgroup label="${esc(g)}">${opts.map(opt).join('')}</optgroup>` : opts.map(opt).join('')))
-      .join('')}</select>`;
+  /** The chosen model as a button that opens the model picker: maker, name, service in its colour. */
+  function modelButton(m) {
+    const p = m.provider || '888';
+    return `<button type="button" class="cv-modelbtn" data-act="pickmodel" data-p="${p}" title="${esc(t('models.title'))}">
+      ${ctx.groupBadge(m.group?.family || m.family)}
+      <span><b>${esc(m.group?.name || nameOf(m))}</b><small><span class="prov-tag" data-p="${p}"><i class="pdot"></i>${esc(ctx.picker().providerNames[p])}</span>${p === '888' ? ` ${esc(m.id)}` : ''}${m.rating?.score != null ? ` · ★${m.rating.score}` : ''}</small></span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>`;
   }
-
-  /** Video lines: [{ family, line, list(channels: one model per variant group) }], best families first. */
-  function videoLines(current) {
-    const all = videoModels();
-    const ok = all.filter(modelResOk);
-    const pool = ok.length ? ok : all;
-    const lines = new Map();
-    for (const m of pool) {
-      const key = lineOf(m);
-      if (!lines.has(key)) lines.set(key, { family: familyOf(m), line: key, groups: new Map() });
-      // 888API sells each resolution as its own model: one entry per variant group (quality picks the rest).
-      const gk = m.variants?.length > 1 ? m.familyName || m.id : m.id;
-      const L = lines.get(key);
-      if (!L.groups.has(gk)) L.groups.set(gk, []);
-      L.groups.get(gk).push(m);
-    }
-    const out = [];
-    for (const L of lines.values()) {
-      const lowRes = (x) => Math.min(...x.resolutions.filter(resOk).map(resRank), 99);
-      const list = [...L.groups.values()].map((ms) => ms.find((x) => x.id === current?.id) || [...ms].sort((a, b) => lowRes(a) - lowRes(b) || byQuality(a, b))[0]);
-      list.sort(byQuality);
-      out.push({ family: L.family, line: L.line, list });
-    }
-    if (current && !out.some((L) => L.list.some((x) => x.id === current.id))) {
-      // The node's model is hidden by the quality filter: keep it choosable.
-      const L = out.find((x) => x.line === lineOf(current));
-      if (L) L.list.unshift(current);
-      else out.push({ family: familyOf(current), line: lineOf(current), list: [current] });
-    }
-    return out;
-  }
-  /** The channel to take when a line is picked: best rated, cheapest, allowed resolution. */
-  function bestOfLine(line) {
-    const L = videoLines().find((x) => x.line === line);
-    if (!L) return null;
-    const m = L.list.find((x) => !x.down) || L.list[0];
-    const v = m.variants?.find((x) => resOk(x.resolution) && findVideoModel(x.id));
-    return v && !m.resolutions.some(resOk) ? findVideoModel(v.id) : m;
-  }
-  /** Group a list into [[family, items]] keeping families in first-seen order of the sorted list. */
-  function byFamily(list, famOf) {
-    const g = new Map();
-    for (const x of list) {
-      const f = famOf(x);
-      if (!g.has(f)) g.set(f, []);
-      g.get(f).push(x);
-    }
-    return [...g.entries()];
+  function pickModel(n) {
+    const ins = inputsOf(n);
+    const image = n.type === 'image';
+    const d = n.data;
+    const count = { i: ins.image.length, v: image ? 0 : ins.video.length, a: image ? 0 : ins.audio.length };
+    const seconds = Number(d.seconds) || 5;
+    const near = (m) => (m.durations.includes(seconds) ? seconds : m.durations.reduce((b, x) => (Math.abs(x - seconds) < Math.abs(b - seconds) ? x : b), m.durations[0]));
+    ctx.openPicker(ctx.picker(), {
+      kind: image ? 'image' : 'video', models: image ? S.imageModels : videoModels(), currentId: d.model, auto: false, res: d.resolution,
+      minRes: image ? 'all' : minRes(), seconds, hasRefs: count.i + count.v + count.a > 0,
+      ...(image ? { rank: (r) => ({ '512': 0.5, '1K': 1, '1080P': 1, '1.5K': 1.5, '2K': 2, '3K': 2.5, '4K': 3, '8K': 4 })[String(r).toUpperCase()] ?? 0 } : {}),
+      fits: (m) => count.i <= m.maxImages && (image || (count.v <= m.maxVideos && count.a <= m.maxAudios && (m.textToVideo || count.i > 0))),
+      price: image ? (m, r) => imagePrice(m, r) : (m, r) => videoPrice(m, near(m), r, count.v > 0),
+      onPick: ({ id, res }) => {
+        if (!node(n.id)) return;
+        d.model = id;
+        d.resolution = res;
+        // A new video model starts from its own defaults when 888API states them.
+        const vm = image ? null : findVideoModel(id);
+        if (vm?.defaultDuration) d.seconds = vm.defaultDuration;
+        if (vm?.defaultRatio) d.ratio = vm.defaultRatio;
+        paintNode(n);
+        changed();
+      },
+    });
   }
 
   function defaultImageModel() {
@@ -944,7 +899,7 @@ export function mountCanvas(root, ctx) {
         if (!tiers.includes(d.resolution)) d.resolution = tiers.includes('2K') ? '2K' : tiers[0];
         price = imagePrice(m, d.resolution);
         controls = `
-          <label class="cv-field"><span>${t('cv.model')}</span>${selGroups('model', byFamily([...S.imageModels].sort((a, b) => familyOf(a).localeCompare(familyOf(b)) || a.priceUzs - b.priceUzs), familyOf).map(([f, ms]) => [f, ms.map((x) => [x.id, `${nameOf(x)}${via(x)} · ${sum(x.priceUzs)}`])]), m.id)}</label>
+          ${modelButton(m)}
           <div class="cv-grid2">
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r]), d.ratio)}</label>
             <label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', tiers.map((r) => [r, `${r === 'auto' ? t('cv.autoQuality') : r}${m.pricesByRes ? ` · ${sum(imagePrice(m, r))}` : m.ratioSize ? '' : ` · ${m.sizes[d.ratio][r]}`}`]), d.resolution)}</label>
@@ -962,25 +917,8 @@ export function mountCanvas(root, ctx) {
         price = videoPrice(m, Number(d.seconds), d.resolution, ins.video.length > 0);
         const extra = refVideoSeconds(m, ins.video);
         if (extra) price = Math.ceil((price * (Number(d.seconds) + extra)) / Number(d.seconds));
-        const lines = videoLines(m);
-        const mine = lines.find((L) => L.list.some((x) => x.id === m.id)) || lines[0];
-        const bestScore = (L) => Math.max(...L.list.map(score));
-        const famOrder = new Map();
-        for (const L of [...lines].sort((a, b) => bestScore(b) - bestScore(a))) if (!famOrder.has(L.family)) famOrder.set(L.family, famOrder.size);
-        const lineGroups = byFamily(
-          [...lines].sort((a, b) => famOrder.get(a.family) - famOrder.get(b.family) || a.line.localeCompare(b.line)),
-          (L) => L.family,
-        ).map(([f, ls]) => [f, ls.map((L) => {
-          const from = Math.min(...L.list.filter((x) => !x.down).map(cheap5).concat(L.list.length ? [] : [0]));
-          return [L.line, `${L.line}${Number.isFinite(from) ? ` · ${t('cv.from')} ${sum(from)}` : ''}${L.list.length > 1 ? ` · ${L.list.length}` : ''}`];
-        })]);
-        const resText = (x) => { const rs = x.variants?.length > 1 ? x.variants.map((v) => v.resolution) : x.resolutions; return (rs.some(resOk) ? rs.filter(resOk) : rs).join('/'); };
-        const chanLabel = (x) => `${x.down ? '× ' : ''}${x.lineName ? (x.variants?.length > 1 ? x.familyName || x.id : x.id) : nameOf(x)}${via(x)} · ${resText(x)} · ${sum(cheap5(x))}${x.rating?.score != null ? ` · ★${x.rating.score}` : ''}`;
         controls = `
-          <div class="cv-modelpick">
-            <label class="cv-field"><span>${t('cv.model')}</span>${selGroups('line', lineGroups, mine?.line)}</label>
-            <label class="cv-field"><span>${t('cv.channel')}${mine?.list.length > 1 ? ` · ${mine.list.length}` : ''}</span>${mine?.list.length > 1 ? sel('model', mine.list.map((x) => [x.id, chanLabel(x)]), m.id) : `<div class="cv-static">${esc(chanLabel(m))}</div>`}</label>
-          </div>
+          ${modelButton(m)}
           ${m.hints?.length ? `<div class="dim small" style="margin:2px 0 6px">${esc(m.hints.join(' · '))}</div>` : ''}
           ${m.down ? `<div class="cv-warn">${ic('ban')}${t('cv.modelDown')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
           <div class="cv-tags">${[
@@ -1006,6 +944,7 @@ export function mountCanvas(root, ctx) {
       ${showGen ? `
         ${refChips(n, ins)}
         <textarea class="textarea cv-prompt" data-field="prompt" rows="3" maxlength="${(n.type === 'image' ? findImageModel(d.model) : findVideoModel(d.model))?.promptMax || 5000}" placeholder="${esc(t(n.type === 'image' ? 'cv.imagePh' : 'cv.videoPh'))}">${esc(d.prompt || '')}</textarea>
+        <div class="cv-promptwarn">${warnHtml(n)}</div>
         <div class="cv-row" style="margin-top:-2px">
           <button class="btn btn-sm btn-ghost" data-act="enhance" data-mode="${n.type}" title="${esc(t('cv.enhanceTitle'))}" ${d.busy ? 'disabled' : ''}>${d.busy ? '<span class="spinner spinner-sm"></span>' : ic('sparkles')}${t('cv.enhance')}</button>
         </div>
@@ -1225,11 +1164,31 @@ export function mountCanvas(root, ctx) {
   });
 
   // ---------------------------------------------------------------- generation
+  const warnHtml = (n) => conflictsHtml(conflictsOf(n), ctx.lang()).replaceAll('data-fix=', 'data-act="fix" data-fix=');
+  /** The whole description (with the text nodes) against the node's settings. */
+  function conflictsOf(n) {
+    const d = n.data;
+    const m = n.type === 'image' ? findImageModel(d.model) : findVideoModel(d.model);
+    if (!m) return [];
+    const tiers = n.type === 'image' ? Object.keys(m.sizes[d.ratio] || {})
+      : m.variants?.length > 1 ? m.variants.filter((v) => findVideoModel(v.id)).map((v) => v.resolution) : m.resolutions;
+    return promptConflicts(composePrompt(n), { ratio: d.ratio, ratios: m.ratios, seconds: d.seconds, durations: n.type === 'image' ? undefined : m.durations, resolution: d.resolution, resolutions: tiers });
+  }
+  function applyFix(n, kind, value) {
+    const v = kind === 'resolution' && findVideoModel(n.data.model)?.variants?.find((x) => x.resolution === value);
+    if (v) n.data.model = v.id;
+    n.data[kind] = kind === 'seconds' ? Number(value) : value;
+    paintNode(n);
+    changed();
+  }
+
   async function generate(n, confirmOverBudget = false) {
     const prompt = composePrompt(n);
     if (!prompt) return toast(t('cv.needPrompt'), 'error');
     const probs = problems(n);
     if (probs.length) return toast(probs[0], 'error');
+    if (n.data.sending) return;
+    if (await ctx.askConflicts(prompt, conflictsOf(n), (kind, v) => applyFix(n, kind, v), !findImageModel(n.data.model)?.pixelPrices) !== 'go' || n.data.sending || !node(n.id)) return;
     const ins = inputsOf(n);
     n.data.sending = true;
     n.data.error = null;
@@ -1237,7 +1196,7 @@ export function mountCanvas(root, ctx) {
     try {
       let res;
       if (n.type === 'image') {
-        res = await api('POST', '/api/images', {
+        res = await ctx.createPaid('/api/images', {
           model: n.data.model,
           prompt,
           ratio: n.data.ratio,
@@ -1247,7 +1206,7 @@ export function mountCanvas(root, ctx) {
           confirmOverBudget,
         });
       } else {
-        res = await api('POST', '/api/jobs', {
+        res = await ctx.createPaid('/api/jobs', {
           model: n.data.model,
           prompt,
           seconds: Number(n.data.seconds),
@@ -1282,7 +1241,7 @@ export function mountCanvas(root, ctx) {
         if (confirm(t('cv.overBudget'))) return generate(n, true);
         return;
       }
-      toast(errText(err), 'error', 7000);
+      toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error', 7000);
       if (err.code === 'MODEL_UNAVAILABLE') ctx.reloadModels().then(() => paintNode(n)).catch(() => {});
     } finally {
       n.data.sending = false;
@@ -1384,6 +1343,8 @@ export function mountCanvas(root, ctx) {
       const counter = el.querySelector('.cv-row .dim.small');
       if (counter) counter.textContent = e.target.value.length;
     }
+    const warn = f === 'prompt' && el.querySelector('.cv-promptwarn');
+    if (warn) warn.innerHTML = warnHtml(n);
     changed({ typing: true });
   });
 
@@ -1399,18 +1360,6 @@ export function mountCanvas(root, ctx) {
     const n = node(e.target.closest('[data-node]')?.dataset.node);
     if (!n) return;
     // 888API sells each resolution as its own model: the quality list switches the model.
-    if (e.target.dataset.field === 'line') {
-      const vm = bestOfLine(e.target.value);
-      if (vm) {
-        n.data.model = vm.id;
-        n.data.resolution = vm.resolutions.find(resOk) || vm.resolutions[0];
-        if (vm.defaultDuration) n.data.seconds = vm.defaultDuration;
-        if (vm.defaultRatio) n.data.ratio = vm.defaultRatio;
-      }
-      paintNode(n);
-      changed();
-      return;
-    }
     if (e.target.dataset.field === 'variant') {
       n.data.model = e.target.value;
       n.data.resolution = findVideoModel(e.target.value)?.resolutions[0] || n.data.resolution;
@@ -1419,12 +1368,6 @@ export function mountCanvas(root, ctx) {
       return;
     }
     n.data[e.target.dataset.field] = e.target.dataset.field === 'seconds' ? Number(e.target.value) : e.target.value;
-    // A new video model starts from its own defaults when 888API states them.
-    if (e.target.dataset.field === 'model' && n.type === 'video') {
-      const vm = findVideoModel(n.data.model);
-      if (vm?.defaultDuration) n.data.seconds = vm.defaultDuration;
-      if (vm?.defaultRatio) n.data.ratio = vm.defaultRatio;
-    }
     paintNode(n);
     changed();
   });
@@ -1449,6 +1392,8 @@ export function mountCanvas(root, ctx) {
     if (a === 'del') return removeNode(n.id);
     if (a === 'dup') return duplicate(n.id);
     if (a === 'generate') return generate(n);
+    if (a === 'pickmodel') return pickModel(n);
+    if (a === 'fix') return applyFix(n, act.dataset.fix, act.dataset.value);
     if (a === 'check' && n.data.jobId) {
       n.data.checking = true;
       paintNode(n);

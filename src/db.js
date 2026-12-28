@@ -272,6 +272,7 @@ for (const [col, def] of [
   // Channels of the same model already tried for this video: [{ model, taskId, error, at }].
   ['attempts', 'TEXT'],
   ['poster', 'TEXT'], // cover picture, a file in DATA_DIR/posters
+  ['fingerprint', 'TEXT'], // the request it was made from, to notice an accidental repeat (src/duplicates.js)
 ]) {
   if (!jobCols.has(col)) db.exec(`ALTER TABLE jobs ADD COLUMN ${col} ${def}`);
 }
@@ -304,17 +305,27 @@ export function tx(fn) {
   }
 }
 
+// Values already read during the current synchronous run: the catalog asks for the same few settings
+// for every price it works out (tens of thousands of reads). Forgotten right after, so nothing gets stale.
+let settingsRead = null;
+
 export function getSetting(key, fallback) {
-  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-  if (!row) return fallback;
+  if (!settingsRead) {
+    settingsRead = new Map();
+    queueMicrotask(() => { settingsRead = null; });
+  }
+  if (!settingsRead.has(key)) settingsRead.set(key, db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value);
+  const value = settingsRead.get(key);
+  if (value === undefined) return fallback;
   try {
-    return JSON.parse(row.value);
+    return JSON.parse(value);
   } catch {
     return fallback;
   }
 }
 
 export function setSetting(key, value) {
+  settingsRead = null;
   db.prepare('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(
     key,
     JSON.stringify(value),

@@ -1,11 +1,13 @@
 // ArtStudio frontend — vanilla JS SPA (no build step).
 import { checkReferences } from './specRules.js';
 import { ic } from './icons.js';
+import { openPicker, groupBadge } from './picker.js';
+import { promptConflicts, conflictsHtml, conflictLine, conflictText } from './promptCheck.js';
 
 // ------------------------------------------------------------------ i18n
 const I18N = {
   ru: {
-    'nav.studio': 'Студия', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'nav.reel': 'Монтаж', 'job.toReel': 'В ролик', 'job.toReelDone': 'Добавлено в «Монтаж»: клипов {n}', 'job.reelEdit': 'Изменить', 'job.reelWork': 'Собираем ролик…', 'job.reelFree': 'бесплатно', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
+    'nav.studio': 'Видео', 'nav.photo': 'Фото', 'studio.motion': 'Как оживить фото:', 'studio.motionPh': 'Опишите движение: что происходит в кадре и как едет камера', 'studio.animated': 'Фото добавлено. Опишите движение и нажмите «Создать видео»', 'studio.animateNone': 'Сейчас нет видеомоделей, которые принимают фото', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'nav.reel': 'Монтаж', 'job.toReel': 'В ролик', 'job.toReelDone': 'Добавлено в «Монтаж»: клипов {n}', 'job.reelEdit': 'Изменить', 'job.reelWork': 'Собираем ролик…', 'job.reelFree': 'бесплатно', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
     'nav.notices': 'Уведомления', 'notices.title': 'Уведомления 888API', 'notices.subtitle': 'Новые модели, цены, технические работы и снятые каналы — как их пишет 888API (по-китайски). Видны только админу.', 'notices.refresh': 'Обновить', 'notices.empty': 'Уведомлений пока нет', 'notices.translate': 'Перевести в Google', 'notices.all': 'Все', 'notices.new': 'Новое', 'notices.k.new': 'Новинка', 'notices.k.price': 'Цена', 'notices.k.maintenance': 'Работы', 'notices.k.restored': 'Снова работает', 'notices.k.delisted': 'Снято', 'notices.k.info': 'Новость', 'notices.source': 'Источник: 888api.xin',
     'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
@@ -31,8 +33,7 @@ const I18N = {
     'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
     'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
     'job.errorOriginal': 'Ответ сервиса', 'job.requestId': 'номер запроса',
-    'models.autoPick': 'Модель:', 'models.autoCard': 'Авто — лучший канал', 'models.autoCardDesc': 'Сайт сам берёт самый дешёвый из работающих каналов ({w} из {n}), при сбое — следующий', 'models.channels': 'каналов: {n}', 'models.more': 'Ещё {n} ▾', 'models.less': 'Свернуть ▴',
-    'models.autoLineHint': 'Всего каналов: {n}, работают: {w}. Берётся самый дешёвый рабочий, при сбое — следующий',
+   
     'studio.auto': 'Авто-канал', 'studio.autoShort': 'авто',
     'studio.autoOn': ' — самый дешёвый рабочий из {n} каналов «{line}» (работают {w}). Сейчас: {ch}',
     'studio.autoOff': ' — выключен: берётся только выбранный канал. У «{line}» {n} каналов',
@@ -40,9 +41,8 @@ const I18N = {
     'job.channelN': 'канал {n}', 'job.attemptsHint': 'Не получилось на других каналах, видео отправлено дальше само:\n{list}',
     'studio.frames': 'Первый и последний кадр', 'studio.framesHint': ' — картинка 1 начинает видео, картинка 2 заканчивает',
     'studio.firstFrame': 'начало', 'studio.lastFrame': 'конец',
-    'models.recommended': '888 рекомендует', 'models.onlyRecommended': 'Стабильные (888)',
-    'models.pick.steady': '888: стабильный', 'models.pick.recent': '888: перспективный', 'models.pick.value': '888: выгодный',
-    'models.pickTip': 'Рекомендация 888API: успешность {rate}% за 24 ч · в списке {hours} ч · обычно {time}',
+   
+   
     'models.minRes': 'Разрешение:', 'models.anyRes': 'любое', 'models.from': 'от ',
     'refs.auto': 'Метки {tags} добавятся в конец описания автоматически — так модель поймёт, какой файл чей. Можно вставить их в нужное место текста.',
     'refs.allTagged': '✓ Все референсы упомянуты в описании',
@@ -69,9 +69,8 @@ const I18N = {
     'studio.enhanced': 'Готово (модель {m}{c}). Не понравилось — «↶ Вернуть».', 'studio.saved': 'Промпт сохранён в «Мои промпты»',
     'studio.promptsTitle': 'Мои промпты', 'studio.promptsEmpty': 'Сохранённых промптов пока нет. Нажмите «Сохранить» под описанием — или сохраните текст на холсте.',
     'studio.use': 'Вставить', 'studio.needText': 'Сначала напишите описание', 'studio.promptDelete': 'Удалить промпт?',
-    'models.title': 'Выбор модели', 'models.all': 'Все', 'models.withPhoto': 'С фото', 'models.sortPrice': 'Дешевле',
-    'models.down': 'сейчас недоступна', 'models.failing': 'сбои за 24 ч',
-    'models.sortRating': 'Надёжные', 'models.fit': 'Подходят к референсам', 'models.rating': 'рейтинг {n}',
+    'models.title': 'Выбор модели', 'models.sortPrice': 'Дешевле',
+    'models.sortRating': 'Надёжные', 'models.rating': 'рейтинг {n}',
     'models.own': 'у вас {ok} из {n}', 'models.ratingHint': '888API за 24 ч: {api}. У вас за 30 дней: {own}.',
     'studio.lowRating': 'У этой модели рейтинг {n} из 100: многие видео сейчас не получаются. За неудачные 888API денег не берёт, но время уйдёт. Посмотрите модели с рейтингом выше 85.',
     'studio.modelDown': '888API в {t} ответил, что у этой модели сейчас нет рабочего канала, и задачу не принял. Деньги не списаны. Выберите другую модель или попробуйте позже.',
@@ -85,10 +84,8 @@ const I18N = {
     'studio.refsMixed': 'Старые ссылки 888API нельзя смешивать с новыми файлами в одном ряду — уберите их и загрузите файлы заново.',
     'money.charged': 'списано ¥{n}', 'money.refunded': 'возвращено ¥{n}', 'money.back': '↩ ¥{n} вернули', 'money.none': 'не списано', 'money.noRefund': 'возврата пока нет',
     'money.hint': 'По журналу 888API (Usage Logs), обновлено в {t}',
-    'models.sortQuality': 'Качество', 'models.featured': 'Рекомендуем', 'models.success': 'успех {n}%', 'models.avg': '~{n} мин',
-    'models.forDur': 'за {n} сек', 'models.photo': 'фото до {n}', 'models.video': 'видео-реф', 'models.audio': 'аудио-реф',
-    'models.faces': 'люди', 'models.sound': 'со звуком', 'models.empty': 'Нет моделей по фильтру', 'models.loading': 'Загружаем модели…',
-    'models.t2v': 'текст→видео', 'models.i2vOnly': 'только по фото',
+   
+    'models.loading': 'Загружаем модели…',
     'status.submitting': 'Отправка', 'status.queued': 'В очереди', 'status.in_progress': 'Генерация', 'status.completed': 'Готово',
     'status.failed': 'Ошибка', 'status.review': 'Проверка',
     'job.waiting': 'Ждём очередь…', 'job.generating': 'Генерируем видео…', 'job.failed': 'Не получилось',
@@ -119,6 +116,8 @@ const I18N = {
     'prices.title': 'Цены', 'prices.subtitle': 'Стоимость одного ролика в сумах. Если генерация не удалась — деньги возвращаются автоматически.',
     'prices.model': 'Модель', 'prices.quality': 'Качество', 'prices.length': 'Длина', 'prices.refs': 'Референсы',
     'prices.search': 'Поиск модели…', 'prices.forRes': 'цены за {r}', 'prices.channels': 'каналов: {n}', 'prices.working': 'работают: {n}',
+    'dup.title': 'Такой запрос уже запущен', 'dup.running': 'Точно такой же вы запустили {t} назад, он ещё создаётся. Второй спишет деньги ещё раз.',
+    'dup.recent': 'Точно такой же вы запустили {t} назад. Второй спишет деньги ещё раз.', 'dup.again': 'Запустить ещё один', 'dup.no': 'Не запускать', 'dup.kept': 'Второй запуск отменён, деньги не списаны', 'studio.sending': 'Отправляю…',
     'common.cancel': 'Отмена', 'common.save': 'Сохранить', 'common.error': 'Ошибка', 'common.loading': 'Загрузка…', 'common.sec': 'сек',
     'common.notConfigured': 'Сервис ещё не настроен администратором (нет API-ключа).',
     'err.INSUFFICIENT_FUNDS': 'Недостаточно средств на балансе', 'err.AUTH_REQUIRED': 'Войдите в аккаунт',
@@ -140,7 +139,7 @@ const I18N = {
     'brioi.funding': 'Пополнения Brioi', 'brioi.fundingHint': 'Записывайте каждое пополнение Brioi: сколько юаней пришло и сколько сумов вы отдали — курс Brioi будет считаться по ним.',
     'brioi.noFunding': 'Пополнений Brioi пока нет.', 'brioi.estimate': 'Цены Brioi в студии — оценка по его прайсу; точное списание — в журнале ниже.',
     'exp.allTotal': 'Всего за период', 'exp.allHint': 'все сервисы, в сумах', 'exp.spentP': 'Потрачено · {p}', 'exp.balanceP': 'Баланс: {b}',
-    'models.via': 'через {p}', 'models.count': 'моделей: {n}', 'models.foundIn': 'Ещё в {p}: {n}',
+    'models.via': 'через {p}',
     'money.credits': 'списано {n} кр.', 'money.hintKie': 'По данным задачи kie.ai, обновлено в {t}',
     'job.checkKie': 'Номер на kie.ai → Logs', 'job.retryKie': '↻ Забрать с kie.ai',
     'kie.title': 'kie.ai', 'kie.balance': 'Баланс kie.ai', 'kie.spent': 'Потрачено за период',
@@ -192,7 +191,7 @@ const I18N = {
     'led.type': 'Тип', 'led.model': 'Модель', 'led.money': 'Деньги', 'led.prompt': 'Промпт',
   },
   uz: {
-    'nav.studio': 'Studiya', 'nav.canvas': 'Ijod maydoni', 'nav.voice': 'Ovoz', 'nav.reel': 'Montaj', 'job.toReel': "Rolikka", 'job.toReelDone': "«Montaj»ga qo'shildi: {n} ta klip", 'job.reelEdit': "O'zgartirish", 'job.reelWork': "Rolik yig'ilmoqda…", 'job.reelFree': 'bepul', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.studio': 'Video', 'nav.photo': 'Rasm', 'studio.motion': 'Rasmni qanday jonlantirish:', 'studio.motionPh': 'Harakatni yozing: kadrda nima bo‘ladi va kamera qanday yuradi', 'studio.animated': 'Rasm qo‘shildi. Harakatni yozing va «Video yaratish»ni bosing', 'studio.animateNone': 'Hozir rasm qabul qiladigan video modeli yo‘q', 'nav.canvas': 'Ijod maydoni', 'nav.voice': 'Ovoz', 'nav.reel': 'Montaj', 'job.toReel': "Rolikka", 'job.toReelDone': "«Montaj»ga qo'shildi: {n} ta klip", 'job.reelEdit': "O'zgartirish", 'job.reelWork': "Rolik yig'ilmoqda…", 'job.reelFree': 'bepul', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
     'nav.notices': 'Xabarnomalar', 'notices.title': '888API xabarnomalari', 'notices.subtitle': 'Yangi modellar, narxlar, texnik ishlar va olib tashlangan kanallar — 888API yozganidek (xitoy tilida). Faqat admin ko‘radi.', 'notices.refresh': 'Yangilash', 'notices.empty': 'Hozircha xabarnoma yo‘q', 'notices.translate': 'Google’da tarjima', 'notices.all': 'Hammasi', 'notices.new': 'Yangi', 'notices.k.new': 'Yangilik', 'notices.k.price': 'Narx', 'notices.k.maintenance': 'Texnik ishlar', 'notices.k.restored': 'Yana ishlaydi', 'notices.k.delisted': 'Olib tashlandi', 'notices.k.info': 'Xabar', 'notices.source': 'Manba: 888api.xin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
@@ -218,8 +217,7 @@ const I18N = {
     'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
     'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
     'job.errorOriginal': 'Xizmat javobi', 'job.requestId': "so'rov raqami",
-    'models.autoPick': 'Model:', 'models.autoCard': 'Avto — eng yaxshi kanal', 'models.autoCardDesc': 'Sayt ishlayotgan kanallardan eng arzonini o‘zi oladi ({w} / {n}), xato bo‘lsa — keyingisini', 'models.channels': 'kanallar: {n}', 'models.more': 'Yana {n} ▾', 'models.less': 'Yig‘ish ▴',
-    'models.autoLineHint': 'Jami kanallar: {n}, ishlayapti: {w}. Eng arzon ishlayotgani olinadi, xato bo‘lsa — keyingisi',
+   
     'studio.auto': 'Avto-kanal', 'studio.autoShort': 'avto',
     'studio.autoOn': ' — «{line}» ning {n} ta kanalidan eng arzon ishlayotgani (ishlayapti: {w}). Hozir: {ch}',
     'studio.autoOff': ' — o‘chiq: faqat tanlangan kanal. «{line}» da {n} ta kanal bor',
@@ -227,9 +225,8 @@ const I18N = {
     'job.channelN': '{n}-kanal', 'job.attemptsHint': 'Boshqa kanallarda chiqmadi, video o‘zi keyingisiga yuborildi:\n{list}',
     'studio.frames': 'Birinchi va oxirgi kadr', 'studio.framesHint': ' — 1-rasm videoni boshlaydi, 2-rasm tugatadi',
     'studio.firstFrame': 'boshi', 'studio.lastFrame': 'oxiri',
-    'models.recommended': '888 tavsiya qiladi', 'models.onlyRecommended': 'Barqaror (888)',
-    'models.pick.steady': '888: barqaror', 'models.pick.recent': '888: istiqbolli', 'models.pick.value': '888: arzon',
-    'models.pickTip': "888API tavsiyasi: 24 soatda muvaffaqiyat {rate}% · ro'yxatda {hours} soat · odatda {time}",
+   
+   
     'models.minRes': 'Ruxsat:', 'models.anyRes': 'istalgan', 'models.from': 'min. ',
     'refs.auto': "{tags} belgilari tavsif oxiriga avtomatik qo'shiladi — model qaysi fayl nima ekanini tushunadi. Ularni matnning kerakli joyiga qo'yish mumkin.",
     'refs.allTagged': '✓ Barcha referenslar tavsifda tilga olingan',
@@ -256,9 +253,8 @@ const I18N = {
     'studio.enhanced': "Tayyor (model {m}{c}). Yoqmasa — «↶ Qaytarish».", 'studio.saved': 'Prompt «Promptlarim»ga saqlandi',
     'studio.promptsTitle': 'Promptlarim', 'studio.promptsEmpty': "Saqlangan promptlar hali yo'q. Tavsif ostidagi «Saqlash»ni bosing — yoki matnni xolstda saqlang.",
     'studio.use': "Qo'yish", 'studio.needText': 'Avval tavsif yozing', 'studio.promptDelete': "Prompt o'chirilsinmi?",
-    'models.title': 'Model tanlash', 'models.all': 'Hammasi', 'models.withPhoto': 'Rasm bilan', 'models.sortPrice': 'Arzonroq',
-    'models.down': 'hozir ishlamayapti', 'models.failing': '24 soatda nosozlik',
-    'models.sortRating': 'Ishonchli', 'models.fit': 'Referenslarga mos', 'models.rating': 'reyting {n}',
+    'models.title': 'Model tanlash', 'models.sortPrice': 'Arzonroq',
+    'models.sortRating': 'Ishonchli', 'models.rating': 'reyting {n}',
     'models.own': 'sizda {n} tadan {ok}', 'models.ratingHint': '888API 24 soatda: {api}. Sizda 30 kunda: {own}.',
     'studio.lowRating': "Bu modelning reytingi 100 dan {n}: hozir ko'p videolar chiqmayapti. Muvaffaqiyatsizlari uchun 888API pul olmaydi, lekin vaqt ketadi. Reytingi 85 dan yuqori modellarni ko'ring.",
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
@@ -272,10 +268,8 @@ const I18N = {
     'studio.refsMixed': "Eski 888API havolalarini bir qatorda yangi fayllar bilan aralashtirib bo'lmaydi — ularni olib tashlab, fayllarni qayta yuklang.",
     'money.charged': '¥{n} yechildi', 'money.refunded': '¥{n} qaytarildi', 'money.back': '↩ ¥{n} qaytdi', 'money.none': 'yechilmadi', 'money.noRefund': "hali qaytmadi",
     'money.hint': "888API jurnali (Usage Logs) bo'yicha, yangilangan: {t}",
-    'models.sortQuality': 'Sifat', 'models.featured': 'Tavsiya', 'models.success': 'muvaffaqiyat {n}%', 'models.avg': '~{n} daq',
-    'models.forDur': '{n} soniya', 'models.photo': '{n} tagacha rasm', 'models.video': 'video-ref', 'models.audio': 'audio-ref',
-    'models.faces': 'odamlar', 'models.sound': 'ovozli', 'models.empty': "Filtr bo'yicha model yo'q", 'models.loading': 'Modellar yuklanmoqda…',
-    'models.t2v': 'matn→video', 'models.i2vOnly': "faqat rasm bo'yicha",
+   
+    'models.loading': 'Modellar yuklanmoqda…',
     'status.submitting': 'Yuborilmoqda', 'status.queued': 'Navbatda', 'status.in_progress': 'Generatsiya', 'status.completed': 'Tayyor',
     'status.failed': 'Xato', 'status.review': 'Tekshiruv',
     'job.waiting': 'Navbat kutilmoqda…', 'job.generating': 'Video yaratilmoqda…', 'job.failed': 'Muvaffaqiyatsiz',
@@ -306,6 +300,8 @@ const I18N = {
     'prices.title': 'Narxlar', 'prices.subtitle': "Bitta video narxi so'mda. Generatsiya amalga oshmasa — pul avtomatik qaytariladi.",
     'prices.model': 'Model', 'prices.quality': 'Sifat', 'prices.length': 'Uzunlik', 'prices.refs': 'Referenslar',
     'prices.search': 'Model qidirish…', 'prices.forRes': '{r} narxlari', 'prices.channels': 'kanallar: {n}', 'prices.working': 'ishlayapti: {n}',
+    'dup.title': 'Bunday so‘rov allaqachon yuborilgan', 'dup.running': 'Xuddi shunisini {t} oldin yuborgansiz, u hali tayyorlanmoqda. Ikkinchisi uchun yana pul yechiladi.',
+    'dup.recent': 'Xuddi shunisini {t} oldin yuborgansiz. Ikkinchisi uchun yana pul yechiladi.', 'dup.again': 'Yana birini yaratish', 'dup.no': 'Yubormaslik', 'dup.kept': 'Ikkinchi yuborish bekor qilindi, pul yechilmadi', 'studio.sending': 'Yuborilmoqda…',
     'common.cancel': 'Bekor qilish', 'common.save': 'Saqlash', 'common.error': 'Xato', 'common.loading': 'Yuklanmoqda…', 'common.sec': 'son',
     'common.notConfigured': "Xizmat hali administrator tomonidan sozlanmagan (API kalit yo'q).",
     'err.INSUFFICIENT_FUNDS': "Balansda mablag' yetarli emas", 'err.AUTH_REQUIRED': 'Akkauntga kiring',
@@ -318,7 +314,7 @@ const I18N = {
     'pm.notEnoughKie': 'kie.ai da {have} kr., kerak {need} kr.',
     'pm.costKie': "tannarx {c} kr. (${usd}) · kredit uchun {rate} so'm",
     'err.INSUFFICIENT_KIE': 'kie.ai da kredit yetarli emas',
-    'models.via': '{p} orqali', 'models.count': 'modellar: {n}', 'models.foundIn': '{p} da yana: {n}',
+    'models.via': '{p} orqali',
     'money.credits': '{n} kr. yechildi', 'money.hintKie': "kie.ai vazifasi ma'lumoti, yangilangan: {t}",
     'job.checkKie': 'Raqam: kie.ai → Logs', 'job.retryKie': '↻ kie.ai dan olish',
     'kie.title': 'kie.ai', 'kie.balance': 'kie.ai balansi', 'kie.spent': 'Davr uchun sarflangan',
@@ -434,6 +430,7 @@ class HttpError extends Error {
     super(data?.message || `HTTP ${status}`);
     this.status = status;
     this.code = data?.error;
+    this.details = data?.details;
   }
 }
 
@@ -457,6 +454,57 @@ async function api(method, path, body, { raw = false, headers = {} } = {}) {
   return data;
 }
 
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Start something paid. One press has one number, so a repeat after a lost connection gets the same job,
+ * not a second one; an identical request made a moment ago is sent again only after the user's «yes».
+ * Throws { code: 'CANCELLED' } when the user says no.
+ */
+async function createPaid(path, body) {
+  const requestKey = newKey();
+  const send = async (extra) => {
+    try {
+      return await api('POST', path, { ...body, ...extra, requestKey });
+    } catch (err) {
+      if (err.status !== 0) throw err;
+      await new Promise((r) => setTimeout(r, 1500)); // the connection blinked: the same number is safe to repeat
+      return api('POST', path, { ...body, ...extra, requestKey });
+    }
+  };
+  try {
+    return await send({});
+  } catch (err) {
+    if (err.code !== 'DUPLICATE') throw err;
+    // The twin is only being sent now: a double click, nothing to ask.
+    if (err.details?.sending || !(await askTwin(err.details))) throw Object.assign(new Error(t('dup.kept')), { code: 'CANCELLED' });
+    return send({ confirmDuplicate: true });
+  }
+}
+
+function askTwin(d = {}) {
+  return new Promise((resolve) => {
+    const s = d.secondsAgo ?? 0;
+    const ago = s < 60 ? `${s} ${t('common.sec')}` : `${Math.round(s / 60)} ${t('job.min')}`;
+    let answered = false;
+    const done = (v) => { if (!answered) { answered = true; resolve(v); } };
+    const body = openModal(`<h2>${t('dup.title')}</h2>
+      <p class="muted">${t(d.running ? 'dup.running' : 'dup.recent', { t: ago })}</p>
+      <div class="row wrap" style="margin-top:18px;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" data-twin="yes">${t('dup.again')}</button>
+        <button type="button" class="btn btn-primary" data-twin="no">${t('dup.no')}</button>
+      </div>`);
+    body.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-twin]');
+      if (!b) return;
+      done(b.dataset.twin === 'yes');
+      closeModal();
+    });
+    $('[data-twin=no]', body)?.focus();
+    onModalClosed = () => done(false);
+  });
+}
+
 function errText(err) {
   return (err.code && I18N[lang][`err.${err.code}`]) || err.message || t('common.error');
 }
@@ -469,11 +517,22 @@ function toast(message, type = 'info', ms = 4200) {
   setTimeout(() => el.remove(), ms);
 }
 
+let onModalClosed = null; // told once when the open modal goes away, whichever way
+function modalGone() {
+  const cb = onModalClosed;
+  onModalClosed = null;
+  cb?.();
+}
 function openModal(html, { wide = false, picker = false } = {}) {
-  $('#modalBody').innerHTML = html;
+  modalGone();
+  // A new element each time: the listeners of the previous modal go with the old one.
+  const fresh = $('#modalBody').cloneNode(false);
+  $('#modalBody').replaceWith(fresh);
+  fresh.innerHTML = html;
   $('.modal-card').classList.toggle('wide', wide);
   // The model picker: filters stay on top, only the list scrolls.
   $('.modal-card').classList.toggle('picker', picker);
+  $('.modal-card').classList.remove('pk');
   $('#modal').hidden = false;
   document.body.style.overflow = 'hidden';
   return $('#modalBody');
@@ -482,20 +541,12 @@ function closeModal() {
   $('#modal').hidden = true;
   $('#modalBody').innerHTML = '';
   document.body.style.overflow = '';
+  modalGone();
 }
 $$('#modal [data-close]').forEach((el) => el.addEventListener('click', closeModal));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && !$('#modal').hidden && closeModal());
 
-const FAMILY_COLORS = {
-  'Seedance 2.5': ['#7c5cff', 'S2.5'], 'Seedance 2.0': ['#5b7cff', 'S2'], Wan: ['#ff7a45', 'W'], MiniMax: ['#e0457b', 'MM'],
-  'Sora 2': ['#10a37f', 'So'], Magi: ['#c39b1d', 'Mg'], HappyWan: ['#f0883e', 'HW'], Muse: ['#d0508a', 'Mu'],
-  'Seedance 2.6': ['#8e6bff', 'S2.6'], Seedance: ['#6f66ff', 'S'], PixVerse: ['#3a9bdc', 'PV'], Vidu: ['#2bb3a0', 'Vi'],
-  'Gemini Omni': ['#4285f4', 'GO'], Kling: ['#00b39b', 'K'], 'Google Nano Banana': ['#e8a700', 'NB'],
-};
-function familyBadge(family) {
-  const [color, label] = FAMILY_COLORS[family] || ['#4a4a66', (family || '?').slice(0, 2)];
-  return `<span class="model-icon" style="background:${color}">${esc(label)}</span>`;
-}
+const familyBadge = (m) => groupBadge(m?.group?.family || m?.family);
 
 // ------------------------------------------------------------------ state
 const state = {
@@ -811,9 +862,10 @@ function openTwoFactor(ch, after) {
 // ------------------------------------------------------------------ data
 let modelsAt = 0;
 async function loadModels() {
-  const { models } = await api('GET', '/api/models');
+  const { models, hiddenNames } = await api('GET', '/api/models');
   modelsAt = Date.now();
   state.models = models;
+  state.modelNames = hiddenNames || {};
   const f = state.form;
   if (!models.find((m) => m.id === f.model)) f.model = defaultModel()?.id || null;
   normalizeForm();
@@ -838,7 +890,7 @@ function currentModel() {
 
 /** Price in UZS; kie.ai prices also depend on the resolution (the studio's one by default). */
 // Video resolutions, lowest first (888API, kie.ai and Brioi spell them the same way).
-const RES_RANK = { '360P': 0.5, '480P': 1, '720P': 2, '768P': 2.5, '1080P': 3, '2K': 4, '4K': 5 };
+const RES_RANK = { '360P': 0.5, '480P': 1, '540P': 1.5, '720P': 2, '768P': 2.5, '1080P': 3, '1440P': 3.5, '2K': 4, '4K': 5 };
 const resRank = (r) => RES_RANK[String(r).toUpperCase()] ?? 0;
 /** The lowest resolution worth showing: 720P unless chosen otherwise ('all' — any). */
 const minRes = () => state.form.minRes || '720P';
@@ -873,7 +925,8 @@ function refVideoExtra(m) {
 function studioPrice(m, seconds, res = state.form.resolution) {
   const p = priceFor(m, seconds, res);
   const extra = refVideoExtra(m);
-  return extra ? Math.ceil((p * (Number(seconds) + extra)) / Number(seconds)) : p;
+  // `share`: a second of a reference video may cost less than a second of the result (HappyWan Prime at Brioi).
+  return extra ? Math.ceil((p * (Number(seconds) + extra * (m.refVideoBilling.share || 1))) / Number(seconds)) : p;
 }
 
 /** Cost in the provider's money: {value, unit: 'cny' | 'credits'}. */
@@ -1098,7 +1151,7 @@ function jobCard(j) {
       </div>
       <div class="job-prompt" title="${esc(j.prompt)}">${esc(j.prompt)}</div>
       <div class="job-meta">
-        <span class="tag-s" title="${esc(j.model)}">${isReel(j) ? t('nav.reel') : esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)}</span>
+        <span class="tag-s" title="${esc(j.model)}">${isReel(j) ? '' : `<i class="pdot" data-p="${j.provider || '888'}" title="${esc(PROVIDER_NAMES[j.provider || '888'] || '')}"></i>`}${isReel(j) ? t('nav.reel') : esc(modelName(state.models.find((x) => x.id === j.model)) || state.modelNames?.[j.model] || j.model)}</span>
         ${p.seconds ? `<span class="tag-s">${esc(p.seconds)} ${t('common.sec')}</span>` : ''}
         <span class="tag-s">${esc(p.ratio)}</span>
         <span class="tag-s">${isReel(j) ? t('job.reelFree') : `${PM() ? '≈ ' : ''}${sum(j.costUzs)}`}</span>
@@ -1145,7 +1198,7 @@ async function makeAlt(btn, confirmOverBudget = false) {
   if (!a || (!confirmOverBudget && !confirm(t('alt.confirm', { p: a.label, m: a.name, s: sum(a.priceUzs) })))) return;
   btn.disabled = true;
   try {
-    const { job, balance } = await api('POST', `/api/jobs/${id}/alternative`, { model: a.model, priceUzs: a.priceUzs, confirmOverBudget });
+    const { job, balance } = await createPaid(`/api/jobs/${id}/alternative`, { model: a.model, priceUzs: a.priceUzs, confirmOverBudget });
     state.jobs.unshift(job);
     setBalance(balance);
     if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
@@ -1157,7 +1210,7 @@ async function makeAlt(btn, confirmOverBudget = false) {
       if (confirm(t('pm.overBudget', { spent: sum(state.config.monthSpent?.uzs || 0), budget: sum(state.config.monthlyBudget) }))) return makeAlt(btn, true);
       return;
     }
-    toast(errText(err), 'error');
+    toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error');
     if (['PRICE_CHANGED', 'NO_ALTERNATIVE'].includes(err.code)) {
       alts.delete(id);
       loadAlts(id);
@@ -1314,7 +1367,7 @@ function nowItem(j) {
   const p = j.params || {};
   return `<div class="now-item" data-now="${j.id}">
     <div class="now-head"><span class="now-prompt" title="${esc(cleanPrompt(j.prompt))}">${esc(cleanPrompt(j.prompt).slice(0, 90))}</span>
-      <span class="dim small nowrap" title="${esc(j.model)}">${isReel(j) ? t('nav.reel') : `${esc(modelName(state.models.find((x) => x.id === j.model)) || j.model)} · ${esc(p.seconds)} ${t('common.sec')}`}</span></div>
+      <span class="dim small nowrap" title="${esc(j.model)}">${isReel(j) ? t('nav.reel') : `${esc(modelName(state.models.find((x) => x.id === j.model)) || state.modelNames?.[j.model] || j.model)} · ${esc(p.seconds)} ${t('common.sec')}`}</span></div>
     <div class="now-line"><span class="now-stage" title="${esc(t('now.stageOf', { n: stage + 1 }))}">${stage + 1}/4 · ${stageName}</span>
       ${j.retryAt || j.status === 'review' ? '' : `<div class="progress ${pct ? '' : 'indeterminate'}"><i style="width:${Math.max(4, pct)}%"></i></div>`}
       <span class="dim small now-note">${note}</span></div>
@@ -1603,32 +1656,7 @@ function ratioShape(r) {
 }
 
 /** 888API's steady picks first, then value and promising ones, then the rest of its list. */
-const pickRank = (m) => (!m.recommended ? 0 : { steady: 4, value: 3, recent: 2 }[m.pick?.tag] || 1);
 
-function modelTags(m, resolutions = m.resolutions) {
-  const tags = [];
-  if (m.featured) tags.push(`<span class="tag-s star">★ ${t('models.featured')}</span>`);
-  if (m.recommended) {
-    const p = m.pick;
-    const tip = p && p.rate != null ? t('models.pickTip', { rate: p.rate, hours: p.hours ?? '—', time: p.time || '—' }) : '';
-    tags.push(`<span class="tag-s rec ${p?.tag ? `pick-${p.tag}` : ''}"${tip ? ` title="${esc(tip)}"` : ''}>✓ ${t(p?.tag ? `models.pick.${p.tag}` : 'models.recommended')}</span>`);
-  }
-  tags.push(`<span class="tag-s ${resolutions.some((r) => resRank(r) >= 3) ? 'hd' : ''}">${esc(resolutions.join('/'))}</span>`);
-  tags.push(`<span class="tag-s">${m.durations[0]}${m.durations.length > 1 ? `–${m.durations[m.durations.length - 1]}` : ''} ${t('common.sec')}</span>`);
-  if (!m.textToVideo) tags.push(`<span class="tag-s mid">${t('models.i2vOnly')}</span>`);
-  if (m.maxImages) tags.push(`<span class="tag-s">${ic('image')}${t('models.photo', { n: m.maxImages })}</span>`);
-  if (m.maxVideos) tags.push(`<span class="tag-s">${ic('video')}${t('models.video')}</span>`);
-  if (m.maxAudios) tags.push(`<span class="tag-s">${ic('music')}${t('models.audio')}</span>`);
-  if (m.sound) tags.push(`<span class="tag-s">${ic('volume')}${t('models.sound')}</span>`);
-  if (m.faces) tags.push(`<span class="tag-s">${ic('user')}${t('models.faces')}</span>`);
-  if (m.down) tags.push(`<span class="tag-s badtag">${ic('ban')}${t('models.down')}</span>`);
-  else if (m.stats?.status === 'unavailable') tags.push(`<span class="tag-s badtag">⚠ ${t('models.failing')}</span>`);
-  tags.push(ratingTag(m));
-  const own = m.rating?.own;
-  if (own && own.ok + own.failed > 0) tags.push(`<span class="tag-s">${t('models.own', { ok: own.ok, n: own.ok + own.failed })}</span>`);
-  if (m.stats?.avgDurationMs) tags.push(`<span class="tag-s">${ic('clock')}${t('models.avg', { n: Math.max(1, Math.round(m.stats.avgDurationMs / 60000)) })}</span>`);
-  return tags.join('');
-}
 
 /** "★ 92" with where it comes from. */
 function ratingTag(m) {
@@ -1658,7 +1686,6 @@ function fitsRefs(m) {
   return m.textToVideo || r.images.length + r.videos.length > 0;
 }
 
-const byRating = (a, b) => (b.rating?.score ?? -1) - (a.rating?.score ?? -1);
 
 let promptUndo = null; // the text before «Улучшить», to go back
 
@@ -1800,7 +1827,9 @@ function renderStudio() {
       <form class="card studio-form" id="studioForm">
         <div class="step">
           <div class="step-title"><label for="prompt">${t('studio.prompt')}</label><span class="hint" id="promptCount">${f.prompt.length}/${promptMax(m)}</span></div>
-          <textarea class="textarea" id="prompt" maxlength="${promptMax(m)}" placeholder="${esc(t('studio.promptPh'))}">${esc(f.prompt)}</textarea>
+          <textarea class="textarea" id="prompt" maxlength="${promptMax(m)}" placeholder="${esc(t(state.animating && state.refs.images.length ? 'studio.motionPh' : 'studio.promptPh'))}">${esc(f.prompt)}</textarea>
+          ${state.animating && state.refs.images.length ? `<div class="chips motions"><span class="dim small">${t('studio.motion')}</span>${MOTIONS[lang === 'uz' ? 'uz' : 'ru'].map(([label], i) => `<button type="button" class="chip" data-motion="${i}">${esc(label)}</button>`).join('')}</div>` : ''}
+          <div id="promptWarn">${conflictsHtml(studioConflicts(), lang)}</div>
           <div id="refTagHint">${refTagHint(f.prompt, studioRefCounts())}</div>
           <div class="prompt-tools">
             <button type="button" class="btn btn-sm" data-enhance="video" title="${esc(t('studio.enhanceTitle'))}">${ic('sparkles')}${t('studio.enhance')}</button>
@@ -1815,12 +1844,12 @@ function renderStudio() {
 
         <div class="step">
           <div class="step-title">${t('studio.model')}</div>
-          <div class="model-card${m?.line ? ' has-auto' : ''}">
+          <div class="model-card${m?.line ? ' has-auto' : ''}" data-p="${m?.provider || '888'}">
             <button type="button" class="model-btn" id="pickModel">
-              ${m ? familyBadge(m.family) : ''}
+              ${m ? familyBadge(m) : ''}
               <span class="mb-main">
                 <span class="name">${m ? esc(modelName(m)) : state.models.length ? t('studio.choose') : t('models.loading')}</span>
-                ${m ? `<span class="mb-sub">${ratingTag(m)}${m.provider && m.provider !== '888' ? `<span class="tag-s">${t('models.via', { p: PROVIDER_NAMES[m.provider] })}</span>` : ''}${channelName(m) ? `<span class="chan" title="${esc(channelName(m))}">${esc(channelName(m))}</span>` : `<span class="mb-fam">${esc(m.family)} · ${esc(m.resolutions.join('/'))}</span>`}</span>` : ''}
+                ${m ? `<span class="mb-sub">${ratingTag(m)}<span class="prov-tag" data-p="${m.provider || '888'}"><i class="pdot"></i>${esc(PROVIDER_NAMES[m.provider || '888'])}</span>${channelName(m) ? `<span class="chan" title="${esc(channelName(m))}">${esc(channelName(m))}</span>` : `<span class="mb-fam">${esc(m.family)} · ${esc(m.resolutions.join('/'))}</span>`}</span>` : ''}
               </span>
               ${m ? `<span class="mb-price">${m.perSecond ? `<b>${sum(priceFor(m, f.seconds) / f.seconds)}</b><small>${t('studio.perSecUnit')}</small>` : `<small>${t('studio.perVideo')}</small>`}</span>` : ''}
               <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
@@ -1908,7 +1937,7 @@ function renderStudio() {
               ? `<a class="btn btn-primary btn-lg btn-block" href="#/wallet">${t('studio.topup')}</a>`
               : lack888
                 ? `<a class="btn btn-primary btn-lg btn-block" href="#/expenses">${t('pm.addFunding')}</a>`
-                : `<button type="submit" class="btn btn-primary btn-lg btn-block" id="createBtn" title="Ctrl/⌘ + Enter">${ic('sparkles')}${t('studio.create')} · ${PM() ? '≈ ' : ''}${sum(price)}</button>`}
+                : `<button type="submit" class="btn btn-primary btn-lg btn-block" id="createBtn" title="Ctrl/⌘ + Enter" ${state.creating ? 'disabled' : ''}><span class="cb-go">${ic('sparkles')}${t('studio.create')} · ${PM() ? '≈ ' : ''}${sum(price)}</span><span class="cb-wait">${t('studio.sending')}</span></button>`}
         </div>` : ''}
       </form>
 
@@ -2021,6 +2050,7 @@ function bindStudio() {
   measureRefs();
   prompt.addEventListener('input', () => {
     state.form.prompt = prompt.value;
+    $('#promptWarn').innerHTML = conflictsHtml(studioConflicts(), lang);
     const hint = $('#refTagHint');
     if (hint) hint.innerHTML = refTagHint(prompt.value, studioRefCounts());
     $('#promptCount').textContent = `${prompt.value.length}/${promptMax(currentModel())}`;
@@ -2045,6 +2075,17 @@ function bindStudio() {
   });
   $('#myPrompts').addEventListener('click', openPrompts);
   $('#pickModel').addEventListener('click', openModelPicker);
+  $('#promptWarn').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-fix]');
+    if (!b) return;
+    applyStudioFix(b.dataset.fix, b.dataset.value);
+    renderStudio();
+  });
+  $$('[data-motion]').forEach((b) => b.addEventListener('click', () => {
+    state.form.prompt = MOTIONS[lang === 'uz' ? 'uz' : 'ru'][Number(b.dataset.motion)][1];
+    saveForm();
+    renderStudio();
+  }));
   bindStudioResize();
   const dur = $('#dur');
   if (dur) {
@@ -2237,8 +2278,75 @@ async function addFiles(files) {
   }
 }
 
+/** The button is off while a video is being sent and a moment after, whatever redraws the form. */
+function setCreating(on) {
+  state.creating = on;
+  const btn = $('#createBtn');
+  if (!btn) return;
+  btn.disabled = on;
+  btn.classList.toggle('busy', on);
+}
+
+/** What the description says against the chosen settings (public/promptCheck.js). */
+function studioConflicts() {
+  const m = currentModel();
+  const f = state.form;
+  if (!m) return [];
+  // With auto on, any channel of the model may be taken: what one of them can do, can be chosen.
+  const can = m.line && autoOn() ? lineOf(m).filter((x) => channelWorks(x) && fitsRefs(x)) : [m];
+  const all = (key) => [...new Set([m, ...can].flatMap((x) => x[key]))];
+  return promptConflicts(f.prompt, { ratio: f.ratio, ratios: all('ratios'), seconds: f.seconds, durations: all('durations'), resolution: f.resolution, resolutions: resolutionOptions(m).map((o) => o.resolution) });
+}
+function applyStudioFix(kind, value) {
+  const f = state.form;
+  if (kind === 'ratio') f.ratio = value;
+  if (kind === 'seconds') f.seconds = Number(value);
+  if (kind === 'resolution') {
+    const o = resolutionOptions(currentModel()).find((x) => x.resolution === value);
+    if (o) f.model = o.id;
+    f.resolution = value;
+  }
+  normalizeForm();
+}
+
+const keptAsIs = new Set(); // «create as is» is asked once for the same text and settings
+/**
+ * Before a launch: the settings differ from the description. Resolves 'go' (nothing to ask, or as is),
+ * 'fixed' (settings changed, stop so that the new price is seen) or 'stop'. `fix(kind, value)` changes
+ * a setting; `samePrice` — a change of the ratio alone may be launched at once.
+ */
+function askConflicts(prompt, list, fix, samePrice = true) {
+  const ask = list.filter((c) => c.ask);
+  const key = JSON.stringify([prompt, ask]);
+  if (!ask.length || keptAsIs.has(key)) return Promise.resolve('go');
+  const fixes = ask.filter((c) => c.fix);
+  const launch = samePrice && fixes.length === ask.length && fixes.every((c) => c.kind === 'ratio');
+  return new Promise((resolve) => {
+    let answered = false;
+    const done = (v) => { if (!answered) { answered = true; resolve(v); } };
+    const body = openModal(`<h2>${conflictText(lang, 'title')}</h2>
+      ${ask.map((c) => `<p>${conflictLine(c, lang)}</p>`).join('')}
+      <p class="muted">${conflictText(lang, 'note')}</p>
+      <div class="row wrap" style="margin-top:18px;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" data-answer="asis">${conflictText(lang, 'asis')}</button>
+        <button type="button" class="btn btn-primary" data-answer="${fixes.length ? 'fix' : 'back'}">${conflictText(lang, !fixes.length ? 'back' : launch ? 'fixGo' : 'fix')}</button>
+      </div>`);
+    body.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-answer]')?.dataset.answer;
+      if (!a) return;
+      if (a === 'asis') keptAsIs.add(key);
+      if (a === 'fix') for (const c of fixes) fix(c.kind, String(c.fix));
+      done(a === 'asis' ? 'go' : a === 'back' ? 'stop' : launch ? 'go' : 'fixed');
+      closeModal();
+    });
+    $('.btn-primary', body)?.focus();
+    onModalClosed = () => done('stop');
+  });
+}
+
 async function submitJob(e, confirmOverBudget = false) {
   e?.preventDefault();
+  if (state.creating) return;
   const m = currentModel();
   const f = state.form;
   if (!f.prompt.trim()) {
@@ -2249,6 +2357,13 @@ async function submitJob(e, confirmOverBudget = false) {
   if (all.some((r) => r.loading)) return toast(t('common.loading'), 'info');
   const problem = refProblem();
   if (problem) return toast(problem, 'error', 8000);
+  const before = f.ratio;
+  const answer = await askConflicts(f.prompt, studioConflicts(), applyStudioFix);
+  if (state.route !== 'studio') return;
+  if (answer === 'fixed' || f.ratio !== before) renderStudio();
+  if (answer !== 'go' || state.creating) return;
+  // A fix may have moved the form to another channel of the model: start over with it.
+  if (f.ratio !== before) return submitJob(null, confirmOverBudget);
   // Library files go as refs; 888API links (a recent video repeated) go as they are.
   const refs = {};
   const links = { images: [], videos: [], audios: [] };
@@ -2258,10 +2373,10 @@ async function submitJob(e, confirmOverBudget = false) {
     else if (list.every((r) => !r.ref && r.url)) links[k] = list.map((r) => r.url);
     else return toast(t('studio.refsMixed'), 'error', 8000);
   }
-  const btn = $('#createBtn');
-  btn.disabled = true;
+  setCreating(true);
+  let pause = 0;
   try {
-    const { job, balance } = await api('POST', '/api/jobs', {
+    const { job, balance } = await createPaid('/api/jobs', {
       model: m.id,
       prompt: f.prompt,
       seconds: f.seconds,
@@ -2275,7 +2390,8 @@ async function submitJob(e, confirmOverBudget = false) {
       refs,
       confirmOverBudget,
     });
-    state.jobs.unshift(job);
+    pause = 1500; // a second click of a double click
+    if (!state.jobs.some((j) => j.id === job.id)) state.jobs.unshift(job);
     setBalance(balance);
     if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
     if (job.status === 'failed') {
@@ -2288,247 +2404,46 @@ async function submitJob(e, confirmOverBudget = false) {
   } catch (err) {
     if (err.code === 'OVER_BUDGET') {
       const ok = confirm(t('pm.overBudget', { spent: sum(state.config.monthSpent?.uzs || 0), budget: sum(state.config.monthlyBudget) }));
-      if ($('#createBtn')) $('#createBtn').disabled = false;
+      setCreating(false);
       if (ok) return submitJob(null, true);
       return;
     }
-    toast(errText(err), 'error');
+    toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error');
     if (err.code === 'MODEL_UNAVAILABLE') await loadModels().then(renderStudio).catch(() => {});
   } finally {
-    if ($('#createBtn')) $('#createBtn').disabled = false;
+    if (pause) setTimeout(() => setCreating(false), pause);
+    else setCreating(false);
   }
 }
 
 // ------------------------------------------------------------------ model picker
+const pickerCtx = () => ({
+  esc, sum, openModal, closeModal, ratingTag, lang: () => lang, providerNames: PROVIDER_NAMES,
+  balance: (p) => { const w = walletOf(p); return p === '888' ? (w?.cny != null ? yuan(w.cny) : '') : walletAmount(p, w); },
+  resRank: (r) => RES_RANK[String(r).toUpperCase()] ?? 0,
+});
+
 function openModelPicker() {
-  const hasRefs = state.refs.images.length + state.refs.videos.length + state.refs.audios.length > 0;
-  const provOf = (m) => m.provider || '888';
-  // Each service is its own tab, with its own balance; opens on the service of the current model.
-  const providers = PROVIDERS.filter((p) => state.models.some((m) => provOf(m) === p));
-  const current = state.models.find((m) => m.id === state.form.model);
-  const filters = { family: 'all', line: current?.line?.key || 'all', linesOpen: false, photo: false, fit: hasRefs, rec: false, minRes: minRes(), sort: 'rating', q: '', provider: current ? provOf(current) : providers[0] };
-  const RES_FILTERS = ['all', '720P', '1080P', '2K'];
-  const fitsRes = (r) => filters.minRes === 'all' || resRank(r) >= resRank(filters.minRes);
-  // A model and its 888API variants (one model per resolution) are one row: the variant shown is the
-  // lowest one the resolution filter allows (or the one picked now).
-  const rowsOf = (models) => {
-    const seen = new Set();
-    const rows = [];
-    for (const m of models) {
-      if (!m.variants) {
-        if (m.resolutions.some(fitsRes)) rows.push({ m, resolutions: m.resolutions.filter(fitsRes) });
-        continue;
-      }
-      const key = m.variants.map((v) => v.id).join('|');
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const variants = m.variants.map((v) => models.find((x) => x.id === v.id)).filter(Boolean);
-      const ok = variants.filter((v) => fitsRes(v.resolutions[0]));
-      if (!ok.length) continue;
-      // Without a choice yet, the variant 888API recommends (its picks are 720p) stands for the row.
-      const shown = ok.find((v) => v.id === state.form.model) || ok.find((v) => v.recommended) || ok[0];
-      rows.push({ m: shown, resolutions: ok.map((v) => v.resolutions[0]) });
-    }
-    return rows;
-  };
-  const walletText = (p) => {
-    const w = walletOf(p);
-    if (p !== '888') return walletAmount(p, w);
-    return w?.cny != null ? yuan(w.cny) : '';
-  };
-  const body = openModal(
-    `<h2>${t('models.title')}</h2>
-    ${providers.length > 1 ? `<div class="tabs prov-tabs" role="tablist" style="margin-top:12px">
-      ${providers.map((p) => `<button type="button" role="tab" data-prov="${p}">${esc(PROVIDER_NAMES[p])}
-        <span class="prov-meta">${walletText(p) ? `${walletText(p)} · ` : ''}${t('models.count', { n: state.models.filter((m) => provOf(m) === p).length })}</span></button>`).join('')}
-    </div>` : ''}
-    <div class="row wrap" style="margin-top:14px">
-      <input class="input" id="mq" placeholder="${t('prices.search')}" style="flex:1;min-width:160px" />
-      <div class="chips"><button type="button" class="chip" data-sort="rating">★ ${t('models.sortRating')}</button><button type="button" class="chip" data-sort="price">${t('models.sortPrice')}</button><button type="button" class="chip" data-sort="quality">${t('models.sortQuality')}</button></div>
-    </div>
-    <div class="chips res-filter" style="margin-top:10px" id="mres"></div>
-    <div id="mauto"></div>
-    <div class="chips" style="margin-top:8px" id="mfam"></div>
-    <div class="model-list" id="mlist"></div>`,
-    { wide: true, picker: true },
-  );
-  const seconds = Number(state.form.seconds) || 5;
-  const draw = () => {
-    // Families of the open service only.
-    const inTab = state.models.filter((m) => provOf(m) === filters.provider);
-    // Resolution filter over every service: how many models each one has at that resolution.
-    const countAt = (p) => rowsOf(state.models.filter((m) => provOf(m) === p)).length;
-    // One row of filters: quality, then the switches (with photo, recommended, fits the files).
-    $('#mres', body).innerHTML = `<span class="dim small" style="align-self:center">${t('models.minRes')}</span>
-      ${RES_FILTERS.map((r) => `<button type="button" class="chip ${filters.minRes === r ? 'active' : ''}" data-minres="${r}">${r === 'all' ? t('models.anyRes') : `${r}+`}</button>`).join('')}
-      <span class="chip-sep"></span>
-      ${inTab.some((m) => m.recommended) ? `<button type="button" class="chip" data-rec>✓ ${t('models.onlyRecommended')}</button>` : ''}
-      <button type="button" class="chip" data-photo>${ic('image')}${t('models.withPhoto')}</button>
-      ${hasRefs ? `<button type="button" class="chip" data-fit>${ic('clip')}${t('models.fit')}</button>` : ''}`;
-    $$('[role=tab][data-prov]', body).forEach((b) => {
-      const p = b.dataset.prov;
-      const meta = b.querySelector('.prov-meta');
-      if (meta) meta.textContent = `${walletText(p) ? `${walletText(p)} · ` : ''}${t('models.count', { n: countAt(p) })}`;
-    });
-    // Family chips only where there is no auto choice by model (services other than 888API).
-    const families = [...new Set(inTab.map((m) => m.family))];
-    if (filters.family !== 'all' && !families.includes(filters.family)) filters.family = 'all';
-    const hasLines = inTab.some((m) => m.line);
-    $('#mfam', body).innerHTML = !hasLines && families.length > 1 ? `
-      <button type="button" class="chip" data-fam="all">${t('models.all')}</button>
-      ${families.map((f) => `<button type="button" class="chip" data-fam="${esc(f)}">${esc(f)}</button>`).join('')}` : '';
-    $('#mfam', body).hidden = !$('#mfam', body).innerHTML.trim();
-    $$('[data-fam]', body).forEach((b) => b.classList.toggle('active', b.dataset.fam === filters.family));
-    $$('[data-sort]', body).forEach((b) => b.classList.toggle('active', b.dataset.sort === filters.sort));
-    $('[data-photo]', body).classList.toggle('active', filters.photo);
-    $('[data-rec]', body)?.classList.toggle('active', filters.rec);
-    $('[data-fit]', body)?.classList.toggle('active', filters.fit);
-    $$('[data-prov]', body).forEach((b) => {
-      b.classList.toggle('active', b.dataset.prov === filters.provider);
-      if (b.getAttribute('role') === 'tab') b.setAttribute('aria-selected', String(b.dataset.prov === filters.provider));
-    });
-    const q = filters.q.toLowerCase();
-    const matches = (m) => !q || `${m.id} ${m.name || ''} ${m.family} ${m.description}`.toLowerCase().includes(q);
-    const price = (m) => priceFor(m, m.durations.includes(seconds) ? seconds : m.durations[0]);
-    const resOf = new Map();
-    const list = rowsOf(state.models.filter((m) => provOf(m) === filters.provider))
-      .map(({ m, resolutions }) => (resOf.set(m.id, resolutions), m))
-      .filter((m) => filters.family === 'all' || m.family === filters.family)
-      .filter((m) => filters.line === 'all' || m.line?.key === filters.line)
-      .filter((m) => !filters.photo || m.maxImages > 0)
-      .filter((m) => !filters.rec || m.recommended)
-      .filter((m) => !filters.fit || fitsRefs(m))
-      .filter(matches)
-      .sort((a, b) =>
-        filters.sort === 'rating' ? pickRank(b) - pickRank(a) || byRating(a, b) || price(a) - price(b)
-          : (b.featured - a.featured) ||
-            (filters.sort === 'price' ? price(a) - price(b) : b.resRank - a.resRank || price(a) - price(b)),
-      );
-    // Auto choice by model: one button per line (HappyWan, Seedance 2.5…), the cheapest working channel.
-    const lines = new Map();
-    for (const m of inTab) if (m.line && m.resolutions.some(fitsRes)) {
-      if (!lines.has(m.line.key)) lines.set(m.line.key, { line: m.line, list: [] });
-      lines.get(m.line.key).list.push(m);
-    }
-    // A model picked above that is gone (another resolution, another service) lets the list show all.
-    if (filters.line !== 'all' && !lines.has(filters.line)) filters.line = 'all';
-    const autoRows = [...lines.values()]
-      .filter((l) => l.line.key === filters.line || !q || l.line.name.toLowerCase().includes(q) || l.list.some(matches))
-      .map((l) => {
-        const ok = l.list.filter((x) => channelWorks(x) && x.resolutions.some(fitsRes) && (!filters.fit || fitsRefs(x)));
-        const cheapest = ok.length ? Math.min(...ok.map((x) => priceFor(x, x.durations.includes(seconds) ? seconds : x.durations[0], x.resolutions.find(fitsRes)))) : null;
-        return { ...l, ok: ok.length, cheapest };
-      })
-      .filter((l) => l.ok || l.line.key === filters.line)
-      .sort((a, b) => b.list.length - a.list.length);
-    const autoNow = autoOn() && current?.line;
-    // The models with several channels are a filter: a click shows only that model's channels,
-    // and on top of them the «auto» row, which picks the cheapest working channel by itself.
-    // The chips wrap instead of scrolling: the first ones are shown, the rest behind «Ещё N»
-    // (the chosen model always stays in sight). Channel counts are in the hint.
-    const LINES_SHOWN = 6;
-    let shownRows = filters.linesOpen ? autoRows : autoRows.slice(0, LINES_SHOWN);
-    const picked = autoRows.find((l) => l.line.key === filters.line);
-    if (picked && !shownRows.includes(picked)) shownRows = [...shownRows, picked];
-    const hiddenN = autoRows.length - shownRows.length;
-    $('#mauto', body).innerHTML = autoRows.length ? `
-      <div class="auto-lines"><span class="dim small">${ic('zap')}${t('models.autoPick')}</span>
-        <button type="button" class="chip auto-line ${filters.line === 'all' ? 'active' : ''}" data-line="all"><strong>${t('models.all')}</strong><small>${rowsOf(inTab).length}</small></button>
-        ${shownRows.map((l) => `<button type="button" class="chip auto-line ${filters.line === l.line.key ? 'active' : ''}" data-line="${esc(l.line.key)}" title="${esc(`${t('models.channels', { n: l.ok })}. ${t('models.autoLineHint', { n: l.list.length, w: l.ok })}`)}">
-          <strong>${esc(l.line.name)}</strong>${l.ok ? `<small>${t('models.from')}${sum(l.cheapest)}</small>` : ''}</button>`).join('')}
-        ${hiddenN > 0 ? `<button type="button" class="chip auto-line more" data-lines-more>${t('models.more', { n: hiddenN })}</button>`
-          : filters.linesOpen && autoRows.length > LINES_SHOWN ? `<button type="button" class="chip auto-line more" data-lines-more>${t('models.less')}</button>` : ''}
-      </div>` : '';
-    const sel = filters.line !== 'all' ? autoRows.find((l) => l.line.key === filters.line) : null;
-    // While auto is on, the «auto» row is the one marked chosen, not the channel it last went to.
-    const autoPicked = Boolean(sel?.ok && autoNow && current.line.key === sel.line.key);
-    const autoCard = sel?.ok ? `<button type="button" class="model-row auto-row ${autoPicked ? 'active' : ''}" data-autoline="${esc(sel.line.key)}">
-            <span class="model-icon auto-icon">${ic('zap')}</span>
-            <div class="info">
-              <div class="title-row"><span class="title">${esc(sel.line.name)}</span><span class="chan">${t('models.autoCard')}</span></div>
-              <div class="desc">${t('models.autoCardDesc', { n: sel.list.length, w: sel.ok })}</div>
-            </div>
-            <div class="price"><small class="from">${t('models.from')}</small><b>${sum(sel.cheapest)}</b><small>${t('models.forDur', { n: seconds })}</small></div>
-          </button>` : '';
-    $('#mlist', body).innerHTML = list.length
-      ? autoCard + list
-        .map((m) => {
-          const d = m.durations.includes(seconds) ? seconds : m.durations.reduce((best, x) => (Math.abs(x - seconds) < Math.abs(best - seconds) ? x : best), m.durations[0]);
-          const famRes = resOf.get(m.id) || m.resolutions;
-          return `<button type="button" class="model-row ${!autoPicked && (m.variants?.some((v) => v.id === state.form.model) || m.id === state.form.model) ? 'active' : ''}" data-pick="${esc(m.id)}">
-            ${familyBadge(m.family)}
-            <div class="info">
-              <div class="title-row"><span class="title">${esc(m.lineName ? (m.variants ? m.lineName : modelName(m)) : m.familyName || modelName(m))}</span>${m.lineName ? `<span class="chan">${esc(m.variants ? m.familyName : m.id)}</span>` : ''}</div>
-              ${m.description || m.hints?.length ? `<div class="desc" title="${esc([m.description, ...(m.hints || [])].filter(Boolean).join('\n'))}">${esc([m.description, ...(m.hints || [])].filter(Boolean).join(' · '))}</div>` : ''}
-              <div class="tags">${modelTags(m, famRes)}</div>
-            </div>
-            <div class="price">${m.variants && famRes.length > 1 ? `<small class="from">${t('models.from')}</small>` : ''}<b>${sum(priceFor(m, d, m.resolutions[0]))}</b><small>${m.variants ? `${m.resolutions[0]} · ` : ''}${t('models.forDur', { n: d })}</small></div>
-          </button>`;
-        })
-        .join('')
-      : `<div class="empty">${t('models.empty')}</div>`;
-    // A search that finds models in the other tab says so.
-    const elsewhere = q ? providers.filter((p) => p !== filters.provider).map((p) => [p, state.models.filter((m) => provOf(m) === p && matches(m)).length]).filter(([, n]) => n) : [];
-    if (elsewhere.length) {
-      $('#mlist', body).insertAdjacentHTML('beforeend', elsewhere.map(([p, n]) =>
-        `<button type="button" class="btn btn-ghost btn-block" data-prov="${p}" style="margin-top:8px">${t('models.foundIn', { n, p: PROVIDER_NAMES[p] })} →</button>`).join(''));
-    }
-  };
-  body.addEventListener('click', (e) => {
-    const fam = e.target.closest('[data-fam]');
-    if (fam) { filters.family = fam.dataset.fam; draw(); return; }
-    const sort = e.target.closest('[data-sort]');
-    if (sort) { filters.sort = sort.dataset.sort; draw(); return; }
-    if (e.target.closest('[data-photo]')) { filters.photo = !filters.photo; draw(); return; }
-    if (e.target.closest('[data-rec]')) { filters.rec = !filters.rec; draw(); return; }
-    const mr = e.target.closest('[data-minres]');
-    if (mr) { filters.minRes = mr.dataset.minres; state.form.minRes = filters.minRes; normalizeForm(); draw(); return; }
-    if (e.target.closest('[data-fit]')) { filters.fit = !filters.fit; draw(); return; }
-    const prov = e.target.closest('[data-prov]');
-    if (prov) { filters.provider = prov.dataset.prov; filters.family = 'all'; filters.line = 'all'; draw(); return; }
-    if (e.target.closest('[data-lines-more]')) { filters.linesOpen = !filters.linesOpen; draw(); return; }
-    const ln = e.target.closest('[data-line]');
-    if (ln) { filters.line = ln.dataset.line === filters.line ? 'all' : ln.dataset.line; draw(); return; }
-    const al = e.target.closest('[data-autoline]');
-    if (al) {
-      // Auto by model: start from any channel of the line; the form moves to the best one.
-      const inLine = state.models.filter((m) => m.line?.key === al.dataset.autoline && m.resolutions.some(fitsRes));
-      const res = inLine.some((m) => m.resolutions.includes(state.form.resolution)) && fitsRes(state.form.resolution)
-        ? state.form.resolution
-        : [...new Set(inLine.flatMap((m) => m.resolutions))].filter(fitsRes).sort((a, b) => resRank(a) - resRank(b)).find((r) => r === '720P') || inLine[0]?.resolutions.find(fitsRes);
-      state.form.autoChannel = true;
-      state.form.resolution = res;
-      state.form.model = (inLine.find((m) => m.resolutions.includes(res)) || inLine[0]).id;
-      normalizeForm();
-      closeModal();
-      renderStudio();
-      return;
-    }
-    const pick = e.target.closest('[data-pick]');
-    if (pick) {
+  const f = state.form;
+  openPicker(pickerCtx(), {
+    kind: 'video', models: state.models, currentId: f.model, auto: autoOn(), res: f.resolution, minRes: minRes(), seconds: Number(f.seconds) || 5,
+    hasRefs: state.refs.images.length + state.refs.videos.length + state.refs.audios.length > 0,
+    fits: fitsRefs,
+    price: (m, r) => priceFor(m, Number(f.seconds) || 5, r),
+    onMinRes: (r) => { f.minRes = r; normalizeForm(); renderStudio(); },
+    onPick: ({ id, res, auto }) => {
       // A channel picked by hand stays: auto is off until it is switched back on.
-      state.form.autoChannel = false;
-      state.form.model = pick.dataset.pick;
-      // A model sold per resolution: keep the resolution chosen before, when the filter allows it.
-      const fam = currentModel()?.variants;
-      const same = fam?.find((v) => v.resolution === state.form.resolution && fitsRes(v.resolution));
-      if (same) state.form.model = same.id;
+      f.autoChannel = auto;
+      f.model = id;
+      f.resolution = res;
       // A model's own defaults (888API specs) when it states them.
       const pm = currentModel();
-      if (pm?.defaultDuration) state.form.seconds = pm.defaultDuration;
-      if (pm?.defaultRatio) state.form.ratio = pm.defaultRatio;
-      // Picked under a resolution filter: start at the lowest resolution it allows.
-      if (pm && filters.minRes !== 'all') {
-        const okRes = pm.resolutions.filter(fitsRes);
-        if (okRes.length && !okRes.includes(state.form.resolution)) state.form.resolution = okRes[0];
-      }
+      if (!auto && pm?.defaultDuration) f.seconds = pm.defaultDuration;
+      if (!auto && pm?.defaultRatio) f.ratio = pm.defaultRatio;
       normalizeForm();
-      closeModal();
       renderStudio();
-    }
+    },
   });
-  $('#mq', body).addEventListener('input', (e) => { filters.q = e.target.value; draw(); });
-  draw();
 }
 
 // ------------------------------------------------------------------ videos
@@ -2835,7 +2750,7 @@ function renderPrices() {
       return `<small class="dim">${t('models.from')}</small> ${fmt(Math.min(...vals))}`;
     };
     const channelRow = (m, sub) => `<tr class="${sub ? 'ch-row' : ''}">
-        <td><div class="row">${sub ? '<span class="ch-indent"></span>' : familyBadge(m.family)}<div><div style="font-weight:600">${esc(sub ? m.id : modelName(m))}</div><div class="dim small">${sub ? '' : esc(m.family)}${!sub && channelName(m) ? ` · ${esc(m.id)}` : ''}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}${m.perSecond ? `${sub ? '' : ' · '}${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
+        <td><div class="row">${sub ? '<span class="ch-indent"></span>' : familyBadge(m)}<div><div style="font-weight:600">${esc(sub ? m.id : modelName(m))}</div><div class="dim small">${sub ? '' : esc(m.family)}${!sub && channelName(m) ? ` · ${esc(m.id)}` : ''}${m.provider && m.provider !== '888' ? ` · ${t('models.via', { p: PROVIDER_NAMES[m.provider] })}` : ''}${m.perSecond ? `${sub ? '' : ' · '}${t('studio.perSec', { p: sum(priceFor(m, m.durations[0]) / m.durations[0]) })}` : ''}</div>
           <div class="tags" style="margin-top:4px">${ratingTag(m)}</div></div></div></td>
         <td>${esc(okOnly(m.resolutions).join('/'))}${m.pricesByRes ? `<div class="dim small">${t('prices.forRes', { r: esc(okOnly(m.resolutions)[0]) })}</div>` : ''}</td>
         <td class="nowrap">${lenOf([m])}</td>
@@ -2850,7 +2765,7 @@ function renderPrices() {
         const best = [...g.list].sort((x, y) => score(y) - score(x))[0];
         const working = g.list.filter((m) => !m.down).length;
         return `<tr class="group-row ${open ? 'open' : ''}" data-group="${esc(g.key)}">
-          <td><div class="row">${familyBadge(best.family)}<div><div style="font-weight:600">${esc(g.name)}</div>
+          <td><div class="row">${familyBadge(best)}<div><div style="font-weight:600">${esc(g.name)}</div>
             <div class="dim small">${best.family !== g.name ? `${esc(best.family)} · ` : ''}<button type="button" class="link-btn" data-group="${esc(g.key)}">${open ? '▾' : '▸'} ${t('prices.channels', { n: g.list.length })}</button>${working < g.list.length ? ` · ${t('prices.working', { n: working })}` : ''}</div>
             <div class="tags" style="margin-top:4px">${ratingTag(best)}</div></div></div></td>
           <td>${esc(resOfGroup(g.list).join('/'))}</td>
@@ -2929,6 +2844,7 @@ async function renderAdmin() {
     <div class="tabs">${tabs.map(([k, label, badge]) => `<button data-tab="${k}" class="${adminTab === k ? 'active' : ''}">${label}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')}</div>
     <div id="adminBody"></div>`;
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => { adminTab = b.dataset.tab; renderAdmin(); }));
+  $('.tabs button.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const body = $('#adminBody');
   const views = { overview: adminOverview, topups: adminTopups, jobs: adminJobs, users: adminUsers, models: adminModels, settings: adminSettings, keys: adminKeys, security: adminSecurity };
   await views[adminTab](body, ov);
@@ -3071,15 +2987,34 @@ async function adminUsers(body) {
 }
 
 async function adminModels(body, ov, refresh = false) {
-  const [{ models, rate, kieRate, brioiRate }, { settings }] = await Promise.all([
+  const [{ models, rate, kieRate, brioiRate, groups, auto }, { settings }] = await Promise.all([
     api('GET', `/api/admin/models${refresh ? '?refresh=1' : ''}`),
     api('GET', '/api/admin/settings'),
   ]);
+  const ago = (ts) => (ts ? new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '—');
+  const skipped = [...(auto?.kie?.skipped || []).map((x) => `kie.ai: ${x}`), ...(auto?.brioi?.skipped || []).map((x) => `Brioi: ${x}`)];
+  const autoCount = (auto?.kie?.auto || 0) + (auto?.brioi?.auto || 0);
+  const groupRow = (g) => `<label class="mg-row ${g.on ? '' : 'off'}" data-name="${esc(`${g.name} ${g.family}`.toLowerCase())}">
+      ${groupBadge(g.family)}
+      <span class="mg-info"><b>${esc(g.name)}</b><small>${g.providers.map((p) => `<span class="prov-tag" data-p="${p}"><i class="pdot"></i>${esc(PROVIDER_NAMES[p])}</span>`).join('')}${g.from ? `<span>от ${sum(g.from)}${g.kind === 'video' ? '/сек' : ''}</span>` : ''}</small></span>
+      <span class="switch"><input type="checkbox" data-group="${esc(g.id)}" ${g.on ? 'checked' : ''} aria-label="${esc(g.name)}" /><span></span></span></label>`;
+  const groupBlock = (kind, title) => {
+    const list = groups.filter((g) => g.kind === kind);
+    return list.length ? `<div class="card mg-card"><div class="mg-head"><h3>${title}</h3><span class="muted small" data-count="${kind}"></span>
+        <button type="button" class="btn btn-sm btn-ghost" data-all="${kind}">Включить все</button></div>
+      <div class="mg-grid">${list.map(groupRow).join('')}</div></div>` : '';
+  };
   body.innerHTML = `
     <div class="row wrap" style="justify-content:space-between;margin-bottom:14px">
-      <p class="muted small" style="margin:0">Курс ${fmt(rate.rate)} сум/¥, наценка ${rate.markupPercent}%. Скрытые модели не видны пользователям; рекомендуемые показываются первыми.</p>
-      <button class="btn btn-sm btn-ghost" id="mref">↻ Обновить из 888API</button>
+      <p class="muted" style="margin:0;max-width:620px">Оставьте включёнными модели, которыми пользуетесь. Выключенная пропадает из выбора сразу у всех сервисов; готовые видео и фото остаются.</p>
+      <button class="btn btn-sm btn-ghost" id="mref">${ic('refresh')}Обновить модели и цены</button>
     </div>
+    <input class="input" id="mgq" type="search" placeholder="Поиск модели…" aria-label="Поиск модели" style="margin-bottom:14px" />
+    ${groupBlock('video', 'Видео')}${groupBlock('image', 'Фото')}
+    <p class="dim small">Цены и новые модели обновляются сами${kieOn() ? `; kie.ai: ${ago(auto?.kie?.pricesAt)}` : ''}${brioiOn() ? `; Brioi: ${ago(auto?.brioi?.pricesAt)}` : ''}.${autoCount ? ` Подключено автоматически: ${autoCount}.` : ''}</p>
+    ${skipped.length ? `<details class="dim small" style="margin-bottom:14px"><summary>Не подключены автоматически: ${skipped.length}</summary><p>Цену или формат запроса не удалось прочитать однозначно, поэтому в выборе этих моделей нет: ${esc(skipped.join(', '))}.</p></details>` : ''}
+    <details class="mg-table"><summary>Каналы и себестоимость по отдельности · ${models.length}</summary>
+    <p class="muted small">Курс ${fmt(rate.rate)} сум/¥, наценка ${rate.markupPercent}%. Рекомендуемые (★) показываются первыми.</p>
     <div class="card" style="padding:6px 8px"><div class="table-wrap"><table>
       <thead><tr><th>Показ</th><th>★</th><th>Модель</th><th>Тариф</th><th class="num">Пример</th><th class="num">Себест.</th><th class="num">Цена</th><th class="num">Маржа</th><th>Статистика</th></tr></thead>
       <tbody>${models.sort((a, b) => a.family.localeCompare(b.family) || a.samplePriceUzs - b.samplePriceUzs).map((m) => {
@@ -3100,8 +3035,34 @@ async function adminModels(body, ov, refresh = false) {
         <td class="num" style="color:var(--ok)">${fmt(m.samplePriceUzs - cost)}</td>
         <td class="small">${m.stats ? `${esc(m.stats.status)} · ${m.stats.successRate ?? '—'}%` : '—'}</td>
       </tr>`;
-      }).join('')}</tbody></table></div></div>`;
-  $('#mref').addEventListener('click', () => adminModels(body, ov, true));
+      }).join('')}</tbody></table></div></div></details>`;
+  const paintCounts = () => $$('[data-count]', body).forEach((x) => {
+    const list = groups.filter((g) => g.kind === x.dataset.count);
+    const on = list.filter((g) => g.on).length;
+    x.textContent = `включено ${on} из ${list.length}`;
+    $(`[data-all="${x.dataset.count}"]`, body).hidden = on === list.length;
+  });
+  paintCounts();
+  // Switch models on or off; a refusal puts the switches back.
+  const setGroups = async (ids, on) => {
+    const paint = (v) => { for (const g of groups) if (ids.includes(g.id)) { g.on = v; const x = $(`[data-group="${CSS.escape(g.id)}"]`, body); x.checked = v; x.closest('.mg-row').classList.toggle('off', !v); } paintCounts(); };
+    const kind = ids[0]?.split(':')[0];
+    if (!on && !groups.some((g) => g.kind === kind && g.on && !ids.includes(g.id))) { paint(true); return toast('Оставьте включённой хотя бы одну модель', 'error'); }
+    paint(on);
+    try {
+      await api('PUT', '/api/admin/settings', { modelGroups: ids.map((id) => ({ id, on })) });
+      await loadModels();
+    } catch (err) {
+      paint(!on);
+      toast(errText(err), 'error');
+    }
+  };
+  $$('[data-all]', body).forEach((b) => b.addEventListener('click', () => setGroups(groups.filter((g) => g.kind === b.dataset.all && !g.on).map((g) => g.id), true)));
+  $('#mgq').addEventListener('input', (e) => {
+    const words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
+    $$('.mg-row', body).forEach((r) => { r.hidden = !words.every((w) => r.dataset.name.includes(w)); });
+  });
+  $('#mref').addEventListener('click', async (e) => { e.currentTarget.disabled = true; await adminModels(body, ov, true).catch((err) => toast(errText(err), 'error')); loadModels().catch(() => {}); });
   body.onclick = async (e) => {
     const d = e.target.closest('[data-desc]');
     if (!d) return;
@@ -3116,6 +3077,8 @@ async function adminModels(body, ov, refresh = false) {
     }
   };
   body.onchange = async (e) => {
+    const grp = e.target.closest('[data-group]');
+    if (grp) return setGroups([grp.dataset.group], grp.checked);
     const show = e.target.closest('[data-show]');
     const feat = e.target.closest('[data-feat]');
     if (!show && !feat) return;
@@ -4189,7 +4152,7 @@ async function renderCanvas() {
   const { mountCanvas } = await import('./canvas.js');
   if (state.route !== 'canvas') return;
   routeCleanup = mountCanvas(app, {
-    api, t, esc, sum, fmt, toast, errText, openModal, closeModal, I18N, state, PM, notifyDone,
+    api, createPaid, t, esc, sum, fmt, toast, errText, openModal, closeModal, I18N, state, PM, notifyDone, askConflicts, picker: pickerCtx, openPicker, groupBadge,
     lang: () => lang,
     setBalance,
     defaultVideoModel: defaultModel,
@@ -4204,6 +4167,56 @@ async function renderCanvas() {
   });
 }
 
+async function renderPhoto() {
+  if (!state.user) return renderNeedLogin();
+  const app = $('#app');
+  app.innerHTML = `<div class="empty" style="margin:40px auto;max-width:420px"><div class="spinner"></div>${t('common.loading')}</div>`;
+  const { mountPhoto } = await import('./photo.js');
+  if (state.route !== 'photo') return;
+  routeCleanup = mountPhoto(app, {
+    api, createPaid, t, esc, sum, toast, errText, state, PM, notifyDone, setBalance, openModal, closeModal, askConflicts, picker: pickerCtx, animate: animatePhoto,
+    lang: () => lang,
+    refreshMe: () =>
+      api('GET', '/api/me')
+        .then((me) => {
+          setBalance(me.user.balance);
+          if (PM()) setWalletsFrom(me);
+        })
+        .catch(() => {}),
+  });
+}
+
+// Ready movements for a still picture: a press puts the text into the description.
+const MOTIONS = {
+  ru: [['Наезд камеры', 'Камера медленно наезжает на главный объект, лёгкое естественное движение в кадре'], ['Облёт', 'Камера плавно облетает объект по дуге, фон смещается с параллаксом'], ['Живой портрет', 'Человек едва заметно дышит, моргает и слегка поворачивает голову, волосы шевелит ветер'], ['Ожившая природа', 'Лёгкий ветер качает листву, облака медленно плывут, свет мягко меняется'], ['Показ товара', 'Товар медленно поворачивается, по поверхности скользит блик, фон остаётся спокойным']],
+  uz: [['Kamera yaqinlashadi', 'Kamera asosiy obyektga sekin yaqinlashadi, kadrda yengil tabiiy harakat'], ['Aylanib o‘tish', 'Kamera obyekt atrofida ravon aylanadi, fon parallaks bilan siljiydi'], ['Jonli portret', 'Odam sezilar-sezilmas nafas oladi, ko‘z qisadi va boshini biroz buradi, sochlarini shamol o‘ynaydi'], ['Tabiat jonlanadi', 'Yengil shamol barglarni tebratadi, bulutlar sekin suzadi, yorug‘lik mayin o‘zgaradi'], ['Mahsulot namoyishi', 'Mahsulot sekin aylanadi, yuzasida yorug‘lik sirpanadi, fon tinch turadi']],
+};
+
+/** «Анимировать»: the video studio with this picture in it, as the first frame where the model can. */
+function animatePhoto({ assetId, ratio }) {
+  const f = state.form;
+  state.refs = { images: [{ ref: `a:${assetId}`, preview: `/api/assets/${encodeURIComponent(assetId)}/file`, mime: 'image/png' }], videos: [], audios: [] };
+  const m = currentModel();
+  if (!m?.maxImages) {
+    const can = state.models.filter((x) => x.maxImages && channelWorks(x) && x.resolutions.some(resOk));
+    if (!can.length) { state.refs.images = []; return toast(t('studio.animateNone'), 'error'); }
+    f.model = can.sort((a, b) => priceFor(a, 5, a.resolutions.find(resOk)) - priceFor(b, 5, b.resolutions.find(resOk)))[0].id;
+  }
+  f.frames = Boolean(currentModel().firstLast);
+  // The frame keeps the picture's shape: the video is the same, or follows the picture.
+  const ratios = currentModel().ratios;
+  if (ratios.includes(ratio)) f.ratio = ratio;
+  else if (ratios.includes('adaptive')) f.ratio = 'adaptive';
+  // The description of another video would not fit; it can be brought back.
+  if (f.prompt.trim()) promptUndo = f.prompt;
+  f.prompt = '';
+  state.animating = true;
+  normalizeForm();
+  saveRefs();
+  toast(t('studio.animated'), 'ok');
+  location.hash = '#/studio';
+}
+
 async function renderVoice() {
   if (!state.user) return renderNeedLogin();
   const app = $('#app');
@@ -4211,7 +4224,7 @@ async function renderVoice() {
   const { mountVoice } = await import('./voice.js');
   if (state.route !== 'voice') return;
   routeCleanup = mountVoice(app, {
-    api, t, esc, sum, toast, errText, state, PM, notifyDone, saveRefs,
+    api, createPaid, t, esc, sum, toast, errText, state, PM, notifyDone, saveRefs,
     lang: () => lang,
     refreshMe: () =>
       api('GET', '/api/me')
@@ -4374,14 +4387,14 @@ function render() {
   const route = (location.hash.replace(/^#\/?/, '') || 'studio').split('?')[0];
   routeCleanup?.();
   routeCleanup = null;
-  state.route = ['studio', 'canvas', 'voice', 'reel', 'videos', 'wallet', 'prices', 'admin', 'expenses', 'notices'].includes(route) ? route : 'studio';
+  state.route = ['studio', 'photo', 'canvas', 'voice', 'reel', 'videos', 'wallet', 'prices', 'admin', 'expenses', 'notices'].includes(route) ? route : 'studio';
   if (PM() && state.route === 'wallet') state.route = 'expenses';
   if (!PM() && state.route === 'expenses') state.route = 'wallet';
   $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === state.route));
-  $('#tabMore')?.classList.toggle('active', ['reel', 'prices', 'admin', 'notices'].includes(state.route));
+  $('#tabMore')?.classList.toggle('active', ['voice', 'reel', 'prices', 'admin', 'notices'].includes(state.route));
   $('#tabMoreMenu')?.setAttribute('hidden', '');
   $('#tabMore')?.setAttribute('aria-expanded', 'false');
-  ({ studio: renderStudio, canvas: renderCanvas, voice: renderVoice, reel: renderReel, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses, notices: renderNotices })[state.route]();
+  ({ studio: renderStudio, photo: renderPhoto, canvas: renderCanvas, voice: renderVoice, reel: renderReel, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses, notices: renderNotices })[state.route]();
   schedulePoll();
 }
 

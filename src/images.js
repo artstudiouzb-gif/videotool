@@ -153,8 +153,9 @@ async function run(id, userId, fields, files) {
  */
 async function createKieImageJob(user, input, { model, fields, resolved, params }) {
   const rate = rateFor(model);
-  const price = imagePriceUzs(model, rate, params.resolution);
-  const credits = imageCost(model, params.resolution);
+  const opts = { refs: params.images.length };
+  const price = imagePriceUzs(model, rate, params.resolution, opts);
+  const credits = imageCost(model, params.resolution, opts);
   await checkSpend(credits, price, input.confirmOverBudget, 'kie');
   // Reference pictures need a public link: kie.ai's own upload (lives 24 h).
   const images = await Promise.all(resolved.map((r) => referenceUrl(r, 'kie')));
