@@ -101,7 +101,7 @@ const I18N = {
     'job.dismissConfirm': 'Отметить видео как несозданное? Делайте это, только если в консоли 888API этой задачи нет.',
     'job.checkedAt': 'проверено в {t}', 'job.found': 'Задача найдена — следим за прогрессом', 'job.stillReview': 'Пока не найдено. Проверим ещё раз автоматически.',
     'job.elapsed': 'идёт {t}', 'job.min': 'мин', 'job.reviewHeld': 'Деньги заморожены и вернутся, если видео не будет создано.',
-    'job.noFile': 'Файл видео недоступен', 'job.download': 'Скачать', 'job.repeat': 'Повторить', 'job.delete': 'Удалить', 'job.deleteConfirm': 'Удалить это видео?',
+    'job.noFile': 'Файл видео недоступен', 'job.download': 'Скачать', 'job.repeat': 'Повторить', 'job.edit': 'Изменить', 'job.editTitle': 'Открыть в студии это описание, настройки и файлы: поправьте и запустите заново', 'job.copy': 'Скопировать описание', 'job.copied': 'Описание скопировано', 'job.copyFail': 'Браузер не дал скопировать: нажмите «Изменить» и скопируйте текст в студии', 'job.delete': 'Удалить', 'job.deleteConfirm': 'Удалить это видео?',
     'videos.title': 'Мои видео', 'videos.subtitle': 'Все ваши генерации. Скачайте видео — ссылки хранятся ограниченное время.',
     'videos.new': 'Новое видео', 'videos.search': 'Поиск по описанию или модели', 'videos.nothing': 'Ничего не найдено',
     'videos.f.all': 'Все', 'videos.f.done': 'Готовые', 'videos.f.active': 'В работе', 'videos.f.failed': 'Ошибки',
@@ -290,7 +290,7 @@ const I18N = {
     'job.dismissConfirm': "Video yaratilmadi deb belgilaysizmi? Faqat 888API konsolida bu vazifa bo'lmasa shunday qiling.",
     'job.checkedAt': 'tekshirildi: {t}', 'job.found': 'Vazifa topildi — jarayonni kuzatyapmiz', 'job.stillReview': "Hozircha topilmadi. Avtomatik ravishda yana tekshiramiz.",
     'job.elapsed': '{t} davom etmoqda', 'job.min': 'daq', 'job.reviewHeld': 'Pul muzlatilgan, video yaratilmasa qaytariladi.',
-    'job.noFile': 'Video fayli mavjud emas', 'job.download': 'Yuklab olish', 'job.repeat': 'Takrorlash', 'job.delete': "O'chirish", 'job.deleteConfirm': "Bu videoni o'chirasizmi?",
+    'job.noFile': 'Video fayli mavjud emas', 'job.download': 'Yuklab olish', 'job.repeat': 'Takrorlash', 'job.edit': "O'zgartirish", 'job.editTitle': "Tavsif, sozlamalar va fayllarni studiyada ochish: tuzating va qayta ishga tushiring", 'job.copy': 'Tavsifni nusxalash', 'job.copied': 'Tavsif nusxalandi', 'job.copyFail': "Brauzer nusxalashga ruxsat bermadi: «O'zgartirish»ni bosing va matnni studiyadan nusxalang", 'job.delete': "O'chirish", 'job.deleteConfirm': "Bu videoni o'chirasizmi?",
     'videos.title': 'Videolarim', 'videos.subtitle': 'Barcha generatsiyalaringiz. Videolarni yuklab oling — havolalar cheklangan muddat saqlanadi.',
     'videos.new': 'Yangi video', 'videos.search': "Tavsif yoki model bo'yicha qidirish", 'videos.nothing': 'Hech narsa topilmadi',
     'videos.f.all': 'Hammasi', 'videos.f.done': 'Tayyor', 'videos.f.active': 'Jarayonda', 'videos.f.failed': 'Xatolar',
@@ -1151,6 +1151,26 @@ function aspectStyle(j) {
   return r[0] && r[1] ? `aspect-ratio:${r[0]} / ${r[1]};${r[1] > r[0] ? 'max-height:420px' : ''}` : '';
 }
 
+/** The description on a card, with a button that copies all of it. */
+const promptRow = (j, plain = false) => `<div class="job-text"><div class="job-prompt" title="${esc(j.prompt)}">${esc(j.prompt)}</div>${plain || !j.prompt ? '' : `<button type="button" class="job-copy" data-copyprompt="${esc(cleanPrompt(j.prompt))}" title="${esc(t('job.copy'))}" aria-label="${esc(t('job.copy'))}">${ic('copy')}</button>`}</div>`;
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // No clipboard outside https and localhost (the studio opened from another device): the old way.
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  }
+}
+
 function jobCard(j) {
   const p = j.params || {};
   return `<article class="job" data-job="${j.id}" data-att="${j.attempts?.length || 0}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
@@ -1160,7 +1180,7 @@ function jobCard(j) {
         <span class="status ${j.status}">${t(`status.${j.status}`)}</span>
         <span class="dim small">${date(j.createdAt)}</span>
       </div>
-      <div class="job-prompt" title="${esc(j.prompt)}">${esc(j.prompt)}</div>
+      ${promptRow(j, isReel(j))}
       <div class="job-meta">
         <span class="tag-s" title="${esc(j.model)}">${isReel(j) ? '' : `<i class="pdot" data-p="${j.provider || '888'}" title="${esc(PROVIDER_NAMES[j.provider || '888'] || '')}"></i>`}${isReel(j) ? t('nav.reel') : esc(modelName(state.models.find((x) => x.id === j.model)) || state.modelNames?.[j.model] || j.model)}</span>
         ${p.seconds ? `<span class="tag-s">${esc(p.seconds)} ${t('common.sec')}</span>` : ''}
@@ -1178,7 +1198,7 @@ function jobCard(j) {
           <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
         ${isReel(j) && p.reel ? `<button class="btn btn-sm btn-ghost" data-reeledit="${j.id}">${t('job.reelEdit')}</button>` : ''}
         ${j.status === 'completed' && j.hasVideo ? `<button class="btn btn-sm btn-ghost" data-reeladd="${j.id}">${ic('film')}${t('job.toReel')}</button>` : ''}
-        ${ACTIVE.has(j.status) || isReel(j) ? '' : `<button class="btn btn-sm btn-ghost" data-repeat="${j.id}">${t('job.repeat')}</button>`}
+        ${ACTIVE.has(j.status) || isReel(j) ? '' : `<button class="btn btn-sm btn-ghost" data-repeat="${j.id}" title="${esc(t('job.editTitle'))}">${j.status === 'completed' ? `${ic('pen')}${t('job.edit')}` : t('job.repeat')}</button>`}
         ${j.status === 'completed' && j.hasVideo && state.config?.providers?.['888'] ? `<button class="btn btn-sm btn-ghost" data-voice="${j.id}" title="${esc(t('job.voiceTitle'))}">${ic('mic')}${t('job.voice')}</button>` : ''}
         ${['completed', 'failed'].includes(j.status) ? `<button class="btn btn-sm btn-ghost" data-delete="${j.id}" title="${t('job.delete')}" style="margin-left:auto">✕</button>` : ''}
       </div>
@@ -1540,6 +1560,12 @@ document.addEventListener('click', async (e) => {
   }
   const altBtn = e.target.closest('[data-altmake]');
   if (altBtn) return makeAlt(altBtn);
+  const copy = e.target.closest('[data-copyprompt]');
+  if (copy) {
+    const ok = await copyText(copy.dataset.copyprompt);
+    toast(t(ok ? 'job.copied' : 'job.copyFail'), ok ? 'ok' : 'error');
+    return;
+  }
   const rep = e.target.closest('[data-repeat]');
   if (rep) {
     const j = findJob(rep.dataset.repeat);
@@ -4324,7 +4350,7 @@ async function renderPhoto() {
   const { mountPhoto } = await import('./photo.js');
   if (state.route !== 'photo') return;
   routeCleanup = mountPhoto(app, {
-    api, createPaid, t, esc, sum, toast, errText, state, PM, notifyDone, setBalance, openModal, closeModal, askConflicts, picker: pickerCtx, animate: animatePhoto,
+    api, createPaid, t, esc, sum, toast, errText, state, PM, notifyDone, setBalance, openModal, closeModal, askConflicts, promptRow, picker: pickerCtx, animate: animatePhoto,
     lang: () => lang,
     refreshMe: () =>
       api('GET', '/api/me')

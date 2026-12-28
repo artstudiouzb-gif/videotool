@@ -164,7 +164,7 @@ export function mountPhoto(app, ctx) {
       ${done ? `<button type="button" class="ph-pic" data-act="open" style="aspect-ratio:${ratio}"><img src="${fileUrl(j.assetId)}" alt="${esc(j.prompt.slice(0, 120))}" loading="lazy" /></button>`
         : `<div class="job-media" style="aspect-ratio:${ratio}"><div class="state">${ACTIVE.has(j.status) ? `<div class="spinner"></div>${tr('working')}` : `${ic('alert')}<div>${esc(j.error || tr('failed'))}</div>`}</div></div>`}
       <div class="job-body">
-        <div class="job-prompt" title="${esc(j.prompt)}">${esc(j.prompt)}</div>
+        ${ctx.promptRow(j)}
         <div class="job-meta"><span class="tag-s" title="${esc(j.model)}"><i class="pdot" data-p="${j.provider || '888'}"></i>${esc(nameOf(j))}</span>${p.resolution && p.resolution !== 'auto' ? `<span class="tag-s">${esc(p.resolution)}</span>` : ''}<span class="tag-s">${PM() ? '≈ ' : ''}${sum(j.costUzs)}</span></div>
         <div class="job-actions">
           ${done ? btn('animate', 'video', tr('animate'), tr('animateTitle'), 'btn-primary') + btn('edit', 'pen', tr('edit'), tr('editTitle')) + `<a class="btn btn-sm btn-ghost" href="${fileUrl(j.assetId)}?download=1" download title="${tr('download')}" aria-label="${tr('download')}">${ic('download')}</a>` : ''}

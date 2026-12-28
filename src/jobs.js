@@ -5,7 +5,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { config } from './config.js';
-import { db, tx, now, applyBalance } from './db.js';
+import { ledgerKey, db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
 import * as brioi from './brioi.js';
@@ -880,15 +880,6 @@ function moneySettled(row) {
   return false;
 }
 
-/** A stable key for one log record, so reading the log again never doubles it. */
-function ledgerKey(r) {
-  // The record number together with its time, type and amount: a number alone could repeat
-  // (a reset log, another key's records), and a lost record is a lost yuan.
-  if (r?.id != null && r.id !== '') return `id:${r.id}|${logTime(r)}|${Number(r?.type)}|${Number(r?.quota) || 0}`;
-  const base = [logTime(r), Number(r?.type), logModel(r), Number(r?.quota) || 0, r?.request_id || '', logText(r)].join('|');
-  return 'h:' + crypto.createHash('sha1').update(base).digest('hex');
-}
-
 /** Store charges, errors and refunds of a gateway's log (888API or Brioi); link them to our jobs. */
 function storeLedger(logs, unit, p = '888') {
   const ins = db.prepare(
@@ -896,23 +887,20 @@ function storeLedger(logs, unit, p = '888') {
      VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const t = now();
+  const same = new Map(); // identical records of this reading without a request id
   for (const r of Array.isArray(logs) ? logs : []) {
     const type = Number(r?.type);
     if (![LOG_CHARGE, LOG_ERROR, LOG_REFUND].includes(type)) continue;
     const quota = Math.abs(Number(r.quota) || 0);
-    ins.run(
-      p === '888' ? ledgerKey(r) : `${p}:${ledgerKey(r)}`,
-      logTime(r) || t,
-      type,
-      logModel(r).slice(0, 200),
-      quota,
-      quota / unit,
-      r.request_id ? String(r.request_id).slice(0, 200) : null,
-      taskIdsIn([r])[0] || null,
-      logText(r).slice(0, 1000),
-      t,
-      p,
-    );
+    const rec = {
+      provider: p, type, quota, at: logTime(r) || 0, model: logModel(r).slice(0, 200), content: logText(r).slice(0, 1000),
+      requestId: r.request_id ? String(r.request_id).slice(0, 200) : null, taskId: taskIdsIn([r])[0] || null,
+    };
+    let key = ledgerKey(rec);
+    const nth = same.get(key) || 0;
+    same.set(key, nth + 1);
+    if (nth && !rec.requestId) key = ledgerKey(rec, nth);
+    ins.run(key, rec.at || t, type, rec.model, quota, quota / unit, rec.requestId, rec.taskId, rec.content, t, p);
   }
   // Link records to jobs: by our request id first, then by the task number.
   const open = db.prepare(`SELECT id, request_id, task_id FROM ledger WHERE job_id IS NULL AND provider = ? AND at > ?`).all(p, t - 14 * 86400);
