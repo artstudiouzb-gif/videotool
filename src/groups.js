@@ -8,7 +8,7 @@ const VIDEO = [
   { key: 'happywan-prime', name: 'HappyWan Prime', re: /happy\s*wan.*prime/i },
   { key: 'wan-3-prime', name: 'Wan 3 Prime', re: /wan[\s_.-]?3.*prime/i },
   { key: 'pixverse-7', name: 'PixVerse V7', re: /pixverse[\s_-]?v?7/i },
-  { key: 'muse-video-2', name: 'Muse Video 2.0', re: /muse[\s_-]?video[\s_-]?2/i },
+  { key: 'muse-video-2', name: 'Muse Video 2.0', re: /muse[\s_-]?video[\s_-]?2/i, best: 10 },
   { key: 'grok-video-1.5', name: 'Grok Imagine Video 1.5', re: /grok[\s_-]?imagine.*1\.5/i },
 ];
 
@@ -49,11 +49,11 @@ const FAMILIES = [
 
 const plain = (name) => String(name || '').replace(/\s*·.*$/, '').replace(/\s+Preview\b/i, '').trim();
 
-/** `{ key, name, family }` of the picker's entry this model belongs to. */
+/** `{ key, name, family }` of the picker's entry this model belongs to; `best` — seconds up to which its story holds. */
 export function groupOf(model, kind = 'video') {
   const text = model.provider === '888' || !model.provider ? model.id : model.name || model.id;
   const known = (kind === 'image' ? IMAGE : VIDEO).find((g) => g.re.test(text));
-  let g = known && { key: known.key, name: known.name };
+  let g = known && { key: known.key, name: known.name, ...(known.best ? { best: known.best } : {}) };
   if (!g && kind === 'video') {
     // 888API's channels stay in the line they are sold and replaced in.
     const l = model.line || lineOf(model) || tagLineOf(model);

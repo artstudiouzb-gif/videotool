@@ -82,6 +82,7 @@ export function createMock() {
   let logSeq = 0;
   const addLog = (rec) => logs.unshift({ id: ++logSeq, created_at: Math.floor(Date.now() / 1000), quota: 0, ...rec });
   const images = [];
+  const chats = []; // requests to the text model; self.chatAnswer(p): its answer (null = refuses pictures)
   const voices = []; // what voice (SeedAudio) requests carried
   // Telegram Bot API stand-in: sent messages and incoming updates.
   const telegram = { sent: [], updates: [], seq: 0, down: false };
@@ -201,11 +202,15 @@ export function createMock() {
     }
     if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
       const p = JSON.parse(body.toString());
-      const user = p.messages.find((m) => m.role === 'user')?.content || '';
+      chats.push(p);
+      const said = p.messages.find((m) => m.role === 'user')?.content || '';
+      const user = Array.isArray(said) ? said[0].text : said;
+      const answer = self.chatAnswer?.(p);
+      if (answer === null) return json(400, { error: { message: 'image input is not supported', type: 'invalid_request_error' } });
       return json(200, {
         id: 'chat_1',
         model: p.model,
-        choices: [{ index: 0, message: { role: 'assistant', content: `Cinematic shot: ${user}` }, finish_reason: 'stop' }],
+        choices: [{ index: 0, message: { role: 'assistant', content: answer ?? `Cinematic shot: ${user}` }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1200 },
       });
     }
@@ -318,7 +323,7 @@ export function createMock() {
     json(404, { error: { message: 'Invalid URL' } });
   });
 
-  return {
+  const self = {
     server,
     tasks,
     calls,
@@ -326,11 +331,14 @@ export function createMock() {
     logs,
     addLog,
     images,
+    chats,
+    chatAnswer: null,
     voices,
     telegram,
     listen: (port = 0) => new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server.address().port))),
     close: () => new Promise((resolve) => server.close(resolve)),
   };
+  return self;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -71,6 +71,31 @@ export function parseNotices(html) {
   return out;
 }
 
+const HOLD = /暂缓(?:提交|下单|使用|调用)/;
+const BACK = /恢复|已修复|重新上线|重新开放/;
+const HOLD_DAYS = 14;
+
+/**
+ * Models 888API asks to hold off («MF-B-MuseVideo2 近期提交异常，请暂缓提交») though they stay on sale:
+ * Map id → when it asked. A later notice that the model is back lifts it; so do two weeks.
+ */
+export function heldModels(list, t = Math.floor(Date.now() / 1000)) {
+  const out = new Map();
+  for (const n of [...list].sort((a, b) => a.publishedAt - b.publishedAt)) {
+    for (const s of `${n.title}\n${n.body}`.split(/[。；;\n]/)) {
+      const hold = HOLD.test(s);
+      if (!hold && !BACK.test(s)) continue;
+      // A restored model may be named in the title or the list below it: the whole notice counts then.
+      for (const [id] of (hold ? s : `${n.title}\n${n.body}`).matchAll(/[A-Za-z][\w.-]*\d[\w.-]*/g)) {
+        if (hold) out.set(id.toLowerCase(), n.publishedAt);
+        else if (!HOLD.test(n.body)) out.delete(id.toLowerCase());
+      }
+    }
+  }
+  for (const [id, at] of out) if (t - at > HOLD_DAYS * 86400) out.delete(id);
+  return out;
+}
+
 /** Store the notices we have not seen yet; returns how many were new. */
 export function storeNotices(list) {
   const ins = db.prepare(

@@ -1,5 +1,6 @@
 // ArtStudio frontend — vanilla JS SPA (no build step).
-import { checkReferences } from './specRules.js';
+import { checkReferences, REF_ROLES } from './specRules.js';
+import { refPictures } from './refPictures.js';
 import { ic } from './icons.js';
 import { openPicker, groupBadge } from './picker.js';
 import { promptConflicts, conflictsHtml, conflictLine, conflictText } from './promptCheck.js';
@@ -27,11 +28,10 @@ const I18N = {
     'studio.model': 'Модель', 'studio.choose': 'Выбрать модель', 'studio.duration': 'Длительность', 'studio.ratio': 'Формат кадра',
     'studio.resolution': 'Качество', 'studio.refs': 'Референсы', 'studio.refsHint': 'необязательно',
     'studio.refsRequired': 'нужно хотя бы одно фото',
-    'studio.drop': 'Перетащите или нажмите, чтобы добавить', 'studio.dropTypes': 'Фото: PNG, JPG, WebP',
+    'studio.drop': 'Перетащите, вставьте (Ctrl+V) или нажмите', 'studio.dropTypes': 'Фото: PNG, JPG, WebP',
     'studio.total': 'Итого', 'studio.create': 'Создать видео', 'studio.loginToCreate': 'Войти и создать',
     'studio.topup': 'Пополнить баланс', 'studio.notEnough': 'Не хватает {n}',
     'studio.recent': 'Последние генерации', 'studio.all': 'Все видео',
-    'studio.refTagHint': 'Нажмите на метку, чтобы вставить её в описание',
     'job.errorOriginal': 'Ответ сервиса', 'job.requestId': 'номер запроса',
    
     'studio.auto': 'Авто-канал', 'studio.autoShort': 'авто',
@@ -46,6 +46,10 @@ const I18N = {
     'models.minRes': 'Разрешение:', 'models.anyRes': 'любое', 'models.from': 'от ',
     'refs.auto': 'Метки {tags} добавятся в конец описания автоматически — так модель поймёт, какой файл чей. Можно вставить их в нужное место текста.',
     'refs.allTagged': '✓ Все референсы упомянуты в описании',
+    'refs.role': 'Что взять из файла', 'refs.role.auto': 'Что взять?',
+    'refs.role.person': 'Человек', 'refs.role.product': 'Товар', 'refs.role.place': 'Место', 'refs.role.style': 'Стиль', 'refs.role.pose': 'Поза',
+    'refs.role.motion': 'Движение', 'refs.role.camera': 'Камера', 'refs.role.edit': 'Переделать', 'refs.role.voice': 'Голос', 'refs.role.speech': 'Речь', 'refs.role.rhythm': 'Ритм',
+    'refs.roleHint': 'Нажмите на метку, чтобы вставить её в описание. Под файлом выберите, что из него взять: модель получит это точным указанием.',
     'refs.badTag': 'В описании есть {tag}, а такого референса нет — уберите метку или добавьте файл.',
     'studio.perSec': '{p} / сек', 'studio.perSecUnit': 'за секунду', 'studio.perVideo': 'за ролик',
     'studio.autoNow': 'самый дешёвый рабочий · работают {w} из {n}', 'studio.autoOffShort': 'только выбранный канал',
@@ -63,15 +67,17 @@ const I18N = {
     'now.open': 'Показать',
     'notify.done': 'Видео готово', 'notify.failed': 'Видео не получилось',
     'studio.retryLater': '888API сейчас перегружен и задачу не принял, денег не взял. Через 2 минуты отправим ещё раз автоматически.',
-    'studio.enhance': 'Улучшить', 'studio.enhanceTitle': 'ИИ перепишет идею в подробный английский промпт для видео',
+    'studio.enhance': 'Улучшить', 'studio.enhanceTitle': 'ИИ посмотрит на ваши референсы и перепишет идею в промпт под выбранную модель и длину ролика',
     'studio.translate': 'EN', 'studio.translateTitle': 'Перевести на английский — модели лучше понимают английский',
     'studio.savePrompt': 'Сохранить', 'studio.myPrompts': 'Мои промпты', 'studio.undoEnhance': '↶ Вернуть',
-    'studio.enhanced': 'Готово (модель {m}{c}). Не понравилось — «↶ Вернуть».', 'studio.saved': 'Промпт сохранён в «Мои промпты»',
+    'studio.enhanced': 'Готово (модель {m}{c}{s}). Не понравилось — «↶ Вернуть».', 'studio.tokens': 'токенов: {n}', 'studio.saw': ' · просмотрено референсов: {n}', 'studio.lostQuotes': 'Проверьте фразы в кавычках: ИИ изменил {q}', 'studio.saved': 'Промпт сохранён в «Мои промпты»',
     'studio.promptsTitle': 'Мои промпты', 'studio.promptsEmpty': 'Сохранённых промптов пока нет. Нажмите «Сохранить» под описанием — или сохраните текст на холсте.',
     'studio.use': 'Вставить', 'studio.needText': 'Сначала напишите описание', 'studio.promptDelete': 'Удалить промпт?',
     'models.title': 'Выбор модели', 'models.sortPrice': 'Дешевле',
-    'models.sortRating': 'Надёжные', 'models.rating': 'рейтинг {n}',
+    'models.sortRating': 'Надёжные', 'models.rating': 'рейтинг {n}', 'models.held': 'сбои',
     'models.own': 'у вас {ok} из {n}', 'models.ratingHint': '888API за 24 ч: {api}. У вас за 30 дней: {own}.',
+    'studio.held': '888API просит пока не отправлять видео через этот канал: у него сбои. Включите «Авто-канал» или выберите другой канал.',
+    'studio.longClip': '{m} лучше всего держит сюжет до {n} сек. В более длинном ролике сцены могут пропасть или поменяться местами: надёжнее снять частями и соединить в «Монтаже».',
     'studio.lowRating': 'У этой модели рейтинг {n} из 100: многие видео сейчас не получаются. За неудачные 888API денег не берёт, но время уйдёт. Посмотрите модели с рейтингом выше 85.',
     'studio.modelDown': '888API в {t} ответил, что у этой модели сейчас нет рабочего канала, и задачу не принял. Деньги не списаны. Выберите другую модель или попробуйте позже.',
     'job.refundedPM': 'За неудавшуюся задачу 888API деньги не берёт',
@@ -211,11 +217,10 @@ const I18N = {
     'studio.model': 'Model', 'studio.choose': 'Modelni tanlang', 'studio.duration': 'Davomiyligi', 'studio.ratio': 'Kadr formati',
     'studio.resolution': 'Sifat', 'studio.refs': 'Referenslar', 'studio.refsHint': 'ixtiyoriy',
     'studio.refsRequired': 'kamida bitta rasm kerak',
-    'studio.drop': "Qo'shish uchun bosing yoki sudrab tashlang", 'studio.dropTypes': 'Rasm: PNG, JPG, WebP',
+    'studio.drop': "Sudrab tashlang, qo'ying (Ctrl+V) yoki bosing", 'studio.dropTypes': 'Rasm: PNG, JPG, WebP',
     'studio.total': 'Jami', 'studio.create': 'Video yaratish', 'studio.loginToCreate': 'Kirish va yaratish',
     'studio.topup': "Balansni to'ldirish", 'studio.notEnough': '{n} yetishmayapti',
     'studio.recent': 'Oxirgi generatsiyalar', 'studio.all': 'Barcha videolar',
-    'studio.refTagHint': "Tavsifga qo'shish uchun belgini bosing",
     'job.errorOriginal': 'Xizmat javobi', 'job.requestId': "so'rov raqami",
    
     'studio.auto': 'Avto-kanal', 'studio.autoShort': 'avto',
@@ -230,6 +235,10 @@ const I18N = {
     'models.minRes': 'Ruxsat:', 'models.anyRes': 'istalgan', 'models.from': 'min. ',
     'refs.auto': "{tags} belgilari tavsif oxiriga avtomatik qo'shiladi — model qaysi fayl nima ekanini tushunadi. Ularni matnning kerakli joyiga qo'yish mumkin.",
     'refs.allTagged': '✓ Barcha referenslar tavsifda tilga olingan',
+    'refs.role': 'Fayldan nima olinsin', 'refs.role.auto': 'Nima olinsin?',
+    'refs.role.person': 'Odam', 'refs.role.product': 'Mahsulot', 'refs.role.place': 'Joy', 'refs.role.style': 'Uslub', 'refs.role.pose': 'Poza',
+    'refs.role.motion': 'Harakat', 'refs.role.camera': 'Kamera', 'refs.role.edit': "O'zgartirish", 'refs.role.voice': 'Ovoz', 'refs.role.speech': 'Nutq', 'refs.role.rhythm': 'Ritm',
+    'refs.roleHint': "Tavsifga qo'shish uchun belgini bosing. Fayl ostida undan nima olinishini tanlang: model buni aniq ko'rsatma sifatida oladi.",
     'refs.badTag': "Tavsifda {tag} bor, lekin bunday referens yo'q — belgini olib tashlang yoki fayl qo'shing.",
     'studio.perSec': '{p} / soniya', 'studio.perSecUnit': 'soniyasiga', 'studio.perVideo': 'bitta video',
     'studio.autoNow': 'eng arzon ishlayotgani · {n} tadan {w} tasi ishlayapti', 'studio.autoOffShort': 'faqat tanlangan kanal',
@@ -247,15 +256,17 @@ const I18N = {
     'now.open': "Ko'rsatish",
     'notify.done': 'Video tayyor', 'notify.failed': 'Video chiqmadi',
     'studio.retryLater': "888API hozir ortiqcha yuklangan va vazifani qabul qilmadi, pul olmadi. 2 daqiqadan keyin avtomatik qayta yuboramiz.",
-    'studio.enhance': 'Yaxshilash', 'studio.enhanceTitle': "Sun'iy intellekt g'oyani video uchun batafsil inglizcha promptga aylantiradi",
+    'studio.enhance': 'Yaxshilash', 'studio.enhanceTitle': "Sun'iy intellekt referenslaringizni ko'radi va g'oyani tanlangan model va video uzunligiga mos promptga aylantiradi",
     'studio.translate': 'EN', 'studio.translateTitle': 'Ingliz tiliga tarjima — modellar inglizchani yaxshiroq tushunadi',
     'studio.savePrompt': 'Saqlash', 'studio.myPrompts': 'Promptlarim', 'studio.undoEnhance': '↶ Qaytarish',
-    'studio.enhanced': "Tayyor (model {m}{c}). Yoqmasa — «↶ Qaytarish».", 'studio.saved': 'Prompt «Promptlarim»ga saqlandi',
+    'studio.enhanced': "Tayyor (model {m}{c}{s}). Yoqmasa — «↶ Qaytarish».", 'studio.tokens': 'tokenlar: {n}', 'studio.saw': " · ko'rilgan referenslar: {n}", 'studio.lostQuotes': "Qo'shtirnoqdagi gaplarni tekshiring: {q} o'zgargan", 'studio.saved': 'Prompt «Promptlarim»ga saqlandi',
     'studio.promptsTitle': 'Promptlarim', 'studio.promptsEmpty': "Saqlangan promptlar hali yo'q. Tavsif ostidagi «Saqlash»ni bosing — yoki matnni xolstda saqlang.",
     'studio.use': "Qo'yish", 'studio.needText': 'Avval tavsif yozing', 'studio.promptDelete': "Prompt o'chirilsinmi?",
     'models.title': 'Model tanlash', 'models.sortPrice': 'Arzonroq',
-    'models.sortRating': 'Ishonchli', 'models.rating': 'reyting {n}',
+    'models.sortRating': 'Ishonchli', 'models.rating': 'reyting {n}', 'models.held': 'nosozlik',
     'models.own': 'sizda {n} tadan {ok}', 'models.ratingHint': '888API 24 soatda: {api}. Sizda 30 kunda: {own}.',
+    'studio.held': "888API hozircha bu kanal orqali video yubormaslikni so'ragan: unda nosozlik bor. «Avto-kanal»ni yoqing yoki boshqa kanalni tanlang.",
+    'studio.longClip': "{m} syujetni {n} soniyagacha yaxshi ushlaydi. Uzunroq videoda sahnalar yo'qolishi yoki o'rni almashishi mumkin: qismlarga bo'lib olib, «Montaj»da birlashtirgan ma'qul.",
     'studio.lowRating': "Bu modelning reytingi 100 dan {n}: hozir ko'p videolar chiqmayapti. Muvaffaqiyatsizlari uchun 888API pul olmaydi, lekin vaqt ketadi. Reytingi 85 dan yuqori modellarni ko'ring.",
     'studio.modelDown': "888API {t} da bu model uchun ishlaydigan kanal yo'qligini aytdi va vazifani qabul qilmadi. Pul yechilmadi. Boshqa modelni tanlang yoki keyinroq urinib ko'ring.",
     'job.refundedPM': "888API muvaffaqiyatsiz vazifa uchun pul olmaydi",
@@ -1533,7 +1544,7 @@ document.addEventListener('click', async (e) => {
   if (rep) {
     const j = findJob(rep.dataset.repeat);
     if (!j) return;
-    Object.assign(state.form, { model: j.model, prompt: j.prompt, seconds: j.params.seconds, ratio: j.params.ratio, resolution: j.params.resolution, frames: Boolean(j.params.frames) });
+    Object.assign(state.form, { model: j.model, prompt: cleanPrompt(j.prompt), seconds: j.params.seconds, ratio: j.params.ratio, resolution: j.params.resolution, frames: Boolean(j.params.frames) });
     // Files kept here come back; plain 888API links (older videos) live only 6 hours.
     const fresh = Date.now() / 1000 - j.createdAt < 5.5 * 3600;
     let lost = 0;
@@ -1543,6 +1554,7 @@ document.addEventListener('click', async (e) => {
       if (kept?.length) state.refs[k] = kept.map((ref) => ({ ref, preview: refPreview(ref) }));
       else if (fresh) state.refs[k] = (j.params[k] || []).map((url) => ({ url }));
       else lost += (j.params[k] || []).length;
+      state.refs[k].forEach((r, i) => { r.role = j.params.roles?.[k]?.[i] || null; });
     }
     if (lost) toast(t('studio.refsExpired', { n: lost }), 'error', 8000);
     normalizeForm();
@@ -1665,9 +1677,13 @@ function ratingTag(m) {
   const own = r.own.ok + r.own.failed ? `${r.own.ok}/${r.own.ok + r.own.failed}` : '—';
   const hint = isKie(m) ? t('models.own', { ok: r.own.ok, n: r.own.ok + r.own.failed })
     : t('models.ratingHint', { api: r.rate888 != null ? `${Math.round(r.rate888)}%` : '—', own });
+  if (r.held) return `<span class="tag-s badtag" title="${esc(t('studio.held'))}">${t('models.held')}</span>`;
   const cls = r.score >= 85 ? 'good' : r.score >= 60 ? 'mid' : 'badtag';
   return `<span class="tag-s ${cls}" title="${esc(hint)}">★ ${t('models.rating', { n: r.score })}</span>`;
 }
+
+/** A note for a clip longer than the model keeps in order. */
+const lengthHint = (m) => (m?.group?.best && Number(state.form.seconds) > m.group.best ? esc(t('studio.longClip', { m: m.group.name, n: m.group.best })) : '');
 
 /** The "auto channel" switch under the model, with how many channels the line has and which one is on. */
 function autoChannelRow(m) {
@@ -1730,6 +1746,29 @@ function refTagHint(prompt, counts) {
 
 const studioRefCounts = () => ({ image: state.refs.images.length, video: state.refs.videos.length, audio: state.refs.audios.length });
 
+const REF_SLOTS = [['images', 'image'], ['videos', 'video'], ['audios', 'audio']];
+
+/** The chosen roles of the references: { images: ['person', null] }, or null when none is chosen. */
+function studioRoles() {
+  const out = {};
+  for (const [slot, kind] of REF_SLOTS) {
+    if (framesOn() && kind === 'image') continue;
+    const list = state.refs[slot].map((r) => (REF_ROLES[kind][r.role] ? r.role : null));
+    if (list.some(Boolean)) out[slot] = list;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** What «Улучшить» should know: the model, the length, the frame and what the references show. */
+async function enhanceContext() {
+  const m = currentModel();
+  const files = REF_SLOTS.flatMap(([slot, kind]) => state.refs[slot].map((r, i) => ({ tag: `@${kind}${i + 1}`, kind, src: r.preview })));
+  return {
+    model: m?.id, seconds: Number(state.form.seconds), ratio: state.form.ratio, frames: framesOn(),
+    counts: studioRefCounts(), roles: studioRoles() || undefined, pictures: await refPictures(files),
+  };
+}
+
 async function enhanceStudioPrompt(mode, btn) {
   const text = state.form.prompt.trim();
   if (!text) return toast(t('studio.needText'), 'error');
@@ -1737,11 +1776,16 @@ async function enhanceStudioPrompt(mode, btn) {
   all.forEach((b) => (b.disabled = true));
   btn.insertAdjacentHTML('afterbegin', '<span class="spinner spinner-sm"></span>');
   try {
-    const r = await api('POST', '/api/prompt/enhance', { text, mode });
+    const context = mode === 'translate' ? { counts: studioRefCounts() } : await enhanceContext();
+    const before = studioConflicts().filter((c) => c.ask);
+    const r = await api('POST', '/api/prompt/enhance', { ...context, text, mode });
     promptUndo = state.form.prompt;
     state.form.prompt = r.text.slice(0, promptMax(currentModel()));
     saveForm();
-    toast(t('studio.enhanced', { m: r.model, c: r.costCny != null ? ` · ¥${r.costCny}` : '' }), 'ok');
+    toast(t('studio.enhanced', { m: r.model, c: r.costCny != null ? ` · ¥${r.costCny}` : r.tokens ? ` · ${t('studio.tokens', { n: r.tokens })}` : '', s: r.saw ? t('studio.saw', { n: r.saw }) : '' }), 'ok');
+    // The new text no longer names the format, so the warning under it is gone: say it once more.
+    if (before.length && !studioConflicts().length) toast(conflictLine(before[0], lang), 'info', 9000);
+    if (r.lostQuotes) toast(t('studio.lostQuotes', { q: r.lostQuotes.map((q) => `«${q}»`).join(', ') }), 'error', 9000);
     renderStudio();
   } catch (err) {
     toast(errText(err), 'error');
@@ -1856,7 +1900,7 @@ function renderStudio() {
             </button>
             ${m?.line ? autoChannelRow(m) : ''}
           </div>
-          ${!m?.down && m?.rating?.score != null && m.rating.score < 60 ? `<div class="notice warn" style="margin-top:10px">${t('studio.lowRating', { n: m.rating.score })}</div>` : ''}
+          ${!m?.down && m?.rating?.held ? `<div class="notice warn" style="margin-top:10px">${t('studio.held')}</div>` : !m?.down && m?.rating?.score != null && m.rating.score < 60 ? `<div class="notice warn" style="margin-top:10px">${t('studio.lowRating', { n: m.rating.score })}</div>` : ''}
           ${m?.down ? `<div class="notice warn" style="margin-top:10px">${t('studio.modelDown', { t: new Date(m.down.since * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) })}</div>` : ''}
         </div>
 
@@ -1868,6 +1912,7 @@ function renderStudio() {
             <input type="range" id="dur" min="0" max="${m.durations.length - 1}" step="1" value="${Math.max(0, m.durations.indexOf(Number(f.seconds)))}" />
             <span class="range-value" id="durVal">${f.seconds} ${t('common.sec')}</span>
           </div>` : `<div class="chips"><span class="chip active">${m.durations[0]} ${t('common.sec')}</span></div>`}
+          <div class="dim small" id="lenHint" style="margin-top:8px">${lengthHint(m)}</div>
         </div>
 
         <div class="step">
@@ -1908,7 +1953,7 @@ function renderStudio() {
           <div class="refs" id="refs">${renderRefs()}</div>
           <div id="refProblem">${refProblemHtml()}</div>
           ${m.hints?.length ? `<ul class="model-hints">${m.hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
-          ${!framesOn() && state.refs.images.length + state.refs.videos.length + state.refs.audios.length ? `<div class="dim small" style="margin-top:8px">${t('studio.refTagHint')}</div>` : ''}
+          ${!framesOn() && state.refs.images.length + state.refs.videos.length + state.refs.audios.length ? `<div class="dim small" style="margin-top:8px">${t('refs.roleHint')}</div>` : ''}
         </div>` : ''}
 
         <div class="summary">
@@ -2023,9 +2068,12 @@ function renderRefs() {
           : kind === 'videos' ? `<video src="${esc(src)}" muted></video>`
             : `<div class="ref-audio">${ic('music')}</div>`;
       const frameTag = framesOn() && kind === 'images' ? t(i === 0 ? 'studio.firstFrame' : 'studio.lastFrame') : null;
-      out.push(`<div class="ref ${r.loading ? 'loading' : ''}">${media}
+      const roles = REF_ROLES[kind.slice(0, -1)];
+      const role = frameTag ? '' : `<select class="ref-role" data-role="${kind}:${i}" aria-label="${esc(t('refs.role'))} ${label[kind]}${i + 1}" title="${esc(t('refs.role'))}">
+        <option value="">${t('refs.role.auto')}</option>${Object.keys(roles).map((x) => `<option value="${x}" ${r.role === x ? 'selected' : ''}>${t(`refs.role.${x}`)}</option>`).join('')}</select>`;
+      out.push(`<div class="ref-box"><div class="ref ${r.loading ? 'loading' : ''}">${media}
         ${frameTag ? `<span class="tag">${frameTag}</span>` : `<span class="tag" data-insert="${label[kind]}${i + 1}">${label[kind]}${i + 1}</span>`}
-        <button type="button" class="x" data-remove="${kind}:${i}">×</button></div>`);
+        <button type="button" class="x" data-remove="${kind}:${i}">×</button></div>${role}</div>`);
     });
   }
   return out.join('');
@@ -2093,6 +2141,7 @@ function bindStudio() {
     dur.addEventListener('input', () => {
       state.form.seconds = m.durations[Number(dur.value)];
       $('#durVal').textContent = `${state.form.seconds} ${t('common.sec')}`;
+      $('#lenHint').innerHTML = lengthHint(currentModel());
     });
     dur.addEventListener('change', () => {
       saveForm();
@@ -2114,14 +2163,21 @@ function bindStudio() {
   const drop = $('#drop');
   if (fileInput) {
     fileInput.addEventListener('change', () => { addFiles([...fileInput.files]); fileInput.value = ''; });
-    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
-    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+    // Files can be dropped anywhere on the form; dragged text still goes into the description.
+    const withFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    form.addEventListener('dragover', (e) => { if (withFiles(e)) { e.preventDefault(); drop.classList.add('over'); } });
+    form.addEventListener('dragleave', (e) => { if (!form.contains(e.relatedTarget)) drop.classList.remove('over'); });
+    form.addEventListener('drop', (e) => { if (withFiles(e)) { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); } });
   }
   $('#fromLibrary')?.addEventListener('click', pickFromLibrary);
   $('#projectSelect')?.addEventListener('change', onProjectChange);
   // Folders can be made on the canvas too: read them again when the list is older than 30 s.
   if (state.user && Date.now() - (state.foldersAt || 0) > 30000) { state.foldersAt = Date.now(); loadFolders(); }
+  $('#refs')?.addEventListener('change', (e) => {
+    if (!e.target.dataset.role) return;
+    const [kind, i] = e.target.dataset.role.split(':');
+    state.refs[kind][Number(i)].role = e.target.value || null;
+  });
   $('#refs')?.addEventListener('click', (e) => {
     const rm = e.target.closest('[data-remove]');
     if (rm) {
@@ -2250,6 +2306,15 @@ async function pickFromLibrary() {
     renderStudio();
   });
 }
+
+// Ctrl+V on the studio page: a screenshot or copied files become references.
+document.addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])];
+  // Text copied from Word or Excel brings its own picture along: that is text.
+  if (!files.length || state.route !== 'studio' || !$('#fileInput') || !$('#modal').hidden || e.clipboardData.getData('text/plain')) return;
+  e.preventDefault();
+  addFiles(files);
+});
 
 async function addFiles(files) {
   if (!state.user) return openAuth('login');
@@ -2383,6 +2448,7 @@ async function submitJob(e, confirmOverBudget = false) {
       ratio: f.ratio,
       resolution: f.resolution,
       ...(framesOn() ? { frames: true } : {}),
+      ...(studioRoles() ? { roles: studioRoles() } : {}),
       ...(refVideoExtra(m) ? { refVideoSeconds: refVideoExtra(m) } : {}),
       ...(m.line && autoOn() ? { autoChannel: true } : {}),
       ...(projectId() ? { folderId: projectId() } : {}),
@@ -3309,7 +3375,9 @@ async function adminKeys(body) {
       <summary><strong>+ ${lang === 'uz' ? 'Boshqa servisni ulash' : 'Подключить другой сервис'}</strong>
         <span class="dim small">${keys.filter((k) => !keyShown(k)).map((k) => esc(k.name)).join(' · ')} — ${lang === 'uz' ? 'ixtiyoriy, asosiysi 888API' : 'необязательно, основной — 888API'}</span></summary>
       <div class="key-list" style="margin-top:12px">${keys.filter((k) => !keyShown(k)).map(card).join('')}</div>
-    </details>` : ''}`;
+    </details>` : ''}
+    <section class="card key-card" id="textAi" style="margin-top:14px"></section>`;
+  textAiCard($('#textAi', body)).catch((err) => { $('#textAi', body).innerHTML = `<span class="key-bad">${esc(errText(err))}</span>`; });
 
   const paint = (id) => {
     const el = $(`[data-key="${id}"] [data-status]`, body);
@@ -3360,6 +3428,88 @@ async function adminKeys(body) {
       }
     });
   }
+}
+
+/** «ИИ для „Улучшить“»: a model of 888API, or the owner's own key of another service. */
+async function textAiCard(box, st, view, note = '') {
+  st ||= await api('GET', '/api/admin/text-ai');
+  view ||= st.provider;
+  const own = st.own.find((o) => o.id === view);
+  let models = own ? [] : st.models888;
+  if (own?.set) {
+    box.setAttribute('aria-busy', 'true');
+    try {
+      ({ models } = await api('GET', `/api/admin/text-ai/${view}/models`));
+    } catch (err) {
+      note ||= errText(err);
+    }
+    box.removeAttribute('aria-busy');
+  }
+  if (!box.isConnected) return;
+  const active = st.provider === view;
+  const price = (m) => (m.inputPerM ? ` · ¥${+m.inputPerM.toFixed(2)} / ¥${+m.outputPerM.toFixed(2)} за 1 млн токенов` : '');
+  // A saved model stays in the list even if the service no longer names it.
+  const list = active && st.model && !models.some((m) => m.id === st.model) ? [{ id: st.model }, ...models] : models;
+  const nameNow = st.provider === '888' ? '888API' : st.own.find((o) => o.id === st.provider).name;
+  box.innerHTML = `
+    <div><h3 style="margin:0 0 4px">ИИ для «Улучшить»</h3>
+      <div class="dim small">Пишет промпты в студии и на холсте и смотрит на референсы. Сейчас: <strong>${st.now ? `${esc(st.now)} · ${esc(nameNow)}` : 'нет доступной модели'}</strong></div></div>
+    <div class="chips" role="group" aria-label="Сервис">
+      ${[{ id: '888', name: '888API' }, ...st.own].map((o) => `<button type="button" class="chip ${o.id === view ? 'active' : ''}" aria-pressed="${o.id === view}" data-ai="${o.id}">${esc(o.name)}</button>`).join('')}
+    </div>
+    ${own ? `
+      <div class="dim small">Оплата по токенам на вашем счёте у ${esc(own.name)}. Подписка (ChatGPT Plus, Claude Pro, Google AI Pro) ключа не даёт. Текст и уменьшенные копии референсов уходят в этот сервис.</div>
+      ${own.set ? `<div class="key-now"><code class="key-mask">${esc(own.masked)}</code></div>` : ''}
+      <form class="key-form" data-aikey autocomplete="off">
+        <input class="input" name="key" type="password" autocomplete="new-password" spellcheck="false" placeholder="${own.set ? 'Новый ключ, чтобы заменить' : 'Вставьте API-ключ'}" aria-label="API-ключ ${esc(own.name)}" />
+        <button class="btn ${own.set ? 'btn-ghost' : 'btn-primary'}" type="submit">${own.set ? 'Заменить' : 'Сохранить'}</button>
+        ${own.set ? '<button class="btn btn-ghost" type="button" data-aidel>Удалить</button>' : ''}
+        <a class="btn btn-ghost" href="${esc(own.site)}" target="_blank" rel="noopener">Получить ключ ↗</a>
+      </form>` : '<div class="dim small">Новый ключ не нужен: деньги списываются с баланса 888API.</div>'}
+    ${note ? `<div class="key-bad small" role="alert">${esc(note)}</div>` : ''}
+    ${!own || list.length ? `
+      <form class="key-form" data-aimodel>
+        <select class="select" name="model" aria-label="Модель" style="flex:1 1 260px;min-width:0">
+          ${own ? (active ? '' : '<option value="">Выберите модель</option>') : `<option value="">Автоматически: недорогая модель</option>`}
+          ${list.map((m) => `<option value="${esc(m.id)}" ${active && m.id === st.model ? 'selected' : ''}>${esc(m.name ? `${m.name} (${m.id})` : m.id)}${price(m)}</option>`).join('')}
+        </select>
+        <button class="btn btn-primary" type="submit">Использовать</button>
+      </form>` : ''}`;
+
+  $$('[data-ai]', box).forEach((b) => b.addEventListener('click', () => textAiCard(box, st, b.dataset.ai)));
+  const act = async (btn, fn) => {
+    btn.disabled = true;
+    try {
+      await fn();
+    } catch (err) {
+      toast(errText(err), 'error');
+      btn.disabled = false;
+    }
+  };
+  $('[data-aikey]', box)?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const key = e.target.key.value.trim();
+    if (!key) return e.target.key.focus();
+    act($('button[type=submit]', e.target), async () => {
+      const r = await api('PUT', `/api/admin/text-ai/${view}/key`, { key });
+      toast(r.problem ? `Ключ сохранён, но проверить не удалось: ${r.problem}` : 'Ключ работает. Выберите модель и нажмите «Использовать»', r.problem ? 'error' : 'ok');
+      await textAiCard(box, r, view);
+    });
+  });
+  $('[data-aidel]', box)?.addEventListener('click', (e) => {
+    if (!confirm(`Удалить ключ ${own.name}?${active ? ' «Улучшить» снова будет работать через 888API.' : ''}`)) return;
+    act(e.target, async () => textAiCard(box, await api('DELETE', `/api/admin/text-ai/${view}/key`), view));
+  });
+  $('[data-aimodel]', box)?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const model = e.target.model.value;
+    if (own && !model) return e.target.model.focus();
+    act($('button[type=submit]', e.target), async () => {
+      const r = await api('PUT', '/api/admin/text-ai', { provider: view, model });
+      toast(`«Улучшить» теперь работает на ${r.now || model}`, 'ok');
+      await textAiCard(box, r, view);
+    });
+  });
 }
 
 // ------------------------------------------------------------------ security: login via Telegram
@@ -4241,7 +4391,7 @@ async function renderReel() {
   const app = $('#app');
   const { mountReel } = await import('./reel.js');
   if (state.route !== 'reel') return;
-  routeCleanup = mountReel(app, { api, esc, ic, toast, errText, openModal, closeModal, lang: () => lang, folderId: projectId,
+  routeCleanup = mountReel(app, { api, esc, ic, toast, errText, openModal, closeModal, lang: () => lang, folderId: projectId, admin: () => Boolean(state.user?.isAdmin),
     onJob: (job) => { state.jobs.unshift(job); schedulePoll(); location.hash = '#/videos'; } });
 }
 

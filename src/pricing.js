@@ -13,6 +13,7 @@ import { brioiImageTiers, brioiRates } from './autoBrioi.js';
 import * as brioi from './brioi.js';
 import { BRIOI_VIDEO_MODELS, BRIOI_IMAGE_MODELS } from './brioiCatalog.js';
 import * as rules from './specRules.js';
+import { heldModels, parseNotices } from './notices.js';
 
 /** 888API marks a model it stopped taking tasks for in its description: maintenance, paused, removed. */
 const OFF_SALE = /维护|暂停提供|暂停接收|下架/;
@@ -456,6 +457,8 @@ export async function refreshRecommendations(force = false) {
   try {
     const data = await api.getNotice();
     for (const fn of noticeListeners) Promise.resolve().then(() => fn(data?.data)).catch((err) => console.warn('[notice] listener failed:', err.message));
+    const news = parseNotices(data?.data);
+    if (news.length) state.held = heldModels(news);
     const r = rules.parseRecommendations(data?.data);
     if (r) state.recommended = { names: new Set(r.names), picks: new Map(r.picks.map((p) => [p.name, p])), publishedAt: r.publishedAt };
   } catch (err) {
@@ -781,6 +784,14 @@ function ownStats() {
   return ownCache.map;
 }
 
+/** When 888API asked to hold off this model, or null; a good success rate since then says it works again. */
+function heldSince(m) {
+  const at = (m.provider || '888') === '888' && state.held?.get(String(m.id).toLowerCase());
+  if (!at) return null;
+  return m.stats?.successRate >= 80 && m.stats.status !== 'unknown' ? null : at;
+}
+const HELD_SCORE = 40; // below what «auto» takes, above a model that is down
+
 export function modelRating(m, down = modelDown(m.id)) {
   const own = ownStats().get(m.id) || { ok: 0, failed: 0 };
   const st = m.stats;
@@ -790,7 +801,9 @@ export function modelRating(m, down = modelDown(m.id)) {
   const wOwn = Math.min(20, ownRuns);
   let score = wApi + wOwn ? (rate888 * wApi + (ownRuns ? (own.ok / ownRuns) * 100 : 0) * wOwn) / (wApi + wOwn) : null;
   if (down || st?.status === 'unavailable') score = Math.min(score ?? 0, 5);
-  return { score: score == null ? null : Math.round(score), rate888, own, failing: Boolean(down || st?.status === 'unavailable') };
+  const held = heldSince(m);
+  if (held) score = Math.min(score ?? HELD_SCORE, HELD_SCORE);
+  return { score: score == null ? null : Math.round(score), rate888, own, held, failing: Boolean(down || st?.status === 'unavailable') };
 }
 
 /** Prices and costs of a model that charges more once a reference video is attached. */
@@ -1130,24 +1143,29 @@ function imageCatalog(all) {
 // Cheapest first: prompt help should cost a fraction of a sum.
 const TEXT_PREFERENCE = ['gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-4-neon'];
 
-/** A chat model usable with our key for prompt help, with its token prices (CNY per 1M tokens). */
-export function textModel() {
+/** Chat models usable with our key for prompt help, with their token prices (CNY per 1M tokens), cheapest first. */
+export function textModels() {
   const pricing = state.pricing;
-  if (!pricing?.data) return null;
+  if (!pricing?.data) return [];
   const s = moneySettings();
-  const usable = pricing.data.filter(
+  // new-api: model_ratio 1 = 2 CNY per 1M input tokens; output = input × completion_ratio.
+  const groupRatio = Number(pricing.group_ratio?.[config.apiGroup] ?? 1) || 1;
+  return pricing.data.filter(
     (raw) =>
       raw.specs?.type === 'language' &&
       (raw.supported_endpoint_types || ['openai']).includes('openai') &&
       Array.isArray(raw.enable_groups) && raw.enable_groups.includes(config.apiGroup) &&
       sellable(raw, s),
-  );
-  const raw = TEXT_PREFERENCE.map((id) => usable.find((m) => m.model_name === id)).find(Boolean) || usable[0];
-  if (!raw) return null;
-  // new-api: model_ratio 1 = 2 CNY per 1M input tokens; output = input × completion_ratio.
-  const groupRatio = Number(pricing.group_ratio?.[config.apiGroup] ?? 1) || 1;
-  const input = Number(raw.model_ratio || 0) * 2 * groupRatio;
-  return { id: raw.model_name, inputPerM: input, outputPerM: input * Number(raw.completion_ratio || 1) };
+  ).map((raw) => {
+    const input = Number(raw.model_ratio || 0) * 2 * groupRatio;
+    return { id: raw.model_name, inputPerM: input, outputPerM: input * Number(raw.completion_ratio || 1) };
+  }).sort((a, b) => a.outputPerM - b.outputPerM || a.id.localeCompare(b.id));
+}
+
+/** The chosen chat model, or (none chosen, or no longer sold) the cheap one we prefer. */
+export function textModel(id = '') {
+  const usable = textModels();
+  return [id, ...TEXT_PREFERENCE].map((x) => usable.find((m) => m.id === x)).find(Boolean) || usable[0] || null;
 }
 
 export function textCostCny(model, usage) {

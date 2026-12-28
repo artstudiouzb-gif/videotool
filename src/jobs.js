@@ -16,7 +16,7 @@ import {
 } from './pricing.js';
 import { lineOf, retryableError } from './channels.js';
 import { saveAsset, sniffImage, sniffAudio } from './media.js';
-import { checkReferences } from './specRules.js';
+import { checkReferences, rolePhrase } from './specRules.js';
 import { explainError } from './errorText.js';
 import { spentSince, periodStart } from './expenses.js';
 import { notifyJob } from './notify.js';
@@ -58,9 +58,10 @@ const TAG_KINDS = { image: ['картинок', 'картинки'], video: ['в
 /**
  * Tie the attached references to the prompt: every file gets its tag (@image1, @video1, @audio1),
  * the ones the user did not write are added at the end. A tag with no file behind it is an error,
- * caught before anything is paid.
+ * caught before anything is paid. A file with a chosen role (the person, the camera move...) is always
+ * listed with it: { image: ['person', null], ... }.
  */
-export function linkRefTags(prompt, counts, { quiet = [] } = {}) {
+export function linkRefTags(prompt, counts, { quiet = [], roles = {} } = {}) {
   const missing = [];
   for (const [kind, [many, one]] of Object.entries(TAG_KINDS)) {
     const n = counts[kind] || 0;
@@ -75,10 +76,28 @@ export function linkRefTags(prompt, counts, { quiet = [] } = {}) {
       }
     }
     if (quiet.includes(kind)) continue; // first/last frames are not tagged in the text
-    for (let i = 1; i <= n; i++) if (!new RegExp(`@${kind}${i}(?!\\d)`, 'i').test(prompt)) missing.push(`@${kind}${i}`);
+    for (let i = 1; i <= n; i++) {
+      const role = rolePhrase(kind, roles[kind]?.[i - 1]);
+      if (role) missing.push(`@${kind}${i} is ${role}`);
+      else if (!new RegExp(`@${kind}${i}(?!\\d)`, 'i').test(prompt)) missing.push(`@${kind}${i}`);
+    }
   }
-  return missing.length ? `${prompt}\n\nReferences: ${missing.join(', ')}.` : prompt;
+  if (!missing.length) return prompt;
+  return `${prompt}\n\nReferences: ${missing.join(missing.some((x) => x.includes(' ')) ? '; ' : ', ')}.`;
 }
+
+/** The chosen roles as they are kept with the video: { images: ['person', null] }, only known ones. */
+function cleanRoles(input, counts) {
+  const out = {};
+  for (const [slot, kind] of [['images', 'image'], ['videos', 'video'], ['audios', 'audio']]) {
+    const list = Array.isArray(input?.[slot]) ? input[slot].slice(0, counts[kind]).map((r) => (rolePhrase(kind, r) ? String(r) : null)) : [];
+    if (list.some(Boolean)) out[slot] = list;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** Models that take the files without tags read plain words: @image1 → image 1. */
+const plainTags = (s) => s.replace(/@(image|video|audio)(\d+)(?!\d)/gi, (_, k, n) => `${k.toLowerCase()} ${n}`);
 
 /** Validate user input against the model spec and build the 888api payload. */
 export function buildRequest(input) {
@@ -124,10 +143,14 @@ export function buildRequest(input) {
   ], { frames });
   if (problem) throw new UserError('REF_RULES', problem);
   const counts = { image: images.length, video: videos.length, audio: audios.length };
-  const fullPrompt = linkRefTags(prompt, counts, { quiet: frames ? ['image'] : [] });
+  const roles = cleanRoles(input.roles, counts);
+  if (roles && frames) delete roles.images;
+  const linked = { quiet: frames ? ['image'] : [], roles: { image: roles?.images, video: roles?.videos, audio: roles?.audios } };
+  const fullPrompt = linkRefTags(prompt, counts, linked);
   if (fullPrompt.length > promptMax) throw tooLong();
   const params = { seconds, ratio, resolution, images, videos, audios };
   if (frames) params.frames = true;
+  if (roles && Object.keys(roles).length) params.roles = roles;
   // Models that bill the reference videos' seconds too: the studio measures them and sends the total;
   // without it the estimate takes what 888API holds at submit (the most it can be).
   if (videos.length && model.refVideoBilling) {
@@ -138,17 +161,19 @@ export function buildRequest(input) {
   }
 
   if (model.provider === 'kie') {
-    // Models without tags (tagStyle 'none') take pictures as materials: the text stays as written
-    // (linkRefTags above has already caught tags that point to no file).
-    const text = model.tagStyle === 'none' ? prompt : fullPrompt;
-    const payload = { model: model.kieModelFor?.({ images, videos, audios }) || model.kieModel, input: model.build({ prompt: text, seconds, ratio, resolution, images, videos, audios }) };
+    // Models without tags (tagStyle 'none') take pictures as materials: nothing is added to the text
+    // but the chosen roles (linkRefTags above has already caught tags that point to no file).
+    const plain = model.tagStyle === 'none';
+    const text = plain && !params.roles ? prompt : fullPrompt;
+    const payload = { model: model.kieModelFor?.({ images, videos, audios }) || model.kieModel, input: model.build({ prompt: plain ? plainTags(text) : text, seconds, ratio, resolution, images, videos, audios }) };
     return { model, payload, prompt: text, params };
   }
 
   if (model.provider === 'brioi') {
     // Brioi models write tags their own way (@图片1, <Picture 1>); the build does it.
-    const text = model.tagStyle === 'none' ? prompt : fullPrompt;
-    const payload = { model: model.remote, ...model.build({ prompt: text, seconds, ratio, resolution, images, videos, audios }) };
+    const plain = model.tagStyle === 'none';
+    const text = plain && !params.roles ? prompt : fullPrompt;
+    const payload = { model: model.remote, ...model.build({ prompt: plain ? plainTags(text) : text, seconds, ratio, resolution, images, videos, audios }) };
     return { model, payload, prompt: text, params };
   }
 
@@ -460,7 +485,7 @@ async function failover(id, message) {
     }
   }
   const attempts = [...tried, { model: job.model, taskId: job.task_id || null, error: String(message || '').slice(0, 300), at: now() }];
-  const nextParams = { ...next.params, ...(params.refs ? { refs: params.refs } : {}), ...(params.auto ? { auto: true } : {}) };
+  const nextParams = { ...next.params, ...(params.refs ? { refs: params.refs } : {}), ...(params.roles ? { roles: params.roles } : {}), ...(params.auto ? { auto: true } : {}) };
   const costUzs = config.personalMode
     ? priceUzs(next.model, next.params.seconds, job.rate, next.params.resolution, billOpts(next.params))
     : job.cost_uzs;

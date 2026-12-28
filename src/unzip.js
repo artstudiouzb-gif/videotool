@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
-/** Lists the entries of a zip file: [{ name, dir, mode, read() → Buffer }]. */
+/** Lists the entries of a zip file: [{ name, dir, mode, size, method, raw(), read() → Buffer }]. */
 export function readZip(file) {
   const buf = fs.readFileSync(file);
   // End of central directory: the last "PK\5\6" within the final 64 KB (comment may follow it).
@@ -34,10 +34,16 @@ export function readZip(file) {
       dir: name.endsWith('/'),
       // Unix permissions sit in the high 16 bits when the archive was made on Unix (0 otherwise).
       mode: (attrs >>> 16) & 0o777,
-      read() {
+      size,
+      method,
+      /** The bytes as they are in the archive, still compressed when `method` is 8. */
+      raw() {
         if (buf.readUInt32LE(local) !== 0x04034b50) throw new Error('Архив повреждён');
         const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
-        const data = buf.subarray(start, start + compressed);
+        return buf.subarray(start, start + compressed);
+      },
+      read() {
+        const data = this.raw();
         const out = method === 0 ? data : method === 8 ? zlib.inflateRawSync(data) : null;
         if (!out) throw new Error(`Неизвестный способ сжатия в архиве (${method})`);
         if (out.length !== size) throw new Error(`Архив повреждён: ${name}`);
