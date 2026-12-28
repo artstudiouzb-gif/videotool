@@ -319,6 +319,25 @@ h3 { font-size: 16px; font-weight: 650; }
 .job:hover { border-color: rgba(178, 158, 255, 0.4); box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.12), 0 28px 60px -24px rgba(124, 92, 255, 0.45); }
 .job-media { position: relative; aspect-ratio: 16 / 9; background: #05030c; display: grid; place-items: center; overflow: hidden; }
 .job-media video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+/* The studio: one video large, the latest as small pictures under it. */
+.studio-side { min-width: 0; container-type: inline-size; }
+.one-job .job-media { max-height: min(60vh, 620px) !important; }
+.one-job .job:not([data-status=completed]) .job-media { max-height: 280px !important; }
+.one-job .job-prompt { -webkit-line-clamp: 4; }
+.job-strip { display: flex; gap: 8px; margin-top: 12px; padding: 3px; overflow-x: auto; scrollbar-width: thin; }
+.job-strip:empty { display: none; }
+.strip-item { flex: none; width: 64px; height: 64px; padding: 0; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line-2); border-radius: 6px; background: #05030c; color: var(--muted); cursor: pointer; opacity: .7; transition: opacity .15s; }
+.strip-item:hover, .strip-item.active, .strip-item:focus-visible { opacity: 1; }
+.strip-item.active { outline: 2px solid var(--accent); border-color: transparent; }
+.strip-item img { width: 100%; height: 100%; object-fit: cover; }
+@container (min-width: 560px) {
+  /* A vertical video stands beside its description instead of between black bars. */
+  .one-job .job.tall[data-status=completed] { flex-direction: row; }
+  .one-job .job.tall[data-status=completed] .job-media { flex: none; height: min(60vh, 620px); width: auto; max-width: 50%; align-self: flex-start; }
+  .one-job .job.tall[data-status=completed] .job-body { min-width: 0; }
+  .one-job .job.tall[data-status=completed] .job-prompt { -webkit-line-clamp: 9; }
+}
+@media (min-width: 981px) { .studio-side { position: sticky; top: 84px; } }
 /* The cover of a video: a picture until it is played. */
 .job-cover { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
 .job-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
