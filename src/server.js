@@ -14,6 +14,7 @@ import * as brioi from './brioi.js';
 import * as keys from './keys.js';
 import * as textAi from './textAi.js';
 import { enabled as providerOn, label, openRemote, directLink, PROVIDERS } from './providers.js';
+import { groupById } from './groups.js';
 import * as pricing from './pricing.js';
 import { once } from './duplicates.js';
 import { refreshKieAuto } from './autoCatalog.js';
@@ -117,8 +118,10 @@ app.get('/api/config', wrap(async (req, res) => {
 }));
 
 // In personal mode the catalog shows real costs, so it is only for the signed-in owner.
-app.get('/api/models', (req, res, next) => (config.personalMode ? auth.requireUser(req, res, next) : next()), (_req, res) => {
-  res.json({ models: pricing.publicCatalog(), hiddenNames: pricing.hiddenNames() });
+app.get('/api/models', (req, res, next) => (config.personalMode ? auth.requireUser(req, res, next) : next()), (req, res) => {
+  // `was`: what model an id that may be sold no more belonged to, to offer the same one elsewhere.
+  const was = typeof req.query.was === 'string' && req.query.was ? groupById(req.query.was.slice(0, 200)) : undefined;
+  res.json({ models: pricing.publicCatalog(), hiddenNames: pricing.hiddenNames(), was });
 });
 
 app.post('/api/auth/register', wrap(async (req, res) => {
@@ -225,6 +228,15 @@ app.post('/api/voice', auth.requireUser, wrap(async (req, res) => {
   if (!auth.rateLimit(`voice:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
   notify.rememberOrigin(req.get('origin'));
   const job = await once(req.user.id, 'voice', req.body, () => audio.createAudioJob(req.user, req.body));
+  const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
+  res.json({ job, balance });
+}));
+
+// Music for «Монтаж»: a track from a description (kie.ai ACE Music or 888API SeedAudio).
+app.get('/api/music', auth.requireUser, (_req, res) => res.json({ models: pricing.publicMusicCatalog() }));
+app.post('/api/music', auth.requireUser, wrap(async (req, res) => {
+  if (!auth.rateLimit(`voice:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
+  const job = await once(req.user.id, 'music', req.body, () => audio.createMusicJob(req.user, req.body));
   const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
   res.json({ job, balance });
 }));

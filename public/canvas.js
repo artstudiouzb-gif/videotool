@@ -359,6 +359,17 @@ export function mountCanvas(root, ctx) {
   const minRes = () => ctx.state.form?.minRes || '720P';
   const resOk = (r) => minRes() === 'all' || resRank(r) >= resRank(minRes());
   /** The chosen model as a button that opens the model picker: maker, name, service in its colour. */
+  /** The node's model is in the list no more: the same one elsewhere, else the usual one; the node says so. */
+  function instead(d, models, price, fallback) {
+    if (!models.length) return null;
+    const { m, same } = ctx.replacementFor(d.known?.id === d.model ? d.known.key : null, models, {
+      keep: (x) => (x.resolutions || x.ratios || []).includes(d.resolution) + (x.durations || []).includes(Number(d.seconds)) + x.ratios.includes(d.ratio),
+      price,
+      fallback,
+    });
+    if (d.model && m) d.gone = { name: d.model, same };
+    return m;
+  }
   function modelButton(m) {
     const p = m.provider || '888';
     return `<button type="button" class="cv-modelbtn" data-act="pickmodel" data-p="${p}" title="${esc(t('models.title'))}">
@@ -382,6 +393,7 @@ export function mountCanvas(root, ctx) {
       onPick: ({ id, res }) => {
         if (!node(n.id)) return;
         d.model = id;
+        d.gone = null;
         d.resolution = res;
         // A new video model starts from its own defaults when 888API states them.
         const vm = image ? null : findVideoModel(id);
@@ -892,8 +904,8 @@ export function mountCanvas(root, ctx) {
     let controls = '';
     let price = 0;
     if (n.type === 'image') {
-      const m = findImageModel(d.model) || defaultImageModel();
-      if (m && d.model !== m.id) d.model = m.id;
+      const m = findImageModel(d.model) || instead(d, S.imageModels, (x) => x.priceUzs, defaultImageModel);
+      if (m) Object.assign(d, { model: m.id, known: { id: m.id, key: m.group?.key } });
       if (m) {
         if (!m.sizes[d.ratio]) d.ratio = m.sizes['16:9'] ? '16:9' : m.ratios[0];
         const tiers = Object.keys(m.sizes[d.ratio]);
@@ -901,6 +913,7 @@ export function mountCanvas(root, ctx) {
         price = imagePrice(m, d.resolution);
         controls = `
           ${modelButton(m)}
+          ${d.gone ? `<div class="cv-warn">${ctx.goneHtml(d.gone)}</div>` : ''}
           <div class="cv-grid2">
             <label class="cv-field"><span>${t('cv.ratio')}</span>${sel('ratio', m.ratios.map((r) => [r, r]), d.ratio)}</label>
             <label class="cv-field"><span>${t('cv.quality')}</span>${sel('resolution', tiers.map((r) => [r, `${r === 'auto' ? t('cv.autoQuality') : r}${m.pricesByRes ? ` · ${sum(imagePrice(m, r))}` : m.ratioSize ? '' : ` · ${m.sizes[d.ratio][r]}`}`]), d.resolution)}</label>
@@ -908,8 +921,8 @@ export function mountCanvas(root, ctx) {
           ${m.transparent ? `<label class="cv-check"><input type="checkbox" data-flag="transparent" ${d.transparent ? 'checked' : ''} /> ${t('cv.transparent')}</label>` : ''}`;
       }
     } else {
-      const m = findVideoModel(d.model) || ctx.defaultVideoModel();
-      if (m && d.model !== m.id) d.model = m.id;
+      const m = findVideoModel(d.model) || instead(d, videoModels(), (x) => videoPrice(x, x.durations.includes(Number(d.seconds)) ? Number(d.seconds) : x.durations[0]), ctx.defaultVideoModel);
+      if (m) Object.assign(d, { model: m.id, known: { id: m.id, key: m.group?.key } });
       if (m) {
         if (!m.durations.includes(Number(d.seconds))) d.seconds = m.durations.includes(5) ? 5 : m.durations[0];
         if (!m.ratios.includes(d.ratio)) d.ratio = m.ratios.includes('16:9') ? '16:9' : m.ratios[0];
@@ -920,6 +933,7 @@ export function mountCanvas(root, ctx) {
         if (extra) price = Math.ceil((price * (Number(d.seconds) + extra)) / Number(d.seconds));
         controls = `
           ${modelButton(m)}
+          ${d.gone ? `<div class="cv-warn">${ctx.goneHtml(d.gone)}</div>` : ''}
           ${m.hints?.length ? `<div class="dim small" style="margin:2px 0 6px">${esc(m.hints.join(' · '))}</div>` : ''}
           ${m.down ? `<div class="cv-warn">${ic('ban')}${t('cv.modelDown')}</div>` : m.rating?.held ? `<div class="cv-warn">${ctx.t('studio.held')}</div>` : m.rating?.score != null && m.rating.score < 60 ? `<div class="cv-warn">${t('cv.lowRating', { n: m.rating.score })}</div>` : ''}
           <div class="cv-tags">${[

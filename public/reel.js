@@ -8,6 +8,11 @@ const TX = {
     setFrom: 'Начать отсюда', setTo: 'Закончить здесь', choose: 'Выберите клип, чтобы посмотреть и обрезать',
     look: 'Вид', ratio: 'Формат', quality: 'Качество', fit: 'Кадр', cover: 'Заполнить (обрезать края)', contain: 'Целиком (размытый фон)',
     transition: 'Переход', none: 'Без перехода', fade: 'Плавный', black: 'Через чёрный',
+    aiMusic: 'Создать музыку', aiWhat: 'Какая нужна музыка', aiPh: 'Спокойный восточный мотив, дутар и мягкие ударные, тепло и без спешки',
+    aiChips: 'Спокойная, фортепиано и струнные|Весёлая, поп, хлопки и гитара|Динамичная, электроника с сильным битом|Кинематографичная, оркестр, нарастает к концу|Восточная, дутар и дойра|Лёгкий лоу-фай для речи',
+    aiLen0: 'Трек будет около {s} с, без слов. Добавьте клипы заранее, и длина подстроится под ролик.',
+    aiLen: 'Ролик {n} с, трек будет около {s} с, без слов. Лишнее обрежется, короткая музыка повторится.', aiGo: 'Создать за {p}', aiMaking: 'Музыка создаётся, обычно это 1–3 минуты. Страницу можно закрыть.',
+    aiDone: 'Музыка готова и добавлена в ролик', aiLib: 'Музыка готова, она в списке «Музыка»', aiFail: 'Музыка не получилась: {e}', aiReview: 'Сервис не подтвердил задачу: {e}', aiNeed: 'Опишите музыку', aiNone: 'Музыку создают kie.ai и 888API, сейчас они недоступны. Проверьте ключи и модели в настройках.', aiClose: 'Закрыть', aiHide: 'Понятно',
     sound: 'Звук', voice: 'Озвучка', music: 'Музыка', noAudio: 'Нет', volume: 'Громкость', clipSound: 'Звук клипов', addAudio: 'Загрузить аудио',
     longVoice: 'Озвучка длиннее ролика на {n} с — конец не поместится.',
     captions: 'Субтитры', captionsHint: 'Каждая строка — отдельная надпись. Время распределится само по длине текста{by}. Можно вставить готовый SRT.',
@@ -31,6 +36,11 @@ const TX = {
     setFrom: 'Shu yerdan boshlash', setTo: 'Shu yerda tugatish', choose: "Ko'rish va kesish uchun klipni tanlang",
     look: "Ko'rinish", ratio: 'Format', quality: 'Sifat', fit: 'Kadr', cover: "To'ldirish (chetlari kesiladi)", contain: "To'liq (xira fon)",
     transition: "O'tish", none: "O'tishsiz", fade: 'Silliq', black: 'Qora orqali',
+    aiMusic: 'Musiqa yaratish', aiWhat: 'Qanday musiqa kerak', aiPh: 'Sokin sharqona ohang, dutor va yumshoq zarblar, iliq kayfiyat',
+    aiChips: 'Sokin, fortepiano va torli cholgʻular|Quvnoq, pop, qarsak va gitara|Tezkor, kuchli bitli elektronika|Kinematografik, orkestr, oxiriga kuchayadi|Sharqona, dutor va doira|Nutq uchun yengil lo-fi',
+    aiLen0: "Trek taxminan {s} s, so'zsiz. Avval kliplarni qo'shsangiz, uzunlik rolikka moslashadi.",
+    aiLen: "Rolik {n} s, trek taxminan {s} s, so'zsiz. Ortig'i kesiladi, qisqa musiqa takrorlanadi.", aiGo: '{p} ga yaratish', aiMaking: 'Musiqa yaratilmoqda, odatda 1–3 daqiqa. Sahifani yopish mumkin.',
+    aiDone: "Musiqa tayyor va rolikka qo'shildi", aiLib: "Musiqa tayyor, u «Musiqa» ro'yxatida", aiFail: "Musiqa chiqmadi: {e}", aiReview: 'Xizmat vazifani tasdiqlamadi: {e}', aiNeed: 'Musiqani tasvirlang', aiNone: "Musiqani kie.ai va 888API yaratadi, hozir ular mavjud emas. Sozlamalarda kalit va modellarni tekshiring.", aiClose: 'Yopish', aiHide: 'Tushunarli',
     sound: 'Ovoz', voice: 'Ovozlash', music: 'Musiqa', noAudio: "Yo'q", volume: 'Balandlik', clipSound: 'Kliplar ovozi', addAudio: 'Audio yuklash',
     longVoice: "Ovoz rolikdan {n} s uzun — oxiri sig'maydi.",
     captions: 'Subtitrlar', captionsHint: "Har bir qator — alohida yozuv. Vaqt matn uzunligiga qarab{by} o'zi taqsimlanadi. Tayyor SRT qo'yish mumkin.",
@@ -445,8 +455,86 @@ export function mountReel(app, ctx) {
         ${v && !list.some((x) => x.ref === v.ref) ? `<option value="${esc(v.ref)}" selected>…</option>` : ''}
         ${list.map((x) => `<option value="${esc(x.ref)}" ${v?.ref === x.ref ? 'selected' : ''}>${esc((x.name || x.id).slice(0, 60))}</option>`).join('')}</select>
       <label class="btn btn-sm btn-ghost" title="${tr('addAudio')}">${ic('upload')}<input type="file" accept="audio/*" hidden data-upaudio="${key}" /></label></div>
+      ${key === 'music' && !M.open && !M.job ? `<button type="button" class="btn btn-sm btn-ghost reel-aibtn" data-aiopen>${ic('music')}${tr('aiMusic')}</button>` : ''}
       ${v ? `<label class="reel-vol small">${tr('volume')} <input type="range" min="0" max="200" step="5" value="${v.volume}" data-vol="${key}" /> <span>${v.volume}%</span></label>` : ''}</div>`;
   };
+
+  // ---- music from a description (paid): kie.ai ACE Music or 888API SeedAudio
+  const M_KEY = 'vt_reel_music';
+  let M = { open: false, prompt: '', model: null, job: null };
+  try { M = { ...M, ...JSON.parse(localStorage.getItem(M_KEY) || '{}') }; } catch { /* a fresh start */ }
+  let services = null; // null until loaded
+  let sending = false;
+  const saveM = () => localStorage.setItem(M_KEY, JSON.stringify(M));
+  const service = () => services?.find((x) => x.id === M.model) || services?.[0];
+  const musicSeconds = () => Math.min(service().seconds[1], Math.max(service().seconds[0], Math.ceil(plan().total) || 30));
+  const price = (x) => `${ctx.PM() ? '≈ ' : ''}${ctx.sum(x.priceUzs)}`;
+  function musicBox() {
+    if (M.job && !M.bad) return `<div class="reel-ai"><p class="small muted" role="status"><span class="spinner spinner-sm"></span> ${tr('aiMaking')}</p></div>`;
+    const bad = M.bad ? `<div class="notice warn small" role="alert">${esc(M.bad)}</div>` : '';
+    if (!M.open) return bad ? `<div class="reel-ai">${bad}<button type="button" class="btn btn-sm btn-ghost" data-aihide>${tr('aiHide')}</button></div>` : '';
+    const s = service();
+    if (!s) return `<div class="reel-ai"><p class="small muted">${services ? tr('aiNone') : '…'}</p></div>`;
+    return `<div class="reel-ai">${bad}
+      <label class="label" for="aiMusic">${tr('aiWhat')}</label>
+      <textarea class="textarea" id="aiMusic" rows="2" maxlength="${s.promptMax}" placeholder="${esc(tr('aiPh'))}">${esc(M.prompt)}</textarea>
+      <div class="chips">${tr('aiChips').split('|').map((x) => `<button type="button" class="chip" data-aichip="${esc(x)}">${esc(x.split(',')[0])}</button>`).join('')}</div>
+      ${services.length > 1 ? `<div class="chips" role="group">${services.map((x) => `<button type="button" class="chip ${x.id === s.id ? 'active' : ''}" data-aimodel="${esc(x.id)}" aria-pressed="${x.id === s.id}"><i class="pdot" data-p="${x.provider}"></i>${esc(ctx.providerNames[x.provider])} · ${price(x)}</button>`).join('')}</div>` : ''}
+      <p class="dim small">${tr(plan().total ? 'aiLen' : 'aiLen0', { n: Math.round(plan().total), s: musicSeconds() })}</p>
+      <div class="row"><button type="button" class="btn btn-primary btn-sm" data-aigo ${sending ? 'disabled' : ''}>${ic('music')}${tr('aiGo', { p: price(s) })}</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-aiopen>${tr('aiClose')}</button></div></div>`;
+  }
+  async function makeMusic(confirmOverBudget = false) {
+    const s = service();
+    if (!M.prompt.trim()) { toast(tr('aiNeed'), 'error'); return $('#aiMusic')?.focus(); }
+    sending = true;
+    draw();
+    try {
+      const { job, balance } = await ctx.createPaid('/api/music', { model: s.id, prompt: M.prompt.trim(), seconds: musicSeconds(), confirmOverBudget });
+      ctx.setBalance(balance);
+      Object.assign(M, { job: job.id, had: R.music?.ref || null, open: false, bad: null });
+      saveM();
+      musicState(job);
+    } catch (err) {
+      if (err.code === 'OVER_BUDGET' && !confirmOverBudget && ctx.overBudget()) return makeMusic(true);
+      toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error', 8000);
+    } finally {
+      sending = false;
+      if (alive) draw();
+    }
+  }
+  let musicTimer = null;
+  async function followMusic() {
+    if (!alive || !M.job) return;
+    let job;
+    try {
+      [job] = (await api('GET', `/api/jobs?ids=${M.job}`)).jobs;
+    } catch {
+      return void (musicTimer = setTimeout(followMusic, 8000));
+    }
+    if (!alive) return;
+    if (!job) { M.job = null; saveM(); return draw(); }
+    await musicState(job);
+  }
+  /** Ready: into the reel, unless another music was chosen meanwhile. */
+  async function musicState(job) {
+    clearTimeout(musicTimer);
+    if (job.status === 'completed' && job.assetId) {
+      const mine = (R.music?.ref || null) === (M.had || null);
+      Object.assign(M, { job: null, bad: null });
+      if (mine) { R.music = { ref: `a:${job.assetId}`, volume: R.music?.volume ?? 30 }; save(); }
+      saveM();
+      toast(tr(mine ? 'aiDone' : 'aiLib'), 'ok');
+      await loadLibrary().catch(() => {});
+      return alive && draw();
+    }
+    if (job.status === 'failed' || job.status === 'review') {
+      Object.assign(M, { bad: tr(job.status === 'failed' ? 'aiFail' : 'aiReview', { e: job.error || '' }), open: job.status === 'failed', job: null });
+      saveM();
+      return draw();
+    }
+    musicTimer = setTimeout(followMusic, 5000);
+  }
 
   const styleSeg = (key, values) => `<div class="chips" role="group">${values.map((v) => `<button type="button" class="chip ${style()[key] === v ? 'active' : ''}" data-style="${key}" data-v="${v}" aria-pressed="${style()[key] === v}">${tr(v)}</button>`).join('')}</div>`;
 
@@ -494,6 +582,7 @@ export function mountReel(app, ctx) {
             <div class="field"><span class="label">${tr('transition')}</span>${seg('transition', ['none', 'fade', 'black'].map((x) => [x, tr(x)]))}</div></div></section>
           <section class="card"><h3>${tr('sound')}</h3><div class="reel-grid">${track('voice')}${track('music')}
             <div class="field"><span class="label">${tr('clipSound')}</span><label class="reel-vol small">${tr('volume')} <input type="range" min="0" max="200" step="5" value="${R.clipVolume}" data-vol="clip" /> <span>${R.clipVolume}%</span></label></div></div>
+            ${musicBox()}
             <div class="reel-opts">${check('level', tr('levelHint'))}${R.voice ? check('cleanVoice') : ''}${check('cleanClips')}</div>
             <p class="small reel-warn" id="reelWarn"></p></section>
           <section class="card"><h3>${tr('titles')}</h3>
@@ -762,6 +851,11 @@ export function mountReel(app, ctx) {
     if (!b) return;
     const d = b.dataset;
     if (d.set) { R[d.set] = d.v; return change(); }
+    if ('aiopen' in d) { M.open = !M.open; M.bad = null; saveM(); draw(); if (M.open) $('#aiMusic')?.focus(); return; }
+    if ('aihide' in d) { M.bad = null; saveM(); return draw(); }
+    if (d.aichip) { M.prompt = d.aichip; saveM(); return draw(); }
+    if (d.aimodel) { M.model = d.aimodel; saveM(); return draw(); }
+    if ('aigo' in d) return makeMusic();
     if (d.style) { R.captionStyle = { ...style(), [d.style]: d.v }; return change(); }
     if ('playall' in d) return P?.on ? pausePlay() : playFrom(P?.t || 0);
     if ('fromvoice' in d) {
@@ -844,6 +938,7 @@ export function mountReel(app, ctx) {
   });
   root.addEventListener('input', (e) => {
     const el = e.target;
+    if (el.id === 'aiMusic') { M.prompt = el.value; saveM(); }
     if (el.id === 'reelText') { R.captionText = el.value; save(); if (!P) caption(); }
     if (el.dataset.title) {
       const k = el.dataset.title;
@@ -877,6 +972,6 @@ export function mountReel(app, ctx) {
 
   draw();
   loadFonts().then(() => { drawnTitles.clear(); if (alive && !P) caption(); });
-  Promise.all([api('GET', '/api/reels').then((r) => { info = r; }), loadLibrary()]).catch((err) => toast(errText(err), 'error')).finally(draw);
-  return () => { stopPlay(); alive = false; };
+  Promise.all([api('GET', '/api/reels').then((r) => { info = r; }), loadLibrary(), api('GET', '/api/music').then((r) => { services = r.models; })]).catch((err) => toast(errText(err), 'error')).finally(() => { draw(); followMusic(); });
+  return () => { stopPlay(); clearTimeout(musicTimer); alive = false; };
 }

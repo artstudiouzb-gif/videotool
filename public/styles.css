@@ -1152,6 +1152,11 @@ body.signed-out .nav, body.signed-out .tabbar, body.signed-out #loginBtn { displ
 .reel-colors { display: flex; gap: 8px; }
 .reel-color { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-2); cursor: pointer; padding: 0; }
 .reel-color.active { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.reel-aibtn { margin-top: 8px; }
+.reel-ai { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 7px; }
+.reel-ai p { margin: 0; }
+.reel-ai .pdot { margin-right: 6px; }
+.gone-note { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; white-space: normal; }
 .reel-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 16px; margin-top: 16px; }
 .reel-titles .input + .input { margin-top: 8px; }
 .reel-at { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); }

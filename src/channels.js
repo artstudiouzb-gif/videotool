@@ -4,6 +4,7 @@
 // once more to another channel of the same line.
 
 /** Lines by the model name. `not` keeps out other models whose names look alike (Flash, Fast, Mini). */
+// A version («Magi 2») never takes in the next one («Magi 2.5»): they are different models.
 export const LINES = [
   { key: 'happywan', name: 'HappyWan', re: /happy\s*wan/i, not: /prime/i },
   { key: 'seedance-2.6-flash', name: 'Seedance 2.6 Flash', re: /(seedance|sd)[\s_-]?2\.?6[\s_-]?flash/i },
@@ -13,10 +14,11 @@ export const LINES = [
   { key: 'seedance-2.0-fast', name: 'Seedance 2.0 Fast', re: /(seedance|sd)[\s_-]?2\.0.*fast/i, not: /mini/i },
   { key: 'seedance-2.0-mini', name: 'Seedance 2.0 Mini', re: /(seedance|sd)[\s_-]?2\.0.*mini/i },
   { key: 'seedance-2.0', name: 'Seedance 2.0', re: /(seedance|sd)[\s_-]?2\.0/i, not: /fast|mini/i },
-  { key: 'wan-3', name: 'Wan 3', re: /(^|[^a-z])wan[\s_.-]?3|^w3-/i, not: /happy/i },
+  { key: 'wan-3', name: 'Wan 3', re: /(^|[^a-z])wan[\s_.-]?3(?!\.[1-9])|^w3-/i, not: /happy/i },
   { key: 'kling-4.5', name: 'Kling 4.5', re: /kling[\s_-]?4\.5/i },
-  { key: 'muse-video-2', name: 'Muse Video 2.0', re: /muse[\s_-]?video[\s_-]?2/i },
-  { key: 'magi-2', name: 'Magi 2', re: /magi[\s_-]?2/i },
+  { key: 'muse-video-2', name: 'Muse Video 2.0', re: /muse[\s_-]?video[\s_-]?2(?!\.[1-9])/i },
+  { key: 'magi-2.5', name: 'Magi 2.5', re: /magi[\s_-]?2\.5/i },
+  { key: 'magi-2', name: 'Magi 2', re: /magi[\s_-]?2(?!\.[1-9])/i },
   { key: 'minimax-h3', name: 'MiniMax H3', re: /minimax[\s_-]?h3|h3video|^mx-h3$|minimax-h3/i },
 ];
 

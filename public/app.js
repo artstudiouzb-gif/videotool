@@ -76,6 +76,7 @@ const I18N = {
     'models.title': 'Выбор модели', 'models.sortPrice': 'Дешевле',
     'models.sortRating': 'Надёжные', 'models.rating': 'рейтинг {n}', 'models.held': 'сбои',
     'models.own': 'у вас {ok} из {n}', 'models.ratingHint': '888API за 24 ч: {api}. У вас за 30 дней: {own}.',
+    'studio.gone': '«{m}» больше нет в списке, поэтому выбрана другая модель. Проверьте цену и настройки.', 'studio.goneSame': 'Канала «{m}» больше нет. Выбран другой канал той же модели — проверьте цену.', 'studio.goneOff': '«{m}» выключена в настройках, выбрана другая модель.', 'studio.goneOk': 'Понятно',
     'studio.held': '888API просит пока не отправлять видео через этот канал: у него сбои. Включите «Авто-канал» или выберите другой канал.',
     'studio.longClip': '{m} лучше всего держит сюжет до {n} сек. В более длинном ролике сцены могут пропасть или поменяться местами: надёжнее снять частями и соединить в «Монтаже».',
     'studio.lowRating': 'У этой модели рейтинг {n} из 100: многие видео сейчас не получаются. За неудачные 888API денег не берёт, но время уйдёт. Посмотрите модели с рейтингом выше 85.',
@@ -265,6 +266,7 @@ const I18N = {
     'models.title': 'Model tanlash', 'models.sortPrice': 'Arzonroq',
     'models.sortRating': 'Ishonchli', 'models.rating': 'reyting {n}', 'models.held': 'nosozlik',
     'models.own': 'sizda {n} tadan {ok}', 'models.ratingHint': '888API 24 soatda: {api}. Sizda 30 kunda: {own}.',
+    'studio.gone': "«{m}» endi ro'yxatda yo'q, shuning uchun boshqa model tanlandi. Narx va sozlamalarni tekshiring.", 'studio.goneSame': "«{m}» kanali endi yo'q. O'sha modelning boshqa kanali tanlandi — narxni tekshiring.", 'studio.goneOff': "«{m}» sozlamalarda o'chirilgan, boshqa model tanlandi.", 'studio.goneOk': 'Tushunarli',
     'studio.held': "888API hozircha bu kanal orqali video yubormaslikni so'ragan: unda nosozlik bor. «Avto-kanal»ni yoqing yoki boshqa kanalni tanlang.",
     'studio.longClip': "{m} syujetni {n} soniyagacha yaxshi ushlaydi. Uzunroq videoda sahnalar yo'qolishi yoki o'rni almashishi mumkin: qismlarga bo'lib olib, «Montaj»da birlashtirgan ma'qul.",
     'studio.lowRating': "Bu modelning reytingi 100 dan {n}: hozir ko'p videolar chiqmayapti. Muvaffaqiyatsizlari uchun 888API pul olmaydi, lekin vaqt ketadi. Reytingi 85 dan yuqori modellarni ko'ring.",
@@ -873,12 +875,13 @@ function openTwoFactor(ch, after) {
 // ------------------------------------------------------------------ data
 let modelsAt = 0;
 async function loadModels() {
-  const { models, hiddenNames } = await api('GET', '/api/models');
+  const { models, hiddenNames, was } = await api('GET', `/api/models${state.form.model ? `?was=${encodeURIComponent(state.form.model)}` : ''}`);
   modelsAt = Date.now();
   state.models = models;
   state.modelNames = hiddenNames || {};
   const f = state.form;
-  if (!models.find((m) => m.id === f.model)) f.model = defaultModel()?.id || null;
+  if (!f.model) f.model = defaultModel()?.id || null;
+  if (was && f.known?.id !== f.model) f.known = { id: f.model, ...was };
   normalizeForm();
 }
 
@@ -986,7 +989,33 @@ function lineResolutions(m) {
 }
 
 /** Clamp the form to what the selected model supports. */
+/**
+ * What to use instead of a model or channel that is sold no more: the same model (`key` is its group)
+ * at another channel or service — first those that keep the settings, then working, then cheap — else the usual one.
+ */
+function replacementFor(key, models, { keep = () => 0, price, fallback }) {
+  const same = key ? models.filter((m) => m.group?.key === key) : [];
+  const works = (m) => (m.down || m.rating?.held || (m.rating?.score ?? 100) < MIN_CHANNEL_SCORE ? 0 : 1);
+  const m = same.sort((a, b) => keep(b) - keep(a) || works(b) - works(a) || price(a) - price(b))[0];
+  return m ? { m, same: true } : { m: fallback(), same: false };
+}
+function replaceGone() {
+  const f = state.form;
+  if (!f.model || !state.models.length || currentModel()) return;
+  const known = f.known?.id === f.model ? f.known : {};
+  const off = Boolean(state.modelNames?.[f.model]); // switched off by the owner, not gone
+  const { m, same } = replacementFor(known.key, state.models, {
+    keep: (x) => (fitsRefs(x) ? 8 : 0) + (x.resolutions.includes(f.resolution) ? 4 : 0) + (x.durations.includes(Number(f.seconds)) ? 2 : 0) + (x.ratios.includes(f.ratio) ? 1 : 0),
+    price: (x) => priceFor(x, x.durations.includes(Number(f.seconds)) ? Number(f.seconds) : x.durations[0]),
+    fallback: defaultModel,
+  });
+  // The auto channel changes channels of one model anyway: nothing to tell.
+  f.gone = same && autoOn() && m.line ? null : { name: state.modelNames?.[f.model] || (same ? f.model : known.name || f.model), same, off };
+  f.model = m?.id || null;
+}
+const goneHtml = (g) => (g ? esc(t(g.off ? 'studio.goneOff' : g.same ? 'studio.goneSame' : 'studio.gone', { m: g.name })) : '');
 function normalizeForm() {
+  replaceGone();
   applyAutoChannel();
   const m = currentModel();
   if (!m) return;
@@ -1010,6 +1039,7 @@ function normalizeForm() {
   for (const [kind, max] of [['images', frames ? Math.min(2, m.maxImages) : m.maxImages], ['videos', frames ? 0 : m.maxVideos], ['audios', m.maxAudios]]) {
     if (state.refs[kind].length > max) state.refs[kind] = state.refs[kind].slice(0, max);
   }
+  f.known = { id: f.model, key: currentModel().group?.key, name: currentModel().group?.name };
   saveForm();
 }
 
@@ -1608,6 +1638,8 @@ document.addEventListener('click', async (e) => {
     const j = findJob(rep.dataset.repeat);
     if (!j) return;
     Object.assign(state.form, { model: j.model, prompt: cleanPrompt(j.prompt), seconds: j.params.seconds, ratio: j.params.ratio, resolution: j.params.resolution, frames: Boolean(j.params.frames) });
+    state.form.known = { id: j.model, ...j.group };
+    state.form.gone = null;
     // Files kept here come back; plain 888API links (older videos) live only 6 hours.
     const fresh = Date.now() / 1000 - j.createdAt < 5.5 * 3600;
     let lost = 0;
@@ -1963,6 +1995,7 @@ function renderStudio() {
             </button>
             ${m?.line ? autoChannelRow(m) : ''}
           </div>
+          ${m && f.gone ? `<div class="notice warn gone-note" role="status"><span>${goneHtml(f.gone)}</span><button type="button" class="btn btn-sm btn-ghost" id="goneOk">${t('studio.goneOk')}</button></div>` : ''}
           ${!m?.down && m?.rating?.held ? `<div class="notice warn" style="margin-top:10px">${t('studio.held')}</div>` : !m?.down && m?.rating?.score != null && m.rating.score < 60 ? `<div class="notice warn" style="margin-top:10px">${t('studio.lowRating', { n: m.rating.score })}</div>` : ''}
           ${m?.down ? `<div class="notice warn" style="margin-top:10px">${t('studio.modelDown', { t: new Date(m.down.since * 1000).toLocaleTimeString(lang === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) })}</div>` : ''}
         </div>
@@ -2153,6 +2186,7 @@ function bindStudio() {
       form.requestSubmit($('#createBtn'));
     }
   });
+  $('#goneOk')?.addEventListener('click', () => { state.form.gone = null; saveForm(); renderStudio(); });
   $('#framesMode')?.addEventListener('change', (ev) => {
     state.form.frames = ev.target.checked;
     normalizeForm();
@@ -2564,6 +2598,7 @@ function openModelPicker() {
     onPick: ({ id, res, auto }) => {
       // A channel picked by hand stays: auto is off until it is switched back on.
       f.autoChannel = auto;
+      f.gone = null;
       f.model = id;
       f.resolution = res;
       // A model's own defaults (888API specs) when it states them.
@@ -2929,6 +2964,7 @@ function renderPrices() {
     if (use) {
       // The bolt on a model row: auto channel; a channel row: that very channel.
       state.form.autoChannel = !!use.dataset.useline;
+      state.form.gone = null;
       state.form.model = use.dataset.use || use.dataset.useline;
       normalizeForm();
       return;
@@ -4369,7 +4405,7 @@ async function renderCanvas() {
     api, createPaid, t, esc, sum, fmt, toast, errText, openModal, closeModal, I18N, state, PM, notifyDone, askConflicts, picker: pickerCtx, openPicker, groupBadge,
     lang: () => lang,
     setBalance,
-    defaultVideoModel: defaultModel,
+    defaultVideoModel: defaultModel, replacementFor, goneHtml,
     reloadModels: loadModels,
     refreshMe: () =>
       api('GET', '/api/me')
@@ -4455,7 +4491,7 @@ async function renderReel() {
   const app = $('#app');
   const { mountReel } = await import('./reel.js');
   if (state.route !== 'reel') return;
-  routeCleanup = mountReel(app, { api, esc, ic, toast, errText, openModal, closeModal, lang: () => lang, folderId: projectId, admin: () => Boolean(state.user?.isAdmin),
+  routeCleanup = mountReel(app, { api, createPaid, sum, PM, setBalance, providerNames: PROVIDER_NAMES, overBudget: () => confirm(t('pm.overBudget', { spent: sum(state.config.monthSpent?.uzs || 0), budget: sum(state.config.monthlyBudget) })), esc, ic, toast, errText, openModal, closeModal, lang: () => lang, folderId: projectId, admin: () => Boolean(state.user?.isAdmin),
     onJob: (job) => { state.jobs.unshift(job); schedulePoll(); location.hash = '#/videos'; } });
 }
 

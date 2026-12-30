@@ -8,7 +8,7 @@ import { groupOf } from './groups.js';
 import * as api from './api888.js';
 import * as kie from './kie.js';
 import { USD_PER_CREDIT } from './kieCatalog.js';
-import { brioiAutoModels, kieAutoInfo, kieFirstSeen, kieImageModels, kieVideoModels, refreshBrioiAuto } from './autoCatalog.js';
+import { brioiAutoModels, kieAutoInfo, kieFirstSeen, kieImageModels, kieMusicPrice, kieVideoModels, refreshBrioiAuto } from './autoCatalog.js';
 import { brioiImageTiers, brioiRates } from './autoBrioi.js';
 import * as brioi from './brioi.js';
 import { BRIOI_VIDEO_MODELS, BRIOI_IMAGE_MODELS } from './brioiCatalog.js';
@@ -1015,14 +1015,14 @@ export function imageModels() {
 // 888API sells voice as one model per mode, paid per call; the result is an audio file only.
 export const VOICE_MODES = ['voice_translation', 'voice_video', 'voice_text'];
 
-export function audioModels({ includeHidden = false } = {}) {
+export function audioModels({ includeHidden = false, modes = VOICE_MODES } = {}) {
   const pricing = state.pricing;
   if (!pricing?.data) return [];
   const s = moneySettings();
   const out = [];
   for (const raw of pricing.data) {
     const specs = raw.specs || {};
-    if (specs.type !== 'audio' || !VOICE_MODES.includes(specs.mode)) continue;
+    if (specs.type !== 'audio' || !modes.includes(specs.mode)) continue;
     if (Array.isArray(raw.enable_groups) && !raw.enable_groups.includes(config.apiGroup)) continue;
     if (!(raw.model_price > 0)) continue;
     const st = state.status.get(raw.model_name);
@@ -1045,6 +1045,29 @@ export function audioModels({ includeHidden = false } = {}) {
   }
   return out.sort((a, b) => VOICE_MODES.indexOf(a.mode) - VOICE_MODES.indexOf(b.mode));
 }
+
+/**
+ * Music for «Монтаж»: a track from a description, paid per track. `seconds`: the lengths a service takes.
+ * Cheapest first.
+ */
+export function musicModels() {
+  const s = moneySettings();
+  const out = [];
+  const credits = kie.enabled() ? kieMusicPrice() : null;
+  if (credits && !s.hiddenModels.includes('kie/ace-music')) {
+    out.push({ id: 'kie/ace-music', name: 'ACE Music', provider: 'kie', credits, seconds: [30, 360], promptMax: 4000 });
+  }
+  if (config.apiKey) for (const m of audioModels({ modes: ['music'] })) out.push({ ...m, name: 'SeedAudio', seconds: [10, 180] });
+  return out.map((m) => ({ ...m, priceUzs: musicPriceUzs(m) })).sort((a, b) => a.priceUzs - b.priceUzs);
+}
+export const musicRate = (m) => (m.provider === 'kie' ? kieRate() : currentRate());
+function musicPriceUzs(m) {
+  const s = moneySettings();
+  return Math.ceil(((m.credits ?? m.priceCny) * musicRate(m) * (1 + s.markupPercent / 100)) / s.roundTo) * s.roundTo;
+}
+export const publicMusicCatalog = () => musicModels().map(({ id, name, provider, seconds, promptMax, priceUzs, credits, priceCny }) => ({
+  id, name, provider, seconds, promptMax, priceUzs, ...(config.personalMode ? { credits, priceCny } : {}),
+}));
 
 export function findAudioModel(id) {
   return audioModels().find((m) => m.id === id) || null;
