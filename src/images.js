@@ -442,6 +442,12 @@ export async function enhancePrompt(user, input) {
     lostQuotes: bad?.quotes?.length ? bad.quotes : undefined,
   };
   if (own) return { ...reply, tokens: config.personalMode ? usage.prompt_tokens + usage.completion_tokens : undefined, via: ai.via };
+  return { ...reply, costCny: recordText(user, ai, { prompt: text, mode, usage, requestId }) };
+}
+
+/** A request to the text AI, for «Расходы». The owner's own key is paid at that service: nothing to record. */
+export function recordText(user, ai, { prompt, mode, usage, requestId }) {
+  if (ai.provider !== '888') return undefined;
   // Token cost is tiny, but the owner should see every yuan in «Расходы».
   const cny = textAi.costOf(ai, usage);
   const rate = currentRate();
@@ -453,7 +459,7 @@ export async function enhancePrompt(user, input) {
     crypto.randomUUID(),
     user.id,
     ai.model,
-    text.slice(0, 500),
+    prompt.slice(0, 500),
     JSON.stringify({ mode, usage }),
     config.personalMode ? Math.round(cny * rate) : 0, // resold service: prompt help is free for clients
     cny,
@@ -463,5 +469,5 @@ export async function enhancePrompt(user, input) {
     t,
     requestId ? String(requestId).slice(0, 200) : null,
   );
-  return { ...reply, costCny: config.personalMode ? Math.round(cny * 10000) / 10000 : undefined };
+  return config.personalMode ? Math.round(cny * 10000) / 10000 : undefined;
 }

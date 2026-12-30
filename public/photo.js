@@ -4,6 +4,7 @@ import { ic } from './icons.js';
 import { openPicker, groupBadge } from './picker.js';
 import { promptConflicts, conflictsHtml, conflictLine } from './promptCheck.js';
 import { refPictures } from './refPictures.js';
+import { openHeroes, heroText, dropHero } from './heroes.js';
 
 const TX = {
   ru: {
@@ -137,7 +138,7 @@ export function mountPhoto(app, ctx) {
       <div class="step">
         <div class="step-title">${tr('refs')}${m.maxImages ? `<span class="hint">${tr('refsHint', { n: m.maxImages })}</span>` : ''}</div>
         ${m.maxImages ? `<label class="drop" id="phDrop"><input type="file" id="phFile" multiple hidden accept="${TYPES.join(',')}" /><div>${ic('clip')}${tr('drop')}</div></label>
-          <div class="row wrap studio-lib-row"><button type="button" class="btn btn-sm btn-ghost" data-library>${ic('folder')}${tr('fromLibrary')}</button></div>
+          <div class="row wrap studio-lib-row"><button type="button" class="btn btn-sm btn-ghost" data-library>${ic('folder')}${tr('fromLibrary')}</button><button type="button" class="btn btn-sm btn-ghost" data-heroes>${ic('user')}${ctx.t('studio.heroes')}</button></div>
           ${S.refs.length ? `<div class="refs">${S.refs.map((r, i) => `<div class="ref ${r.loading ? 'loading' : ''}"><img src="${esc(r.preview)}" alt="" /><button type="button" class="tag" data-tag="@image${i + 1}">@image${i + 1}</button><button type="button" class="x" data-unref="${i}" aria-label="${tr('del')}">×</button></div>`).join('')}</div>
           <div class="dim small" style="margin-top:8px">${tr('refTag')}</div>` : ''}` : `<div class="dim small">${tr('noRefs')}</div>`}
       </div>
@@ -221,6 +222,25 @@ export function mountPhoto(app, ctx) {
     if (S.refs.length >= m.maxImages) { toast(tr(m.maxImages ? 'tooMany' : 'noRefs', { n: m.maxImages }), 'error'); return false; }
     S.refs.push({ ref, preview: fileUrl(assetId) });
     return true;
+  }
+  function pickHeroes() {
+    const has = (h) => h.refs.some((r) => S.refs.some((x) => x.ref === r));
+    openHeroes(ctx, {
+      picked: has,
+      toggle: (h) => {
+        if (has(h)) {
+          S.prompt = dropHero(S.prompt, S.refs.map((r, i) => (h.refs.includes(r.ref) ? i + 1 : 0)).filter(Boolean));
+          S.refs = S.refs.filter((r) => !h.refs.includes(r.ref));
+        } else {
+          const room = model().maxImages - S.refs.length;
+          if (room <= 0) return toast(ctx.t('studio.heroFull', { n: model().maxImages, h: h.name }), 'error');
+          const refs = h.refs.slice(0, room);
+          S.prompt = heroText(S.prompt, { ...h, refs }, S.refs.length + 1);
+          S.refs.push(...refs.map((ref) => ({ ref, preview: fileUrl(ref.slice(2)) })));
+        }
+        drawForm();
+      },
+    });
   }
   async function library() {
     let assets;
@@ -478,6 +498,7 @@ export function mountPhoto(app, ctx) {
       return;
     }
     if (d.undo !== undefined) { S.prompt = undo; undo = null; }
+    else if ('heroes' in d) pickHeroes();
     else if (d.unref) S.refs.splice(Number(d.unref), 1);
     else if (d.ratio) S.ratio = d.ratio;
     else if (d.res) S.resolution = d.res;

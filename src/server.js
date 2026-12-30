@@ -28,6 +28,8 @@ import * as media from './media.js';
 import * as images from './images.js';
 import * as audio from './audio.js';
 import { router as canvasRouter } from './canvas.js';
+import { router as filmRouter } from './film.js';
+import { extendOptions, createExtend } from './extend.js';
 import { checkReferences } from './specRules.js';
 import * as notices from './notices.js';
 import { listJobs } from './archive.js';
@@ -315,6 +317,21 @@ app.get('/api/jobs', auth.requireUser, (req, res) => {
   const { filter, q, cursor, active } = req.query;
   res.json(listJobs(req.user.id, { kind, filter, q, cursor, limit, active: active === '1' }));
 });
+
+// «Продлить»: more seconds at the end of a finished video.
+app.get('/api/jobs/:id/extend', auth.requireUser, (req, res) => {
+  const row = ownJob(req, res);
+  if (row) res.json(extendOptions(row));
+});
+app.post('/api/jobs/:id/extend', auth.requireUser, wrap(async (req, res) => {
+  const row = ownJob(req, res);
+  if (!row) return;
+  if (!auth.rateLimit(`job:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
+  notify.rememberOrigin(req.get('origin'));
+  const job = await once(req.user.id, 'extend', { ...req.body, from: row.id }, () => createExtend(req.user, row, req.body));
+  const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
+  res.json({ job, balance });
+}));
 
 function ownJob(req, res) {
   const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(String(req.params.id));
@@ -1047,6 +1064,7 @@ admin.get('/backup', (_req, res, next) => {
 app.use('/api/admin', admin);
 
 app.use('/api', canvasRouter);
+app.use('/api', filmRouter);
 
 // ---------------------------------------------------------------- static + errors
 
