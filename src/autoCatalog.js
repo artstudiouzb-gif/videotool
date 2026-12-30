@@ -64,8 +64,12 @@ async function readPrices() {
   const pages = Math.min(40, Math.ceil((Number(first.total) || first.records.length) / 100));
   const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(i + 2)));
   const keep = ({ modelDescription, interfaceType, creditPrice, creditUnit, anchor }) => ({ modelDescription, interfaceType, creditPrice, creditUnit, anchor });
-  return [first, ...rest].flatMap((p) => p.records).filter((r) => ['video', 'image'].includes(r?.interfaceType)).map(keep);
+  return [first, ...rest].flatMap((p) => p.records).filter((r) => ['video', 'image'].includes(r?.interfaceType) || isMusic(r)).map(keep);
 }
+
+/** The one music model used here: a track for «Монтаж». */
+const MUSIC = 'ace-music-v1-flash/song-generate';
+const isMusic = (r) => r?.interfaceType === 'music' && decodeURIComponent(String(r.anchor || '')).endsWith(`model=${MUSIC}`);
 
 async function text(url) {
   const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
@@ -113,7 +117,7 @@ export function refreshKieAuto(force = false) {
       try {
         const records = await readPrices();
         if (records.length) {
-          Object.assign(state, { records, pricesAt: Date.now() });
+          Object.assign(state, { records, pricesAt: Date.now(), musicAt: Date.now() });
           nextPrices = Date.now() + PRICES_TTL;
           changed = true;
         }
@@ -190,6 +194,12 @@ function rememberNew() {
   for (const id of build().auto) state.newIds[id] ??= first ? 0 : Date.now();
 }
 
+/** Credits per track, or null when kie.ai's price list was read and does not have it. */
+export function kieMusicPrice() {
+  const row = (state.records || []).find(isMusic);
+  if (row) return Number(row.creditPrice) > 0 ? Number(row.creditPrice) : null;
+  return state.musicAt ? null : 5; // the price of 2026-12-30, until the list is read
+}
 export const kieVideoModels = () => build().video;
 export const kieImageModels = () => build().image;
 /** Unix ms when the model appeared at kie.ai while this studio was watching, else 0. */

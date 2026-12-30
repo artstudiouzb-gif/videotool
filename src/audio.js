@@ -4,8 +4,8 @@ import crypto from 'node:crypto';
 import { config } from './config.js';
 import { db, tx, now, applyBalance } from './db.js';
 import * as api from './api888.js';
-import { findAudioModel, audioPriceUzs, currentRate, getWallet } from './pricing.js';
-import { UserError, checkSpend, failAndRefund, getJob, markReview } from './jobs.js';
+import { findAudioModel, audioPriceUzs, currentRate, getWallet, musicModels, musicRate } from './pricing.js';
+import { UserError, checkSpend, failAndRefund, getJob, markReview, submitKie } from './jobs.js';
 import { resolveRef, referenceUrl } from './media.js';
 
 // Target languages of the translation (docs), in that order.
@@ -107,13 +107,19 @@ export async function createAudioJob(user, input) {
   if (videoUrls.length) payload.videos = videoUrls;
   if (audioUrls.length) payload.audios = audioUrls;
 
+  const id = insertJob(user, { model, prompt, params, price, cny, rate });
+  await send888(id, payload);
+  return getJob(id);
+}
+
+function insertJob(user, { model, prompt, params, price, cny, credits = null, rate }) {
   const id = crypto.randomUUID();
   const t = now();
   tx(() => {
     db.prepare(
-      `INSERT INTO jobs(id, user_id, kind, model, prompt, params, status, cost_uzs, cost_cny, rate, provider, created_at, updated_at)
-       VALUES(?, ?, 'audio', ?, ?, ?, 'submitting', ?, ?, ?, '888', ?, ?)`,
-    ).run(id, user.id, model.id, prompt, JSON.stringify(params), price, cny, rate, t, t);
+      `INSERT INTO jobs(id, user_id, kind, model, prompt, params, status, cost_uzs, cost_cny, rate, provider, cost_credits, created_at, updated_at)
+       VALUES(?, ?, 'audio', ?, ?, ?, 'submitting', ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(id, user.id, model.id, prompt, JSON.stringify(params), price, cny, rate, model.provider || '888', credits, t, t);
     if (config.personalMode) return;
     try {
       applyBalance(user.id, -price, 'charge', { jobId: id, note: model.id, requireFunds: true });
@@ -123,6 +129,10 @@ export async function createAudioJob(user, input) {
     }
   });
 
+  return id;
+}
+
+async function send888(id, payload) {
   try {
     const r = await api.createAudio(payload);
     if (r.requestId) db.prepare('UPDATE jobs SET request_id = ? WHERE id = ?').run(String(r.requestId).slice(0, 200), id);
@@ -149,6 +159,30 @@ export async function createAudioJob(user, input) {
   } finally {
     if (config.personalMode) getWallet(true).catch(() => {});
   }
+}
+
+// ---------------------------------------------------------------- music for «Монтаж»
+
+/** One instrumental track from a description; `seconds` is brought to what the service takes. */
+export async function createMusicJob(user, input) {
+  const list = musicModels();
+  const model = input.model ? list.find((m) => m.id === input.model) : list[0];
+  if (!model) throw new UserError('MODEL_UNAVAILABLE', 'Сервис музыки сейчас недоступен');
+  const prompt = String(input.prompt || '').trim();
+  if (!prompt) throw new UserError('PROMPT_REQUIRED', 'Опишите музыку');
+  if (prompt.length > model.promptMax) throw new UserError('PROMPT_TOO_LONG', `Текст слишком длинный (макс. ${model.promptMax} символов)`);
+  const asked = Number(input.seconds);
+  if (!Number.isFinite(asked) || asked <= 0) throw new UserError('BAD_DURATION', 'Укажите длину музыки');
+  const seconds = Math.min(model.seconds[1], Math.max(model.seconds[0], Math.ceil(asked)));
+  const onKie = model.provider === 'kie';
+  const cost = onKie ? model.credits : model.priceCny;
+  await checkSpend(cost, model.priceUzs, input.confirmOverBudget, model.provider);
+  const params = { mode: 'music', duration: seconds };
+  const id = insertJob(user, {
+    model, prompt, params, price: model.priceUzs, rate: musicRate(model), cny: onKie ? 0 : cost, credits: onKie ? cost : null,
+  });
+  if (onKie) await submitKie(id, model, { model: 'ace-music-v1-flash/song-generate', input: { caption: prompt, instrumental: true, duration_sec: seconds } });
+  else await send888(id, { model: model.id, prompt, duration: seconds });
   return getJob(id);
 }
 

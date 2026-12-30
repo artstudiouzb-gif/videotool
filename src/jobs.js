@@ -15,6 +15,7 @@ import {
   invalidateRatings, videoModels, modelRating, modelDown,
 } from './pricing.js';
 import { lineOf, retryableError } from './channels.js';
+import { groupById } from './groups.js';
 import { saveAsset, sniffImage, sniffAudio } from './media.js';
 import { checkReferences, rolePhrase } from './specRules.js';
 import { explainError } from './errorText.js';
@@ -616,6 +617,7 @@ export function publicJob(row) {
     kind: row.kind || 'video',
     provider: row.provider || '888',
     model: row.model,
+    group: (row.kind || 'video') === 'video' ? groupById(row.model) : undefined,
     prompt: row.prompt,
     params: JSON.parse(row.params || '{}'),
     status: row.status,
@@ -1048,6 +1050,7 @@ async function pollKie(job) {
       return;
     }
     if (job.kind === 'image') return finishImage(job, url);
+    if (job.kind === 'audio') return finishAudio(job, url);
     db.prepare(
       `UPDATE jobs SET status = 'completed', progress = 100, remote_url = ?, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
     ).run(url, now(), now(), job.id);
@@ -1062,7 +1065,7 @@ async function pollKie(job) {
     failAndRefund(job.id, `kie.ai: ${task.failMsg || 'генерация не удалась'}${task.failCode ? ` (код ${task.failCode})` : ''}`);
   } else {
     const age = now() - job.created_at;
-    const interval = job.kind === 'image' ? 5 : age < 600 ? 8 : age < 3600 ? 20 : 60;
+    const interval = job.kind !== 'video' ? 5 : age < 600 ? 8 : age < 3600 ? 20 : 60;
     const progress = Math.max(0, Math.min(99, Math.round(Number(task.progress) || 0)));
     db.prepare('UPDATE jobs SET status = ?, progress = ?, poll_errors = 0, next_poll_at = ?, updated_at = ? WHERE id = ?').run(
       status || job.status,
@@ -1138,7 +1141,7 @@ async function finishAudio(job, url) {
     let mime;
     for (let attempt = 0; ; attempt++) {
       try {
-        const res = await openRemote('888', url);
+        const res = await openRemote(job.provider, url);
         buffer = Buffer.from(await res.arrayBuffer());
         mime = (res.headers.get('content-type') || '').split(';')[0].trim();
         break;
@@ -1153,11 +1156,11 @@ async function finishAudio(job, url) {
     db.prepare(
       `UPDATE jobs SET status = 'completed', progress = 100, asset_id = ?, remote_url = ?, error = NULL, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`,
     ).run(asset.id, url, now(), now(), job.id);
-    refreshWallet('888');
+    refreshWallet(job.provider);
   } catch (err) {
     db.prepare(`UPDATE jobs SET status = 'review', remote_url = ?, error = ?, updated_at = ? WHERE id = ?`).run(
       url,
-      `Озвучка готова, но не сохранилась: ${String(err.message).slice(0, 300)}. Нажмите «Проверить» — 888API хранит её 7 дней`,
+      `Аудио готово, но не сохранилось: ${String(err.message).slice(0, 300)}. Нажмите «Проверить» — ${job.provider === 'kie' ? 'kie.ai хранит файл недолго' : '888API хранит его 7 дней'}`,
       now(),
       job.id,
     );
@@ -1169,7 +1172,7 @@ async function finishAudio(job, url) {
 /** «Проверить» on a voice task: ask 888API again (and download the audio if it is ready). */
 export async function recheckAudio(row) {
   if (row.kind !== 'audio' || !row.task_id || !['review', 'in_progress', 'queued'].includes(row.status)) return;
-  return pollAudio(row);
+  return row.provider === 'kie' ? pollKie(row) : pollAudio(row);
 }
 
 /** A kie.ai or Brioi picture is ready: keep it in the media library. */
@@ -1218,7 +1221,7 @@ export async function pollTick() {
     // Videos, and the pictures of kie.ai and Brioi (they are tasks too).
     const due = db
       .prepare(
-        `SELECT * FROM jobs WHERE (kind = 'video' OR (kind = 'image' AND provider IN ('kie','brioi')) OR (kind = 'audio' AND provider = '888'))
+        `SELECT * FROM jobs WHERE (kind = 'video' OR (kind = 'image' AND provider IN ('kie','brioi')) OR (kind = 'audio' AND provider IN ('888','kie')))
            AND status IN ('queued','in_progress')
            AND task_id IS NOT NULL AND next_poll_at <= ? ORDER BY next_poll_at LIMIT 20`,
       )
