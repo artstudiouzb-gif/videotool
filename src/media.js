@@ -187,7 +187,7 @@ export function listMedia(userId, kind = '') {
   const out = rows.map(publicAsset);
   // A voice made here from a text: «Монтаж» offers that text as captions. A translation has no text of its own.
   const said = new Map(db.prepare(`SELECT id, prompt, params FROM jobs WHERE user_id = ? AND kind = 'audio'`).all(userId)
-    .filter((j) => !['voice_translation', 'music'].includes(JSON.parse(j.params || '{}').mode)).map((j) => [j.id, j.prompt]));
+    .filter((j) => !['voice_translation', 'music', 'sound'].includes(JSON.parse(j.params || '{}').mode)).map((j) => [j.id, j.prompt]));
   rows.forEach((r, i) => { if (r.kind === 'audio' && said.has(r.job_id)) out[i].said = said.get(r.job_id); });
   if (!kind || kind === 'video') {
     const videos = db

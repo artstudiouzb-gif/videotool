@@ -7,7 +7,7 @@ export const MOCK_KIE_KEY = 'kie-test';
 const VIDEO_BYTES = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex');
 
 // Credits a finished task costs in the mock (kie.ai reports it as creditsConsumed).
-const COST = { 'google/gemini-omni-flash-1-2': 72, 'kling-4.0/reference-to-video': 142.5, 'kling-4.0/flash-reference-to-video': 85, 'nano-banana-pro': 18, 'nano-banana-2-1': 4, 'nano-banana-3': 18, 'ace-music-v1-flash/song-generate': 5 };
+const COST = { 'google/gemini-omni-flash-1-2': 72, 'kling-4.0/reference-to-video': 142.5, 'kling-4.0/flash-reference-to-video': 85, 'nano-banana-pro': 18, 'nano-banana-2-1': 4, 'nano-banana-3': 18, 'ace-music-v1-flash/song-generate': 5, 'recraft/remove-background': 1, 'kie/image-upscale': 4, 'ai-music-api/sounds': 2.5, 'nvidia/nemotron-3-5-transcribe': 0.02 };
 
 export function createKieMock() {
   const tasks = new Map();
@@ -41,6 +41,7 @@ export function createKieMock() {
         res.writeHead(503);
         return res.end();
       }
+      if (url.pathname.endsWith('.json')) return json(200, { task: 'transcribe', text: 'Привет, друзья. Это Самарканд', words: [['Привет,', 0.3, 0.7], ['друзья.', 0.7, 1.2], ['Это', 2.4, 2.6], ['Самарканд', 2.6, 3.3]].map(([word, start, end]) => ({ word, start, end, speaker: '0' })) });
       if (url.pathname.endsWith('.mp3')) {
         res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': WAV_BYTES.length });
         return res.end(WAV_BYTES);
@@ -83,9 +84,9 @@ export function createKieMock() {
       const body = JSON.parse(raw.toString() || '{}');
       if (behaviour.createCode !== 200) return fail(behaviour.createCode, behaviour.createCode === 402 ? 'Credits insufficient' : 'Something went wrong');
       if (!COST[body.model]) return fail(422, `model ${body.model} not supported`);
-      if (!body.input?.prompt && !body.input?.caption) return fail(422, 'prompt is required');
+      if (!['prompt', 'caption', 'image', 'image_url', 'audio_url'].some((k) => body.input?.[k])) return fail(422, 'prompt is required');
       const taskId = `task_kie_${++seq}`;
-      const image = body.model.startsWith('nano-banana');
+      const image = /^nano-banana|remove-background|image-upscale/.test(body.model);
       tasks.set(taskId, { body, polls: 0, fail: behaviour.failNext, image });
       behaviour.failNext = false;
       if (behaviour.createLost) {
@@ -110,11 +111,13 @@ export function createKieMock() {
         t.charged = true;
         behaviour.credits -= credits;
       }
-      const file = `${origin()}/cdn/${id}.${t.image ? 'png' : t.body.model.startsWith('ace-') ? 'mp3' : 'mp4'}`;
+      const file = `${origin()}/cdn/${id}.${t.image ? 'png' : /^ace-|sounds$/.test(t.body.model) ? 'mp3' : 'mp4'}`;
       // Some tasks put the links under data.result_urls (seen at 1080p / 4K); the rest use resultUrls.
       const result = t.body.model === 'kling-4.0/reference-to-video' && t.body.input.resolution !== '720p'
         ? { data: { result_urls: [file], origin_urls: [`${origin()}/cdn/${id}-720.mp4`] } }
         : { resultUrls: [file] };
+      if (t.body.model === 'ai-music-api/sounds') return json(200, { code: 200, msg: 'success', data: { ...base, state: 'success', response: { data: [{ id: '1', audio_url: file, duration: 4 }, { id: '2', audio_url: file, duration: 5 }] }, creditsConsumed: credits } });
+      if (t.body.model.startsWith('nvidia/')) return json(200, { code: 200, msg: 'success', data: { ...base, state: 'success', resultJson: JSON.stringify({ resultObject: { text: 'Привет, друзья. Это Самарканд', duration: 4, url: file.replace(/mp4$/, 'json') } }), creditsConsumed: credits } });
       return json(200, { code: 200, msg: 'success', data: { ...base, state: 'success', resultJson: JSON.stringify(result), creditsConsumed: credits, costTime: 12 } });
     }
     fail(404, 'Not found');

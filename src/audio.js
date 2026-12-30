@@ -112,14 +112,15 @@ export async function createAudioJob(user, input) {
   return getJob(id);
 }
 
-function insertJob(user, { model, prompt, params, price, cny, credits = null, rate }) {
+/** Record a paid job (and hold the money of an ordinary user) before it is sent. */
+export function insertJob(user, { kind = 'audio', model, prompt, params, price, cny, credits = null, rate }) {
   const id = crypto.randomUUID();
   const t = now();
   tx(() => {
     db.prepare(
       `INSERT INTO jobs(id, user_id, kind, model, prompt, params, status, cost_uzs, cost_cny, rate, provider, cost_credits, created_at, updated_at)
-       VALUES(?, ?, 'audio', ?, ?, ?, 'submitting', ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(id, user.id, model.id, prompt, JSON.stringify(params), price, cny, rate, model.provider || '888', credits, t, t);
+       VALUES(?, ?, ?, ?, ?, ?, 'submitting', ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(id, user.id, kind, model.id, prompt, JSON.stringify(params), price, cny, rate, model.provider || '888', credits, t, t);
     if (config.personalMode) return;
     try {
       applyBalance(user.id, -price, 'charge', { jobId: id, note: model.id, requireFunds: true });

@@ -12,6 +12,7 @@ const TX = {
     model: 'Модель', perPhoto: 'за фото', ratio: 'Формат', quality: 'Качество', autoQuality: 'авто', transparent: 'Прозрачный фон', count: 'Сколько вариантов', total: 'Итого',
     create: 'Создать фото', needPrompt: 'Опишите, что должно быть на фото', uploading: 'Фото ещё загружается', overBudget: '{msg}\n\nВсё равно создать?', started: 'Фото создаётся', ready: 'Фото готово', failed: 'Не получилось',
     results: 'Готовые фото', empty: 'Здесь появятся ваши фото', emptyText: 'Опишите идею слева и нажмите «Создать фото»', more: 'Показать ещё', working: 'Создаём фото…',
+    tools: 'Обработать', toolsTitle: 'Убрать фон или увеличить фото', own: 'Обработать своё фото', size: 'Сейчас {w}×{h}', bg: 'Убрать фон', bgHint: 'Останется предмет или человек на прозрачном фоне, PNG', up: 'Увеличить ×{n}', upHint: 'Получится {w}×{h}. Чётче, но искажённые лица и надписи не исправит', upNone: 'Увеличить нельзя: фото уже очень большое или файл больше 20 МБ.', toolsOff: 'Для обработки нужен ключ kie.ai в «Настройках».', toolStarted: 'Обработка началась, обычно это до минуты',
     animate: 'Анимировать', animateTitle: 'Открыть видеостудию с этим фото', edit: 'Изменить', editTitle: 'Взять это фото за основу и описать правку', repeat: 'Повторить', repeatTitle: 'Вернуть описание и настройки этого фото', download: 'Скачать', check: 'Проверить', del: 'Удалить',
     delConfirm: 'Удалить это фото? Оно пропадёт и из медиатеки.', noModels: 'Сейчас нет доступных моделей для фото. Проверьте ключи в «Настройках».', library: 'Фото из медиатеки', libraryEmpty: 'В медиатеке пока нет фото', tooMany: 'Не больше {n} фото для этой модели', big: '{n}: больше 30 МБ', notImage: '{n}: нужен PNG, JPG или WebP',
   },
@@ -21,6 +22,7 @@ const TX = {
     model: 'Model', perPhoto: 'rasm uchun', ratio: 'Format', quality: 'Sifat', autoQuality: 'avto', transparent: 'Shaffof fon', count: 'Nechta variant', total: 'Jami',
     create: 'Rasm yaratish', needPrompt: 'Rasmda nima bo‘lishini yozing', uploading: 'Rasm hali yuklanmoqda', overBudget: '{msg}\n\nBaribir yaratilsinmi?', started: 'Rasm yaratilmoqda', ready: 'Rasm tayyor', failed: 'Bo‘lmadi',
     results: 'Tayyor rasmlar', empty: 'Rasmlaringiz shu yerda chiqadi', emptyText: 'Chapda g‘oyani yozing va «Rasm yaratish»ni bosing', more: 'Yana ko‘rsatish', working: 'Rasm yaratilmoqda…',
+    tools: 'Ishlov berish', toolsTitle: 'Fonni olib tashlash yoki rasmni kattalashtirish', own: 'O‘z rasmimga ishlov berish', size: 'Hozir {w}×{h}', bg: 'Fonni olib tashlash', bgHint: 'Buyum yoki odam shaffof fonda qoladi, PNG', up: '×{n} kattalashtirish', upHint: '{w}×{h} bo‘ladi. Aniqroq, lekin buzilgan yuz va yozuvlarni tuzatmaydi', upNone: 'Kattalashtirib bo‘lmaydi: rasm juda katta yoki fayl 20 MB dan oshiq.', toolsOff: 'Buning uchun «Sozlamalar»da kie.ai kaliti kerak.', toolStarted: 'Ishlov boshlandi, odatda bir daqiqagacha',
     animate: 'Jonlantirish', animateTitle: 'Video studiyani shu rasm bilan ochish', edit: 'O‘zgartirish', editTitle: 'Shu rasm asosida o‘zgartirishni yozing', repeat: 'Takrorlash', repeatTitle: 'Shu rasmning tavsifi va sozlamalarini qaytarish', download: 'Yuklab olish', check: 'Tekshirish', del: 'O‘chirish',
     delConfirm: 'Rasm o‘chirilsinmi? U mediatekadan ham o‘chadi.', noModels: 'Hozir rasm modellari yo‘q. «Sozlamalar»da kalitlarni tekshiring.', library: 'Mediatekadagi rasmlar', libraryEmpty: 'Mediatekada hali rasm yo‘q', tooMany: 'Bu model uchun {n} tadan ko‘p emas', big: '{n}: 30 MB dan katta', notImage: '{n}: PNG, JPG yoki WebP kerak',
   },
@@ -154,22 +156,22 @@ export function mountPhoto(app, ctx) {
         <span class="cb-go">${ic('sparkles')}${tr('create')}${S.count > 1 ? ` × ${S.count}` : ''} · <span data-total>${total()}</span></span><span class="cb-wait">${ctx.t('studio.sending')}</span></button></div>`;
   }
 
-  const nameOf = (j) => { const m = models?.find((x) => x.id === j.model); return m?.group?.name || m?.name || j.model; };
+  const nameOf = (j) => { if (j.params?.tool) return 'kie.ai'; const m = models?.find((x) => x.id === j.model); return m?.group?.name || m?.name || j.model; };
   function cardHtml(j) {
     const p = j.params || {};
     const done = j.status === 'completed' && j.assetId;
     const ratio = /^\d+:\d+$/.test(p.ratio) ? p.ratio.replace(':', ' / ') : '1 / 1';
     const btn = (act, icon, label, title = '', cls = 'btn-ghost') => `<button type="button" class="btn btn-sm ${cls}" data-act="${act}"${title ? ` title="${esc(title)}"` : ''}>${icon ? ic(icon) : ''}${label}</button>`;
-    return `<article class="job ph-job" data-ph="${j.id}">
+    return `<article class="job ph-job${p.transparent ? ' ph-clear' : ''}" data-ph="${j.id}">
       ${done ? `<button type="button" class="ph-pic" data-act="open" style="aspect-ratio:${ratio}"><img src="${fileUrl(j.assetId)}" alt="${esc(j.prompt.slice(0, 120))}" loading="lazy" /></button>`
         : `<div class="job-media" style="aspect-ratio:${ratio}"><div class="state">${ACTIVE.has(j.status) ? `<div class="spinner"></div>${tr('working')}` : `${ic('alert')}<div>${esc(j.error || tr('failed'))}</div>`}</div></div>`}
       <div class="job-body">
         ${ctx.promptRow(j)}
         <div class="job-meta"><span class="tag-s" title="${esc(j.model)}"><i class="pdot" data-p="${j.provider || '888'}"></i>${esc(nameOf(j))}</span>${p.resolution && p.resolution !== 'auto' ? `<span class="tag-s">${esc(p.resolution)}</span>` : ''}<span class="tag-s">${PM() ? '≈ ' : ''}${sum(j.costUzs)}</span></div>
         <div class="job-actions">
-          ${done ? btn('animate', 'video', tr('animate'), tr('animateTitle'), 'btn-primary') + btn('edit', 'pen', tr('edit'), tr('editTitle')) + `<a class="btn btn-sm btn-ghost" href="${fileUrl(j.assetId)}?download=1" download title="${tr('download')}" aria-label="${tr('download')}">${ic('download')}</a>` : ''}
+          ${done ? btn('animate', 'video', tr('animate'), tr('animateTitle'), 'btn-primary') + btn('edit', 'pen', tr('edit'), tr('editTitle')) + btn('tools', 'wand', tr('tools'), tr('toolsTitle')) + `<a class="btn btn-sm btn-ghost" href="${fileUrl(j.assetId)}?download=1" download title="${tr('download')}" aria-label="${tr('download')}">${ic('download')}</a>` : ''}
           ${j.status === 'review' ? btn('check', 'search', tr('check'), '', 'btn-primary') : ''}
-          ${ACTIVE.has(j.status) ? '' : `<button type="button" class="btn btn-sm btn-ghost" data-act="repeat" title="${esc(tr('repeatTitle'))}" aria-label="${tr('repeat')}">${ic('repeat')}</button>`}
+          ${ACTIVE.has(j.status) || p.tool ? '' : `<button type="button" class="btn btn-sm btn-ghost" data-act="repeat" title="${esc(tr('repeatTitle'))}" aria-label="${tr('repeat')}">${ic('repeat')}</button>`}
           ${done || j.status === 'failed' ? `<button type="button" class="btn btn-sm btn-ghost" data-act="delete" title="${tr('del')}" aria-label="${tr('del')}" style="margin-left:auto">${ic('trash')}</button>` : ''}
         </div>
       </div></article>`;
@@ -191,7 +193,7 @@ export function mountPhoto(app, ctx) {
     if (!alive) return;
     if (!models) { root.innerHTML = `<div class="empty" style="margin:40px auto;max-width:420px"><div class="spinner"></div>${ctx.t('common.loading')}</div>`; return; }
     if (!models.length) { root.innerHTML = `<div class="notice warn">${tr('noModels')}</div>`; return; }
-    root.innerHTML = `<div class="studio"><form class="card studio-form" id="phForm"></form><section><div class="section-title"><h2>${tr('results')}</h2></div><div id="phResults"></div></section></div>`;
+    root.innerHTML = `<div class="studio"><form class="card studio-form" id="phForm"></form><section><div class="section-title"><h2>${tr('results')}</h2><label class="btn btn-sm btn-ghost" title="${esc(tr('toolsTitle'))}">${ic('wand')}${tr('own')}<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-ownpic /></label></div><div id="phResults"></div></section></div>`;
     drawForm();
     drawResults();
   }
@@ -318,11 +320,78 @@ export function mountPhoto(app, ctx) {
   }
   function openBig(j) {
     const body = ctx.openModal(`<img class="ph-big" src="${fileUrl(j.assetId)}" alt="" /><p class="muted small">${esc(j.prompt)}</p>
-      <div class="row wrap"><button type="button" class="btn btn-primary" data-act="animate">${ic('video')}${tr('animate')}</button><button type="button" class="btn btn-ghost" data-act="edit">${ic('pen')}${tr('edit')}</button>
+      <div class="row wrap"><button type="button" class="btn btn-primary" data-act="animate">${ic('video')}${tr('animate')}</button><button type="button" class="btn btn-ghost" data-act="edit">${ic('pen')}${tr('edit')}</button><button type="button" class="btn btn-ghost" data-act="tools">${ic('wand')}${tr('tools')}</button>
       <a class="btn btn-ghost" href="${fileUrl(j.assetId)}?download=1" download>${ic('download')}${tr('download')}</a></div>`, { wide: true });
     body.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) { ctx.closeModal(); act(b.dataset.act, j); } });
   }
+  /** Background removal and enlarging: what is possible for this picture, with prices. */
+  async function openTools(assetId) {
+    const ref = `a:${assetId}`;
+    const body = ctx.openModal(`<h2>${tr('tools')}</h2><div class="muted">${ctx.t('common.loading')}</div>`);
+    let o;
+    try {
+      o = await api('GET', `/api/photo-tools?ref=${encodeURIComponent(ref)}`);
+    } catch (err) {
+      ctx.closeModal();
+      return toast(errText(err), 'error');
+    }
+    if (!body.isConnected) return;
+    const row = (d, icon, title, hint, x) => `<button type="button" class="btn btn-ghost ph-tool" ${d}>${ic(icon)}<span><b>${title}</b><small>${hint}</small></span><b class="nowrap">${PM() ? '≈ ' : ''}${sum(x.priceUzs)}</b></button>`;
+    body.innerHTML = `<h2>${tr('tools')}</h2><img class="ph-big ph-tool-pic" src="${fileUrl(assetId)}" alt="" /><p class="dim small">${tr('size', o)}</p>
+      <div class="ph-tools">${o.bg ? row('data-tool="bg"', 'scissors', tr('bg'), tr('bgHint'), o.bg) : ''}
+      ${o.upscale.map((x) => row(`data-tool="upscale" data-factor="${x.factor}"`, 'expand', tr('up', { n: x.factor }), tr('upHint', x), x)).join('')}</div>
+      ${o.bg || o.upscale.length ? (o.upscale.length ? '' : `<p class="dim small">${tr('upNone')}</p>`) : `<p class="muted">${tr('toolsOff')}</p>`}`;
+    body.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-tool]');
+      if (!b) return;
+      body.querySelectorAll('[data-tool]').forEach((x) => { x.disabled = true; });
+      const req = { ref, tool: b.dataset.tool, factor: Number(b.dataset.factor) || undefined };
+      const send = (extra = {}) => ctx.createPaid('/api/photo-tools', { ...req, ...extra });
+      try {
+        if (req.tool === 'bg' && o.bg.shrink) req.image = await smaller(fileUrl(assetId));
+        let res;
+        try {
+          res = await send();
+        } catch (err) {
+          if (err.code !== 'OVER_BUDGET' || !confirm(tr('overBudget', { msg: errText(err) }))) throw err;
+          res = await send({ confirmOverBudget: true });
+        }
+        ctx.setBalance(res.balance);
+        jobs = [res.job, ...jobs.filter((x) => x.id !== res.job.id)];
+        if (res.job.status === 'failed') toast(`${tr('failed')}: ${res.job.error || ''}`, 'error', 9000);
+        else toast(tr('toolStarted'), 'ok');
+        if (body.isConnected) ctx.closeModal();
+        if (!alive) return;
+        drawResults();
+        follow();
+        ctx.refreshMe();
+      } catch (err) {
+        if (err.code !== 'OVER_BUDGET') toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error', 8000);
+        body.querySelectorAll('[data-tool]').forEach((x) => { x.disabled = false; });
+      }
+    });
+  }
+  /** A copy the service takes: up to 4096 px and 5 MB. */
+  async function smaller(src) {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    for (const [side, q] of [[4000, 0.95], [4000, 0.85], [3000, 0.85], [2400, 0.8]]) {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.naturalWidth * k);
+      cv.height = Math.round(img.naturalHeight * k);
+      const g = cv.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(img, 0, 0, cv.width, cv.height);
+      const url = cv.toDataURL('image/jpeg', q);
+      if (url.length * 0.75 < 4.9 * 1024 ** 2 && cv.width * cv.height <= 16e6) return url;
+    }
+    throw new Error(tr('failed'));
+  }
   async function act(name, j) {
+    if (name === 'tools') return openTools(j.assetId);
     if (name === 'open') return openBig(j);
     if (name === 'animate') return ctx.animate({ assetId: j.assetId, ratio: j.params?.ratio });
     if (name === 'edit') {
@@ -424,6 +493,16 @@ export function mountPhoto(app, ctx) {
     save();
   });
   root.addEventListener('change', (e) => {
+    if (e.target.dataset.ownpic !== undefined) {
+      const [file] = e.target.files;
+      e.target.value = '';
+      if (!file) return;
+      if (!TYPES.includes(file.type)) return toast(tr('notImage', { n: file.name }), 'error');
+      if (file.size > 30 * 1024 * 1024) return toast(tr('big', { n: file.name }), 'error');
+      api('POST', '/api/uploads', file, { raw: true, headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent((file.name || 'photo').slice(0, 120)) } })
+        .then((res) => openTools(res.ref.slice(2))).catch((err) => toast(`${file.name}: ${errText(err)}`, 'error'));
+      return;
+    }
     if (e.target.id === 'phFile') addFiles([...e.target.files]);
     if (e.target.id === 'phTransparent') { S.transparent = e.target.checked; save(); askQuote(); }
   });

@@ -8,6 +8,11 @@ const TX = {
     setFrom: 'Начать отсюда', setTo: 'Закончить здесь', choose: 'Выберите клип, чтобы посмотреть и обрезать',
     look: 'Вид', ratio: 'Формат', quality: 'Качество', fit: 'Кадр', cover: 'Заполнить (обрезать края)', contain: 'Целиком (размытый фон)',
     transition: 'Переход', none: 'Без перехода', fade: 'Плавный', black: 'Через чёрный',
+    fx: 'Звуковые эффекты', fxAdd: 'Создать звук', fxLib: 'Добавить из медиатеки', fxAt: 'с секунды', fxLen: 'длина, с', fxAll: 'весь', fxWhat: 'Какой нужен звук', fxPh: 'Короткий свист при смене кадра',
+    fxChips: 'Свист при смене кадра|Щелчок фотокамеры|Звон монет|Аплодисменты и радостные возгласы|Шум дождя|Уличный шум большого города|Пение птиц в саду', fxMax: 'Не больше 10 звуков в ролике', fxNone: 'Звуки создаёт kie.ai, сейчас он недоступен. Проверьте ключ в настройках.', fxHint: 'Звук встанет на место, где сейчас стоит просмотр: {at} с. Потом его можно передвинуть.',
+    fxMaking: 'Звук создаётся, обычно до минуты…', fxDone: 'Звук готов и добавлен в ролик', fxFail: 'Звук не получился: {e}',
+    sp: 'Распознать речь', spVoice: 'из озвучки', spClips: 'из клипов', spHint: 'Понимает русский, английский, турецкий и ещё 37 языков. Узбекский пока не поддерживается: для него возьмите текст из озвучки или впишите сами.', spMaking: 'Речь распознаётся, обычно это несколько секунд…',
+    spDone: 'Субтитры готовы. Проверьте слова и время', spEmpty: 'Речи в этом звуке не нашлось', spFail: 'Речь не распозналась: {e}', spAsk: 'Заменить текущие субтитры распознанной речью?', spWait: 'Длина клипов ещё считается, попробуйте через пару секунд',
     aiMusic: 'Создать музыку', aiWhat: 'Какая нужна музыка', aiPh: 'Спокойный восточный мотив, дутар и мягкие ударные, тепло и без спешки',
     aiChips: 'Спокойная, фортепиано и струнные|Весёлая, поп, хлопки и гитара|Динамичная, электроника с сильным битом|Кинематографичная, оркестр, нарастает к концу|Восточная, дутар и дойра|Лёгкий лоу-фай для речи',
     aiLen0: 'Трек будет около {s} с, без слов. Добавьте клипы заранее, и длина подстроится под ролик.',
@@ -36,6 +41,11 @@ const TX = {
     setFrom: 'Shu yerdan boshlash', setTo: 'Shu yerda tugatish', choose: "Ko'rish va kesish uchun klipni tanlang",
     look: "Ko'rinish", ratio: 'Format', quality: 'Sifat', fit: 'Kadr', cover: "To'ldirish (chetlari kesiladi)", contain: "To'liq (xira fon)",
     transition: "O'tish", none: "O'tishsiz", fade: 'Silliq', black: 'Qora orqali',
+    fx: 'Tovush effektlari', fxAdd: 'Tovush yaratish', fxLib: "Mediatekadan qo'shish", fxAt: 'soniyadan', fxLen: 'uzunligi, s', fxAll: "to'liq", fxWhat: 'Qanday tovush kerak', fxPh: 'Kadr almashganda qisqa hushtak',
+    fxChips: "Kadr almashganda hushtak|Fotokamera chiqillashi|Tangalar jarangi|Qarsak va quvonch|Yomg'ir shovqini|Katta shahar ko'chasi|Bog'da qushlar sayrashi", fxMax: "Rolikda 10 tadan ko'p tovush bo'lmaydi", fxNone: "Tovushlarni kie.ai yaratadi, hozir u mavjud emas. Sozlamalarda kalitni tekshiring.", fxHint: "Tovush ko'rish turgan joyga qo'yiladi: {at} s. Keyin uni surish mumkin.",
+    fxMaking: 'Tovush yaratilmoqda, odatda bir daqiqagacha…', fxDone: "Tovush tayyor va rolikka qo'shildi", fxFail: 'Tovush chiqmadi: {e}',
+    sp: 'Nutqni aniqlash', spVoice: 'ovozdan', spClips: 'kliplardan', spHint: "Rus, ingliz, turk va yana 37 tilni tushunadi. O'zbek tili hozircha yo'q: matnni ovozlashdan oling yoki o'zingiz yozing.", spMaking: 'Nutq aniqlanmoqda, odatda bir necha soniya…',
+    spDone: "Subtitrlar tayyor. So'z va vaqtni tekshiring", spEmpty: 'Bu ovozda nutq topilmadi', spFail: 'Nutq aniqlanmadi: {e}', spAsk: 'Hozirgi subtitrlar aniqlangan nutqqa almashtirilsinmi?', spWait: 'Kliplar uzunligi hisoblanmoqda, bir ozdan keyin urinib ko\'ring',
     aiMusic: 'Musiqa yaratish', aiWhat: 'Qanday musiqa kerak', aiPh: 'Sokin sharqona ohang, dutor va yumshoq zarblar, iliq kayfiyat',
     aiChips: 'Sokin, fortepiano va torli cholgʻular|Quvnoq, pop, qarsak va gitara|Tezkor, kuchli bitli elektronika|Kinematografik, orkestr, oxiriga kuchayadi|Sharqona, dutor va doira|Nutq uchun yengil lo-fi',
     aiLen0: "Trek taxminan {s} s, so'zsiz. Avval kliplarni qo'shsangiz, uzunlik rolikka moslashadi.",
@@ -61,7 +71,7 @@ const TX = {
 const INSTALL = { win32: ['win', 'winget install Gyan.FFmpeg'], darwin: ['mac', 'brew install ffmpeg'] };
 
 const KEY = 'vt_reel';
-const EMPTY = { title: '', ratio: '9:16', quality: '1080P', fit: 'cover', transition: 'none', clips: [], clipVolume: 100, voice: null, music: null, captionText: '', captionPos: 'bottom', captionStyle: { look: 'outline', color: '#ffffff', size: 'm', words: false },
+const EMPTY = { title: '', ratio: '9:16', quality: '1080P', fit: 'cover', transition: 'none', clips: [], clipVolume: 100, voice: null, music: null, sounds: [], captionText: '', captionPos: 'bottom', captionStyle: { look: 'outline', color: '#ffffff', size: 'm', words: false },
   level: true, cleanVoice: false, cleanClips: false,
   titles: { head: { text: '', sub: '' }, name: { text: '', sub: '', at: 3 }, end: { text: '', sub: '' } } };
 const COLORS = ['#ffffff', '#ffd60a', '#5dff9b', '#38e8ff', '#ff69c7', '#ff5f5f'];
@@ -157,6 +167,20 @@ export function spokenText(prompt) {
 }
 
 /** With `words` every word gets its own frame, longer words stay longer. */
+/** Recognised words [[word, from, to]…] → captions as SRT: a phrase at a time, a new one after a pause or a full stop. */
+export function wordsToSrt(words) {
+  const caps = [];
+  for (const [word, from, to] of words) {
+    const last = caps.at(-1);
+    const joined = last && `${last.text} ${word}`;
+    if (last && from - last.to < 0.7 && joined.length <= 42 && !/[.!?…。？！]$/.test(last.text)) Object.assign(last, { text: joined, to: Math.max(last.to, to) });
+    else caps.push({ from: Math.max(from, last?.to ?? 0), to: Math.max(to, from), text: word });
+  }
+  // A short word still needs time to be read, up to the next caption.
+  return caps.map((c, i) => ({ ...c, to: Math.min(Math.max(c.to, c.from + 0.8), caps[i + 1]?.from ?? Infinity) })).filter((c) => c.to - c.from > 0.05)
+    .map((c, i) => `${i + 1}\n${stamp(c.from)} --> ${stamp(c.to)}\n${c.text}`).join('\n\n');
+}
+
 export function captionFrames(list, words) {
   if (!words) return list;
   return list.flatMap((c) => {
@@ -464,6 +488,7 @@ export function mountReel(app, ctx) {
   let M = { open: false, prompt: '', model: null, job: null };
   try { M = { ...M, ...JSON.parse(localStorage.getItem(M_KEY) || '{}') }; } catch { /* a fresh start */ }
   let services = null; // null until loaded
+  let paid = null; // prices of the sound effects and of the speech-to-text
   let sending = false;
   const saveM = () => localStorage.setItem(M_KEY, JSON.stringify(M));
   const service = () => services?.find((x) => x.id === M.model) || services?.[0];
@@ -536,6 +561,128 @@ export function mountReel(app, ctx) {
     musicTimer = setTimeout(followMusic, 5000);
   }
 
+  // ---- sound effects and captions from speech (kie.ai): one paid task each, followed until it is ready
+  const tasks = {};
+  function task(name, path, ready, failText) {
+    const T = { job: null, bad: null, sending: false, timer: null };
+    const key = `vt_reel_${name}`;
+    try { Object.assign(T, JSON.parse(localStorage.getItem(key) || '{}')); } catch { /* a fresh start */ }
+    const keep = () => localStorage.setItem(key, JSON.stringify({ job: T.job, info: T.info }));
+    const state = async (job) => {
+      clearTimeout(T.timer);
+      if (job && ACTIVE.has(job.status)) { T.timer = setTimeout(T.follow, 3000); return; }
+      const { info } = T;
+      T.job = null;
+      keep();
+      if (job?.status === 'completed') await ready(job, info || {});
+      else if (job) T.bad = tr(failText, { e: job.error || '' });
+      if (alive) draw();
+    };
+    T.follow = async () => {
+      if (!alive || !T.job) return;
+      let job;
+      try {
+        [job] = (await api('GET', `/api/jobs?ids=${T.job}`)).jobs;
+      } catch {
+        T.timer = setTimeout(T.follow, 8000);
+        return;
+      }
+      if (alive) await state(job);
+    };
+    T.run = async (body, info, confirmOverBudget = false) => {
+      Object.assign(T, { sending: true, bad: null, info });
+      draw();
+      try {
+        const { job, balance } = await ctx.createPaid(path, { ...body, confirmOverBudget });
+        ctx.setBalance(balance);
+        T.job = job.id;
+        T.sending = false;
+        keep();
+        if (alive) draw();
+        await state(job);
+      } catch (err) {
+        T.sending = false;
+        if (err.code === 'OVER_BUDGET' && !confirmOverBudget && ctx.overBudget()) return T.run(body, info, true);
+        toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error', 8000);
+        if (alive) draw();
+      }
+    };
+    T.busy = () => T.sending || Boolean(T.job);
+    tasks[name] = T;
+    return T;
+  }
+  const ACTIVE = new Set(['submitting', 'queued', 'in_progress']);
+  const wait = (text) => `<p class="small muted reel-wait" role="status"><span class="spinner spinner-sm"></span> ${text}</p>`;
+  const badNote = (T) => (T.bad ? `<div class="notice warn small" role="alert">${esc(T.bad)}</div>` : '');
+  const FX = task('fx', '/api/sounds', async (job, { at }) => {
+    await loadLibrary().catch(() => {});
+    if (addSound(`a:${job.assetId}`, at, job.prompt)) toast(tr('fxDone'), 'ok');
+  }, 'fxFail');
+  const SP = task('speech', '/api/transcripts', async (job, { before }) => {
+    const { words = [] } = job.params;
+    if (!words.length) return toast(tr('spEmpty'), 'info', 8000);
+    // Typed something while waiting: ask before it is replaced.
+    if (R.captionText.trim() && R.captionText !== before && !confirm(tr('spAsk'))) return;
+    R.captionText = wordsToSrt(words);
+    save();
+    toast(tr('spDone'), 'ok');
+  }, 'spFail');
+  let fxOpen = false;
+  let fxText = '';
+  const here = () => Math.round((P?.t ?? plan().starts[sel] ?? 0) * 10) / 10;
+  function addSound(ref, at, name) {
+    if ((R.sounds ||= []).length >= 10) { toast(tr('fxMax'), 'error'); return false; }
+    R.sounds.push({ ref, at: at || 0, len: null, volume: 80, name: (name || '').slice(0, 60) });
+    measure(ref, 'audio');
+    save();
+    return true;
+  }
+  function soundBox() {
+    const list = library.filter((x) => x.kind === 'audio');
+    const rows = (R.sounds || []).map((s, i) => `<li class="reel-fx"><b title="${esc(s.name || item(s.ref)?.name || '')}">${esc(s.name || item(s.ref)?.name || '…')}</b>
+      <label class="small">${tr('fxAt')} <input class="input input-sm" type="number" min="0" max="600" step="0.1" data-fx="${i}" data-fxk="at" value="${s.at}" /></label>
+      <label class="small">${tr('fxLen')} <input class="input input-sm" type="number" min="0.2" max="600" step="0.1" data-fx="${i}" data-fxk="len" value="${s.len ?? ''}" placeholder="${lengths.get(s.ref) ? n1(lengths.get(s.ref)) : tr('fxAll')}" /></label>
+      <label class="reel-vol small" style="margin:0">${tr('volume')} <input type="range" min="0" max="200" step="5" value="${s.volume}" data-fxvol="${i}" /> <span>${s.volume}%</span></label>
+      <button type="button" class="btn btn-sm btn-ghost" data-fxdel="${i}" title="${tr('remove')}" aria-label="${tr('remove')}">${ic('trash')}</button></li>`).join('');
+    const panel = FX.busy() ? wait(tr('fxMaking')) : !fxOpen ? '' : !paid?.sound ? `<p class="small muted">${tr('fxNone')}</p>` : `
+      <label class="label" for="fxText">${tr('fxWhat')}</label>
+      <textarea class="textarea" id="fxText" rows="2" maxlength="500" placeholder="${esc(tr('fxPh'))}">${esc(fxText)}</textarea>
+      <div class="chips">${tr('fxChips').split('|').map((x) => `<button type="button" class="chip" data-fxchip="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <p class="dim small">${tr('fxHint', { at: here() })}</p>
+      <div class="row"><button type="button" class="btn btn-primary btn-sm" data-fxgo>${ic('volume')}${tr('aiGo', { p: price(paid.sound) })}</button><button type="button" class="btn btn-sm btn-ghost" data-fxopen>${tr('aiClose')}</button></div>`;
+    return `<div class="reel-fxs"><span class="label">${tr('fx')}</span>${rows ? `<ul>${rows}</ul>` : ''}${badNote(FX)}
+      ${panel ? `<div class="reel-ai">${panel}</div>` : ''}
+      ${fxOpen || FX.busy() ? '' : `<div class="row wrap"><button type="button" class="btn btn-sm btn-ghost" data-fxopen>${ic('volume')}${tr('fxAdd')}</button>
+        ${list.length ? `<select class="select reel-fxlib" data-fxlib aria-label="${tr('fxLib')}"><option value="">${tr('fxLib')}</option>${list.map((x) => `<option value="${esc(x.ref)}">${esc((x.name || x.id).slice(0, 60))}</option>`).join('')}</select>` : ''}</div>`}</div>`;
+  }
+  /** What is spoken in the reel, at its own seconds: the voice track, or the clips with sound. */
+  function speechParts(from) {
+    if (from === 'voice') return [{ ref: R.voice.ref, from: 0, to: lengths.get(R.voice.ref) || 0, at: 0 }];
+    const { starts } = plan();
+    return R.clips.map((c, i) => ({ ref: c.ref, from: c.from || 0, to: (c.from || 0) + clipLength(c), at: Math.round(starts[i] * 1000) / 1000, video: c.kind === 'video' && !c.mute }))
+      .filter((c) => c.video).map(({ video, ...c }) => c);
+  }
+  function speechBox() {
+    if (!paid?.speechPerMinute) return '';
+    if (SP.busy()) return wait(tr('spMaking'));
+    const btn = (from) => {
+      const parts = speechParts(from);
+      if (!parts.length) return '';
+      const sec = Math.max(...parts.map((p) => p.at + p.to - p.from));
+      const { raw, roundTo } = paid.speechPerMinute;
+      const cost = Math.ceil(((sec / 60) * raw) / roundTo) * roundTo;
+      return `<button type="button" class="btn btn-sm btn-ghost" data-speech="${from}">${ic('captions')}${tr('sp')} ${tr(from === 'voice' ? 'spVoice' : 'spClips')}${cost ? ` · ≈ ${ctx.sum(cost)}` : ''}</button>`;
+    };
+    const buttons = (R.voice ? btn('voice') : '') + btn('clips');
+    return `${badNote(SP)}${buttons ? `<div class="row wrap reel-speech">${buttons}</div><p class="dim small">${tr('spHint')}</p>` : ''}`;
+  }
+  function recognise(from) {
+    const parts = speechParts(from);
+    if (parts.some((p) => !(p.to - p.from > 0))) return toast(tr('spWait'), 'info');
+    if (R.captionText.trim() && !confirm(tr('spAsk'))) return;
+    return SP.run({ parts }, { before: R.captionText });
+  }
+
   const styleSeg = (key, values) => `<div class="chips" role="group">${values.map((v) => `<button type="button" class="chip ${style()[key] === v ? 'active' : ''}" data-style="${key}" data-v="${v}" aria-pressed="${style()[key] === v}">${tr(v)}</button>`).join('')}</div>`;
 
   function drawNoFf() {
@@ -582,7 +729,7 @@ export function mountReel(app, ctx) {
             <div class="field"><span class="label">${tr('transition')}</span>${seg('transition', ['none', 'fade', 'black'].map((x) => [x, tr(x)]))}</div></div></section>
           <section class="card"><h3>${tr('sound')}</h3><div class="reel-grid">${track('voice')}${track('music')}
             <div class="field"><span class="label">${tr('clipSound')}</span><label class="reel-vol small">${tr('volume')} <input type="range" min="0" max="200" step="5" value="${R.clipVolume}" data-vol="clip" /> <span>${R.clipVolume}%</span></label></div></div>
-            ${musicBox()}
+            ${musicBox()}${soundBox()}
             <div class="reel-opts">${check('level', tr('levelHint'))}${R.voice ? check('cleanVoice') : ''}${check('cleanClips')}</div>
             <p class="small reel-warn" id="reelWarn"></p></section>
           <section class="card"><h3>${tr('titles')}</h3>
@@ -591,6 +738,7 @@ export function mountReel(app, ctx) {
           <section class="card"><h3>${tr('captions')}</h3>
             <p class="dim small" id="reelCapHint"></p>
             ${voiceText() ? `<button type="button" class="btn btn-sm btn-ghost reel-fromvoice" data-fromvoice>${ic('mic')}${tr('fromVoice')}</button>` : ''}
+            <div id="reelSpeech"></div>
             <textarea class="textarea" id="reelText" rows="5">${esc(R.captionText)}</textarea>
             <div class="row reel-caprow">${seg('captionPos', ['bottom', 'middle', 'top'].map((x) => [x, tr(x)]))}<button type="button" class="btn btn-sm btn-ghost" data-exact>${ic('clock')}${tr('exact')}</button></div>
             <div class="reel-grid reel-style">
@@ -659,13 +807,13 @@ export function mountReel(app, ctx) {
   function stopPlay() {
     if (!P) return;
     cancelAnimationFrame(P.raf);
-    for (const el of [...P.els.values(), P.voice, P.music]) if (el?.pause) { el.pause(); el.removeAttribute('src'); el.load(); }
+    for (const el of [...P.els.values(), P.voice, P.music, ...P.fx]) if (el?.pause) { el.pause(); el.removeAttribute('src'); el.load(); }
     P = null;
   }
   function pausePlay() {
     P.on = false;
     cancelAnimationFrame(P.raf);
-    for (const el of [...P.els.values(), P.voice, P.music]) el?.pause?.();
+    for (const el of [...P.els.values(), P.voice, P.music, ...P.fx]) el?.pause?.();
     paintPlay();
   }
   function playFrom(t0) {
@@ -677,7 +825,7 @@ export function mountReel(app, ctx) {
     const first = t0 >= pl.total - 0.1 ? 0 : t0;
     box.innerHTML = '<div class="reel-black"></div><canvas width="360" height="' + Math.round((360 * SIZES['720P'][R.ratio][1]) / SIZES['720P'][R.ratio][0]) + `"></canvas>${zonesHtml()}`;
     $('#reelCut').innerHTML = '';
-    const p = P = { t: first, on: true, cur: 0, els: new Map(), last: performance.now(), voice: null, music: null };
+    const p = P = { t: first, on: true, cur: 0, els: new Map(), last: performance.now(), voice: null, music: null, fx: [] };
     const ensure = (i) => {
       const c = R.clips[i];
       if (!c || p.els.has(i)) return p.els.get(i);
@@ -705,6 +853,15 @@ export function mountReel(app, ctx) {
       p[k].volume = Math.min(1, R[k].volume / 100);
       p[k].loop = k === 'music';
     }
+    p.fx = (R.sounds || []).map((s) => Object.assign(new Audio(srcOf(s.ref)), { preload: 'auto' }));
+    const effects = (moving) => p.fx.forEach((el, i) => {
+      const s = R.sounds[i];
+      const at = p.t - (s?.at ?? 0);
+      if (!s || !moving || at < 0 || at >= Math.min(s.len || Infinity, lengths.get(s.ref) || Infinity)) return el.pause();
+      el.volume = Math.min(1, s.volume / 100);
+      if (Math.abs(el.currentTime - at) > 0.3) el.currentTime = at;
+      if (el.paused && !el.ended) el.play().catch(() => {});
+    });
     const sound = (el, k, moving) => {
       if (!el) return;
       const len = lengths.get(R[k].ref) || 0;
@@ -746,6 +903,7 @@ export function mountReel(app, ctx) {
       sound(p.voice, 'voice', !waits);
       if (p.music) p.music.volume = Math.min(1, R.music.volume / 100);
       sound(p.music, 'music', !waits);
+      effects(!waits);
       showCaption(box.querySelector('canvas'), p.t);
       paintPlay();
       p.raf = requestAnimationFrame(tick);
@@ -756,6 +914,7 @@ export function mountReel(app, ctx) {
 
   /** Numbers that depend on the lengths of the files, without redrawing the inputs. */
   function refresh() {
+    if ($('#reelSpeech')) $('#reelSpeech').innerHTML = speechBox(); // the price waits for the lengths of the clips
     if (!alive || !$('#reelTotal')) return;
     const { total } = plan();
     $('#reelTotal').textContent = `${Math.floor(total / 60)}:${String(Math.floor(total % 60)).padStart(2, '0')}`;
@@ -776,6 +935,7 @@ export function mountReel(app, ctx) {
     library = (await api('GET', '/api/assets')).assets;
     for (const c of R.clips) { if (!c.name) c.name = item(c.ref)?.name; measure(c.ref, c.kind); }
     for (const k of ['voice', 'music']) if (R[k]) measure(R[k].ref, 'audio');
+    for (const s of R.sounds || []) measure(s.ref, 'audio');
   }
   function push(a) {
     if (R.clips.length >= MAX) return toast(tr('full', { n: MAX }), 'error');
@@ -852,6 +1012,16 @@ export function mountReel(app, ctx) {
     const d = b.dataset;
     if (d.set) { R[d.set] = d.v; return change(); }
     if ('aiopen' in d) { M.open = !M.open; M.bad = null; saveM(); draw(); if (M.open) $('#aiMusic')?.focus(); return; }
+    if ('fxopen' in d) { fxOpen = !fxOpen; FX.bad = null; draw(); if (fxOpen) $('#fxText')?.focus(); return; }
+    if (d.fxchip) { fxText = d.fxchip; return draw(); }
+    if (d.fxdel != null) { R.sounds.splice(Number(d.fxdel), 1); return change(); }
+    if ('fxgo' in d) {
+      if (!fxText.trim()) { toast(tr('fxWhat'), 'error'); return $('#fxText')?.focus(); }
+      if ((R.sounds || []).length >= 10) return toast(tr('fxMax'), 'error');
+      fxOpen = false;
+      return FX.run({ prompt: fxText.trim() }, { at: here() });
+    }
+    if (d.speech) return recognise(d.speech);
     if ('aihide' in d) { M.bad = null; saveM(); return draw(); }
     if (d.aichip) { M.prompt = d.aichip; saveM(); return draw(); }
     if (d.aimodel) { M.model = d.aimodel; saveM(); return draw(); }
@@ -910,6 +1080,12 @@ export function mountReel(app, ctx) {
       sel = Number(d.i);
       return change();
     }
+    if (d.fxlib != null) { if (el.value) addSound(el.value, here(), item(el.value)?.name); return draw(); }
+    if (d.fxk) {
+      const s = R.sounds[d.fx];
+      s[d.fxk] = el.value === '' ? (d.fxk === 'at' ? 0 : null) : Math.max(d.fxk === 'at' ? 0 : 0.2, Number(el.value) || 0);
+      return change();
+    }
     if (d.opt) { R[d.opt] = el.checked; return save(); }
     if ('zones' in d) { zones = el.checked; localStorage.setItem('vt_reel_zones', zones ? '1' : '0'); return draw(); }
     if ('words' in d) { R.captionStyle = { ...style(), words: el.checked }; return change(); }
@@ -938,6 +1114,12 @@ export function mountReel(app, ctx) {
   });
   root.addEventListener('input', (e) => {
     const el = e.target;
+    if (el.id === 'fxText') fxText = el.value;
+    if (el.dataset.fxvol) {
+      R.sounds[el.dataset.fxvol].volume = Number(el.value);
+      el.nextElementSibling.textContent = `${el.value}%`;
+      save();
+    }
     if (el.id === 'aiMusic') { M.prompt = el.value; saveM(); }
     if (el.id === 'reelText') { R.captionText = el.value; save(); if (!P) caption(); }
     if (el.dataset.title) {
@@ -972,6 +1154,6 @@ export function mountReel(app, ctx) {
 
   draw();
   loadFonts().then(() => { drawnTitles.clear(); if (alive && !P) caption(); });
-  Promise.all([api('GET', '/api/reels').then((r) => { info = r; }), loadLibrary(), api('GET', '/api/music').then((r) => { services = r.models; })]).catch((err) => toast(errText(err), 'error')).finally(() => { draw(); followMusic(); });
-  return () => { stopPlay(); clearTimeout(musicTimer); alive = false; };
+  Promise.all([api('GET', '/api/reels').then((r) => { info = r; }), loadLibrary(), api('GET', '/api/music').then((r) => { services = r.models; paid = r; })]).catch((err) => toast(errText(err), 'error')).finally(() => { draw(); followMusic(); Object.values(tasks).forEach((x) => x.follow()); });
+  return () => { stopPlay(); clearTimeout(musicTimer); Object.values(tasks).forEach((x) => clearTimeout(x.timer)); alive = false; };
 }

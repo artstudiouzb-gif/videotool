@@ -1043,6 +1043,7 @@ async function pollKie(job) {
     db.prepare('UPDATE jobs SET money_credits = ?, money_at = ? WHERE id = ?').run(Math.max(credits, job.money_credits || 0), now(), job.id);
   }
   const status = kie.normalizeState(task.state);
+  if (status === 'completed' && job.kind === 'text') return finishTranscript(job, kie.resultObject(task));
   if (status === 'completed') {
     const url = kie.resultUrls(task)[0];
     if (!url) {
@@ -1133,6 +1134,29 @@ async function pollAudio(job) {
 }
 
 /** A finished voice: keep the audio in the media library (888API keeps it 7 days). */
+/** Speech-to-text: every word with its time goes into the job; the page makes captions of them. */
+async function finishTranscript(job, result) {
+  if (finishing.has(job.id)) return;
+  finishing.add(job.id);
+  try {
+    if (!result?.url) throw new Error('нет файла с текстом');
+    const file = await (await openRemote('kie', result.url)).json();
+    const words = (Array.isArray(file.words) ? file.words : [])
+      .map((w) => [String(w.word ?? '').trim().slice(0, 80), Number(w.start), Number(w.end)])
+      .filter(([w, a, b]) => w && Number.isFinite(a) && Number.isFinite(b)).slice(0, 5000);
+    if (!words.length && String(file.text || '').trim()) throw new Error('в ответе нет времени слов');
+    const params = { ...JSON.parse(job.params || '{}'), words, ...(file.truncated ? { truncated: true } : {}) };
+    db.prepare(`UPDATE jobs SET status = 'completed', progress = 100, params = ?, poll_errors = 0, updated_at = ?, completed_at = ? WHERE id = ?`).run(JSON.stringify(params), now(), now(), job.id);
+    refreshWallet('kie');
+  } catch (err) {
+    // A dropped connection: the file stays there for days, ask again.
+    if (err?.network || err?.status >= 500) return backoff(job);
+    failAndRefund(job.id, `kie.ai распознал речь, но прочитать ответ не удалось: ${String(err.message).slice(0, 200)}`);
+  } finally {
+    finishing.delete(job.id);
+  }
+}
+
 async function finishAudio(job, url) {
   if (finishing.has(job.id)) return;
   finishing.add(job.id);
@@ -1221,7 +1245,7 @@ export async function pollTick() {
     // Videos, and the pictures of kie.ai and Brioi (they are tasks too).
     const due = db
       .prepare(
-        `SELECT * FROM jobs WHERE (kind = 'video' OR (kind = 'image' AND provider IN ('kie','brioi')) OR (kind = 'audio' AND provider IN ('888','kie')))
+        `SELECT * FROM jobs WHERE (kind = 'video' OR (kind = 'image' AND provider IN ('kie','brioi')) OR (kind = 'audio' AND provider IN ('888','kie')) OR (kind = 'text' AND provider = 'kie'))
            AND status IN ('queued','in_progress')
            AND task_id IS NOT NULL AND next_poll_at <= ? ORDER BY next_poll_at LIMIT 20`,
       )
