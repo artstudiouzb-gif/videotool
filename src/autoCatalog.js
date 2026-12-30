@@ -64,12 +64,21 @@ async function readPrices() {
   const pages = Math.min(40, Math.ceil((Number(first.total) || first.records.length) / 100));
   const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(i + 2)));
   const keep = ({ modelDescription, interfaceType, creditPrice, creditUnit, anchor }) => ({ modelDescription, interfaceType, creditPrice, creditUnit, anchor });
-  return [first, ...rest].flatMap((p) => p.records).filter((r) => ['video', 'image'].includes(r?.interfaceType) || isMusic(r)).map(keep);
+  return [first, ...rest].flatMap((p) => p.records).filter((r) => ['video', 'image'].includes(r?.interfaceType) || isMusic(r) || Object.values(TOOL_ROWS).some((is) => is(r))).map(keep);
 }
 
 /** The one music model used here: a track for «Монтаж». */
 const MUSIC = 'ace-music-v1-flash/song-generate';
 const isMusic = (r) => r?.interfaceType === 'music' && decodeURIComponent(String(r.anchor || '')).endsWith(`model=${MUSIC}`);
+// Helpers of tools.js: the line of the price list, and the price of 2026-12-30 until the list is read.
+const upscaleRow = (tier) => (r) => new RegExp(`^kie image upscale,.*\\b${tier}\\b`, 'i').test(r?.modelDescription);
+const TOOL_ROWS = {
+  bg: (r) => /^recraft remove background,/i.test(r?.modelDescription),
+  'upscale:2K': upscaleRow('2K'), 'upscale:4K': upscaleRow('4K'), 'upscale:8K': upscaleRow('8K'),
+  sound: (r) => /^suno, generate sounds$/i.test(r?.modelDescription),
+  speech: (r) => /^nemotron-3-5-transcribe,/i.test(r?.modelDescription) && /per minute/i.test(r?.creditUnit),
+};
+const TOOL_PRICES = { bg: 1, 'upscale:2K': 1.5, 'upscale:4K': 4, 'upscale:8K': 12, sound: 2.5, speech: 0.3 };
 
 async function text(url) {
   const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
@@ -117,7 +126,7 @@ export function refreshKieAuto(force = false) {
       try {
         const records = await readPrices();
         if (records.length) {
-          Object.assign(state, { records, pricesAt: Date.now(), musicAt: Date.now() });
+          Object.assign(state, { records, pricesAt: Date.now(), musicAt: Date.now(), toolsAt: Date.now() });
           nextPrices = Date.now() + PRICES_TTL;
           changed = true;
         }
@@ -199,6 +208,12 @@ export function kieMusicPrice() {
   const row = (state.records || []).find(isMusic);
   if (row) return Number(row.creditPrice) > 0 ? Number(row.creditPrice) : null;
   return state.musicAt ? null : 5; // the price of 2026-12-30, until the list is read
+}
+/** Credits of a helper (per minute for speech), or null when it is in kie.ai's price list no more. */
+export function kieToolPrice(key) {
+  const row = (state.records || []).find(TOOL_ROWS[key]);
+  if (row) return Number(row.creditPrice) > 0 ? Number(row.creditPrice) : null;
+  return state.toolsAt ? null : TOOL_PRICES[key];
 }
 export const kieVideoModels = () => build().video;
 export const kieImageModels = () => build().image;

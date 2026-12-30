@@ -14,6 +14,7 @@ import * as brioi from './brioi.js';
 import * as keys from './keys.js';
 import * as textAi from './textAi.js';
 import { enabled as providerOn, label, openRemote, directLink, PROVIDERS } from './providers.js';
+import * as tools from './tools.js';
 import { groupById } from './groups.js';
 import * as pricing from './pricing.js';
 import { once } from './duplicates.js';
@@ -51,7 +52,7 @@ const jsonEnhance = express.json({ limit: '5mb' });
 // A reel comes with its captions drawn as pictures.
 const jsonReel = express.json({ limit: '60mb' });
 app.use((req, res, next) => {
-  if (req.path === '/api/reels') return next(); // read after the sign-in check
+  if (req.path === '/api/reels' || req.path === '/api/photo-tools') return next(); // read after the sign-in check
   if (req.path === '/api/prompt/enhance') return jsonEnhance(req, res, next);
   return (req.path.startsWith('/api/canvases/') ? jsonBoard : jsonSmall)(req, res, next);
 });
@@ -233,13 +234,26 @@ app.post('/api/voice', auth.requireUser, wrap(async (req, res) => {
 }));
 
 // Music for «Монтаж»: a track from a description (kie.ai ACE Music or 888API SeedAudio).
-app.get('/api/music', auth.requireUser, (_req, res) => res.json({ models: pricing.publicMusicCatalog() }));
+app.get('/api/music', auth.requireUser, (_req, res) => res.json({ models: pricing.publicMusicCatalog(), ...tools.reelTools() }));
 app.post('/api/music', auth.requireUser, wrap(async (req, res) => {
   if (!auth.rateLimit(`voice:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
   const job = await once(req.user.id, 'music', req.body, () => audio.createMusicJob(req.user, req.body));
   const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
   res.json({ job, balance });
 }));
+
+// Small helpers of kie.ai: sound effects and captions from speech for «Монтаж», background and size for «Фото».
+const toolRoute = (kind, make) => wrap(async (req, res) => {
+  if (!auth.rateLimit(`voice:${req.user.id}`, 20, 60000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто' });
+  const body = req.body || {};
+  const job = await once(req.user.id, kind, body, () => make(req.user, body));
+  const { balance } = db.prepare('SELECT balance FROM users WHERE id = ?').get(req.user.id);
+  res.json({ job, balance });
+});
+app.post('/api/sounds', auth.requireUser, toolRoute('sound', tools.createSound));
+app.post('/api/transcripts', auth.requireUser, toolRoute('transcript', tools.createTranscript));
+app.get('/api/photo-tools', auth.requireUser, wrap(async (req, res) => res.json(tools.photoTools(req.user, String(req.query.ref || '')))));
+app.post('/api/photo-tools', auth.requireUser, express.json({ limit: '8mb' }), toolRoute('phototool', tools.createPhotoTool));
 
 app.post('/api/jobs', auth.requireUser, wrap(async (req, res) => {
   if (!PROVIDERS.some(providerOn)) return res.status(503).json({ error: 'NOT_CONFIGURED', message: 'Сервис ещё не настроен' });

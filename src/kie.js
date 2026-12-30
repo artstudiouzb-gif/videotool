@@ -94,8 +94,20 @@ export function resultUrls(task) {
     }
   }
   const lists = [res?.resultUrls, res?.data?.result_urls, res?.result_urls, res?.data?.resultUrls, res?.originUrls, res?.data?.origin_urls];
+  // Suno: clips with an audio_url each.
+  const clips = Array.isArray(res?.data) ? res.data : [];
+  lists.push(clips.map((c) => c?.audio_url || c?.audioUrl).filter(Boolean));
   for (const l of lists) if (Array.isArray(l) && l.length) return l.map(String);
   return [];
+}
+
+/** The answer itself of tasks that give data instead of files (speech-to-text). */
+export function resultObject(task) {
+  try {
+    return JSON.parse(task?.resultJson || 'null')?.resultObject || null;
+  } catch {
+    return null;
+  }
 }
 
 /** Map kie.ai states onto ours. */

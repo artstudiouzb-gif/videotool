@@ -16,6 +16,7 @@ import { notifyJob } from './notify.js';
 import { ffmpegBuild, ffmpegFile, installFfmpeg } from './ffmpeg.js';
 
 export const MAX_CLIPS = 30;
+const MAX_SOUNDS = 10;
 const MAX_TOTAL = 600; // seconds
 const MAX_CAPTIONS = 1500; // with word-by-word highlighting every word is one
 const FPS = 30;
@@ -149,6 +150,10 @@ function parse(user, body) {
     clipVolume: number(body.clipVolume, 0, 200, 100),
     level: Boolean(body.level), cleanVoice: Boolean(body.cleanVoice), cleanClips: Boolean(body.cleanClips),
     voice: track(body.voice, 'Озвучка'), music: track(body.music, 'Музыка'),
+    // Sound effects: each at its own second, cut to `len` seconds when given.
+    sounds: (Array.isArray(body.sounds) ? body.sounds : []).slice(0, MAX_SOUNDS).map((s, i) => ({
+      ...track(s, `Звук ${i + 1}`), at: number(s?.at, 0, MAX_TOTAL, 0), len: number(s?.len, 0.2, MAX_TOTAL, null),
+    })).filter((s) => s.ref),
     titles: Object.fromEntries(['head', 'name', 'end'].map((k) => [k, {
       text: String(body.titles?.[k]?.text || '').slice(0, 120), sub: String(body.titles?.[k]?.sub || '').slice(0, 120), at: number(body.titles?.[k]?.at, 0, MAX_TOTAL, 0),
     }])),
@@ -377,6 +382,17 @@ async function make({ id, user, spec, captions, titles }, dir) {
     sound.push(`[${name}]`);
     n++;
   }
+  for (const [i, s] of (spec.sounds || []).filter((x) => x.at < total - 0.05).entries()) {
+    const file = await sourceFile(user, s.ref);
+    const info = await probe(bin, file);
+    if (!info.audio) throw new UserError('BAD_AUDIO', `Звук ${i + 1}: в файле нет звука`);
+    const len = Math.min(s.len || info.seconds, info.seconds || Infinity, total - s.at);
+    const fade = Math.min(0.3, len / 4);
+    args.push(...input(file));
+    fa.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${len.toFixed(3)},afade=t=out:st=${(len - fade).toFixed(3)}:d=${fade.toFixed(3)},volume=${s.volume / 100},adelay=${Math.round(s.at * 1000)}:all=1,apad,atrim=0:${total}[fx${i}]`);
+    sound.push(`[fx${i}]`);
+    n++;
+  }
   fa.push(`${sound.join('')}${sound.length > 1 ? `amix=inputs=${sound.length}:duration=first:normalize=0` : 'anull'}[mix]`);
   const loud = spec.level ? await measure(bin, args, fa) : null;
   fa.push(`[mix]${loud ? `${loud},aresample=48000,` : ''}alimiter=limit=${loud ? 0.85 : 0.95}:level=0[aout]`);
@@ -395,6 +411,44 @@ async function make({ id, user, spec, captions, titles }, dir) {
     .run(file, JSON.stringify({ ...params, seconds: Math.round(total * 10) / 10 }), now(), now(), id);
   if (fs.existsSync(cover1)) savePoster(db.prepare('SELECT * FROM jobs WHERE id = ?').get(id), fs.readFileSync(cover1));
   notifyJob(id);
+}
+
+/**
+ * The speech of a reel as one small file, every part at its own second: `parts` = [{ ref, from, to, at }].
+ * Returns { file, seconds, done } — call done() when the file is not needed any more.
+ */
+export async function reelSpeech(user, parts) {
+  const bin = await findFfmpeg();
+  if (!bin) throw new UserError('NO_FFMPEG', 'На этом компьютере нет ffmpeg — он нужен, чтобы взять звук из клипов', 503);
+  if (!Array.isArray(parts) || !parts.length || parts.length > MAX_CLIPS) throw bad('Добавьте озвучку или клип с речью');
+  const args = [];
+  const f = [];
+  let seconds = 0;
+  for (const p of parts) {
+    if (!['video', 'audio'].includes(resolveRef(user, p?.ref).kind)) throw bad('Речь есть только в видео и аудио');
+    const file = await sourceFile(user, p.ref);
+    const info = await probe(bin, file);
+    const from = number(p.from, 0, 36000, 0);
+    const at = number(p.at, 0, MAX_TOTAL, 0);
+    const len = Math.min(number(p.to, 0, 36000, Infinity), info.seconds, from + MAX_TOTAL - at) - from;
+    if (!info.audio || !(len > 0.1)) continue;
+    const i = f.length;
+    args.push('-ss', String(from), '-t', len.toFixed(3), ...input(file));
+    f.push(`[${i}:a]aresample=16000,aformat=channel_layouts=mono,adelay=${Math.round(at * 1000)}:all=1[p${i}]`);
+    seconds = Math.max(seconds, at + len);
+  }
+  if (!f.length) throw bad('В выбранных файлах нет звука');
+  const dir = path.join(config.dataDir, 'reels', `speech-${crypto.randomUUID()}`);
+  const done = () => fs.rmSync(dir, { recursive: true, force: true });
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'speech.flac');
+    await run(bin, [...args, '-filter_complex', `${f.join(';')};${f.map((_, i) => `[p${i}]`).join('')}amix=inputs=${f.length}:normalize=0[a]`, '-map', '[a]', '-c:a', 'flac', '-y', file]);
+    return { file, seconds, done };
+  } catch (err) {
+    done();
+    throw err;
+  }
 }
 
 /** After a restart: nothing is being made any more. */

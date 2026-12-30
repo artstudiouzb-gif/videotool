@@ -167,3 +167,13 @@ test('a restart ends what was being made', opt, () => {
   reel.recoverInterrupted();
   assert.equal(db.prepare(`SELECT status FROM jobs WHERE id = 'x'`).get().status, 'failed');
 });
+
+test('a sound effect plays at its own second and only as long as asked', opt, async () => {
+  const job = await done((await call('POST', '/api/reels', { quality: '720P', clips: [{ ref: blue }], level: false, sounds: [{ ref: voice, at: 1, len: 0.5, volume: 100 }, { ref: voice, at: 50 }] })).data.job.id);
+  assert.equal(job.status, 'completed', job.error);
+  assert.ok(Math.abs(probe(job.id).seconds - 3) < 0.1);
+  const loud = (from) => Number(/mean_volume: (-?[\d.]+|-inf)/.exec(String(spawnSync(FF, ['-hide_banner', '-ss', String(from), '-t', '0.3', '-i', path.join(dataDir, 'videos', `${job.id}.mp4`), '-af', 'volumedetect', '-f', 'null', '-']).stderr))[1].replace('-inf', '-99'));
+  assert.ok(loud(1.05) > -40, String(loud(1.05)));
+  assert.ok(loud(0.4) < -60 && loud(1.8) < -60, `${loud(0.4)} ${loud(1.8)}`);
+  assert.equal(job.params.reel.sounds.length, 2);
+});
