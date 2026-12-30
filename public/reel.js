@@ -100,6 +100,13 @@ export function addClip(clip) {
   return r.clips.length;
 }
 
+/** A film from «Ролик из идеи»: a new project instead of the present one. ask() is called when that one has clips. */
+export function startReel(film, ask) {
+  if (load().clips.length && !ask()) return false;
+  store({ ...EMPTY, ...film, clips: film.clips.slice(0, MAX) });
+  return true;
+}
+
 /** «Изменить» on a finished reel: its project again. */
 export function openReel(job) {
   const p = job.params?.reel;

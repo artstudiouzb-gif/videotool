@@ -16,6 +16,7 @@ export function alternatives(user, row) {
   const key = crossKey(findModel(row.model) || { id: row.model, provider: row.provider, name: '' });
   if (!key) return [];
   const p = JSON.parse(row.params || '{}');
+  if (p.extend) return []; // only the service that made the video can add to it
   // The files must still be in the library: links of one service mean nothing to another.
   if (SLOTS.some((s) => (p[s]?.length || 0) !== (p.refs?.[s]?.length || 0))) return [];
   let files;

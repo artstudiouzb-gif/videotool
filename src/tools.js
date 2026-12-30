@@ -22,7 +22,7 @@ const priceOf = (credits) => {
   const s = moneySettings();
   return Math.ceil((credits * kieRate() * (1 + s.markupPercent / 100)) / s.roundTo) * s.roundTo;
 };
-const quote = (credits) => (credits == null ? null : { priceUzs: priceOf(credits), ...(config.personalMode ? { credits } : {}) });
+export const quote = (credits) => (credits == null ? null : { priceUzs: priceOf(credits), ...(config.personalMode ? { credits } : {}) });
 const off = () => new UserError('MODEL_UNAVAILABLE', 'Для этого нужен ключ kie.ai, а услуга должна быть в его прайсе');
 const price = (key) => (kie.enabled() ? kieToolPrice(key) : null);
 

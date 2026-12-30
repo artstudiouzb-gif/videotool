@@ -76,9 +76,11 @@ const TOOL_ROWS = {
   bg: (r) => /^recraft remove background,/i.test(r?.modelDescription),
   'upscale:2K': upscaleRow('2K'), 'upscale:4K': upscaleRow('4K'), 'upscale:8K': upscaleRow('8K'),
   sound: (r) => /^suno, generate sounds$/i.test(r?.modelDescription),
+  'extend:360P': (r) => /flash-1-2-extend, video, 360p$/i.test(r?.modelDescription),
+  'extend:720P': (r) => /flash-1-2-extend, video, 720p$/i.test(r?.modelDescription),
   speech: (r) => /^nemotron-3-5-transcribe,/i.test(r?.modelDescription) && /per minute/i.test(r?.creditUnit),
 };
-const TOOL_PRICES = { bg: 1, 'upscale:2K': 1.5, 'upscale:4K': 4, 'upscale:8K': 12, sound: 2.5, speech: 0.3 };
+const TOOL_PRICES = { bg: 1, 'upscale:2K': 1.5, 'upscale:4K': 4, 'upscale:8K': 12, sound: 2.5, speech: 0.3, 'extend:360P': 4, 'extend:720P': 9 };
 
 async function text(url) {
   const r = await fetch(url, { signal: AbortSignal.timeout(20000) });

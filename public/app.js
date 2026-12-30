@@ -8,7 +8,8 @@ import { promptConflicts, conflictsHtml, conflictLine, conflictText } from './pr
 // ------------------------------------------------------------------ i18n
 const I18N = {
   ru: {
-    'nav.studio': 'Видео', 'nav.photo': 'Фото', 'studio.motion': 'Как оживить фото:', 'studio.motionPh': 'Опишите движение: что происходит в кадре и как едет камера', 'studio.animated': 'Фото добавлено. Опишите движение и нажмите «Создать видео»', 'studio.animateNone': 'Сейчас нет видеомоделей, которые принимают фото', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'nav.reel': 'Монтаж', 'job.toReel': 'В ролик', 'job.toReelDone': 'Добавлено в «Монтаж»: клипов {n}', 'job.reelEdit': 'Изменить', 'job.reelWork': 'Собираем ролик…', 'job.reelFree': 'бесплатно', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
+    'nav.studio': 'Видео', 'nav.film': 'Из идеи', 'studio.heroes': 'Герои', 'studio.heroFull': 'Модель принимает до {n} фото, {h} не поместится', 'studio.heroFrames': 'Режим «первый и последний кадр» выключен: герои добавляются как референсы',
+    'job.extend': 'Продлить', 'ext.title': 'Продлить видео', 'ext.what': 'Что происходит дальше', 'ext.ph': 'Например: она поворачивается к камере и улыбается, камера медленно отъезжает', 'ext.add': 'Добавить секунд', 'ext.hint': 'Gemini Omni вернёт одно целое видео: {a} с + продолжение. Модель видит только конец ролика, поэтому назовите тех, кто должен появиться снова.', 'ext.go': 'Продлить · {p}', 'ext.or': 'Или другой моделью', 'ext.frame': 'Снять продолжение с последнего кадра', 'ext.frameHint': 'Откроется видеостудия: последний кадр станет первым кадром нового видео. Потом соедините оба в «Монтаже».', 'ext.frameFail': 'Не получилось взять последний кадр. Скачайте видео и попробуйте ещё раз', 'ext.started': 'Продление запущено', 'nav.photo': 'Фото', 'studio.motion': 'Как оживить фото:', 'studio.motionPh': 'Опишите движение: что происходит в кадре и как едет камера', 'studio.animated': 'Фото добавлено. Опишите движение и нажмите «Создать видео»', 'studio.animateNone': 'Сейчас нет видеомоделей, которые принимают фото', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'nav.reel': 'Монтаж', 'job.toReel': 'В ролик', 'job.toReelDone': 'Добавлено в «Монтаж»: клипов {n}', 'job.reelEdit': 'Изменить', 'job.reelWork': 'Собираем ролик…', 'job.reelFree': 'бесплатно', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
     'nav.notices': 'Уведомления', 'notices.title': 'Уведомления 888API', 'notices.subtitle': 'Новые модели, цены, технические работы и снятые каналы — как их пишет 888API (по-китайски). Видны только админу.', 'notices.refresh': 'Обновить', 'notices.empty': 'Уведомлений пока нет', 'notices.translate': 'Перевести в Google', 'notices.all': 'Все', 'notices.new': 'Новое', 'notices.k.new': 'Новинка', 'notices.k.price': 'Цена', 'notices.k.maintenance': 'Работы', 'notices.k.restored': 'Снова работает', 'notices.k.delisted': 'Снято', 'notices.k.info': 'Новость', 'notices.source': 'Источник: 888api.xin',
     'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
@@ -198,7 +199,8 @@ const I18N = {
     'led.type': 'Тип', 'led.model': 'Модель', 'led.money': 'Деньги', 'led.prompt': 'Промпт',
   },
   uz: {
-    'nav.studio': 'Video', 'nav.photo': 'Rasm', 'studio.motion': 'Rasmni qanday jonlantirish:', 'studio.motionPh': 'Harakatni yozing: kadrda nima bo‘ladi va kamera qanday yuradi', 'studio.animated': 'Rasm qo‘shildi. Harakatni yozing va «Video yaratish»ni bosing', 'studio.animateNone': 'Hozir rasm qabul qiladigan video modeli yo‘q', 'nav.canvas': 'Ijod maydoni', 'nav.voice': 'Ovoz', 'nav.reel': 'Montaj', 'job.toReel': "Rolikka", 'job.toReelDone': "«Montaj»ga qo'shildi: {n} ta klip", 'job.reelEdit': "O'zgartirish", 'job.reelWork': "Rolik yig'ilmoqda…", 'job.reelFree': 'bepul', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
+    'nav.studio': 'Video', 'nav.film': "G'oyadan", 'studio.heroes': 'Qahramonlar', 'studio.heroFull': "Model {n} tagacha rasm oladi, {h} sig'maydi", 'studio.heroFrames': "«Birinchi va oxirgi kadr» rejimi o'chirildi: qahramonlar referens sifatida qo'shiladi",
+    'job.extend': 'Davom ettirish', 'ext.title': 'Videoni davom ettirish', 'ext.what': "Keyin nima bo'ladi", 'ext.ph': 'Masalan: u kameraga burilib jilmayadi, kamera sekin uzoqlashadi', 'ext.add': "Necha soniya qo'shish", 'ext.hint': "Gemini Omni bitta yaxlit video qaytaradi: {a} s + davomi. Model faqat rolik oxirini ko'radi, shuning uchun yana ko'rinishi kerak bo'lganlarni ayting.", 'ext.go': 'Davom ettirish · {p}', 'ext.or': 'Yoki boshqa model bilan', 'ext.frame': 'Oxirgi kadrdan davomini olish', 'ext.frameHint': "Video studiya ochiladi: oxirgi kadr yangi videoning birinchi kadri bo'ladi. Keyin ikkalasini «Montaj»da birlashtiring.", 'ext.frameFail': "Oxirgi kadrni olib bo'lmadi. Videoni yuklab olib, qayta urinib ko'ring", 'ext.started': 'Davomi yaratilmoqda', 'nav.photo': 'Rasm', 'studio.motion': 'Rasmni qanday jonlantirish:', 'studio.motionPh': 'Harakatni yozing: kadrda nima bo‘ladi va kamera qanday yuradi', 'studio.animated': 'Rasm qo‘shildi. Harakatni yozing va «Video yaratish»ni bosing', 'studio.animateNone': 'Hozir rasm qabul qiladigan video modeli yo‘q', 'nav.canvas': 'Ijod maydoni', 'nav.voice': 'Ovoz', 'nav.reel': 'Montaj', 'job.toReel': "Rolikka", 'job.toReelDone': "«Montaj»ga qo'shildi: {n} ta klip", 'job.reelEdit': "O'zgartirish", 'job.reelWork': "Rolik yig'ilmoqda…", 'job.reelFree': 'bepul', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
     'nav.notices': 'Xabarnomalar', 'notices.title': '888API xabarnomalari', 'notices.subtitle': 'Yangi modellar, narxlar, texnik ishlar va olib tashlangan kanallar — 888API yozganidek (xitoy tilida). Faqat admin ko‘radi.', 'notices.refresh': 'Yangilash', 'notices.empty': 'Hozircha xabarnoma yo‘q', 'notices.translate': 'Google’da tarjima', 'notices.all': 'Hammasi', 'notices.new': 'Yangi', 'notices.k.new': 'Yangilik', 'notices.k.price': 'Narx', 'notices.k.maintenance': 'Texnik ishlar', 'notices.k.restored': 'Yana ishlaydi', 'notices.k.delisted': 'Olib tashlandi', 'notices.k.info': 'Xabar', 'notices.source': 'Manba: 888api.xin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
@@ -1257,7 +1259,8 @@ function jobCard(j) {
           <button class="btn btn-sm btn-ghost" data-dismiss="${j.id}">${t('job.dismiss')}</button>` : ''}
         ${isReel(j) && p.reel ? `<button class="btn btn-sm btn-ghost" data-reeledit="${j.id}">${t('job.reelEdit')}</button>` : ''}
         ${j.status === 'completed' && j.hasVideo ? `<button class="btn btn-sm btn-ghost" data-reeladd="${j.id}">${ic('film')}${t('job.toReel')}</button>` : ''}
-        ${ACTIVE.has(j.status) || isReel(j) ? '' : `<button class="btn btn-sm btn-ghost" data-repeat="${j.id}" title="${esc(t('job.editTitle'))}">${j.status === 'completed' ? `${ic('pen')}${t('job.edit')}` : t('job.repeat')}</button>`}
+        ${j.status === 'completed' && j.hasVideo && !isReel(j) ? `<button class="btn btn-sm btn-ghost" data-extend="${j.id}">${ic('clock')}${t('job.extend')}</button>` : ''}
+        ${ACTIVE.has(j.status) || isReel(j) || p.extend ? '' : `<button class="btn btn-sm btn-ghost" data-repeat="${j.id}" title="${esc(t('job.editTitle'))}">${j.status === 'completed' ? `${ic('pen')}${t('job.edit')}` : t('job.repeat')}</button>`}
         ${j.status === 'completed' && j.hasVideo && state.config?.providers?.['888'] ? `<button class="btn btn-sm btn-ghost" data-voice="${j.id}" title="${esc(t('job.voiceTitle'))}">${ic('mic')}${t('job.voice')}</button>` : ''}
         ${['completed', 'failed'].includes(j.status) ? `<button class="btn btn-sm btn-ghost" data-delete="${j.id}" title="${t('job.delete')}" style="margin-left:auto">✕</button>` : ''}
       </div>
@@ -1593,6 +1596,8 @@ document.addEventListener('click', async (e) => {
     }
     return;
   }
+  const ext = e.target.closest('[data-extend]');
+  if (ext) { const j = findJob(ext.dataset.extend); if (j) openExtend(j); return; }
   const voiceBtn = e.target.closest('[data-voice]');
   if (voiceBtn) {
     // Translate or voice this video on the «Озвучка» page.
@@ -2042,6 +2047,7 @@ function renderStudio() {
           </label>
           <div class="row wrap studio-lib-row">
             <button type="button" class="btn btn-sm btn-ghost" id="fromLibrary">${ic('folder')}${t('studio.fromLibrary')}</button>
+            ${m.maxImages ? `<button type="button" class="btn btn-sm btn-ghost" id="fromHeroes">${ic('user')}${t('studio.heroes')}</button>` : ''}
             <label class="studio-project" title="${esc(t('studio.projectHint'))}"><span class="dim small">${t('studio.project')}</span>
               <select class="select select-sm" id="projectSelect">${projectOptions()}</select></label>
           </div>
@@ -2267,6 +2273,7 @@ function bindStudio() {
     form.addEventListener('drop', (e) => { if (withFiles(e)) { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); } });
   }
   $('#fromLibrary')?.addEventListener('click', pickFromLibrary);
+  $('#fromHeroes')?.addEventListener('click', pickHeroes);
   $('#projectSelect')?.addEventListener('change', onProjectChange);
   // Folders can be made on the canvas too: read them again when the list is older than 30 s.
   if (state.user && Date.now() - (state.foldersAt || 0) > 30000) { state.foldersAt = Date.now(); loadFolders(); }
@@ -2344,6 +2351,130 @@ async function onProjectChange(e) {
 }
 
 /** Pick references from the media library kept on this server. */
+async function pickHeroes() {
+  const { openHeroes, heroText, dropHero } = await import('./heroes.js');
+  const has = (h) => h.refs.some((r) => state.refs.images.some((x) => x.ref === r));
+  openHeroes({ api, esc, toast, errText, openModal, closeModal, lang: () => lang }, {
+    picked: has,
+    toggle: (h) => {
+      const f = state.form;
+      const list = state.refs.images;
+      if (has(h)) {
+        const at = list.map((r, i) => (h.refs.includes(r.ref) ? i + 1 : 0)).filter(Boolean);
+        f.prompt = dropHero(f.prompt, at);
+        state.refs.images = list.filter((r) => !h.refs.includes(r.ref));
+      } else {
+        const m = currentModel();
+        if (framesOn()) { f.frames = false; toast(t('studio.heroFrames'), 'info', 7000); }
+        const room = m.maxImages - list.length;
+        if (room <= 0) return toast(t('studio.heroFull', { n: m.maxImages, h: h.name }), 'error');
+        const refs = h.refs.slice(0, room);
+        f.prompt = heroText(f.prompt, { ...h, refs }, list.length + 1);
+        for (const ref of refs) list.push({ ref, preview: refPreview(ref), mime: 'image/png', role: h.kind });
+      }
+      saveRefs();
+      normalizeForm();
+      renderStudio();
+    },
+  });
+}
+
+/** «Продлить»: by the service itself where it can, else a new video from the last frame. */
+async function openExtend(j) {
+  let o;
+  try {
+    o = await api('GET', `/api/jobs/${j.id}/extend`);
+  } catch (err) {
+    return toast(errText(err), 'error');
+  }
+  let secs = 5;
+  const n = o.native;
+  const body = openModal(`<h2>${t('ext.title')}</h2>
+    ${n ? `<div class="stack"><div><label class="label" for="extPrompt">${t('ext.what')}</label><textarea class="textarea" id="extPrompt" rows="4" maxlength="5000" placeholder="${t('ext.ph')}"></textarea></div>
+      <div><div class="label">${t('ext.add')}</div><div class="chips">${n.seconds.map((s) => `<button type="button" class="chip ${s === secs ? 'active' : ''}" data-extsec="${s}">${s}</button>`).join('')}</div></div>
+      <div class="dim small">${t('ext.hint', { a: n.from })}</div>
+      <button type="button" class="btn btn-primary" data-extgo></button><div class="label">${t('ext.or')}</div></div>` : ''}
+    <button type="button" class="btn ${n ? 'btn-ghost' : 'btn-primary'}" data-extframe>${ic('film')}${t('ext.frame')}</button>
+    <p class="dim small">${t('ext.frameHint')}</p>`);
+  const price = () => { if (n) $('[data-extgo]', body).textContent = t('ext.go', { p: `${PM() ? '≈ ' : ''}${sum(n.prices[secs])}` }); };
+  price();
+  body.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.extsec) {
+      secs = Number(b.dataset.extsec);
+      $$('[data-extsec]', body).forEach((x) => x.classList.toggle('active', x === b));
+      return price();
+    }
+    if ('extframe' in b.dataset) {
+      b.disabled = true;
+      try {
+        const file = await lastFrame(`/api/jobs/${j.id}/video`);
+        const r = await api('POST', '/api/uploads', file, { raw: true, headers: { 'Content-Type': 'image/png', 'X-File-Name': encodeURIComponent('last-frame.png') } });
+        closeModal();
+        animatePhoto({ assetId: r.ref.slice(2), ratio: j.params?.ratio, first: true });
+        if (state.route === 'studio') { renderStudio(); window.scrollTo({ top: 0, behavior: 'smooth' }); } // no hash change, no redraw
+      } catch (err) {
+        b.disabled = false;
+        toast(err.status ? errText(err) : t('ext.frameFail'), 'error', 8000);
+      }
+      return;
+    }
+    if (!('extgo' in b.dataset)) return;
+    const prompt = $('#extPrompt', body).value.trim();
+    if (!prompt) { $('#extPrompt', body).focus(); return toast(t('ext.what'), 'error'); }
+    b.disabled = true;
+    const send = (extra = {}) => createPaid(`/api/jobs/${j.id}/extend`, { prompt, seconds: secs, ...extra });
+    try {
+      let r;
+      try {
+        r = await send();
+      } catch (err) {
+        if (err.code !== 'OVER_BUDGET' || !confirm(t('pm.overBudget', { spent: sum(state.config.monthSpent?.uzs || 0), budget: sum(state.config.monthlyBudget) }))) throw err;
+        r = await send({ confirmOverBudget: true });
+      }
+      closeModal();
+      setBalance(r.balance);
+      state.jobs.unshift(r.job);
+      state.shownJob = null;
+      toast(r.job.status === 'failed' ? `${t('job.failed')}: ${r.job.error || ''}` : t('ext.started'), r.job.status === 'failed' ? 'error' : 'ok', 8000);
+      if (PM()) api('GET', '/api/me').then(setWalletsFrom).catch(() => {});
+      if (location.hash === '#/studio') renderStudio(); else location.hash = '#/studio';
+      schedulePoll();
+    } catch (err) {
+      b.disabled = false;
+      toast(errText(err), err.code === 'CANCELLED' ? 'info' : 'error');
+    }
+  });
+}
+
+/** The last picture of a video as a PNG file. */
+async function lastFrame(src) {
+  const v = document.createElement('video');
+  v.muted = true;
+  v.preload = 'auto';
+  v.src = src;
+  const on = (name) => new Promise((ok, no) => {
+    const timer = setTimeout(() => no(new Error('timeout')), 20000);
+    v.addEventListener(name, () => { clearTimeout(timer); ok(); }, { once: true });
+    v.addEventListener('error', () => { clearTimeout(timer); no(new Error('video')); }, { once: true });
+  });
+  try {
+    await on('loadeddata');
+    const seeked = on('seeked');
+    v.currentTime = Math.max(0, v.duration - 0.05);
+    await seeked;
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    return await new Promise((ok, no) => { c.toBlob((b) => (b ? ok(b) : no(new Error('frame'))), 'image/png'); });
+  } finally {
+    v.removeAttribute('src');
+    v.load();
+  }
+}
+
 async function pickFromLibrary() {
   const m = currentModel();
   if (!m) return;
@@ -4436,6 +4567,17 @@ async function renderPhoto() {
   });
 }
 
+async function renderFilm() {
+  if (!state.user) return renderNeedLogin();
+  const { mountFilm } = await import('./film.js');
+  if (state.route !== 'film') return;
+  routeCleanup = mountFilm($('#app'), {
+    api, createPaid, t, esc, sum, toast, errText, state, PM, setBalance, openModal, closeModal, picker: pickerCtx, works: channelWorks, loadModels,
+    lang: () => lang,
+    refreshMe: () => api('GET', '/api/me').then((me) => { setBalance(me.user.balance); setWalletsFrom(me); }).catch(() => {}),
+  });
+}
+
 // Ready movements for a still picture: a press puts the text into the description.
 const MOTIONS = {
   ru: [['Наезд камеры', 'Камера медленно наезжает на главный объект, лёгкое естественное движение в кадре'], ['Облёт', 'Камера плавно облетает объект по дуге, фон смещается с параллаксом'], ['Живой портрет', 'Человек едва заметно дышит, моргает и слегка поворачивает голову, волосы шевелит ветер'], ['Ожившая природа', 'Лёгкий ветер качает листву, облака медленно плывут, свет мягко меняется'], ['Показ товара', 'Товар медленно поворачивается, по поверхности скользит блик, фон остаётся спокойным']],
@@ -4443,12 +4585,15 @@ const MOTIONS = {
 };
 
 /** «Анимировать»: the video studio with this picture in it, as the first frame where the model can. */
-function animatePhoto({ assetId, ratio }) {
+function animatePhoto({ assetId, ratio, first = false }) {
   const f = state.form;
   state.refs = { images: [{ ref: `a:${assetId}`, preview: `/api/assets/${encodeURIComponent(assetId)}/file`, mime: 'image/png' }], videos: [], audios: [] };
   const m = currentModel();
-  if (!m?.maxImages) {
-    const can = state.models.filter((x) => x.maxImages && channelWorks(x) && x.resolutions.some(resOk));
+  // A continuation must start exactly from the picture: only some models can.
+  const starts = (x) => x.firstLast && channelWorks(x) && x.resolutions.some(resOk) && (x.ratios.includes(ratio) || x.ratios.includes('adaptive'));
+  const need = first && !m?.firstLast && state.models.some(starts);
+  if (!m?.maxImages || need) {
+    const can = state.models.filter((x) => (need ? starts(x) : x.maxImages) && channelWorks(x) && x.resolutions.some(resOk));
     if (!can.length) { state.refs.images = []; return toast(t('studio.animateNone'), 'error'); }
     f.model = can.sort((a, b) => priceFor(a, 5, a.resolutions.find(resOk)) - priceFor(b, 5, b.resolutions.find(resOk)))[0].id;
   }
@@ -4637,14 +4782,14 @@ function render() {
   const route = (location.hash.replace(/^#\/?/, '') || 'studio').split('?')[0];
   routeCleanup?.();
   routeCleanup = null;
-  state.route = ['studio', 'photo', 'canvas', 'voice', 'reel', 'videos', 'wallet', 'prices', 'admin', 'expenses', 'notices'].includes(route) ? route : 'studio';
+  state.route = ['studio', 'photo', 'film', 'canvas', 'voice', 'reel', 'videos', 'wallet', 'prices', 'admin', 'expenses', 'notices'].includes(route) ? route : 'studio';
   if (PM() && state.route === 'wallet') state.route = 'expenses';
   if (!PM() && state.route === 'expenses') state.route = 'wallet';
   $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === state.route));
   $('#tabMore')?.classList.toggle('active', ['voice', 'reel', 'prices', 'admin', 'notices'].includes(state.route));
   $('#tabMoreMenu')?.setAttribute('hidden', '');
   $('#tabMore')?.setAttribute('aria-expanded', 'false');
-  ({ studio: renderStudio, photo: renderPhoto, canvas: renderCanvas, voice: renderVoice, reel: renderReel, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses, notices: renderNotices })[state.route]();
+  ({ studio: renderStudio, photo: renderPhoto, film: renderFilm, canvas: renderCanvas, voice: renderVoice, reel: renderReel, videos: renderVideos, wallet: renderWallet, prices: renderPrices, admin: renderAdmin, expenses: renderExpenses, notices: renderNotices })[state.route]();
   schedulePoll();
 }
 
