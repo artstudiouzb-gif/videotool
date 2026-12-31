@@ -3,6 +3,8 @@
 // studio can let the app pick the channel ("auto"), and a task that failed on one channel can be sent
 // once more to another channel of the same line.
 
+import { UNCONFIRMED } from './stuck.js';
+
 /** Lines by the model name. `not` keeps out other models whose names look alike (Flash, Fast, Mini). */
 // A version («Magi 2») never takes in the next one («Magi 2.5»): they are different models.
 export const LINES = [
@@ -122,6 +124,7 @@ const NOT_RETRYABLE = [
   /reference_missing|REFERENCE_(ACCESS_DENIED|UNREADABLE)|素材无法读取|video_reference_unavailable/i,
   NO_MONEY,
   /copyright|版权|celebrit|名人/i,
+  UNCONFIRMED, // it may still be made: a second one would be paid twice
 ];
 
 /** True when sending the same request to another channel may well succeed. */

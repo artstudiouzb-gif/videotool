@@ -96,6 +96,9 @@ const I18N = {
     'models.loading': 'Загружаем модели…',
     'status.submitting': 'Отправка', 'status.queued': 'В очереди', 'status.in_progress': 'Генерация', 'status.completed': 'Готово',
     'status.failed': 'Ошибка', 'status.review': 'Проверка',
+    'stuck.title': 'Видео ждёт слишком долго.', 'stuck.unconfirmed': 'Сервис пока не подтвердил, что генерация началась.',
+    'stuck.wait': 'Не отправляйте его повторно: можно заплатить дважды. Программа сама проверяет статус, готовое видео появится здесь.',
+    'stuck.support': 'Напишите в поддержку сервиса, текст с номером задачи готов:', 'stuck.copy': 'Скопировать текст', 'stuck.copied': 'Текст скопирован: вставьте его в чат поддержки', 'stuck.show': 'Показать текст', 'stuck.copyFail': 'Браузер не дал скопировать: откройте «Показать текст» и скопируйте вручную',
     'job.waiting': 'Ждём очередь…', 'job.generating': 'Генерируем видео…', 'job.failed': 'Не получилось',
     'job.refunded': 'Деньги возвращены на баланс', 'job.review': '888API не прислал номер задачи, поэтому прогресс не виден. Ищем задачу в журнале 888API.',
     'job.check': 'Проверить в 888API', 'job.setTask': '# Указать номер', 'job.dismiss': 'Не создано',
@@ -287,6 +290,9 @@ const I18N = {
     'models.loading': 'Modellar yuklanmoqda…',
     'status.submitting': 'Yuborilmoqda', 'status.queued': 'Navbatda', 'status.in_progress': 'Generatsiya', 'status.completed': 'Tayyor',
     'status.failed': 'Xato', 'status.review': 'Tekshiruv',
+    'stuck.title': 'Video juda uzoq kutmoqda.', 'stuck.unconfirmed': 'Xizmat generatsiya boshlanganini hali tasdiqlamadi.',
+    'stuck.wait': "Uni qayta yubormang: ikki marta to'lashingiz mumkin. Dastur holatni o'zi tekshiradi, tayyor video shu yerda chiqadi.",
+    'stuck.support': "Xizmatning qo'llab-quvvatlash bo'limiga yozing, vazifa raqami bilan matn tayyor:", 'stuck.copy': 'Matnni nusxalash', 'stuck.copied': "Matn nusxalandi: uni qo'llab-quvvatlash chatiga qo'ying", 'stuck.show': "Matnni ko'rsatish", 'stuck.copyFail': "Brauzer nusxalashga ruxsat bermadi: «Matnni ko'rsatish»ni oching va qo'lda nusxalang",
     'job.waiting': 'Navbat kutilmoqda…', 'job.generating': 'Video yaratilmoqda…', 'job.failed': 'Muvaffaqiyatsiz',
     'job.refunded': 'Pul balansga qaytarildi', 'job.review': "888API vazifa raqamini yubormadi, shuning uchun jarayon ko'rinmaydi. Vazifani 888API jurnalidan qidiryapmiz.",
     'job.check': '888API da tekshirish', 'job.setTask': '# Raqamni kiritish', 'job.dismiss': 'Yaratilmadi',
@@ -1232,9 +1238,23 @@ async function copyText(text) {
   }
 }
 
+/** Changes when a waiting card has something new to say. */
+const noteKey = (j) => String(j.status === 'review' ? j.checkedAt || '' : j.stuck ? `stuck${j.stuck.unconfirmed ? '-u' : ''}` : '');
+
+/** Waiting far too long: do not send it again, and a ready message for the service's support. */
+function stuckBox(j) {
+  const s = j.stuck;
+  if (!s) return '';
+  return `<div class="job-stuck small"><b>${t('stuck.title')}</b> ${s.unconfirmed ? `${t('stuck.unconfirmed')} ` : ''}${t('stuck.wait')}
+    ${s.support ? `<div style="margin-top:8px">${t('stuck.support')}</div>
+      <button type="button" class="btn btn-sm btn-primary" style="margin-top:6px" data-stuckcopy="${esc(s.support)}">${ic('copy')}${t('stuck.copy')}</button>
+      <details class="err-orig"><summary>${t('stuck.show')}</summary><div class="stuck-text">${esc(s.support)}</div></details>` : ''}
+    ${s.original ? `<details class="err-orig"><summary>${t('job.errorOriginal')}</summary><div>${esc(s.original)}</div></details>` : ''}</div>`;
+}
+
 function jobCard(j) {
   const p = j.params || {};
-  return `<article class="job${tallJob(j) ? ' tall' : ''}" data-job="${j.id}" data-att="${j.attempts?.length || 0}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
+  return `<article class="job${tallJob(j) ? ' tall' : ''}" data-job="${j.id}" data-att="${j.attempts?.length || 0}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${noteKey(j)}" data-money="${j.money?.at || ''}">
     <div class="job-media" style="${aspectStyle(j)}">${jobMedia(j)}</div>
     <div class="job-body">
       <div class="row" style="justify-content:space-between">
@@ -1250,6 +1270,7 @@ function jobCard(j) {
         ${moneyTag(j)}
         ${attemptsTag(j)}
       </div>
+      ${stuckBox(j)}
       ${j.status === 'failed' ? `<div class="job-alt" data-alt="${j.id}">${altButtons(j.id)}</div>` : ''}
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1" download>${t('job.download')}</a>` : ''}
@@ -1406,7 +1427,7 @@ function updateJobCards() {
   for (const j of jobs) {
     const el = existing.get(j.id);
     const progressEl = $('.progress > i', el);
-    if (el.dataset.status !== `${j.status}${j.retryAt ? '-retry' : ''}` || el.dataset.att !== String(j.attempts?.length || 0) || el.dataset.money !== String(j.money?.at || '') || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
+    if (el.dataset.status !== `${j.status}${j.retryAt ? '-retry' : ''}` || el.dataset.att !== String(j.attempts?.length || 0) || el.dataset.money !== String(j.money?.at || '') || el.dataset.note !== noteKey(j)) {
       el.outerHTML = jobCard(j);
       continue;
     }
@@ -1636,6 +1657,12 @@ document.addEventListener('click', async (e) => {
   if (copy) {
     const ok = await copyText(copy.dataset.copyprompt);
     toast(t(ok ? 'job.copied' : 'job.copyFail'), ok ? 'ok' : 'error');
+    return;
+  }
+  const stuck = e.target.closest('[data-stuckcopy]');
+  if (stuck) {
+    const ok = await copyText(stuck.dataset.stuckcopy);
+    toast(t(ok ? 'stuck.copied' : 'stuck.copyFail'), ok ? 'ok' : 'error');
     return;
   }
   const rep = e.target.closest('[data-repeat]');
