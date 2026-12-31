@@ -1,8 +1,13 @@
 // 888API notices (https://888api.xin/rankings?view=notices): new channels, price changes, maintenance,
-// channels taken off sale. Kept as 888API writes them (in Chinese): translating them would cost money
-// on the 888API balance. Shown to admins only: a resold copy's clients have no business seeing the
-// supplier and its prices in yuan.
+// channels taken off sale. Shown to admins only: a resold copy's clients have no business seeing the
+// supplier and its prices in yuan. They come in Chinese; the Russian and Uzbek texts are made outside
+// the program, by the owner's scheduled Claude task (scripts/noticeTranslations.js), and picked up here
+// as a file, so nothing is spent on the 888API balance. Without a translation the original is shown.
+import { config } from './config.js';
 import { db, now, getSetting, setSetting } from './db.js';
+import { KEEP, noticeHash, parseNotices, translationProblem } from './noticeParse.js';
+
+export { KEEP, heldModels, noticeKind, parseNotices } from './noticeParse.js';
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS notices (
@@ -14,87 +19,15 @@ CREATE TABLE IF NOT EXISTS notices (
   created_at    INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS notices_published ON notices(published_at DESC);
+CREATE TABLE IF NOT EXISTS notice_translations (
+  id       TEXT PRIMARY KEY,
+  hash     TEXT NOT NULL,
+  title_ru TEXT NOT NULL,
+  body_ru  TEXT NOT NULL,
+  title_uz TEXT NOT NULL,
+  body_uz  TEXT NOT NULL
+);
 `);
-
-/** How many of the newest notices are listed. */
-export const KEEP = 40;
-
-const decode = (s) =>
-  s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, '&');
-
-/** «发布于 2026-12-21 19:27» is Beijing time (UTC+8). */
-function beijingTime(text) {
-  const m = /(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/.exec(text);
-  if (!m) return null;
-  return Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 8, +m[5]) / 1000);
-}
-
-/** What kind of news it is, from the Chinese wording: removed, maintenance, back, price, new. */
-export function noticeKind(text) {
-  if (/下架|停售|下线|退役/.test(text)) return 'delisted';
-  if (/恢复|已修复|重新上线|重新开放/.test(text)) return 'restored';
-  if (/维护|暂停|故障|异常/.test(text)) return 'maintenance';
-  if (/调价|涨价|降价|价格调整|改价|售价调整|计费调整/.test(text)) return 'price';
-  if (/新增|上线|上架|上新|发布|推出/.test(text)) return 'new';
-  return 'info';
-}
-
-/** The notices page HTML → [{id, publishedAt, title, body, kind}], newest first as 888API lists them. */
-export function parseNotices(html) {
-  if (typeof html !== 'string') return [];
-  const out = [];
-  const parts = html.split(/(?=<div data-notice=")/);
-  for (const part of parts) {
-    const idm = /^<div data-notice="([^"]+)"/.exec(part);
-    if (!idm) continue;
-    const id = idm[1].slice(0, 120);
-    // The «stable models» list is long and already used for the studio's ratings: not a news item.
-    if (/recommendation/i.test(id)) continue;
-    const titleHtml = /<strong>([\s\S]*?)<\/strong>/.exec(part)?.[1] || '';
-    const title = decode(titleHtml.replace(/<[^>]+>/g, '')).replace(/^【|】$/g, '').trim();
-    let text = part
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/(p|div|li)>/gi, '\n')
-      .replace(/<strong>[\s\S]*?<\/strong>\s*[:：]?/, '')
-      .replace(/<[^>]+>/g, '');
-    text = decode(text);
-    const publishedAt = beijingTime(text);
-    const body = text
-      .replace(/发布于\s*\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/, '')
-      .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
-      .slice(0, 3000);
-    if (!publishedAt || (!title && !body)) continue;
-    const kind = noticeKind(title);
-    out.push({ id, publishedAt, title: title.slice(0, 300), body, kind: kind !== 'info' ? kind : noticeKind(body) });
-  }
-  return out;
-}
-
-const HOLD = /暂缓(?:提交|下单|使用|调用)/;
-const BACK = /恢复|已修复|重新上线|重新开放/;
-const HOLD_DAYS = 14;
-
-/**
- * Models 888API asks to hold off («MF-B-MuseVideo2 近期提交异常，请暂缓提交») though they stay on sale:
- * Map id → when it asked. A later notice that the model is back lifts it; so do two weeks.
- */
-export function heldModels(list, t = Math.floor(Date.now() / 1000)) {
-  const out = new Map();
-  for (const n of [...list].sort((a, b) => a.publishedAt - b.publishedAt)) {
-    for (const s of `${n.title}\n${n.body}`.split(/[。；;\n]/)) {
-      const hold = HOLD.test(s);
-      if (!hold && !BACK.test(s)) continue;
-      // A restored model may be named in the title or the list below it: the whole notice counts then.
-      for (const [id] of (hold ? s : `${n.title}\n${n.body}`).matchAll(/[A-Za-z][\w.-]*\d[\w.-]*/g)) {
-        if (hold) out.set(id.toLowerCase(), n.publishedAt);
-        else if (!HOLD.test(n.body)) out.delete(id.toLowerCase());
-      }
-    }
-  }
-  for (const [id, at] of out) if (t - at > HOLD_DAYS * 86400) out.delete(id);
-  return out;
-}
 
 /** Store the notices we have not seen yet; returns how many were new. */
 export function storeNotices(list) {
@@ -120,14 +53,50 @@ export function sync(html) {
   return storeNotices(list);
 }
 
+/** The translations file → the texts that fit a stored notice word for word; returns how many were taken. */
+export function storeTranslations(data) {
+  const items = data && typeof data === 'object' && data.items && typeof data.items === 'object' ? data.items : {};
+  const find = db.prepare('SELECT title, body FROM notices WHERE id = ?');
+  const ins = db.prepare(
+    `INSERT INTO notice_translations(id, hash, title_ru, body_ru, title_uz, body_uz) VALUES(?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET hash = excluded.hash, title_ru = excluded.title_ru, body_ru = excluded.body_ru,
+       title_uz = excluded.title_uz, body_uz = excluded.body_uz`,
+  );
+  let taken = 0;
+  for (const [id, x] of Object.entries(items)) {
+    const n = find.get(id);
+    if (!n || x?.hash !== noticeHash(n) || translationProblem(n, x.ru) || translationProblem(n, x.uz)) continue;
+    ins.run(id, x.hash, x.ru.title, x.ru.body, x.uz.title, x.uz.body);
+    taken++;
+  }
+  return taken;
+}
+
+/** Pick up the translations file. Never throws: without it the notices stay in Chinese. */
+export async function fetchTranslations() {
+  if (!config.noticesTranslationsUrl) return 0;
+  try {
+    const res = await fetch(config.noticesTranslationsUrl, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return storeTranslations(await res.json());
+  } catch (err) {
+    console.warn('[notices] no translations:', err.message);
+    return 0;
+  }
+}
+
 const seenKey = (userId) => `notices_seen_${userId}`;
 /** Before the first visit only the last three days count as unread, not the whole archive. */
 const seenAt = (userId) => Number(getSetting(seenKey(userId), 0)) || now() - 3 * 86400;
 
-/** The newest notices and how many are unread. */
+/** The newest notices with their translations (null = not translated yet) and how many are unread. */
 export function listNotices(userId) {
   const seen = seenAt(userId);
-  const rows = db.prepare('SELECT * FROM notices ORDER BY published_at DESC LIMIT ?').all(KEEP);
+  const rows = db.prepare(
+    `SELECT n.*, t.hash, t.title_ru, t.body_ru, t.title_uz, t.body_uz
+     FROM notices n LEFT JOIN notice_translations t ON t.id = n.id ORDER BY n.published_at DESC LIMIT ?`,
+  ).all(KEEP);
+  const translated = (r) => r.hash === noticeHash(r);
   return {
     seenAt: seen,
     unread: rows.filter((r) => r.published_at > seen).length,
@@ -137,6 +106,8 @@ export function listNotices(userId) {
       kind: r.kind,
       title: r.title,
       body: r.body,
+      ru: translated(r) ? { title: r.title_ru, body: r.body_ru } : null,
+      uz: translated(r) ? { title: r.title_uz, body: r.body_uz } : null,
       unread: r.published_at > seen,
     })),
   };

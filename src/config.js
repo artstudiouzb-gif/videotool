@@ -59,6 +59,10 @@ export const config = {
     google: (process.env.GOOGLE_AI_API_BASE || 'https://generativelanguage.googleapis.com/v1beta/openai').replace(/\/+$/, ''),
   },
 
+  // Russian and Uzbek texts of the 888API notices (src/notices.js). Off when the API address is changed (tests) or empty.
+  noticesTranslationsUrl: process.env.NOTICES_TRANSLATIONS_URL ?? (process.env.API_BASE && !/888api\.xin/.test(process.env.API_BASE) ? ''
+    : 'https://raw.githubusercontent.com/artstudiouzb-gif/videotool/refs/heads/claude/notices/translations.json'),
+
   // Fallback rate when there are no kie.ai top-ups recorded and the CBU rate is unavailable.
   usdUzsRate: num(process.env.USD_UZS_RATE, 12800),
 

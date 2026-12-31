@@ -1101,6 +1101,7 @@ body.signed-out .nav, body.signed-out .tabbar, body.signed-out #loginBtn { displ
 .ncard h3 { margin: 0 0 6px; font-size: 16px; line-height: 1.35; }
 .ncard-body { white-space: pre-line; color: var(--muted); font-size: 14px; line-height: 1.55; }
 .ncard > a { display: inline-block; margin-top: 10px; }
+.ncard-orig { margin-top: 10px; }
 /* Phones: the tab bar's «Ещё» carries the count; the top bar has no room for the bell. */
 .tab-more-btn { position: relative; }
 .bell-badge.tab-badge { top: 0; right: calc(50% - 22px); }
