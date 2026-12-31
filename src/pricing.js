@@ -13,7 +13,7 @@ import { brioiImageTiers, brioiRates } from './autoBrioi.js';
 import * as brioi from './brioi.js';
 import { BRIOI_VIDEO_MODELS, BRIOI_IMAGE_MODELS } from './brioiCatalog.js';
 import * as rules from './specRules.js';
-import { heldModels, parseNotices } from './notices.js';
+import { heldModels, parseNotices } from './noticeParse.js';
 
 /** 888API marks a model it stopped taking tasks for in its description: maintenance, paused, removed. */
 const OFF_SALE = /维护|暂停提供|暂停接收|下架/;
@@ -447,7 +447,7 @@ export async function refreshPricing(force = false) {
 }
 
 const noticeListeners = [];
-/** Called with the notices page HTML each time it is fetched (src/notices.js stores and translates it). */
+/** Called with the notices page HTML each time it is fetched (src/notices.js stores it). */
 export const onNotice = (fn) => noticeListeners.push(fn);
 
 /** 888API publishes a list of stable models (24 h success rate) in its notices; picked up every 30 min. */

@@ -1,6 +1,8 @@
 // Errors of 888API (and the other services) put in plain Russian. 888API answers mostly in Chinese,
 // sometimes wrapped in JSON with a code; the original text and the request id are kept for support.
 
+import { UNCONFIRMED } from './stuck.js';
+
 const CJK = /[㐀-鿿]/;
 
 // Most specific first. `code` matches the error code, `re` the text (code or message).
@@ -16,6 +18,7 @@ const RULES = [
   { re: /token quota is not enough|余额不足|额度不足|insufficient (balance|quota)/i, text: 'На балансе сервиса не хватает денег. Пополните его.' },
   { re: /请求过于频繁|too many requests|rate limit/i, text: 'Слишком много запросов подряд. Подождите минуту и повторите.' },
   { re: /prompt must contain|提示词.{0,8}(过长|超过|最多)/i, text: 'Описание слишком длинное для этой модели. Сократите его.' },
+  { re: UNCONFIRMED, text: 'Сервис не подтвердил, что генерация началась. Не отправляйте это видео повторно: сначала уточните в поддержке по номеру задачи, иначе можно заплатить дважды.' },
   { re: /审核|敏感|违规|违禁|内容安全|不合规|moderation|content policy|safety/i, text: 'Описание или референс не прошли модерацию сервиса. Измените текст или картинку.' },
   { re: /真人|人脸|\bface\b/i, text: 'Модель не принимает реальных людей на референсах. Возьмите другую модель (с меткой «люди») или другой референс.' },
   { re: /请求参数不符合要求|参数(错误|无效|不合法)|invalid (param|argument|request)/i, text: 'Сервис не принял параметры запроса и не уточнил, какой именно. Попробуйте другую длительность, формат кадра или другой референс; если повторится — другую модель.' },

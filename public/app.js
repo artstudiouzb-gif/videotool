@@ -10,7 +10,7 @@ const I18N = {
   ru: {
     'nav.studio': 'Видео', 'nav.film': 'Из идеи', 'studio.heroes': 'Герои', 'studio.heroFull': 'Модель принимает до {n} фото, {h} не поместится', 'studio.heroFrames': 'Режим «первый и последний кадр» выключен: герои добавляются как референсы',
     'job.extend': 'Продлить', 'ext.title': 'Продлить видео', 'ext.what': 'Что происходит дальше', 'ext.ph': 'Например: она поворачивается к камере и улыбается, камера медленно отъезжает', 'ext.add': 'Добавить секунд', 'ext.hint': 'Gemini Omni вернёт одно целое видео: {a} с + продолжение. Модель видит только конец ролика, поэтому назовите тех, кто должен появиться снова.', 'ext.go': 'Продлить · {p}', 'ext.or': 'Или другой моделью', 'ext.frame': 'Снять продолжение с последнего кадра', 'ext.frameHint': 'Откроется видеостудия: последний кадр станет первым кадром нового видео. Потом соедините оба в «Монтаже».', 'ext.frameFail': 'Не получилось взять последний кадр. Скачайте видео и попробуйте ещё раз', 'ext.started': 'Продление запущено', 'nav.photo': 'Фото', 'studio.motion': 'Как оживить фото:', 'studio.motionPh': 'Опишите движение: что происходит в кадре и как едет камера', 'studio.animated': 'Фото добавлено. Опишите движение и нажмите «Создать видео»', 'studio.animateNone': 'Сейчас нет видеомоделей, которые принимают фото', 'nav.canvas': 'Холст', 'nav.voice': 'Озвучка', 'nav.reel': 'Монтаж', 'job.toReel': 'В ролик', 'job.toReelDone': 'Добавлено в «Монтаж»: клипов {n}', 'job.reelEdit': 'Изменить', 'job.reelWork': 'Собираем ролик…', 'job.reelFree': 'бесплатно', 'job.voice': 'Озвучить', 'job.voiceTitle': 'Перевести речь на другой язык или озвучить другим голосом', 'nav.videos': 'Мои видео', 'nav.wallet': 'Кошелёк', 'nav.more': 'Ещё', 'nav.prices': 'Цены', 'nav.admin': 'Админ',
-    'nav.notices': 'Уведомления', 'notices.title': 'Уведомления 888API', 'notices.subtitle': 'Новые модели, цены, технические работы и снятые каналы — как их пишет 888API (по-китайски). Видны только админу.', 'notices.refresh': 'Обновить', 'notices.empty': 'Уведомлений пока нет', 'notices.translate': 'Перевести в Google', 'notices.all': 'Все', 'notices.new': 'Новое', 'notices.k.new': 'Новинка', 'notices.k.price': 'Цена', 'notices.k.maintenance': 'Работы', 'notices.k.restored': 'Снова работает', 'notices.k.delisted': 'Снято', 'notices.k.info': 'Новость', 'notices.source': 'Источник: 888api.xin',
+    'nav.notices': 'Уведомления', 'notices.title': 'Уведомления 888API', 'notices.subtitle': 'Новые модели, цены, технические работы и снятые каналы. Перевод появляется в течение нескольких часов, до этого виден оригинал. Видны только админу.', 'notices.refresh': 'Обновить', 'notices.empty': 'Уведомлений пока нет', 'notices.translate': 'Перевести в Google', 'notices.original': 'Оригинал', 'notices.back': 'Перевод', 'notices.pending': 'Перевода пока нет', 'notices.all': 'Все', 'notices.new': 'Новое', 'notices.k.new': 'Новинка', 'notices.k.price': 'Цена', 'notices.k.maintenance': 'Работы', 'notices.k.restored': 'Снова работает', 'notices.k.delisted': 'Снято', 'notices.k.info': 'Новость', 'notices.source': 'Все уведомления на 888api.xin',
     'auth.login': 'Войти', 'auth.register': 'Регистрация', 'auth.loginField': 'Телефон или e-mail', 'auth.password': 'Пароль',
     'auth.name': 'Имя (необязательно)', 'auth.submitLogin': 'Войти', 'auth.submitRegister': 'Создать аккаунт',
     'auth.welcome': 'Добро пожаловать', 'auth.subtitle': 'Войдите, чтобы создавать видео и пополнять баланс.',
@@ -96,6 +96,9 @@ const I18N = {
     'models.loading': 'Загружаем модели…',
     'status.submitting': 'Отправка', 'status.queued': 'В очереди', 'status.in_progress': 'Генерация', 'status.completed': 'Готово',
     'status.failed': 'Ошибка', 'status.review': 'Проверка',
+    'stuck.title': 'Видео ждёт слишком долго.', 'stuck.unconfirmed': 'Сервис пока не подтвердил, что генерация началась.',
+    'stuck.wait': 'Не отправляйте его повторно: можно заплатить дважды. Программа сама проверяет статус, готовое видео появится здесь.',
+    'stuck.support': 'Напишите в поддержку сервиса, текст с номером задачи готов:', 'stuck.copy': 'Скопировать текст', 'stuck.copied': 'Текст скопирован: вставьте его в чат поддержки', 'stuck.show': 'Показать текст', 'stuck.page': 'Контакты поддержки 888API', 'stuck.contact': 'WeChat: QR-код на странице контактов. Или группа QQ {qq}. Пишите администратору группы в личные сообщения, ключ и пароль не отправляйте.', 'stuck.copyFail': 'Браузер не дал скопировать: откройте «Показать текст» и скопируйте вручную',
     'job.waiting': 'Ждём очередь…', 'job.generating': 'Генерируем видео…', 'job.failed': 'Не получилось',
     'job.refunded': 'Деньги возвращены на баланс', 'job.review': '888API не прислал номер задачи, поэтому прогресс не виден. Ищем задачу в журнале 888API.',
     'job.check': 'Проверить в 888API', 'job.setTask': '# Указать номер', 'job.dismiss': 'Не создано',
@@ -201,7 +204,7 @@ const I18N = {
   uz: {
     'nav.studio': 'Video', 'nav.film': "G'oyadan", 'studio.heroes': 'Qahramonlar', 'studio.heroFull': "Model {n} tagacha rasm oladi, {h} sig'maydi", 'studio.heroFrames': "«Birinchi va oxirgi kadr» rejimi o'chirildi: qahramonlar referens sifatida qo'shiladi",
     'job.extend': 'Davom ettirish', 'ext.title': 'Videoni davom ettirish', 'ext.what': "Keyin nima bo'ladi", 'ext.ph': 'Masalan: u kameraga burilib jilmayadi, kamera sekin uzoqlashadi', 'ext.add': "Necha soniya qo'shish", 'ext.hint': "Gemini Omni bitta yaxlit video qaytaradi: {a} s + davomi. Model faqat rolik oxirini ko'radi, shuning uchun yana ko'rinishi kerak bo'lganlarni ayting.", 'ext.go': 'Davom ettirish · {p}', 'ext.or': 'Yoki boshqa model bilan', 'ext.frame': 'Oxirgi kadrdan davomini olish', 'ext.frameHint': "Video studiya ochiladi: oxirgi kadr yangi videoning birinchi kadri bo'ladi. Keyin ikkalasini «Montaj»da birlashtiring.", 'ext.frameFail': "Oxirgi kadrni olib bo'lmadi. Videoni yuklab olib, qayta urinib ko'ring", 'ext.started': 'Davomi yaratilmoqda', 'nav.photo': 'Rasm', 'studio.motion': 'Rasmni qanday jonlantirish:', 'studio.motionPh': 'Harakatni yozing: kadrda nima bo‘ladi va kamera qanday yuradi', 'studio.animated': 'Rasm qo‘shildi. Harakatni yozing va «Video yaratish»ni bosing', 'studio.animateNone': 'Hozir rasm qabul qiladigan video modeli yo‘q', 'nav.canvas': 'Ijod maydoni', 'nav.voice': 'Ovoz', 'nav.reel': 'Montaj', 'job.toReel': "Rolikka", 'job.toReelDone': "«Montaj»ga qo'shildi: {n} ta klip", 'job.reelEdit': "O'zgartirish", 'job.reelWork': "Rolik yig'ilmoqda…", 'job.reelFree': 'bepul', 'job.voice': 'Ovozlash', 'job.voiceTitle': 'Nutqni boshqa tilga tarjima qilish yoki boshqa ovozda aytish', 'nav.videos': 'Videolarim', 'nav.wallet': 'Hamyon', 'nav.more': 'Yana', 'nav.prices': 'Narxlar', 'nav.admin': 'Admin',
-    'nav.notices': 'Xabarnomalar', 'notices.title': '888API xabarnomalari', 'notices.subtitle': 'Yangi modellar, narxlar, texnik ishlar va olib tashlangan kanallar — 888API yozganidek (xitoy tilida). Faqat admin ko‘radi.', 'notices.refresh': 'Yangilash', 'notices.empty': 'Hozircha xabarnoma yo‘q', 'notices.translate': 'Google’da tarjima', 'notices.all': 'Hammasi', 'notices.new': 'Yangi', 'notices.k.new': 'Yangilik', 'notices.k.price': 'Narx', 'notices.k.maintenance': 'Texnik ishlar', 'notices.k.restored': 'Yana ishlaydi', 'notices.k.delisted': 'Olib tashlandi', 'notices.k.info': 'Xabar', 'notices.source': 'Manba: 888api.xin',
+    'nav.notices': 'Xabarnomalar', 'notices.title': '888API xabarnomalari', 'notices.subtitle': 'Yangi modellar, narxlar, texnik ishlar va olib tashlangan kanallar. Tarjima bir necha soat ichida chiqadi, ungacha asl matn ko‘rinadi. Faqat admin ko‘radi.', 'notices.refresh': 'Yangilash', 'notices.empty': 'Hozircha xabarnoma yo‘q', 'notices.translate': 'Google’da tarjima', 'notices.original': 'Asl matn', 'notices.back': 'Tarjima', 'notices.pending': 'Tarjima hali yo‘q', 'notices.all': 'Hammasi', 'notices.new': 'Yangi', 'notices.k.new': 'Yangilik', 'notices.k.price': 'Narx', 'notices.k.maintenance': 'Texnik ishlar', 'notices.k.restored': 'Yana ishlaydi', 'notices.k.delisted': 'Olib tashlandi', 'notices.k.info': 'Xabar', 'notices.source': 'Barcha xabarnomalar: 888api.xin',
     'auth.login': 'Kirish', 'auth.register': "Ro'yxatdan o'tish", 'auth.loginField': 'Telefon yoki e-mail', 'auth.password': 'Parol',
     'auth.name': 'Ism (ixtiyoriy)', 'auth.submitLogin': 'Kirish', 'auth.submitRegister': 'Akkaunt yaratish',
     'auth.welcome': 'Xush kelibsiz', 'auth.subtitle': "Video yaratish va balansni to'ldirish uchun kiring.",
@@ -287,6 +290,9 @@ const I18N = {
     'models.loading': 'Modellar yuklanmoqda…',
     'status.submitting': 'Yuborilmoqda', 'status.queued': 'Navbatda', 'status.in_progress': 'Generatsiya', 'status.completed': 'Tayyor',
     'status.failed': 'Xato', 'status.review': 'Tekshiruv',
+    'stuck.title': 'Video juda uzoq kutmoqda.', 'stuck.unconfirmed': 'Xizmat generatsiya boshlanganini hali tasdiqlamadi.',
+    'stuck.wait': "Uni qayta yubormang: ikki marta to'lashingiz mumkin. Dastur holatni o'zi tekshiradi, tayyor video shu yerda chiqadi.",
+    'stuck.support': "Xizmatning qo'llab-quvvatlash bo'limiga yozing, vazifa raqami bilan matn tayyor:", 'stuck.copy': 'Matnni nusxalash', 'stuck.copied': "Matn nusxalandi: uni qo'llab-quvvatlash chatiga qo'ying", 'stuck.show': "Matnni ko'rsatish", 'stuck.page': "888API qo'llab-quvvatlash kontaktlari", 'stuck.contact': "WeChat: QR-kod kontaktlar sahifasida. Yoki QQ guruhi {qq}. Guruh administratoriga shaxsiy xabar yozing, kalit va parolni yubormang.", 'stuck.copyFail': "Brauzer nusxalashga ruxsat bermadi: «Matnni ko'rsatish»ni oching va qo'lda nusxalang",
     'job.waiting': 'Navbat kutilmoqda…', 'job.generating': 'Video yaratilmoqda…', 'job.failed': 'Muvaffaqiyatsiz',
     'job.refunded': 'Pul balansga qaytarildi', 'job.review': "888API vazifa raqamini yubormadi, shuning uchun jarayon ko'rinmaydi. Vazifani 888API jurnalidan qidiryapmiz.",
     'job.check': '888API da tekshirish', 'job.setTask': '# Raqamni kiritish', 'job.dismiss': 'Yaratilmadi',
@@ -1232,9 +1238,25 @@ async function copyText(text) {
   }
 }
 
+/** Changes when a waiting card has something new to say. */
+const noteKey = (j) => String(j.status === 'review' ? j.checkedAt || '' : j.stuck ? `stuck${j.stuck.unconfirmed ? '-u' : ''}` : '');
+
+/** Waiting far too long: do not send it again, and a ready message for the service's support. */
+function stuckBox(j) {
+  const s = j.stuck;
+  if (!s) return '';
+  return `<div class="job-stuck small"><b>${t('stuck.title')}</b> ${s.unconfirmed ? `${t('stuck.unconfirmed')} ` : ''}${t('stuck.wait')}
+    ${s.support ? `<div style="margin-top:8px">${t('stuck.support')}</div>
+      <button type="button" class="btn btn-sm btn-primary" style="margin-top:6px" data-stuckcopy="${esc(s.support)}">${ic('copy')}${t('stuck.copy')}</button>
+      ${s.contact ? `<a class="btn btn-sm btn-ghost" style="margin-top:6px" href="${esc(s.contact.url)}" target="_blank" rel="noopener">${t('stuck.page')}</a>
+        <div class="dim" style="margin-top:6px">${t('stuck.contact', { qq: esc(s.contact.qq) })}</div>` : ''}
+      <details class="err-orig"><summary>${t('stuck.show')}</summary><div class="stuck-text">${esc(s.support)}</div></details>` : ''}
+    ${s.original ? `<details class="err-orig"><summary>${t('job.errorOriginal')}</summary><div>${esc(s.original)}</div></details>` : ''}</div>`;
+}
+
 function jobCard(j) {
   const p = j.params || {};
-  return `<article class="job${tallJob(j) ? ' tall' : ''}" data-job="${j.id}" data-att="${j.attempts?.length || 0}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${j.status === 'review' ? j.checkedAt || '' : ''}" data-money="${j.money?.at || ''}">
+  return `<article class="job${tallJob(j) ? ' tall' : ''}" data-job="${j.id}" data-att="${j.attempts?.length || 0}" data-status="${j.status}${j.retryAt ? '-retry' : ''}" data-note="${noteKey(j)}" data-money="${j.money?.at || ''}">
     <div class="job-media" style="${aspectStyle(j)}">${jobMedia(j)}</div>
     <div class="job-body">
       <div class="row" style="justify-content:space-between">
@@ -1250,6 +1272,7 @@ function jobCard(j) {
         ${moneyTag(j)}
         ${attemptsTag(j)}
       </div>
+      ${stuckBox(j)}
       ${j.status === 'failed' ? `<div class="job-alt" data-alt="${j.id}">${altButtons(j.id)}</div>` : ''}
       <div class="job-actions">
         ${j.status === 'completed' && j.hasVideo ? `<a class="btn btn-sm btn-primary" href="/api/jobs/${j.id}/video?download=1" download>${t('job.download')}</a>` : ''}
@@ -1406,7 +1429,7 @@ function updateJobCards() {
   for (const j of jobs) {
     const el = existing.get(j.id);
     const progressEl = $('.progress > i', el);
-    if (el.dataset.status !== `${j.status}${j.retryAt ? '-retry' : ''}` || el.dataset.att !== String(j.attempts?.length || 0) || el.dataset.money !== String(j.money?.at || '') || (j.status === 'review' && el.dataset.note !== String(j.checkedAt || ''))) {
+    if (el.dataset.status !== `${j.status}${j.retryAt ? '-retry' : ''}` || el.dataset.att !== String(j.attempts?.length || 0) || el.dataset.money !== String(j.money?.at || '') || el.dataset.note !== noteKey(j)) {
       el.outerHTML = jobCard(j);
       continue;
     }
@@ -1636,6 +1659,12 @@ document.addEventListener('click', async (e) => {
   if (copy) {
     const ok = await copyText(copy.dataset.copyprompt);
     toast(t(ok ? 'job.copied' : 'job.copyFail'), ok ? 'ok' : 'error');
+    return;
+  }
+  const stuck = e.target.closest('[data-stuckcopy]');
+  if (stuck) {
+    const ok = await copyText(stuck.dataset.stuckcopy);
+    toast(t(ok ? 'stuck.copied' : 'stuck.copyFail'), ok ? 'ok' : 'error');
     return;
   }
   const rep = e.target.closest('[data-repeat]');
@@ -4731,13 +4760,21 @@ async function renderNotices() {
     <p class="dim small" style="margin-top:18px"><a href="https://888api.xin/rankings?view=notices" target="_blank" rel="noopener">${t('notices.source')}</a></p>`;
   let data = null;
   let alive = true;
+  const originals = new Set(); // notices switched to the Chinese text
   const onClick = (e) => {
     const k = e.target.closest('[data-nkind]');
     if (k) { noticesFilter = k.dataset.nkind; draw(); }
+    const o = e.target.closest('[data-noriginal]');
+    if (o) {
+      const id = o.dataset.noriginal;
+      if (!originals.delete(id)) originals.add(id);
+      draw();
+      $(`[data-noriginal="${CSS.escape(id)}"]`)?.focus();
+    }
   };
   app.addEventListener('click', onClick);
   routeCleanup = () => { alive = false; app.removeEventListener('click', onClick); };
-  // Free translation: Google Translate in a new tab (nothing is spent on the 888API balance).
+  // Not translated yet: Google Translate in a new tab.
   const gt = (n) => `https://translate.google.com/?sl=zh-CN&tl=${lang === 'uz' ? 'uz' : 'ru'}&op=translate&text=${encodeURIComponent(`${n.title}\n\n${n.body}`.slice(0, 4500))}`;
   const draw = () => {
     const kinds = ['all', ...Object.keys(NOTICE_KINDS).filter((k) => data.notices.some((n) => n.kind === k))];
@@ -4745,16 +4782,23 @@ async function renderNotices() {
     $('#nfilter').innerHTML = kinds.map((k) => `<button data-nkind="${k}" class="${k === noticesFilter ? 'active' : ''}">${k === 'all' ? t('notices.all') : t(`notices.k.${k}`)}</button>`).join('');
     const list = data.notices.filter((n) => noticesFilter === 'all' || n.kind === noticesFilter);
     $('#nlist').innerHTML = list.length
-      ? list.map((n) => `<article class="card ncard ${n.unread ? 'unread' : ''}">
+      ? list.map((n) => {
+        const tr = n[lang === 'uz' ? 'uz' : 'ru'];
+        const original = !tr || originals.has(n.id);
+        const shown = original ? n : tr;
+        return `<article class="card ncard ${n.unread ? 'unread' : ''}">
           <div class="ncard-meta">
             <span class="tag-s ${NOTICE_KINDS[n.kind] ?? ''}">${t(`notices.k.${n.kind}`)}</span>
             ${n.unread ? `<span class="tag-s star">${t('notices.new')}</span>` : ''}
             <span class="dim small">${date(n.publishedAt)}</span>
+            ${tr ? '' : `<span class="dim small">· ${t('notices.pending')}</span>`}
           </div>
-          <div lang="zh"><h3>${esc(n.title)}</h3>
-          ${n.body ? `<div class="ncard-body">${esc(n.body)}</div>` : ''}</div>
-          <a class="small" href="${esc(gt(n))}" target="_blank" rel="noopener">${t('notices.translate')} ↗</a>
-        </article>`).join('')
+          <div ${original ? 'lang="zh"' : ''}><h3>${esc(shown.title)}</h3>
+          ${shown.body ? `<div class="ncard-body">${esc(shown.body)}</div>` : ''}</div>
+          ${tr ? `<button class="btn btn-sm btn-ghost ncard-orig" type="button" data-noriginal="${esc(n.id)}">${t(original ? 'notices.back' : 'notices.original')}</button>`
+            : `<a class="small" href="${esc(gt(n))}" target="_blank" rel="noopener">${t('notices.translate')} ↗</a>`}
+        </article>`;
+      }).join('')
       : `<div class="empty">${t('notices.empty')}</div>`;
   };
   const load = async (method = 'GET', path = '/api/notices') => {

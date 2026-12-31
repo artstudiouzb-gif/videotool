@@ -15,6 +15,7 @@ import {
   invalidateRatings, videoModels, modelRating, modelDown,
 } from './pricing.js';
 import { lineOf, retryableError } from './channels.js';
+import { serviceNote, stuckInfo } from './stuck.js';
 import { groupById } from './groups.js';
 import { saveAsset, sniffImage, sniffAudio } from './media.js';
 import { checkReferences, rolePhrase } from './specRules.js';
@@ -492,7 +493,7 @@ async function failover(id, message) {
     : job.cost_uzs;
   const r = db.prepare(
     `UPDATE jobs SET attempts = ?, model = ?, prompt = ?, params = ?, cost_cny = ?, cost_uzs = ?, status = 'submitting', task_id = NULL,
-       request_id = NULL, progress = 0, poll_errors = 0, error = NULL, updated_at = ?
+       request_id = NULL, progress = 0, poll_errors = 0, error = NULL, service_note = NULL, updated_at = ?
      WHERE id = ? AND status IN ('submitting','queued','in_progress')`,
   ).run(JSON.stringify(attempts), next.model.id, next.prompt, JSON.stringify(nextParams), next.cny, costUzs, now(), id);
   if (!r.changes) return false;
@@ -628,6 +629,8 @@ export function publicJob(row) {
     reviewNote: row.status === 'review' ? row.review_note || null : null,
     // Turned away by an overloaded 888API: sent once more by itself at this time.
     retryAt: row.status === 'queued' && !row.task_id && row.retry_at ? row.retry_at : null,
+    // Waiting far too long: what the service says and a message for its support.
+    stuck: stuckInfo(row, now(), config.personalMode),
     // Personal mode: what 888API really charged and returned, from its usage log.
     money: config.personalMode ? (row.provider === 'kie' ? publicKieMoney(row) : publicMoney(row)) : undefined,
     costCredits: config.personalMode && row.provider === 'kie' ? row.cost_credits : undefined,
@@ -1017,8 +1020,8 @@ async function pollOne(job) {
     const age = now() - job.created_at;
     const interval = age < 600 ? 8 : age < 3600 ? 20 : 60;
     db.prepare(
-      'UPDATE jobs SET status = ?, progress = ?, poll_errors = 0, next_poll_at = ?, updated_at = ? WHERE id = ?',
-    ).run(status || job.status, progress, now() + interval, now(), job.id);
+      'UPDATE jobs SET status = ?, progress = ?, service_note = ?, poll_errors = 0, next_poll_at = ?, updated_at = ? WHERE id = ?',
+    ).run(status || job.status, progress, serviceNote(task), now() + interval, now(), job.id);
   }
 }
 

@@ -207,8 +207,11 @@ app.get('/api/me', auth.requireUser, wrap(async (req, res) => {
   });
 }));
 
-// 888API notices as 888API writes them, no paid translation (admins only): the bell in the top bar and its page.
-pricing.onNotice((html) => notices.sync(html));
+// 888API notices and their ready-made translations (admins only): the bell in the top bar and its page.
+pricing.onNotice((html) => {
+  notices.sync(html);
+  return notices.fetchTranslations();
+});
 app.get('/api/notices', auth.requireUser, auth.requireAdmin, (req, res) => res.json(notices.listNotices(req.user.id)));
 app.get('/api/notices/unread', auth.requireUser, auth.requireAdmin, (req, res) => res.json({ unread: notices.unreadCount(req.user.id) }));
 app.post('/api/notices/seen', auth.requireUser, auth.requireAdmin, (req, res) => res.json({ seenAt: notices.markSeen(req.user.id) }));
@@ -216,6 +219,7 @@ app.post('/api/notices/refresh', auth.requireUser, auth.requireAdmin, wrap(async
   if (!auth.rateLimit(`notices:${req.user.id}`, 6, 600000)) return res.status(429).json({ error: 'RATE_LIMIT', message: 'Слишком часто, попробуйте позже' });
   const data = await api.getNotice();
   notices.sync(data?.data);
+  await notices.fetchTranslations();
   res.json(notices.listNotices(req.user.id));
 }));
 

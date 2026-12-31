@@ -30,7 +30,7 @@ const STR = {
     'cv.genImage': 'Рисуем картинку… обычно 30–120 сек', 'cv.genVideo': 'Генерируем видео…', 'cv.queued': 'В очереди…',
     'cv.retry': '888API перегружен, денег не взял — отправим ещё раз сами в {t}',
     'cv.review': 'Ответ 888API потерялся — проверяем статус задачи автоматически. Повторно не отправляем, чтобы не списать дважды.',
-    'cv.check': 'Проверить сейчас', 'cv.checking': 'Проверяем…', 'cv.inVideos': 'Подробнее в «Мои видео»',
+    'cv.check': 'Проверить сейчас', 'cv.checking': 'Проверяем…', 'cv.stuck': 'Ждёт слишком долго, не отправляйте повторно.', 'cv.inVideos': 'Подробнее в «Мои видео»',
     'cv.failed': 'Не получилось', 'cv.refunded': 'деньги вернулись на баланс',
     'cv.m.back': '↩ 888API вернул ¥{n}', 'cv.m.none': '888API денег не взял', 'cv.m.noRefund': '888API взял ¥{n}, возврата пока нет',
     'cv.modelDown': 'Модель сейчас не отвечает в 888API — лучше выбрать другую.', 'cv.lowRating': 'У модели низкий рейтинг ({n}) — видео часто не получаются.',
@@ -97,7 +97,7 @@ const STR = {
     'cv.genImage': 'Rasm chizilmoqda… odatda 30–120 soniya', 'cv.genVideo': 'Video yaratilmoqda…', 'cv.queued': 'Navbatda…',
     'cv.retry': "888API ortiqcha yuklangan, pul olmadi — {t} da o'zimiz qayta yuboramiz",
     'cv.review': "888API javobi yo'qoldi — vazifa holatini avtomatik tekshiryapmiz. Ikki marta yechilmasligi uchun qayta yubormaymiz.",
-    'cv.check': 'Hozir tekshirish', 'cv.checking': 'Tekshirilmoqda…', 'cv.inVideos': "Batafsil «Videolarim»da",
+    'cv.check': 'Hozir tekshirish', 'cv.checking': 'Tekshirilmoqda…', 'cv.stuck': 'Juda uzoq kutmoqda, qayta yubormang.', 'cv.inVideos': "Batafsil «Videolarim»da",
     'cv.failed': 'Muvaffaqiyatsiz', 'cv.refunded': 'pul balansga qaytdi',
     'cv.m.back': '↩ 888API ¥{n} qaytardi', 'cv.m.none': '888API pul olmadi', 'cv.m.noRefund': '888API ¥{n} oldi, hali qaytmadi',
     'cv.modelDown': "Model hozir 888API'da javob bermayapti — boshqasini tanlang.", 'cv.lowRating': "Model reytingi past ({n}) — videolar ko'pincha chiqmaydi.",
@@ -796,7 +796,8 @@ export function mountCanvas(root, ctx) {
       const at = d.retryAt ? new Date(d.retryAt * 1000).toLocaleTimeString(ctx.lang() === 'uz' ? 'uz-UZ' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
       const msg = n.type === 'image' ? t('cv.genImage') : st === 'in_progress' ? t('cv.genVideo') : d.retryAt ? `${t('cv.retry', { t: at })}` : t('cv.queued');
       return `<div class="cv-media cv-media-state"><div class="spinner"></div><div class="small">${msg}</div>
-        ${n.type === 'video' ? `<div class="progress ${d.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, d.progress || 0)}%"></i></div>` : ''}</div>`;
+        ${n.type === 'video' ? `<div class="progress ${d.progress > 0 ? '' : 'indeterminate'}"><i style="width:${Math.max(4, d.progress || 0)}%"></i></div>` : ''}
+        ${d.stuck ? `<div class="small">${t('cv.stuck')} <a class="cv-link" href="#/videos">${t('cv.inVideos')}</a></div>` : ''}</div>`;
     }
     const err = st === 'review'
       ? `<div class="cv-err cv-review">${ic('clock')}${esc(d.reviewNote || t('cv.review'))}
@@ -1243,6 +1244,7 @@ export function mountCanvas(root, ctx) {
       ctx.refreshMe();
       n.data.reviewNote = res.job.reviewNote || null;
       n.data.retryAt = res.job.retryAt || null;
+      n.data.stuck = false;
       n.data.money = null;
       if (res.job.status === 'failed') {
         n.data.failedAt = Date.now();
@@ -1283,15 +1285,16 @@ export function mountCanvas(root, ctx) {
             const before = n.data.status;
             const moneyAt = job.money?.at || null;
             if (before === job.status && (n.data.progress || 0) === (job.progress || 0) && (n.data.reviewNote || null) === (job.reviewNote || null)
-              && (n.data.money?.at || null) === moneyAt && (n.data.retryAt || null) === (job.retryAt || null)) continue;
+              && (n.data.money?.at || null) === moneyAt && (n.data.retryAt || null) === (job.retryAt || null)
+              && Boolean(n.data.stuck) === Boolean(job.stuck)) continue;
             n.data.status = job.status;
             n.data.progress = job.progress || 0;
             n.data.error = job.error || null;
-        n.data.errorOriginal = job.errorOriginal || null;
             n.data.errorOriginal = job.errorOriginal || null;
             n.data.reviewNote = job.reviewNote || null;
             n.data.money = job.money || null;
             n.data.retryAt = job.retryAt || null;
+            n.data.stuck = Boolean(job.stuck);
             if (job.status === 'completed') {
               const item = job.kind === 'image'
                 ? { ref: `a:${job.assetId}`, url: `/api/assets/${job.assetId}/file` }

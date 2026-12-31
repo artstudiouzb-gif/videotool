@@ -309,6 +309,7 @@ export function createMock() {
         res.writeHead(302, { Location: `http://localhost:${server.address().port}/storage/video.mp4` });
         return res.end();
       }
+      if (behaviour.holdNote) return json(200, { id: task.id, status: 'queued', progress: 0, error: { message: behaviour.holdNote } });
       task.polls += 1;
       if (task.polls === 1) return json(200, { id: task.id, status: 'in_progress', progress: 40 });
       if (task.fail) {

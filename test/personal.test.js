@@ -532,7 +532,7 @@ test('stops before 888API runs out of money', async () => {
   assert.equal((await call('GET', '/api/me')).data.wallet.low, true);
 });
 
-test('888API notices: parsed, listed as written (no paid translation), marked read', async () => {
+test('888API notices: parsed, listed, marked read, nothing spent', async () => {
   const notices = await import('../src/notices.js');
   // Yesterday, Beijing time: only the last three days count as unread before the first visit.
   const day = new Date(Date.now() + 8 * 3600e3 - 86400e3).toISOString().slice(0, 10);

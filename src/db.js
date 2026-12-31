@@ -272,6 +272,7 @@ for (const [col, def] of [
   ['brioi_ref_url_at', 'INTEGER'],
   // Channels of the same model already tried for this video: [{ model, taskId, error, at }].
   ['attempts', 'TEXT'],
+  ['service_note', 'TEXT'], // what the service says about a task still waiting (src/stuck.js)
   ['poster', 'TEXT'], // cover picture, a file in DATA_DIR/posters
   ['fingerprint', 'TEXT'], // the request it was made from, to notice an accidental repeat (src/duplicates.js)
 ]) {
