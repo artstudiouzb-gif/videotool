@@ -98,7 +98,7 @@ const I18N = {
     'status.failed': 'Ошибка', 'status.review': 'Проверка',
     'stuck.title': 'Видео ждёт слишком долго.', 'stuck.unconfirmed': 'Сервис пока не подтвердил, что генерация началась.',
     'stuck.wait': 'Не отправляйте его повторно: можно заплатить дважды. Программа сама проверяет статус, готовое видео появится здесь.',
-    'stuck.support': 'Напишите в поддержку сервиса, текст с номером задачи готов:', 'stuck.copy': 'Скопировать текст', 'stuck.copied': 'Текст скопирован: вставьте его в чат поддержки', 'stuck.show': 'Показать текст', 'stuck.copyFail': 'Браузер не дал скопировать: откройте «Показать текст» и скопируйте вручную',
+    'stuck.support': 'Напишите в поддержку сервиса, текст с номером задачи готов:', 'stuck.copy': 'Скопировать текст', 'stuck.copied': 'Текст скопирован: вставьте его в чат поддержки', 'stuck.show': 'Показать текст', 'stuck.page': 'Контакты поддержки 888API', 'stuck.contact': 'WeChat: QR-код на странице контактов. Или группа QQ {qq}. Пишите администратору группы в личные сообщения, ключ и пароль не отправляйте.', 'stuck.copyFail': 'Браузер не дал скопировать: откройте «Показать текст» и скопируйте вручную',
     'job.waiting': 'Ждём очередь…', 'job.generating': 'Генерируем видео…', 'job.failed': 'Не получилось',
     'job.refunded': 'Деньги возвращены на баланс', 'job.review': '888API не прислал номер задачи, поэтому прогресс не виден. Ищем задачу в журнале 888API.',
     'job.check': 'Проверить в 888API', 'job.setTask': '# Указать номер', 'job.dismiss': 'Не создано',
@@ -292,7 +292,7 @@ const I18N = {
     'status.failed': 'Xato', 'status.review': 'Tekshiruv',
     'stuck.title': 'Video juda uzoq kutmoqda.', 'stuck.unconfirmed': 'Xizmat generatsiya boshlanganini hali tasdiqlamadi.',
     'stuck.wait': "Uni qayta yubormang: ikki marta to'lashingiz mumkin. Dastur holatni o'zi tekshiradi, tayyor video shu yerda chiqadi.",
-    'stuck.support': "Xizmatning qo'llab-quvvatlash bo'limiga yozing, vazifa raqami bilan matn tayyor:", 'stuck.copy': 'Matnni nusxalash', 'stuck.copied': "Matn nusxalandi: uni qo'llab-quvvatlash chatiga qo'ying", 'stuck.show': "Matnni ko'rsatish", 'stuck.copyFail': "Brauzer nusxalashga ruxsat bermadi: «Matnni ko'rsatish»ni oching va qo'lda nusxalang",
+    'stuck.support': "Xizmatning qo'llab-quvvatlash bo'limiga yozing, vazifa raqami bilan matn tayyor:", 'stuck.copy': 'Matnni nusxalash', 'stuck.copied': "Matn nusxalandi: uni qo'llab-quvvatlash chatiga qo'ying", 'stuck.show': "Matnni ko'rsatish", 'stuck.page': "888API qo'llab-quvvatlash kontaktlari", 'stuck.contact': "WeChat: QR-kod kontaktlar sahifasida. Yoki QQ guruhi {qq}. Guruh administratoriga shaxsiy xabar yozing, kalit va parolni yubormang.", 'stuck.copyFail': "Brauzer nusxalashga ruxsat bermadi: «Matnni ko'rsatish»ni oching va qo'lda nusxalang",
     'job.waiting': 'Navbat kutilmoqda…', 'job.generating': 'Video yaratilmoqda…', 'job.failed': 'Muvaffaqiyatsiz',
     'job.refunded': 'Pul balansga qaytarildi', 'job.review': "888API vazifa raqamini yubormadi, shuning uchun jarayon ko'rinmaydi. Vazifani 888API jurnalidan qidiryapmiz.",
     'job.check': '888API da tekshirish', 'job.setTask': '# Raqamni kiritish', 'job.dismiss': 'Yaratilmadi',
@@ -1248,6 +1248,8 @@ function stuckBox(j) {
   return `<div class="job-stuck small"><b>${t('stuck.title')}</b> ${s.unconfirmed ? `${t('stuck.unconfirmed')} ` : ''}${t('stuck.wait')}
     ${s.support ? `<div style="margin-top:8px">${t('stuck.support')}</div>
       <button type="button" class="btn btn-sm btn-primary" style="margin-top:6px" data-stuckcopy="${esc(s.support)}">${ic('copy')}${t('stuck.copy')}</button>
+      ${s.contact ? `<a class="btn btn-sm btn-ghost" style="margin-top:6px" href="${esc(s.contact.url)}" target="_blank" rel="noopener">${t('stuck.page')}</a>
+        <div class="dim" style="margin-top:6px">${t('stuck.contact', { qq: esc(s.contact.qq) })}</div>` : ''}
       <details class="err-orig"><summary>${t('stuck.show')}</summary><div class="stuck-text">${esc(s.support)}</div></details>` : ''}
     ${s.original ? `<details class="err-orig"><summary>${t('job.errorOriginal')}</summary><div>${esc(s.original)}</div></details>` : ''}</div>`;
 }

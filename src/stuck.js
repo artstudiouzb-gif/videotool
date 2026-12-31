@@ -43,7 +43,10 @@ function supportText(row, unconfirmed) {
   ].filter(Boolean).join('\n');
 }
 
-/** null while the wait is normal; else { unconfirmed, original, support }. */
+/** Where 888API answers (its page «关于我们», 联系支持): WeChat by the QR code there, or the QQ group. */
+const CONTACT_888 = { url: 'https://888api.xin/about#support', qq: '1062453479' };
+
+/** null while the wait is normal; else { unconfirmed, original, support, contact }. */
 export function stuckInfo(row, at, personal) {
   if ((row.kind || 'video') !== 'video' || row.provider === 'local') return null;
   if (!['queued', 'in_progress'].includes(row.status) || !row.task_id) return null;
@@ -54,5 +57,6 @@ export function stuckInfo(row, at, personal) {
     // The account at the service belongs to the owner: only they can write to its support.
     original: personal ? row.service_note || null : null,
     support: personal ? supportText(row, unconfirmed) : null,
+    contact: personal && (row.provider || '888') === '888' ? CONTACT_888 : null,
   };
 }

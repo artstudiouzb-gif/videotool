@@ -17,6 +17,8 @@ test('a normal wait says nothing; after an hour there is a warning with a text f
   assert.match(s.support, /QD-L-Seedance2\.5/);
   assert.match(s.support, /5\.55 元/);
   assert.match(s.support, /2027-01-15 16:00:00/); // Beijing time
+  assert.equal(s.contact.qq, '1062453479');
+  assert.equal(stuckInfo(job({ provider: 'kie' }), T + 3600, true).contact, null);
   assert.ok(stuckInfo(job({ status: 'in_progress' }), T + 3600, true));
 });
 
@@ -40,7 +42,7 @@ test('another channel starts the clock anew', () => {
 });
 
 test('users of a shared service get the warning without the owner\'s support text', () => {
-  assert.deepEqual(stuckInfo(job({ service_note: NOTE }), T + 3600, false), { unconfirmed: true, original: null, support: null });
+  assert.deepEqual(stuckInfo(job({ service_note: NOTE }), T + 3600, false), { unconfirmed: true, original: null, support: null, contact: null });
 });
 
 test('the note is found wherever the service puts it', () => {
