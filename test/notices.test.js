@@ -56,3 +56,12 @@ test('the job: what to translate, checking the answer, forgetting old notices', 
   assert.equal(pending([{ ...zh, body: '改' }], r.file).length, 1, 'a changed notice is translated again');
   assert.match(merge([zh], file, [{ ...answer(), uz: { ...uz, body: 'x' } }]).problems[0].problem, /^uz: /);
 });
+
+test('only the three newest notices are listed and translated', () => {
+  const many = [1, 2, 3, 4, 5].map((i) => ({ ...zh, id: `m${i}`, publishedAt: 5000 + i }));
+  assert.deepEqual(pending(many, { items: {} }).map((n) => n.id), ['m5', 'm4', 'm3']);
+  notices.storeNotices(many);
+  assert.deepEqual(notices.listNotices(1).notices.map((n) => n.id), ['m5', 'm4', 'm3']);
+  notices.markSeen(1);
+  assert.equal(notices.unreadCount(1), 0);
+});

@@ -2,8 +2,8 @@
 // (scripts/noticeTranslations.js) uses it outside the program.
 import crypto from 'node:crypto';
 
-/** How many of the newest notices are listed. */
-export const KEEP = 40;
+/** How many of the newest notices are listed and translated; the rest are on 888API's own page. */
+export const KEEP = 3;
 
 const decode = (s) =>
   s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
