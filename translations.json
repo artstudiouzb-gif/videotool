@@ -1,49 +1,5 @@
 {
  "items": {
-  "video-qe-720-20270101": {
-   "hash": "631d235ace4163c3",
-   "ru": {
-    "title": "888API: HappyWan 720p снова в продаже",
-    "body": "QE-E-HappyWan снова принимает новые задачи: 720p ¥4.50 за ролик, 2–45 секунд, 6 форматов кадра, до 50 картинок-референсов и 10 аудио, видео-референсы не поддерживаются.\nПроверена на 1 ролике: 720p, 45 секунд, 16:9, две картинки, без видео и аудио, заняло 30 мин 28 с. Время примерное, примеры — в каталоге моделей. В «字字动画» 2.3.39 и новее обновите список."
-   },
-   "uz": {
-    "title": "888API: HappyWan 720p yana sotuvda",
-    "body": "QE-E-HappyWan yana yangi vazifa qabul qilmoqda: 720p ¥4.50 har bir rolik uchun, 2–45 soniya, 6 xil kadr formati, 50 tagacha referens rasm va 10 ta audio, referens video qo‘llanmaydi.\n1 ta rolikda sinaldi: 720p, 45 soniya, 16:9, ikkita rasm, video va audiosiz, 30 daqiqa 28 soniya ketdi. Vaqt taxminiy, namunalar modellar katalogida. «字字动画» 2.3.39 va undan yangisida ro‘yxatni yangilang."
-   }
-  },
-  "mf471-maint-20270101": {
-   "hash": "3e621be2b3f600b3",
-   "ru": {
-    "title": "MF-MidjourneyV8 снято на обслуживание",
-    "body": "MF-MidjourneyV8 (ID вызова MF-Midjourney-v8) не принимает новые задачи, о возобновлении сообщат отдельно. Другие модели в продаже это не затрагивает. Уже принятые задачи рассчитываются по исходному заказу; пока не истёк срок, их можно проверить и забрать картинку по прежнему номеру задачи. Не отправляйте их повторно."
-   },
-   "uz": {
-    "title": "MF-MidjourneyV8 texnik ishlar uchun olib qo‘yildi",
-    "body": "MF-MidjourneyV8 (chaqiruv ID MF-Midjourney-v8) yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Sotuvdagi boshqa modellarga ta’sir qilmaydi. Qabul qilingan vazifalar dastlabki buyurtma bo‘yicha hisoblanadi; muddati o‘tmaguncha ularni avvalgi vazifa raqami orqali tekshirish va rasmni olish mumkin. Qayta yubormang."
-   }
-  },
-  "mf847-maint-20270101": {
-   "hash": "23a4f1e07c9e170e",
-   "ru": {
-    "title": "MF-B-MAGI2.5 снято на обслуживание",
-    "body": "MF-B-MAGI2.5 (1080p, 4–30 секунд, ¥2.50 за ролик) не принимает новые задачи, о возобновлении сообщат отдельно. Другие модели в продаже это не затрагивает. Уже отправленные задачи по-прежнему можно проверить, они рассчитываются по исходному заказу, а ролик можно забрать, пока не истёк срок. Смотрите результат по прежнему номеру задачи и не отправляйте её повторно."
-   },
-   "uz": {
-    "title": "MF-B-MAGI2.5 texnik ishlar uchun olib qo‘yildi",
-    "body": "MF-B-MAGI2.5 (1080p, 4–30 soniya, ¥2.50 har bir rolik uchun) yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Sotuvdagi boshqa modellarga ta’sir qilmaydi. Yuborilgan vazifalarni avvalgidek tekshirish mumkin, ular dastlabki buyurtma bo‘yicha hisoblanadi, rolikni esa muddati o‘tmaguncha olish mumkin. Natijani avvalgi vazifa raqami orqali ko‘ring, qayta yubormang."
-   }
-  },
-  "video-qd-m-sd25-20270101": {
-   "hash": "92a8ece3453a2e1d",
-   "ru": {
-    "title": "Добавлена QD-M-Seedance2.5",
-    "body": "480p ¥0.18 за секунду, 720p ¥0.22 за секунду, 1080p ¥0.28 за секунду, 4K ¥0.31 за секунду. Оплата по длине готового ролика, референсы (картинки, видео, аудио) бесплатны. Длина 4–30 секунд, целое число; по умолчанию 720p, 5 секунд, 16:9. Форматы: 16:9, 9:16, 1:1, 4:3, 3:4, 21:9. До 30 картинок, 10 видео и 10 аудио, всего до 50 файлов. Референсы нужны в виде прямых публичных ссылок HTTPS; для картинок-референсов включена обработка лиц. Первый и последний кадр не поддерживаются.\nПроверена на 1 ролике: 480p, 4 секунды, 16:9, 2 картинки-референса, без видео и аудио. От отправки до готового ролика прошло 4 мин 31 с; время примерное и зависит от очереди и генерации. Остальные разрешения отдельно не проверяли.\nИспользуйте «字字动画» 2.3.39 или новее и обновите список моделей."
-   },
-   "uz": {
-    "title": "QD-M-Seedance2.5 qo‘shildi",
-    "body": "480p ¥0.18 soniyasiga, 720p ¥0.22 soniyasiga, 1080p ¥0.28 soniyasiga, 4K ¥0.31 soniyasiga. To‘lov tayyor rolik davomiyligi bo‘yicha, referens rasm, video va audio uchun alohida haq olinmaydi. Davomiyligi 4–30 soniya, butun son; standart holatda 720p, 5 soniya, 16:9. Formatlar: 16:9, 9:16, 1:1, 4:3, 3:4, 21:9. 30 tagacha rasm, 10 video va 10 audio, jami 50 tagacha fayl. Referenslar ochiq to‘g‘ridan-to‘g‘ri HTTPS havola bo‘lishi kerak; referens rasmlar uchun yuzni qayta ishlash yoqilgan. Birinchi va oxirgi kadr qo‘llanmaydi.\n1 ta rolikda sinaldi: 480p, 4 soniya, 16:9, 2 ta referens rasm, video va audiosiz. Yuborilgandan tayyor bo‘lguncha 4 daqiqa 31 soniya o‘tdi; vaqt taxminiy, navbat va yaratish jarayoniga bog‘liq. Qolgan sifat darajalari alohida sinalmagan.\n«字字动画» 2.3.39 yoki undan yangi versiyadan foydalaning va modellar ro‘yxatini yangilang."
-   }
-  },
   "hw421-422-maint-20270101": {
    "hash": "162bcd29d33c75d6",
    "ru": {
@@ -64,6 +20,39 @@
    "uz": {
     "title": "QF-Seedance2.6 texnik ishlar uchun olib qo‘yildi",
     "body": "QF-Seedance2.6 (1080p, 4–30 soniya, ¥2.70 har bir rolik uchun) yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Sotuvdagi boshqa modellarga ta’sir qilmaydi. Qabul qilingan vazifalarga ta’sir qilmaydi: ularni avvalgi raqami orqali tekshirish mumkin, hisob-kitob odatdagidek, rolikni muddati o‘tmaguncha olish mumkin. Qayta yubormang."
+   }
+  },
+  "video-kl45-270102": {
+   "hash": "9a2fb6a25721b472",
+   "ru": {
+    "title": "Новые видеомодели",
+    "body": "QD-B-Kling4.5Preview\n480p (пробный ролик) ¥0.22 за секунду (в тесте 4 секунды заняли 468 с), 1080p (чистовой ролик) ¥0.47 за секунду (в тесте 5 секунд заняли 373 с).\nQP-Kling4.5Preview\n480p (пробный ролик) ¥0.245 за секунду (в тесте 4 секунды заняли 434 с).\nКаждый вариант проверен на 1 ролике: 16:9, две картинки-референса, без видео и аудио. В начале обоих роликов 480p ненадолго появлялись картинки-референсы рядом друг с другом. Длина 4–45 секунд, целое число, оплата по длине готового ролика."
+   },
+   "uz": {
+    "title": "Yangi video modellar",
+    "body": "QD-B-Kling4.5Preview\n480p (sinov roligi) ¥0.22 soniyasiga (sinovda 4 soniyaga 468 soniya ketdi), 1080p (yakuniy rolik) ¥0.47 soniyasiga (sinovda 5 soniyaga 373 soniya ketdi).\nQP-Kling4.5Preview\n480p (sinov roligi) ¥0.245 soniyasiga (sinovda 4 soniyaga 434 soniya ketdi).\nHar bir variant 1 ta rolikda sinaldi: 16:9, ikkita referens rasm, video va audiosiz. Ikkala 480p rolik boshida referens rasmlar qisqa vaqt yonma-yon ko‘rinib qoldi. Davomiyligi 4–45 soniya, butun son, to‘lov tayyor rolik davomiyligi bo‘yicha."
+   }
+  },
+  "qec423-maint-20270102": {
+   "hash": "43f0a338107c1b17",
+   "ru": {
+    "title": "QE-C-HappyWan снято на обслуживание",
+    "body": "QE-C-HappyWan (1080p) не принимает новые задачи, о возобновлении сообщат отдельно. Другие модели в продаже это не затрагивает. Уже принятые задачи рассчитываются по исходному заказу; пока не истёк срок, их можно проверить и забрать ролик по прежнему номеру задачи. Не отправляйте их повторно."
+   },
+   "uz": {
+    "title": "QE-C-HappyWan texnik ishlar uchun olib qo‘yildi",
+    "body": "QE-C-HappyWan (1080p) yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Sotuvdagi boshqa modellarga ta’sir qilmaydi. Qabul qilingan vazifalar dastlabki buyurtma bo‘yicha hisoblanadi; muddati o‘tmaguncha ularni avvalgi vazifa raqami orqali tekshirish va rolikni olish mumkin. Qayta yubormang."
+   }
+  },
+  "video-mf9-270101": {
+   "hash": "9d24405dabdc95a6",
+   "ru": {
+    "title": "Новые видеомодели",
+    "body": "MF-PixVerseV7: 480p ¥0.13, 720p ¥0.17, 1080p ¥0.27, 2K ¥0.42 за секунду (тест: 480p, 4 секунды, заняло 407 с)\nMF-I-Seedance2.5: 480p ¥0.19, 720p ¥0.32, 1080p ¥0.92 за секунду (тест: 480p, 10 секунд, заняло 422 с)\nMF-H-Seedance2.6: 720p ¥0.32, 1080p ¥0.87, 4K ¥1.27 за секунду (тест: 720p, 10 секунд, заняло 431 с)\nMF-J-Seedance2.5: 480p ¥0.22, 720p ¥0.38, 1080p ¥0.92 за секунду (тест: 480p, 4 секунды, заняло 414 с)\nMF-D-MiniMaxH3: 768p ¥0.08, 1080p ¥0.11, 2K ¥0.13 за секунду (тест: 768p, 4 секунды, заняло 62 с)\nКаждая проверена на 1 ролике: 16:9, две картинки, без видео и аудио. Общая длина видео-референсов округляется вверх и оплачивается отдельно по цене выбранного качества. Обновите видеоплагин «字字动画» до 2.3.41 и список моделей."
+   },
+   "uz": {
+    "title": "Yangi video modellar",
+    "body": "MF-PixVerseV7: 480p ¥0.13, 720p ¥0.17, 1080p ¥0.27, 2K ¥0.42 soniyasiga (sinov: 480p, 4 soniya, 407 soniya ketdi)\nMF-I-Seedance2.5: 480p ¥0.19, 720p ¥0.32, 1080p ¥0.92 soniyasiga (sinov: 480p, 10 soniya, 422 soniya ketdi)\nMF-H-Seedance2.6: 720p ¥0.32, 1080p ¥0.87, 4K ¥1.27 soniyasiga (sinov: 720p, 10 soniya, 431 soniya ketdi)\nMF-J-Seedance2.5: 480p ¥0.22, 720p ¥0.38, 1080p ¥0.92 soniyasiga (sinov: 480p, 4 soniya, 414 soniya ketdi)\nMF-D-MiniMaxH3: 768p ¥0.08, 1080p ¥0.11, 2K ¥0.13 soniyasiga (sinov: 768p, 4 soniya, 62 soniya ketdi)\nHar biri 1 ta rolikda sinaldi: 16:9, ikkita rasm, video va audiosiz. Referens videolarning umumiy davomiyligi yuqoriga yaxlitlanadi va tanlangan sifat narxida alohida hisoblanadi. «字字动画» video plaginini 2.3.41 ga va modellar ro‘yxatini yangilang."
    }
   }
  }
