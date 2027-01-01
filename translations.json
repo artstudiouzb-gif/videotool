@@ -1,16 +1,5 @@
 {
  "items": {
-  "video-qf-sd26-prompt-spec-20261231": {
-   "hash": "3c4081486579be83",
-   "ru": {
-    "title": "Важные правила · QF-Seedance2.6 (1080p, ¥2.70 за ролик): как писать китайские реплики в промпте",
-    "body": "Перед работой с QF-Seedance2.6 (только 1080p, ¥2.70 за ролик) строго соблюдайте правила для китайских реплик. Иначе в ролике могут заговорить по-английски, изменить или пропустить слова, перепутать лица персонажей, и генерацию придётся повторять.\nШесть обязательных правил:\n1. Пишите реплики на китайском: нет китайских реплик → в ролике будут говорить по-английски.\n2. Реплика должна распознаваться: лучше всего «имя персонажа: “реплика”», каждая с новой строки (подходят и кавычки 「」, «закадровый голос (旁白): “…”», «имя (за кадром / мысли): “…”» и реплика в строке с описанием плана). Реже пишите без кавычек; даже короткие фразы до 3 иероглифов («угу» 嗯, «хорошо» 好啊, «пошли» 走吧) берите в кавычки.\n3. Следите за длиной реплик: на ролик 30 секунд не больше примерно 90 иероглифов (около 3 в секунду), в одной фразе не больше 15 (во фразах от 40 конец часто искажается). Если реплик много, разделите на два ролика; планы распишите на всю длину, без больших пустот.\n4. В репликах не должно быть иностранных слов, цифр и транскрипции: английский, пиньинь и арабские цифры заменяйте иероглифами (三杯 «три стакана», 两百万 «два миллиона», 好 «хорошо», 无线网 «Wi-Fi»). Разговорные частицы (啊, 呢, 嘛), обычные разговорные слова и запинки можно писать как есть; подсказки по произношению запрещены.\n5. Имена — из частых иероглифов и везде одинаковые: 2–3 частых иероглифа (например, 云念, 林晓, 陈阳), без редких и многозначных по чтению иероглифов и иностранных имён. У персонажа одно имя на весь ролик, в описании кадра и в репликах.\n6. В описании кадра — только конкретная внешность и движение камеры: всё на китайском, по частям «【镜头1】 (план 1) + тайм-код», сначала кадр, затем с новой строки реплики (1–2 фразы на план, говорящий крупным планом). Нельзя писать «говорит по-английски», «English», «английская озвучка», «китайские субтитры»; вместо общих слов «китайский стиль», «ципао», «ханьфу» описывайте конкретную внешность. Картинки-референсы нумеруйте строго в порядке загрузки и упоминайте только загруженные; не просите субтитры, заголовки или текст в кадре.\nПолные правила, таблица ошибок и примеры — в документации: https://888api.xin/docs#qf-seedance26-prompt (новая версия: https://888api.xin/docs-next/#qf-seedance26-prompt )."
-   },
-   "uz": {
-    "title": "Muhim qoidalar · QF-Seedance2.6 (1080p, ¥2.70 har bir rolik uchun): promptda xitoycha replikalarni yozish",
-    "body": "QF-Seedance2.6 (faqat 1080p, ¥2.70 har bir rolik uchun) bilan ishlashdan oldin xitoycha replikalar qoidalariga qat’iy amal qiling. Aks holda rolikda inglizcha gapirishi, so‘zlar o‘zgarishi yoki tushib qolishi, qahramonlar yuzi almashib ketishi mumkin va qayta yaratishga to‘g‘ri keladi.\nOltita majburiy qoida:\n1. Replikalarni xitoycha yozing: xitoycha replika bo‘lmasa → rolikda inglizcha gapiriladi.\n2. Replika tanib olinadigan bo‘lsin: eng yaxshisi «qahramon ismi: “replika”», har biri yangi qatorda (「」 qo‘shtirnoqlari, «kadr ortidagi ovoz (旁白): “…”», «ism (kadr ortida / ichki ovoz): “…”» va kadr tavsifi qatoridagi replika ham mumkin). Qo‘shtirnoqsiz kamroq yozing; 3 ta iyeroglifgacha qisqa gaplarni ham («ha» 嗯, «yaxshi» 好啊, «ketdik» 走吧) qo‘shtirnoqqa oling.\n3. Replika uzunligini nazorat qiling: 30 soniyali rolikda jami taxminan 90 iyeroglifdan oshmasin (soniyasiga taxminan 3 ta), bitta gapda 15 tadan oshmasin (40 va undan uzun gaplarning oxiri ko‘pincha o‘zgarib ketadi). Replika ko‘p bo‘lsa, ikki rolikka bo‘ling; kadrlarni butun davomiylikka yozing, katta bo‘shliq qoldirmang.\n4. Replikalarda chet el so‘zlari, raqam va transkripsiya bo‘lmasin: inglizcha, pinyin va arab raqamlarini iyeroglif bilan yozing (三杯 «uch stakan», 两百万 «ikki million», 好 «yaxshi», 无线网 «Wi-Fi»). Og‘zaki yuklamalar (啊, 呢, 嘛), oddiy so‘zlashuv iboralari va duduqlanishni boricha yozish mumkin; talaffuz izohlari taqiqlanadi.\n5. Ismlar keng tarqalgan iyerogliflardan va hamma joyda bir xil bo‘lsin: 2–3 ta oddiy iyeroglif (masalan, 云念, 林晓, 陈阳), kam uchraydigan yoki bir necha xil o‘qiladigan iyerogliflar va chet el ismlarisiz. Bitta qahramonga butun rolikda bitta ism, kadr tavsifida ham, replikada ham.\n6. Kadr tavsifida faqat aniq tashqi ko‘rinish va kamera harakati bo‘lsin: hammasi xitoycha, «【镜头1】 (kadr 1) + vaqt kodi» bo‘yicha qismlarga bo‘linadi, avval tasvir, keyin yangi qatorda replika (har kadrga 1–2 gap, gapiruvchi yaqin planda). «Inglizcha gapiradi», «English», «inglizcha ovoz», «xitoycha subtitr» deb yozmang; «xitoy uslubi», «sipao», «xanfu» kabi umumiy so‘zlar o‘rniga aniq tashqi ko‘rinishni yozing. Referens rasmlarni qat’iy yuklangan tartibda raqamlang va faqat yuklanganlarini yozing; kadrda subtitr, sarlavha yoki matn so‘ramang.\nTo‘liq qoidalar, xatolar jadvali va namunalar hujjatda: https://888api.xin/docs#qf-seedance26-prompt (yangi versiya: https://888api.xin/docs-next/#qf-seedance26-prompt )."
-   }
-  },
   "video-qe-720-20270101": {
    "hash": "631d235ace4163c3",
    "ru": {
@@ -33,17 +22,6 @@
     "body": "MF-MidjourneyV8 (chaqiruv ID MF-Midjourney-v8) yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Sotuvdagi boshqa modellarga ta’sir qilmaydi. Qabul qilingan vazifalar dastlabki buyurtma bo‘yicha hisoblanadi; muddati o‘tmaguncha ularni avvalgi vazifa raqami orqali tekshirish va rasmni olish mumkin. Qayta yubormang."
    }
   },
-  "video-qe-batch-20270101": {
-   "hash": "60a2b8c23c2d65c1",
-   "ru": {
-    "title": "888API: новинка и возврат · Seedance 2.5, HappyWan",
-    "body": "Новая модель QE-Seedance2.5: 720p ¥5.00 за ролик, 4–30 секунд. Пример на 30 секунд занял 7 мин 36 с.\nСнова в продаже QE-D-HappyWan: 480p ¥3.10 за ролик, 2–45 секунд. Пример на 45 секунд занял 13 мин 05 с.\nОплата за ролик, 6 форматов кадра, видео-референсы не поддерживаются. Каждая проверена на 1 ролике: 16:9, две картинки, без видео и аудио. Время примерное, примеры — в каталоге моделей. В «字字动画» 2.3.39 и новее обновите список."
-   },
-   "uz": {
-    "title": "888API: yangi va qaytgan modellar · Seedance 2.5, HappyWan",
-    "body": "Yangi model QE-Seedance2.5: 720p ¥5.00 har bir rolik uchun, 4–30 soniya. 30 soniyali namunaga 7 daqiqa 36 soniya ketdi.\nQE-D-HappyWan yana sotuvda: 480p ¥3.10 har bir rolik uchun, 2–45 soniya. 45 soniyali namunaga 13 daqiqa 05 soniya ketdi.\nTo‘lov rolik uchun, 6 xil kadr formati, referens video qo‘llanmaydi. Har biri 1 ta rolikda sinaldi: 16:9, ikkita rasm, video va audiosiz. Vaqt taxminiy, namunalar modellar katalogida. «字字动画» 2.3.39 va undan yangisida ro‘yxatni yangilang."
-   }
-  },
   "mf847-maint-20270101": {
    "hash": "23a4f1e07c9e170e",
    "ru": {
@@ -64,6 +42,28 @@
    "uz": {
     "title": "QD-M-Seedance2.5 qo‘shildi",
     "body": "480p ¥0.18 soniyasiga, 720p ¥0.22 soniyasiga, 1080p ¥0.28 soniyasiga, 4K ¥0.31 soniyasiga. To‘lov tayyor rolik davomiyligi bo‘yicha, referens rasm, video va audio uchun alohida haq olinmaydi. Davomiyligi 4–30 soniya, butun son; standart holatda 720p, 5 soniya, 16:9. Formatlar: 16:9, 9:16, 1:1, 4:3, 3:4, 21:9. 30 tagacha rasm, 10 video va 10 audio, jami 50 tagacha fayl. Referenslar ochiq to‘g‘ridan-to‘g‘ri HTTPS havola bo‘lishi kerak; referens rasmlar uchun yuzni qayta ishlash yoqilgan. Birinchi va oxirgi kadr qo‘llanmaydi.\n1 ta rolikda sinaldi: 480p, 4 soniya, 16:9, 2 ta referens rasm, video va audiosiz. Yuborilgandan tayyor bo‘lguncha 4 daqiqa 31 soniya o‘tdi; vaqt taxminiy, navbat va yaratish jarayoniga bog‘liq. Qolgan sifat darajalari alohida sinalmagan.\n«字字动画» 2.3.39 yoki undan yangi versiyadan foydalaning va modellar ro‘yxatini yangilang."
+   }
+  },
+  "hw421-422-maint-20270101": {
+   "hash": "162bcd29d33c75d6",
+   "ru": {
+    "title": "QE-HappyWan и QE-B-HappyWan сняты на обслуживание",
+    "body": "QE-HappyWan (480p, ID вызова C5-happywan-480p) и QE-B-HappyWan (720p, ID вызова C5-happywan-720p), обе с оплатой за секунду, не принимают новые задачи, о возобновлении сообщат отдельно. Версии с оплатой за ролик, 1080p и другие модели в продаже это не затрагивает. Уже принятые задачи это не затрагивает: по прежнему номеру их можно проверить, они рассчитываются как обычно, а ролик можно забрать, пока не истёк срок. Не отправляйте их повторно."
+   },
+   "uz": {
+    "title": "QE-HappyWan va QE-B-HappyWan texnik ishlar uchun olib qo‘yildi",
+    "body": "Soniyasiga to‘lanadigan QE-HappyWan (480p, chaqiruv ID C5-happywan-480p) va QE-B-HappyWan (720p, chaqiruv ID C5-happywan-720p) yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Rolik uchun to‘lanadigan versiyalar, 1080p va sotuvdagi boshqa modellarga ta’sir qilmaydi. Qabul qilingan vazifalarga ta’sir qilmaydi: ularni avvalgi raqami orqali tekshirish mumkin, hisob-kitob odatdagidek, rolikni muddati o‘tmaguncha olish mumkin. Qayta yubormang."
+   }
+  },
+  "qf853-maint-20270101": {
+   "hash": "78ce44f4652cb9fc",
+   "ru": {
+    "title": "QF-Seedance2.6 снято на обслуживание",
+    "body": "QF-Seedance2.6 (1080p, 4–30 секунд, ¥2.70 за ролик) не принимает новые задачи, о возобновлении сообщат отдельно. Другие модели в продаже это не затрагивает. Уже принятые задачи это не затрагивает: по прежнему номеру их можно проверить, они рассчитываются как обычно, а ролик можно забрать, пока не истёк срок. Не отправляйте их повторно."
+   },
+   "uz": {
+    "title": "QF-Seedance2.6 texnik ishlar uchun olib qo‘yildi",
+    "body": "QF-Seedance2.6 (1080p, 4–30 soniya, ¥2.70 har bir rolik uchun) yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Sotuvdagi boshqa modellarga ta’sir qilmaydi. Qabul qilingan vazifalarga ta’sir qilmaydi: ularni avvalgi raqami orqali tekshirish mumkin, hisob-kitob odatdagidek, rolikni muddati o‘tmaguncha olish mumkin. Qayta yubormang."
    }
   }
  }
