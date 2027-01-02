@@ -1,16 +1,5 @@
 {
  "items": {
-  "hw421-422-maint-20270101": {
-   "hash": "162bcd29d33c75d6",
-   "ru": {
-    "title": "QE-HappyWan и QE-B-HappyWan сняты на обслуживание",
-    "body": "QE-HappyWan (480p, ID вызова C5-happywan-480p) и QE-B-HappyWan (720p, ID вызова C5-happywan-720p), обе с оплатой за секунду, не принимают новые задачи, о возобновлении сообщат отдельно. Версии с оплатой за ролик, 1080p и другие модели в продаже это не затрагивает. Уже принятые задачи это не затрагивает: по прежнему номеру их можно проверить, они рассчитываются как обычно, а ролик можно забрать, пока не истёк срок. Не отправляйте их повторно."
-   },
-   "uz": {
-    "title": "QE-HappyWan va QE-B-HappyWan texnik ishlar uchun olib qo‘yildi",
-    "body": "Soniyasiga to‘lanadigan QE-HappyWan (480p, chaqiruv ID C5-happywan-480p) va QE-B-HappyWan (720p, chaqiruv ID C5-happywan-720p) yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Rolik uchun to‘lanadigan versiyalar, 1080p va sotuvdagi boshqa modellarga ta’sir qilmaydi. Qabul qilingan vazifalarga ta’sir qilmaydi: ularni avvalgi raqami orqali tekshirish mumkin, hisob-kitob odatdagidek, rolikni muddati o‘tmaguncha olish mumkin. Qayta yubormang."
-   }
-  },
   "video-kl45-270102": {
    "hash": "9a2fb6a25721b472",
    "ru": {
@@ -53,6 +42,17 @@
    "uz": {
     "title": "Cheksiz kanvas va API | Loyihalar va materiallar qancha saqlanadi?",
     "body": "Sinxronlangan joriy kanvas loyihalari uzoq muddat saqlanadi, oldingi versiyalar — 30 kun. O‘chirilgan loyihani savatdan 30 kun ichida tiklash mumkin.\nHar bir hisobda materiallar uchun 1 GB bulutli joy bor. Bulutga muvaffaqiyatli saqlangan material loyiha, amaldagi tarix, savat yoki bulutdagi sevimlilarda ishlatilayotgan bo‘lsa, saqlanib turadi. «Ayrim materiallar bulutga saqlanmagan» degan yozuvni ko‘rsangiz, asl fayllarni yuklab oling. Kompyuteringizdagi qoralamalarni avval eksport qiling yoki sinxronlang, keyin brauzer ma’lumotlarini tozalang.\nKanvas referenslarining asl fayllari hozir yuklangan kunlar soniga qarab o‘chirilmaydi. Taklif qilingan tartib faqat to‘liq kuzatib bo‘ladigan yangi materiallarga tegishli: ketma-ket 30 kun ishlatilmasa, yana 7 kun kuzatiladi, so‘ng qo‘lda tekshiriladi. Qayta ishlatilsa, hisob to‘xtaydi; eski materiallar va ishlatilishi noaniq fayllar kirmaydi. Bu tartib hali joriy etilmagan, 37-kuni hech narsa avtomatik o‘chmaydi.\nShu saytdagi referenslarning vaqtinchalik havolalari 6 soat ishlaydi; havola ishlamay qolsa ham, asl fayl darhol o‘chirilmaydi. Yaratilgan rasmlarning asli 3 kun, kichik ko‘rinishi 7 kun saqlanadi. Videoni tez yuklab olish nusxasi 72 soat, zaxira nusxasi 7 kun saqlanadi, muddatlar qo‘shilmaydi. Fayllarni tezroq yuklab oling; muhim ishlarni kanvasda «Bulutga saqlash» tugmasi bilan saqlab, saqlanganiga ishonch hosil qiling.\nAPI hujjatini ochish: materiallar va loyihalarni saqlash muddati"
+   }
+  },
+  "hj4-maint-20270102": {
+   "hash": "9b13e7f7f4959521",
+   "ru": {
+    "title": "Четыре видеомодели сняты на обслуживание",
+    "body": "MF-PixVerseV7, MF-I-Seedance2.5, MF-H-Seedance2.6 и MF-J-Seedance2.5 не принимают новые задачи, о возобновлении сообщат отдельно. Другие модели в продаже это не затрагивает. Уже принятые задачи рассчитываются по исходному заказу; пока не истёк срок, их можно проверить и забрать ролик по прежнему номеру задачи. Не отправляйте их повторно."
+   },
+   "uz": {
+    "title": "To‘rtta video model texnik ishlar uchun olib qo‘yildi",
+    "body": "MF-PixVerseV7, MF-I-Seedance2.5, MF-H-Seedance2.6 va MF-J-Seedance2.5 yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Sotuvdagi boshqa modellarga ta’sir qilmaydi. Qabul qilingan vazifalar dastlabki buyurtma bo‘yicha hisoblanadi; muddati o‘tmaguncha ularni avvalgi vazifa raqami orqali tekshirish va rolikni olish mumkin. Qayta yubormang."
    }
   }
  }
