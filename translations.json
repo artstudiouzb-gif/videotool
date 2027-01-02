@@ -11,17 +11,6 @@
     "body": "Soniyasiga to‘lanadigan QE-HappyWan (480p, chaqiruv ID C5-happywan-480p) va QE-B-HappyWan (720p, chaqiruv ID C5-happywan-720p) yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Rolik uchun to‘lanadigan versiyalar, 1080p va sotuvdagi boshqa modellarga ta’sir qilmaydi. Qabul qilingan vazifalarga ta’sir qilmaydi: ularni avvalgi raqami orqali tekshirish mumkin, hisob-kitob odatdagidek, rolikni muddati o‘tmaguncha olish mumkin. Qayta yubormang."
    }
   },
-  "qf853-maint-20270101": {
-   "hash": "78ce44f4652cb9fc",
-   "ru": {
-    "title": "QF-Seedance2.6 снято на обслуживание",
-    "body": "QF-Seedance2.6 (1080p, 4–30 секунд, ¥2.70 за ролик) не принимает новые задачи, о возобновлении сообщат отдельно. Другие модели в продаже это не затрагивает. Уже принятые задачи это не затрагивает: по прежнему номеру их можно проверить, они рассчитываются как обычно, а ролик можно забрать, пока не истёк срок. Не отправляйте их повторно."
-   },
-   "uz": {
-    "title": "QF-Seedance2.6 texnik ishlar uchun olib qo‘yildi",
-    "body": "QF-Seedance2.6 (1080p, 4–30 soniya, ¥2.70 har bir rolik uchun) yangi vazifa qabul qilmaydi, qayta ochilishi alohida e’lon qilinadi. Sotuvdagi boshqa modellarga ta’sir qilmaydi. Qabul qilingan vazifalarga ta’sir qilmaydi: ularni avvalgi raqami orqali tekshirish mumkin, hisob-kitob odatdagidek, rolikni muddati o‘tmaguncha olish mumkin. Qayta yubormang."
-   }
-  },
   "video-kl45-270102": {
    "hash": "9a2fb6a25721b472",
    "ru": {
@@ -53,6 +42,17 @@
    "uz": {
     "title": "Yangi video modellar",
     "body": "MF-PixVerseV7: 480p ¥0.13, 720p ¥0.17, 1080p ¥0.27, 2K ¥0.42 soniyasiga (sinov: 480p, 4 soniya, 407 soniya ketdi)\nMF-I-Seedance2.5: 480p ¥0.19, 720p ¥0.32, 1080p ¥0.92 soniyasiga (sinov: 480p, 10 soniya, 422 soniya ketdi)\nMF-H-Seedance2.6: 720p ¥0.32, 1080p ¥0.87, 4K ¥1.27 soniyasiga (sinov: 720p, 10 soniya, 431 soniya ketdi)\nMF-J-Seedance2.5: 480p ¥0.22, 720p ¥0.38, 1080p ¥0.92 soniyasiga (sinov: 480p, 4 soniya, 414 soniya ketdi)\nMF-D-MiniMaxH3: 768p ¥0.08, 1080p ¥0.11, 2K ¥0.13 soniyasiga (sinov: 768p, 4 soniya, 62 soniya ketdi)\nHar biri 1 ta rolikda sinaldi: 16:9, ikkita rasm, video va audiosiz. Referens videolarning umumiy davomiyligi yuqoriga yaxlitlanadi va tanlangan sifat narxida alohida hisoblanadi. «字字动画» video plaginini 2.3.41 ga va modellar ro‘yxatini yangilang."
+   }
+  },
+  "canvas-retention-270102": {
+   "hash": "7fbc5b5d7a182e06",
+   "ru": {
+    "title": "Бесконечный холст и API | Сколько хранятся проекты и материалы?",
+    "body": "Текущие синхронизированные проекты холста хранятся долгосрочно, прежние версии — 30 дней. Удалённый проект можно восстановить из корзины в течение 30 дней.\nУ каждого аккаунта 1 GB облачного места для материалов. Успешно сохранённый в облаке материал остаётся, пока он используется в проекте, действующей истории, корзине или облачном избранном. Если видите «Часть материалов не сохранена в облаке», скачайте оригиналы. Черновики на своём компьютере сначала выгрузите или синхронизируйте и только потом очищайте данные браузера.\nОригиналы референсов холста сейчас не удаляются по числу дней после загрузки. Предлагаемый порядок касается только новых материалов, которые можно полностью отследить: 30 дней подряд без использования, ещё 7 дней наблюдения, затем ручная проверка. Если материал снова используют, отсчёт прекращается; старые материалы и файлы с неясным использованием не затрагиваются. Этот порядок ещё не введён, на 37-й день ничего автоматически не удалится.\nВременные ссылки на референсы на этом сайте действуют 6 часов; когда ссылка перестаёт работать, оригинал сразу не удаляется. Готовые картинки в оригинале хранятся 3 дня, превью — 7 дней. Копия видео для быстрого скачивания хранится 72 часа, запасная — 7 дней, сроки не складываются. Скачивайте файлы поскорее; важные работы можно сохранить на холсте кнопкой «Сохранить в облако», убедитесь, что сохранение прошло.\nОткрыть документацию API: сроки хранения материалов и проектов"
+   },
+   "uz": {
+    "title": "Cheksiz kanvas va API | Loyihalar va materiallar qancha saqlanadi?",
+    "body": "Sinxronlangan joriy kanvas loyihalari uzoq muddat saqlanadi, oldingi versiyalar — 30 kun. O‘chirilgan loyihani savatdan 30 kun ichida tiklash mumkin.\nHar bir hisobda materiallar uchun 1 GB bulutli joy bor. Bulutga muvaffaqiyatli saqlangan material loyiha, amaldagi tarix, savat yoki bulutdagi sevimlilarda ishlatilayotgan bo‘lsa, saqlanib turadi. «Ayrim materiallar bulutga saqlanmagan» degan yozuvni ko‘rsangiz, asl fayllarni yuklab oling. Kompyuteringizdagi qoralamalarni avval eksport qiling yoki sinxronlang, keyin brauzer ma’lumotlarini tozalang.\nKanvas referenslarining asl fayllari hozir yuklangan kunlar soniga qarab o‘chirilmaydi. Taklif qilingan tartib faqat to‘liq kuzatib bo‘ladigan yangi materiallarga tegishli: ketma-ket 30 kun ishlatilmasa, yana 7 kun kuzatiladi, so‘ng qo‘lda tekshiriladi. Qayta ishlatilsa, hisob to‘xtaydi; eski materiallar va ishlatilishi noaniq fayllar kirmaydi. Bu tartib hali joriy etilmagan, 37-kuni hech narsa avtomatik o‘chmaydi.\nShu saytdagi referenslarning vaqtinchalik havolalari 6 soat ishlaydi; havola ishlamay qolsa ham, asl fayl darhol o‘chirilmaydi. Yaratilgan rasmlarning asli 3 kun, kichik ko‘rinishi 7 kun saqlanadi. Videoni tez yuklab olish nusxasi 72 soat, zaxira nusxasi 7 kun saqlanadi, muddatlar qo‘shilmaydi. Fayllarni tezroq yuklab oling; muhim ishlarni kanvasda «Bulutga saqlash» tugmasi bilan saqlab, saqlanganiga ishonch hosil qiling.\nAPI hujjatini ochish: materiallar va loyihalarni saqlash muddati"
    }
   }
  }
